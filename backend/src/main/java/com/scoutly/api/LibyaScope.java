@@ -6,21 +6,29 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Scoutly is a domestic-tourism app: attractions and places are limited to
- * Libya (flights and hotels may be international). This class is the single
- * source of truth for that scope.
+ * Scoutly is a domestic-tourism app: flights, hotels, attractions and places
+ * are limited to Libya. This class is the single source of truth for that
+ * scope.
  */
 public final class LibyaScope {
     public static final String COUNTRY_CODE = "LY";
     public static final String COUNTRY_NAME = "Libya";
     public static final String OUTSIDE_LIBYA_MESSAGE =
-            "Scoutly attractions cover places inside Libya only.";
+            "Scoutly currently covers destinations inside Libya only.";
 
     /** Bounding box around Libya (with a small coastal margin). */
     public static final double SOUTH = 19.4;
     public static final double NORTH = 33.6;
     public static final double WEST = 9.2;
     public static final double EAST = 25.4;
+
+    /**
+     * Libyan airports with scheduled service. The airport directory's
+     * {@code iso_country} column is checked as well; this list keeps flight
+     * validation working when the directory is unavailable.
+     */
+    static final Set<String> KNOWN_AIRPORT_CODES = Set.of(
+            "TIP", "MJI", "BEN", "MRA", "SEB", "LAQ", "TOB", "GHT", "AKF", "SRX");
 
     /**
      * Simplified border of Libya as (latitude, longitude) vertices with a
