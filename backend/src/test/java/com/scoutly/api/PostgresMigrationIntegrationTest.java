@@ -921,7 +921,7 @@ class PostgresMigrationIntegrationTest {
     }
 
     @Test
-    void seatMapDoesNotInventAdditionalCabinsOrUnpricedClasses() throws Exception {
+    void seatMapKeepsActualCabinsAndOffersEveryFareClass() throws Exception {
         long flight = listing("flight", """
                 {"seat_layout":"3-3","seat_rows":30,"seats_available":10}
                 """);
@@ -931,7 +931,9 @@ class PostgresMigrationIntegrationTest {
                 .andExpect(jsonPath("$.cabins[0].rows.length()").value(30))
                 .andExpect(jsonPath("$.cabins[0].total_seats").value(180))
                 .andExpect(jsonPath("$.cabins[0].available_seats").value(10))
-                .andExpect(jsonPath("$.fares.length()").value(1));
+                // Business and first fall back to the default multipliers.
+                .andExpect(jsonPath("$.fares.length()").value(3))
+                .andExpect(jsonPath("$.fares[2].id").value("first"));
     }
 
     @Test
@@ -1337,6 +1339,85 @@ class PostgresMigrationIntegrationTest {
 
     private int visibleCount(String query, Object... args) {
         return jdbc.queryForObject(query, Integer.class, args);
+    }
+
+    private String tokenFor(String role) {
+        String other = UUID.randomUUID().toString();
+        long id = jdbc.queryForObject("""
+                INSERT INTO users (name, email, password, role)
+                VALUES ('Visa Test', ?, 'unused-test-hash', ?) RETURNING id
+                """, Long.class, other + "@example.invalid", role);
+        jdbc.update("INSERT INTO api_tokens (user_id, token_hash, expires_at) VALUES (?, ?, ?)",
+                id, TokenAuthFilter.sha256(other), Timestamp.from(Instant.now().plusSeconds(3600)));
+        return other;
+    }
+
+    @Test
+    void visaApplicationIsReviewedByAnAdminAndIssuesASimCode() throws Exception {
+        java.time.LocalDate arrival = java.time.LocalDate.now().plusDays(15);
+        Map<String, Object> body = new java.util.HashMap<>(Map.of(
+                "full_name", "Maria Rossi", "nationality", "Italy",
+                "date_of_birth", "1990-04-12", "passport_number", "YA1234567",
+                "passport_expiry", arrival.plusYears(2).toString(),
+                "email", "maria@example.com", "phone", "+39 333 123 4567",
+                "arrival_date", arrival.toString(), "stay_days", 10));
+        body.put("purpose", "tourism");
+        JsonNode created = postJson("/api/visa/applications", body, 201).path("application");
+        assertEquals("pending", created.path("status").asText());
+        assertTrue(created.path("esim_activation_code").isNull());
+        long id = created.path("id").asLong();
+        postJson("/api/visa/applications", body, 409);
+
+        String stranger = tokenFor("customer");
+        JsonNode strangerList = json.readTree(http.perform(get("/api/visa/applications")
+                        .header("Authorization", "Bearer " + stranger))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertEquals(0, strangerList.path("applications").size());
+        http.perform(post("/api/admin/visa-applications/" + id + "/approve")
+                        .header("Authorization", "Bearer " + stranger))
+                .andExpect(status().isForbidden());
+
+        String admin = tokenFor("admin");
+        JsonNode approved = json.readTree(http.perform(
+                        post("/api/admin/visa-applications/" + id + "/approve")
+                                .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString())
+                .path("application");
+        assertEquals("approved", approved.path("status").asText());
+        assertTrue(approved.path("visa_number").asText().startsWith("LY-EV-"));
+        assertTrue(approved.path("esim_activation_code").asText().startsWith("SIM-"));
+        assertEquals(arrival.plusDays(10).toString(), approved.path("valid_until").asText());
+
+        JsonNode mine = json.readTree(http.perform(get("/api/visa/applications")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertEquals(approved.path("esim_activation_code").asText(),
+                mine.path("applications").get(0).path("esim_activation_code").asText());
+        http.perform(post("/api/admin/visa-applications/" + id + "/reject")
+                        .header("Authorization", "Bearer " + admin)
+                        .contentType("application/json").content("{}"))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    @Transactional
+    void customersCannotIssueTheirOwnVisaThroughTheDatabase() {
+        assumeRuntime(userId, "customer", null);
+        org.springframework.dao.DataAccessException denied = org.junit.jupiter.api.Assertions
+                .assertThrows(org.springframework.dao.DataAccessException.class, () ->
+                        jdbc.update("""
+                                INSERT INTO public.visa_applications
+                                    (user_id, reference, full_name, nationality, date_of_birth,
+                                     passport_number, passport_expiry, email, phone,
+                                     arrival_date, stay_days, purpose, status, visa_number,
+                                     valid_from, valid_until, esim_activation_code)
+                                VALUES (?, 'LYV-SELF0001', 'Self Approved', 'Italy',
+                                        '1990-01-01', 'AB12345', '2040-01-01', 'a@b.co',
+                                        '+391234567', CURRENT_DATE + 5, 5, 'tourism',
+                                        'approved', 'LY-EV-FAKE', CURRENT_DATE + 5,
+                                        CURRENT_DATE + 10, 'SIM-FAKE')
+                                """, userId));
+        assertNotNull(denied);
     }
 
     @Test

@@ -97,7 +97,11 @@ public final class LibyaScope {
         if (latitude == null) latitude = number(place.get("lat"));
         if (longitude == null) longitude = number(place.get("lon"));
         if (longitude == null) longitude = number(place.get("lng"));
-        if (latitude != null && longitude != null) return contains(latitude, longitude);
+        // 0,0 is a placeholder for "no coordinates" in several data sources.
+        if (latitude != null && longitude != null
+                && !(latitude == 0 && longitude == 0)) {
+            return contains(latitude, longitude);
+        }
         for (String key : new String[] {"country_code", "country", "iso_country"}) {
             Object value = place.get(key);
             if (value != null && !String.valueOf(value).isBlank()) {

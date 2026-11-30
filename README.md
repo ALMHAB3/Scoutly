@@ -35,8 +35,10 @@ For an existing database, first run the read-only schema/policy inspection query
 9. `backend/src/main/resources/migrations/20261107_user_notifications.sql` — creates the authenticated notification inbox; apply before enabling booking notifications.
 10. `backend/src/main/resources/migrations/20261107_offer_flight_link.sql` — adds the existing partner-flight association to travel offers.
 11. `backend/src/main/resources/migrations/20261115_user_saved_data.sql` — stores favorites, flight price alerts, and app settings (notification toggles, language, currency, theme) per account instead of only on the device.
+12. `backend/src/main/resources/migrations/20261122_app_settings.sql` — admin-managed settings such as the USD → LYD reference rate.
+13. `backend/src/main/resources/migrations/20261130_visa_applications.sql` — Libyan visa applications; apply before releasing the Visa screen.
 
-Shortcut: `backend/scripts/supabase_sync_to_project.sql` contains steps 1–11 plus a guarded cleanup, in this order, and is safe to rerun. Paste it into SQL Editor after taking a backup; its last result must show `OK` on every row.
+Shortcut: `backend/scripts/supabase_sync_to_project.sql` contains steps 1–13 plus a guarded cleanup, in this order, and is safe to rerun. Paste it into SQL Editor after taking a backup; its last result must show `OK` on every row.
 
 The feature migrations are transactional and safe to rerun after a successful commit. Do not mark an older migration as applied merely because a similarly named table exists; verify its columns, policies, grants, and helper functions first. The backend does not run production migrations automatically. After applying, confirm `zentrip_api_runtime` is `NOLOGIN` and `NOBYPASSRLS`, the database login can `SET ROLE zentrip_api_runtime`, and the visit tables deny direct `anon`/`authenticated` access while runtime API calls still work. If `SUPABASE_DB_USER` is not `postgres`, verify it can assume the runtime role.
 

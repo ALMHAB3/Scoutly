@@ -133,15 +133,31 @@ psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_te
 psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
   -f backend/src/main/resources/migrations/20261122_app_settings.sql \
   > "$cluster/app-settings-idempotency.log"
+psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
+  -f backend/src/main/resources/migrations/20261130_visa_applications.sql \
+  > "$cluster/visa-applications-migration.log"
+psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
+  -f backend/src/main/resources/migrations/20261130_visa_applications.sql \
+  > "$cluster/visa-applications-idempotency.log"
 psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test <<'SQL'
 DO $$
 DECLARE
     table_name TEXT;
     role_name TEXT;
 BEGIN
-    IF (SELECT COUNT(*) FROM public.schema_migrations) <> 12 THEN
-        RAISE EXCEPTION 'Expected all 12 SQL migrations to be tracked';
+    IF (SELECT COUNT(*) FROM public.schema_migrations) <> 13 THEN
+        RAISE EXCEPTION 'Expected all 13 SQL migrations to be tracked';
     END IF;
+    IF NOT (SELECT relrowsecurity FROM pg_class
+            WHERE oid = to_regclass('public.visa_applications')) THEN
+        RAISE EXCEPTION 'RLS is not enabled on visa_applications';
+    END IF;
+    FOREACH role_name IN ARRAY ARRAY['anon', 'authenticated'] LOOP
+        IF has_table_privilege(role_name, 'public.visa_applications', 'SELECT')
+           OR has_table_privilege(role_name, 'public.visa_applications', 'INSERT') THEN
+            RAISE EXCEPTION '% has direct access to visa_applications', role_name;
+        END IF;
+    END LOOP;
     IF NOT (SELECT relrowsecurity FROM pg_class
             WHERE oid = to_regclass('public.user_notifications')) THEN
         RAISE EXCEPTION 'RLS is not enabled on user_notifications';

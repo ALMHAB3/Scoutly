@@ -262,6 +262,25 @@ class SecurityConfigIntegrationTest {
     }
 
     @Test
+    void visaApplicationsAreForSignedInCustomersAndReviewIsAdminOnly() throws Exception {
+        mockMvc.perform(get("/api/visa/applications"))
+                .andExpect(status().isUnauthorized());
+
+        String customer = "customer-visa-test-token";
+        when(jdbcTemplate.queryForList(
+                contains("FROM api_tokens t"),
+                eq(TokenAuthFilter.sha256(customer)),
+                any(Timestamp.class)))
+                .thenReturn(List.of(Map.of("user_id", 41L, "role", "customer")));
+        mockMvc.perform(get("/api/visa/applications")
+                        .header("Authorization", "Bearer " + customer))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/admin/visa-applications")
+                        .header("Authorization", "Bearer " + customer))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void authenticatedZenChatCanCompleteAsyncErrorStreamDispatch() throws Exception {
         String token = "customer-zen-async-test-token";
         when(jdbcTemplate.queryForList(

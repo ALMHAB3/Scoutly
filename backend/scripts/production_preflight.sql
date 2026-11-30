@@ -73,7 +73,10 @@ WITH checks(sort_order, item, present, fixed_by) AS (
          '20261115_user_saved_data.sql'),
     (110, 'table public.app_settings  (admin dinar rate)',
           to_regclass('public.app_settings') IS NOT NULL,
-          '20261122_app_settings.sql')
+          '20261122_app_settings.sql',
+    (120, 'table public.visa_applications  (Libyan visa + SIM)',
+          to_regclass('public.visa_applications') IS NOT NULL,
+          '20261130_visa_applications.sql')
 )
 SELECT sort_order,
        item,

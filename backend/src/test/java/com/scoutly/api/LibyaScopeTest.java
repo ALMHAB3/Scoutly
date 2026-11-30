@@ -53,6 +53,8 @@ class LibyaScopeTest {
         assertTrue(LibyaScope.isKnownOutside(Map.of("country", "France")));
         assertTrue(LibyaScope.isKnownOutside(Map.of("latitude", 41.0, "longitude", 28.9)));
         assertFalse(LibyaScope.isKnownOutside(Map.of("location", "Sabratha, Libya")));
+        assertFalse(LibyaScope.isKnownOutside(
+                Map.of("latitude", 0, "longitude", 0, "location", "Tripoli, Libya")));
     }
 
     @Test

@@ -84,7 +84,8 @@ public class SecurityConfig {
                     "/api/profile", "/api/profile/**",
                     "/api/favorites", "/api/favorites/**",
                     "/api/price-alerts", "/api/price-alerts/**",
-                    "/api/settings", "/api/settings/**"
+                    "/api/settings", "/api/settings/**",
+                    "/api/visa", "/api/visa/**"
                 ).hasRole("CUSTOMER")
                 .requestMatchers(HttpMethod.GET, "/api/reviews").permitAll()
                 .requestMatchers(
