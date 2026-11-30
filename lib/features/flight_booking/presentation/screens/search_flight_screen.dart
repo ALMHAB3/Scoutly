@@ -891,8 +891,7 @@ class _FlightCard extends StatelessWidget {
       seatClass: params.seatClass,
     ).total;
     final perPerson = total / passengers;
-    final available =
-        flight.isDuffelOffer || flight.seatsAvailable >= params.passengers;
+    final available = flight.seatsAvailable >= params.passengers;
     final surface = isDark ? AppColors.darkSurface : AppColors.surface;
     final border = isDark ? AppColors.darkBorder : AppColors.border;
     final locale = Localizations.localeOf(context).toString();

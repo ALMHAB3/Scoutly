@@ -43,17 +43,17 @@ void main() {
         comparison: _comparison(fail: true),
         searchHotels: (_) async => [
           HotelModel.fromJson({
-            'id': 'duffel-1',
+            'id': 'partner-1',
             'name': 'Example Hotel',
-            'source': 'duffel',
+            'source': 'partner',
             'price_currency': 'EUR',
             'price_per_night': 50,
-            'location_name': 'A very long street address in Tunis, Tunisia',
+            'location_name': 'A very long street address in Benghazi, Libya',
           })
         ],
       );
       await ctrl.search(HotelSearchParams(
-          city: 'Tunis',
+          city: 'Benghazi',
           checkIn: _now,
           checkOut: _now.add(const Duration(days: 2))));
       ctrl.setFilter(HotelFilter.budget);
@@ -104,7 +104,7 @@ void main() {
         searchHotels: (_) async => <HotelModel>[],
       );
       await ctrl.search(HotelSearchParams(
-        city: 'Paris',
+        city: 'Misrata',
         checkIn: _now,
         checkOut: _now.add(const Duration(days: 2)),
       ));
@@ -130,9 +130,9 @@ void main() {
           if (attempts == 1) {
             return [
               HotelModel.fromJson({
-                'id': 'stale-paris',
-                'name': 'Stale Paris Hotel',
-                'source': 'liteapi',
+                'id': 'stale-misrata',
+                'name': 'Stale Misrata Hotel',
+                'source': 'partner',
                 'price_per_night': 90,
               }),
             ];
@@ -141,13 +141,13 @@ void main() {
         },
       );
       await ctrl.search(HotelSearchParams(
-        city: 'Paris',
+        city: 'Misrata',
         checkIn: _now,
         checkOut: _now.add(const Duration(days: 2)),
       ));
       expect(ctrl.results, hasLength(1));
       await ctrl.search(HotelSearchParams(
-        city: 'Dubai',
+        city: 'Sebha',
         checkIn: _now,
         checkOut: _now.add(const Duration(days: 2)),
       ));
@@ -159,7 +159,7 @@ void main() {
       expect(ctrl.results, isEmpty);
       expect(ctrl.hasSearchError, isTrue);
       expect(find.text(l10n.hotelSearchUnavailable), findsOneWidget);
-      expect(find.text('Stale Paris Hotel'), findsNothing);
+      expect(find.text('Stale Misrata Hotel'), findsNothing);
       expect(find.text(l10n.tryAgain), findsOneWidget);
       expect(tester.takeException(), isNull);
       ctrl.dispose();

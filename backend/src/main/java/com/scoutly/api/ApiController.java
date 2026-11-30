@@ -1423,7 +1423,6 @@ public class ApiController {
             SELECT trips.*,
                    details ->> 'arrival_date' AS arrival_date,
                    details ->> 'source' AS source,
-                   details ->> 'duffel_offer_id' AS duffel_offer_id,
                    details ->> 'price_currency' AS price_currency,
                    details ->> 'booking_currency' AS booking_currency,
                    details ->> 'booking_display_amount' AS booking_display_amount,
@@ -1473,11 +1472,7 @@ public class ApiController {
         BigDecimal price = partnerBookingPrice(
                 attribution, "flight", departure, arrival, decimal(body.get("price")));
         Map<String, Object> providerDetails = new java.util.HashMap<>();
-        String bookingCurrency = value(
-                body,
-                "booking_currency",
-                "duffel".equalsIgnoreCase(value(body, "source", ""))
-                        ? value(body, "price_currency", "USD") : "USD")
+        String bookingCurrency = value(body, "booking_currency", "USD")
                 .trim().toUpperCase(Locale.ROOT);
         if (!bookingCurrency.matches("[A-Z]{3}")) {
             throw new ResponseStatusException(
@@ -1491,16 +1486,6 @@ public class ApiController {
         }
         providerDetails.put("booking_currency", bookingCurrency);
         providerDetails.put("booking_display_amount", bookingDisplayAmount);
-        if ("duffel".equalsIgnoreCase(value(body, "source", ""))) {
-            providerDetails.put("source", "duffel");
-            providerDetails.put(
-                    "duffel_offer_id", value(body, "duffel_offer_id", flightNumber));
-            providerDetails.put(
-                    "price_currency", value(body, "price_currency", "USD").toUpperCase());
-            providerDetails.put("is_simulated", true);
-            providerDetails.put("selected_seats", stringList(body.get("selected_seats")));
-            providerDetails.put("extras", stringList(body.get("extras")));
-        }
         List<Map<String, Object>> tripPassengers =
                 validatedPassengers(body.get("passengers"), -1);
         if (!tripPassengers.isEmpty()) providerDetails.put("passengers", tripPassengers);
@@ -2251,7 +2236,6 @@ public class ApiController {
                        ARRAY(SELECT jsonb_array_elements_text(COALESCE(
                            details -> 'extras', '[]'::jsonb))) AS extras,
                        details ->> 'source' AS source,
-                       details ->> 'duffel_offer_id' AS duffel_offer_id,
                        details ->> 'price_currency' AS price_currency,
                        details ->> 'booking_currency' AS booking_currency,
                        details ->> 'booking_display_amount' AS booking_display_amount,
@@ -3388,15 +3372,6 @@ public class ApiController {
                     HttpStatus.UNPROCESSABLE_ENTITY, "Passengers must match the booked seats");
         }
         return passengers;
-    }
-
-    private static List<String> stringList(Object value) {
-        if (!(value instanceof List<?> values)) return List.of();
-        return values.stream()
-                .filter(java.util.Objects::nonNull)
-                .map(Object::toString)
-                .filter(item -> !item.isBlank())
-                .toList();
     }
 
     private long insert(String sql, Object... args) {

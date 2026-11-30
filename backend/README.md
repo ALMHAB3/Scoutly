@@ -137,20 +137,12 @@ Authenticated profile updates use `POST /api/profile` with multipart `name`, `ph
 
 The payment endpoints intentionally retain the existing mock checkout behavior; connect a real payment provider before production use. Saved places remain local to the Flutter app, as in the original project.
 
-## LiteAPI hotel search
+## Flight and hotel inventory
 
-Hotel search combines local partner listings with read-only LiteAPI hotel rate
-results from `POST /hotels/rates`. The API key stays server-side in
-`LITEAPI_API_KEY`. Set `LITEAPI_BASE_URL` only when using a different LiteAPI
-environment. The guest nationality defaults to `LY` and can be changed with
-`LITEAPI_GUEST_NATIONALITY`.
-
-LiteAPI rate identifiers are not returned to the app, and Scoutly does not call
-LiteAPI prebook, booking, or cancellation endpoints. Checkout continues to use
-Scoutly's existing simulated payment and booking-record flow. Provider errors,
-including denied account access, are logged without credentials and do not hide
-partner inventory. Duffel remains enabled only for flight search; RapidAPI and
-Xotelo are not used for hotel search.
+Flight and hotel search return only local partner listings (Libyan airlines and
+hotels managed in the partner dashboard). There is no external flight or hotel
+provider, so no Duffel or LiteAPI keys are needed. Checkout uses Scoutly's
+simulated payment and booking-record flow.
 
 ## OpenTripMap landmark search
 

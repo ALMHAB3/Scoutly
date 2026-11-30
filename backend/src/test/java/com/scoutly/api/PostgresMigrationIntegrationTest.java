@@ -716,55 +716,6 @@ class PostgresMigrationIntegrationTest {
     }
 
     @Test
-    @Transactional
-    void duffelTripReturnsPersistedSeatsAndExtrasFromTripHistory() throws Exception {
-        String sessionId = postJson("/api/payments/checkout",
-                Map.of("amount", 137, "currency", "EUR"), 200)
-                .path("session_id").asText();
-        long attemptId = postJson("/api/payments/verify/" + sessionId,
-                Map.of("paid", true, "amount", 137, "currency", "EUR"), 201)
-                .path("attempt_id").asLong();
-        Map<String, Object> body = new java.util.HashMap<>();
-        body.put("origin_code", "MRA");
-        body.put("origin_city", "Misrata");
-        body.put("destination_code", "TUN");
-        body.put("destination_city", "Tunis");
-        body.put("departure_date", "2035-11-10T08:00:00Z");
-        body.put("arrival_date", "2035-11-10T10:00:00Z");
-        body.put("flight_number", "EA123");
-        body.put("airline", "Example Air");
-        body.put("is_direct", true);
-        body.put("seat_class", "economy");
-        body.put("price", 137);
-        body.put("booking_ref", "ZT-DUF-SEATS");
-        body.put("passenger_count", 2);
-        body.put("source", "duffel");
-        body.put("duffel_offer_id", "off_test_123");
-        body.put("price_currency", "EUR");
-        body.put("is_simulated", true);
-        body.put("selected_seats", java.util.List.of("12A", "12B"));
-        body.put("extras", java.util.List.of("checked_bag", "priority"));
-        body.put("payment_attempt_id", attemptId);
-
-        JsonNode created = postJson("/api/trips", body, 201).path("trip");
-        long tripId = created.path("id").asLong();
-        assertEquals("12A", created.path("selected_seats").get(0).asText());
-        assertEquals("checked_bag", created.path("extras").get(0).asText());
-        assertEquals(tripId, jdbc.queryForObject(
-                "SELECT trip_id FROM payment_attempts WHERE id = ?",
-                Long.class, attemptId));
-
-        JsonNode history = json.readTree(http.perform(
-                        get("/api/trips").header("Authorization", "Bearer " + token))
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString());
-        JsonNode restored = history.path("trips").get(0);
-        assertEquals(tripId, restored.path("id").asLong());
-        assertEquals("12B", restored.path("selected_seats").get(1).asText());
-        assertEquals("priority", restored.path("extras").get(1).asText());
-    }
-
-    @Test
     void flightCancellationPreservesJsonAndRestoresSeatsOnce() throws Exception {
         long listing = listing("flight", "{\"seats_available\":5}");
         long trip = jdbc.queryForObject("""

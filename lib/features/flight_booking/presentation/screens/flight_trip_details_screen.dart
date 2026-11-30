@@ -80,7 +80,6 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
   String? _seatError;
   String? _flowError;
   int _activeSeatTraveler = 0;
-  bool _seatsSkipped = false;
   bool _showSeatError = false;
   bool _submitted = false;
   bool _submitting = false;
@@ -92,9 +91,8 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
   FlightSearchParams? get _params => _controller?.searchParams;
   int get _searchPassengers =>
       (_params?.passengers ?? 1).clamp(1, FlightTripDetailsScreen.maxTravelers);
-  bool get _isDuffel => _flight?.isDuffelOffer ?? false;
-  String get _sourceCurrency =>
-      _isDuffel ? (_flight?.priceCurrencyCode ?? 'USD') : 'USD';
+  // Partner fares are priced in USD.
+  static const String _sourceCurrency = 'USD';
 
   List<_TravelerEntry> get _seated =>
       _travelers.where((t) => t.type != FlightTravelerType.infant).toList();
@@ -127,14 +125,11 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
     return map.cabins.first;
   }
 
-  /// Duffel fares are a quoted total for the searched travelers, so the
-  /// per-traveler price is that quote divided by the searched count.
-  double _farePerTraveler(FlightSeatFare fare) =>
-      _isDuffel ? fare.price / _searchPassengers : fare.price;
+  double _farePerTraveler(FlightSeatFare fare) => fare.price;
 
   int get _maxSeated {
     final fare = _fare;
-    final available = _isDuffel ? null : fare?.availableSeats;
+    final available = fare?.availableSeats;
     if (available != null && available < FlightTripDetailsScreen.maxTravelers) {
       return available < 1 ? 1 : available;
     }
@@ -235,12 +230,10 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
       _travelers.add(_TravelerEntry(FlightTravelerType.adult));
     }
     _loadSeatMap();
-    if (!_isDuffel) {
-      _refreshTimer = Timer.periodic(
-        const Duration(seconds: 30),
-        (_) => _loadSeatMap(),
-      );
-    }
+    _refreshTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => _loadSeatMap(),
+    );
   }
 
   @override
@@ -255,7 +248,7 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && !_isDuffel) _loadSeatMap();
+    if (state == AppLifecycleState.resumed) _loadSeatMap();
   }
 
   // ── Seat map / fares ─────────────────────────────────────────────────────
@@ -263,10 +256,6 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
   Future<void> _loadSeatMap() async {
     final flight = _flight;
     if (flight == null || _submitting || _refreshing) return;
-    if (flight.isDuffelOffer) {
-      _applyDuffelMap(flight);
-      return;
-    }
     final flightId = _flightId;
     if (flightId == null) {
       setState(() {
@@ -328,61 +317,6 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
     }
   }
 
-  /// Duffel returns one quoted fare and no seat map: keep the existing
-  /// simulated deck so travelers can still pick seat numbers for the demo.
-  void _applyDuffelMap(FlightModel flight) {
-    final seatClass = (_params?.seatClass ?? 'economy').toLowerCase();
-    final total = flight.comparisonTotal(
-          passengers: _searchPassengers,
-          seatClass: seatClass,
-        ) ??
-        0;
-    if (!total.isFinite || total <= 0) {
-      setState(() {
-        _loading = false;
-        _flowError = AppLocalizations.of(context).flightProviderUnavailable;
-      });
-      return;
-    }
-    final rows = List<int>.generate(12, (index) => index + 1);
-    const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
-    setState(() {
-      _seatMap = FlightSeatMap(
-        rowCount: rows.length,
-        seatLetters: letters,
-        extraLegroomRows: const {},
-        occupiedSeats: const {},
-        fares: [
-          FlightSeatFare(
-            id: seatClass,
-            label: CheckoutLabels(AppLocalizations.of(context))
-                .fareForClass(seatClass),
-            price: total,
-            availableSeats: rows.length * letters.length,
-            sharedInventory: false,
-          ),
-        ],
-        cabins: [
-          FlightSeatCabin(
-            id: 'simulation',
-            name: 'Simulation',
-            rows: rows,
-            totalSeats: rows.length * letters.length,
-            availableSeats: rows.length * letters.length,
-          ),
-        ],
-        extraLegroomFee: 0,
-        taxRate: 0,
-        bookingFee: 0,
-        extras: const {},
-      );
-      _selectedFareId = seatClass;
-      _selectedCabinId = 'simulation';
-      _loading = false;
-      _seatError = null;
-    });
-  }
-
   void _selectFare(FlightSeatFare fare) {
     if (_submitting || _refreshing || fare.availableSeats < _seated.length) {
       return;
@@ -405,7 +339,6 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
     final owner = seated.indexWhere((t) => t.seat == seat);
     HapticFeedback.selectionClick();
     setState(() {
-      _seatsSkipped = false;
       if (owner == active) {
         seated[active].seat = null;
         return;
@@ -553,11 +486,8 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
       _seatMap != null && _seatError == null && !_loading;
 
   /// Partner flights need a seat per traveler (the booking API requires
-  /// seats). Duffel's simulated map may be skipped.
-  bool get _seatsComplete {
-    if (_isDuffel && _seatsSkipped) return true;
-    return _seated.every((t) => t.seat != null);
-  }
+  /// seats).
+  bool get _seatsComplete => _seated.every((t) => t.seat != null);
 
   Future<void> _continue() async {
     if (_submitting) return;
@@ -609,7 +539,7 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
               flight: _flight!,
               passengers: [for (final t in _travelers) t.toPassenger()],
               seats:
-                  _seatsSkipped ? const [] : [for (final t in _seated) t.seat!],
+                  [for (final t in _seated) t.seat!],
               fareLabel: fare.label,
               currencyCode: charge.currency,
               totalPrice: charge.amount,
@@ -678,20 +608,18 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
         flight == null ||
         fare == null ||
         map == null ||
-        (!_isDuffel && flightId == null)) {
+        flightId == null) {
       return;
     }
     if (!_seatsComplete) {
       AppSnackbar.error(context, CheckoutLabels(l10n).seatsMissing);
       return;
     }
-    if (!_isDuffel && fare.availableSeats < _seated.length) {
+    if (fare.availableSeats < _seated.length) {
       AppSnackbar.error(context, l10n.fareNotEnoughSeats);
       return;
     }
-    final seats = _seatsSkipped
-        ? <String>[]
-        : ([for (final t in _seated) t.seat!]..sort());
+    final seats = [for (final t in _seated) t.seat!]..sort();
     final extras = _selectedExtras.toList()..sort();
     final travelers = [for (final t in _travelers) t.toPassenger()];
     final charge = _chargeFor(context);
@@ -702,50 +630,47 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
     final returnDate = _params?.returnDate;
     setState(() => _submitting = true);
 
-    if (!_isDuffel) {
-      final availability = await ApiService.instance.checkFlightAvailability(
-        departureDate: flight.departureTime,
-        arrivalDate: flight.arrivalTime,
-        returnDate: returnDate,
+    final availability = await ApiService.instance.checkFlightAvailability(
+      departureDate: flight.departureTime,
+      arrivalDate: flight.arrivalTime,
+      returnDate: returnDate,
+    );
+    if (!mounted) return;
+    if (availability.isFailure || availability.data != true) {
+      setState(() => _submitting = false);
+      AppSnackbar.error(
+        context,
+        availability.isFailure
+            ? availability.errorMessage ?? l10n.flightAvailabilityUnverified
+            : l10n.flightConflictsBooking,
       );
-      if (!mounted) return;
-      if (availability.isFailure || availability.data != true) {
-        setState(() => _submitting = false);
-        AppSnackbar.error(
-          context,
-          availability.isFailure
-              ? availability.errorMessage ?? l10n.flightAvailabilityUnverified
-              : l10n.flightConflictsBooking,
-        );
-        return;
-      }
-      final reservation = await ApiService.instance.reserveFlightSeats(
-        flightId: flightId!,
-        seats: seats,
-      );
-      if (!mounted) return;
-      if (reservation.isFailure) {
-        setState(() => _submitting = false);
-        AppSnackbar.error(
-          context,
-          reservation.errorMessage ?? l10n.seatsNoLongerAvailable,
-        );
-        await _loadSeatMap();
-        return;
-      }
-      setState(() {
-        _heldSeats
-          ..clear()
-          ..addAll(seats);
-      });
+      return;
     }
+    final reservation = await ApiService.instance.reserveFlightSeats(
+      flightId: flightId,
+      seats: seats,
+    );
+    if (!mounted) return;
+    if (reservation.isFailure) {
+      setState(() => _submitting = false);
+      AppSnackbar.error(
+        context,
+        reservation.errorMessage ?? l10n.seatsNoLongerAvailable,
+      );
+      await _loadSeatMap();
+      return;
+    }
+    setState(() {
+      _heldSeats
+        ..clear()
+        ..addAll(seats);
+    });
 
     final description = widget.packageOffer == null
         ? '${flight.flightNumber} · ${travelers.length}'
         : '${widget.packageOffer!.title} · ${flight.flightNumber}';
-    final reference = _isDuffel
-        ? 'ZT-SIM-DUF-${DateTime.now().microsecondsSinceEpoch}'
-        : 'flight-$flightId-${DateTime.now().microsecondsSinceEpoch}';
+    final reference =
+        'flight-$flightId-${DateTime.now().microsecondsSinceEpoch}';
     int? paymentAttemptId;
     final bool paid;
     if (widget.paymentLauncher == null) {
@@ -769,13 +694,8 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
     }
     if (!mounted) return;
     if (!paid) {
-      if (_isDuffel) {
-        setState(() => _submitting = false);
-        AppSnackbar.error(context, l10n.paymentNotCompletedNoTrip);
-        return;
-      }
       final release =
-          await ApiService.instance.releaseFlightSeatReservation(flightId!);
+          await ApiService.instance.releaseFlightSeatReservation(flightId);
       if (!mounted) return;
       setState(() {
         _submitting = false;
@@ -805,62 +725,10 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
       travelers: travelers,
     );
 
-    FlightBookingConfirmation? confirmation;
-    if (_isDuffel) {
-      final trip = TripModel(
-        id: DateTime.now().millisecondsSinceEpoch,
-        originCode: flight.originCode,
-        originCity: flight.originCity,
-        destinationCode: flight.destinationCode,
-        destinationCity: flight.destinationCity,
-        departureDate: flight.departureTime,
-        arrivalDate: flight.arrivalTime,
-        returnDate: returnDate,
-        flightNumber: flight.flightNumber,
-        airline: flight.airline,
-        airlineLogoUrl: flight.airlineLogoUrl,
-        isDirect: flight.isDirect,
-        seatClass: fare.id,
-        price: _sourceFlightTotal,
-        bookingRef: reference,
-        passengerCount: travelers.length,
-        source: 'duffel',
-        sourceOfferId: flight.duffelOfferId ?? flight.id,
-        priceCurrencyCode: flight.priceCurrencyCode,
-        bookingDisplayAmount: charge.amount,
-        bookingCurrencyCode: charge.currency,
-        isSimulated: true,
-        selectedSeats: seats,
-        extras: extras,
-      );
-      final saved = widget.tripCreator != null
-          ? await widget.tripCreator!(trip)
-          : await ApiService.instance.createFlightTrip(
-              trip,
-              paymentAttemptId: paymentAttemptId,
-              passengers: [for (final t in travelers) t.toJson()],
-            );
-      if (!mounted) return;
-      if (saved.isFailure || saved.data == null) {
-        setState(() => _submitting = false);
-        AppSnackbar.error(context, saved.errorMessage ?? l10n.genericError);
-        return;
-      }
-      confirmation = FlightBookingConfirmation(
-        trip: saved.data!,
-        reference: saved.data!.bookingRef ?? reference,
-        seats: seats,
-        totalPrice: charge.amount,
-        extras: extras,
-      );
-    }
     // The seats are booked now; going back must not return to this form.
     await Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(
-        builder: (_) => BookingConfirmedScreen(
-          draft: draft,
-          initialConfirmation: confirmation,
-        ),
+        builder: (_) => BookingConfirmedScreen(draft: draft),
       ),
       (route) => route.isFirst,
     );
@@ -973,14 +841,11 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
                           _farePerTraveler(fare),
                           from: _sourceCurrency,
                         ),
-                        caption: _isDuffel
-                            ? labels.perTraveler
-                            : '${labels.perTraveler}\n'
-                                '${AppLocalizations.of(context).seatsLeft(fare.availableSeats)}',
+                        caption: '${labels.perTraveler}\n'
+                            '${AppLocalizations.of(context).seatsLeft(fare.availableSeats)}',
                         selected: fare.id == _fare?.id,
                         enabled: !_submitting &&
-                            (_isDuffel ||
-                                fare.availableSeats >= _seated.length),
+                            fare.availableSeats >= _seated.length,
                         onTap: () => _selectFare(fare),
                       ),
                     ),
@@ -1145,41 +1010,10 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
       );
     } else if (map == null || cabin == null) {
       content = const FlightSeatMapSkeleton();
-    } else if (_isDuffel && _seatsSkipped) {
-      content = CheckoutPanel(
-        child: Row(
-          children: [
-            const Icon(Icons.event_seat_outlined,
-                size: 18, color: AppColors.textHint),
-            const SizedBox(width: 9),
-            Expanded(
-              child: Text(labels.seatsSkipped,
-                  style: const TextStyle(
-                      color: AppColors.textSecondary, fontSize: 12)),
-            ),
-            AppButton(
-              onPressed: () => setState(() => _seatsSkipped = false),
-              child: Text(labels.chooseSeatsAgain),
-              variant: AppButtonVariant.text,
-            ),
-          ],
-        ),
-      );
     } else {
       content = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_isDuffel) ...[
-            Text(
-              l10n.flightSimulatedSeatMapNotice,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 10),
-          ],
           if (seated.length > 1) ...[
             Wrap(
               spacing: 8,
@@ -1236,22 +1070,6 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
           ),
           const SizedBox(height: 14),
           const FlightSeatLegend(),
-          if (_isDuffel)
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: AppButton(
-                onPressed: _submitting
-                    ? null
-                    : () => setState(() {
-                          _seatsSkipped = true;
-                          for (final t in seated) {
-                            t.seat = null;
-                          }
-                        }),
-                child: Text(labels.skipSeats),
-                variant: AppButtonVariant.text,
-              ),
-            ),
         ],
       );
     }

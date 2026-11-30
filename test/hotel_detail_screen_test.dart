@@ -126,58 +126,6 @@ void main() {
     controller.dispose();
   });
 
-  testWidgets('LiteAPI data renders room rate and keeps simulated booking',
-      (tester) async {
-    _usePhoneViewport(tester);
-    final controller = await _controllerFor(
-      _hotel(liteApi: true, price: '125', currency: 'GBP'),
-    );
-    await tester.pumpWidget(_app(controller));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-
-    expect(find.textContaining(_shown(tester, 125, 'GBP'), findRichText: true),
-        findsWidgets);
-    expect(find.textContaining(_shown(tester, 250, 'GBP'), findRichText: true),
-        findsWidgets);
-    expect(find.text('Double Room · Breakfast included'), findsOneWidget);
-    await tester.drag(
-      find.byType(CustomScrollView),
-      const Offset(0, -900),
-    );
-    await tester.pump(const Duration(milliseconds: 500));
-    final button = tester.widget<ElevatedButton>(find.byType(ElevatedButton));
-    expect(button.onPressed, isNotNull);
-    _expectNoFlutterException(tester);
-    controller.dispose();
-  });
-
-  testWidgets('LiteAPI result without optional content remains bookable',
-      (tester) async {
-    _usePhoneViewport(tester);
-    final controller = await _controllerFor(
-      _hotel(liteApi: true, price: '71', currency: 'EUR'),
-    );
-    await tester.pumpWidget(_app(controller));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-
-    expect(find.text('Central Test Hotel'), findsOneWidget);
-    expect(find.textContaining(_shown(tester, 71, 'EUR'), findRichText: true),
-        findsWidgets);
-    await tester.drag(
-      find.byType(CustomScrollView),
-      const Offset(0, -900),
-    );
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(
-      tester.widget<ElevatedButton>(find.byType(ElevatedButton)).onPressed,
-      isNotNull,
-    );
-    _expectNoFlutterException(tester);
-    controller.dispose();
-  });
-
   testWidgets('missing selection renders the existing detail error state',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(

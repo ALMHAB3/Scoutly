@@ -12,12 +12,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ArrayBlockingQueue;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
-import java.util.concurrent.Executor;
-import java.util.concurrent.ThreadPoolExecutor;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 /**
@@ -27,19 +21,6 @@ import java.util.function.Supplier;
 public class UnifiedInventoryService {
     private static final Set<String> DISPLAY_CURRENCIES =
             Set.of("USD", "EUR", "GBP", "LYD");
-    private static final Executor PROVIDER_EXECUTOR = new ThreadPoolExecutor(
-            2,
-            4,
-            30,
-            TimeUnit.SECONDS,
-            new ArrayBlockingQueue<>(32),
-            runnable -> {
-                Thread thread = new Thread(runnable, "scoutly-provider-search");
-                thread.setDaemon(true);
-                return thread;
-            },
-            new ThreadPoolExecutor.CallerRunsPolicy());
-
     private final ExchangeRateService exchangeRateService;
     private final AppSettingsService appSettings;
 
@@ -53,52 +34,6 @@ public class UnifiedInventoryService {
     /** For callers without settings storage (tests): default LYD rate. */
     public UnifiedInventoryService(ExchangeRateService exchangeRateService) {
         this(exchangeRateService, null);
-    }
-
-    public record SourceOutcome(
-            List<Map<String, Object>> items,
-            List<String> warnings,
-            String status,
-            Map<String, Object> diagnostics) {
-        public SourceOutcome(
-                List<Map<String, Object>> items,
-                List<String> warnings) {
-            this(items, warnings,
-                    items == null || items.isEmpty() ? "empty" : "success",
-                    Map.of());
-        }
-
-        public SourceOutcome {
-            items = items == null
-                    ? List.of()
-                    : items.stream().filter(item -> item != null).toList();
-            warnings = warnings == null
-                    ? List.of()
-                    : warnings.stream()
-                            .filter(warning -> warning != null && !warning.isBlank())
-                            .toList();
-            status = status == null || status.isBlank() ? "unknown" : status;
-            diagnostics = diagnostics == null ? Map.of() : Map.copyOf(diagnostics);
-        }
-
-        public static SourceOutcome of(List<Map<String, Object>> items) {
-            return new SourceOutcome(items, List.of());
-        }
-    }
-
-    public record ProviderSearch(
-            String source,
-            String warning,
-            Supplier<SourceOutcome> search) {
-        public ProviderSearch {
-            source = source == null ? "" : source.trim().toLowerCase(Locale.ROOT);
-            warning = warning == null || warning.isBlank()
-                    ? "External inventory is temporarily unavailable."
-                    : warning;
-            if (source.isBlank() || source.equals("partner") || search == null) {
-                throw new IllegalArgumentException("A provider source and search are required");
-            }
-        }
     }
 
     public record SearchOutcome(
@@ -152,40 +87,15 @@ public class UnifiedInventoryService {
             List<String> warnings) {}
 
     /**
-     * The partner supplier runs on the request thread so database/RLS transaction
-     * context is retained. Only the external provider call runs on the bounded
-     * executor.
+     * Normalizes partner search results (the only inventory source); a failed
+     * partner query becomes a warning instead of an error.
      */
     public SearchOutcome merge(
             String type,
             Supplier<List<Map<String, Object>>> partnerSearch,
-            Supplier<SourceOutcome> providerSearch,
-            String partnerWarning,
-            String providerWarning) {
-        return merge(
-                type,
-                partnerSearch,
-                List.of(new ProviderSearch("duffel", providerWarning, providerSearch)),
-                partnerWarning);
-    }
-
-    public SearchOutcome merge(
-            String type,
-            Supplier<List<Map<String, Object>>> partnerSearch,
-            List<ProviderSearch> providerSearches,
             String partnerWarning) {
-        List<ProviderSearch> providers = providerSearches == null
-                ? List.of()
-                : providerSearches.stream().filter(provider -> provider != null).toList();
-        List<CompletableFuture<SourceOutcome>> providerFutures = providers.stream()
-                .map(provider -> CompletableFuture.supplyAsync(
-                        provider.search(), PROVIDER_EXECUTOR))
-                .toList();
-
         List<String> warnings = new ArrayList<>();
         List<Map<String, Object>> results = new ArrayList<>();
-        Map<String, String> providerStatuses = new LinkedHashMap<>();
-        Map<String, Map<String, Object>> providerDiagnostics = new LinkedHashMap<>();
         try {
             List<Map<String, Object>> partnerItems = partnerSearch.get();
             if (partnerItems != null) {
@@ -197,55 +107,10 @@ public class UnifiedInventoryService {
         } catch (RuntimeException exception) {
             warnings.add(partnerWarning);
         }
-
-        for (int index = 0; index < providerFutures.size(); index++) {
-            SourceOutcome providerItems;
-            try {
-                providerItems = providerFutures.get(index).join();
-            } catch (CompletionException exception) {
-                warnings.add(providers.get(index).warning());
-                providerStatuses.put(providers.get(index).source(), "unavailable");
-                providerDiagnostics.put(
-                        providers.get(index).source(),
-                        Map.of("error_type", exception.getCause() == null
-                                ? exception.getClass().getSimpleName()
-                                : exception.getCause().getClass().getSimpleName()));
-                continue;
-            }
-            if (providerItems == null) {
-                warnings.add(providers.get(index).warning());
-                providerStatuses.put(providers.get(index).source(), "unavailable");
-                providerDiagnostics.put(providers.get(index).source(), Map.of());
-                continue;
-            }
-            providerStatuses.put(providers.get(index).source(), providerItems.status());
-            providerDiagnostics.put(
-                    providers.get(index).source(), providerItems.diagnostics());
-            providerItems.items().stream()
-                    .filter(item -> item != null)
-                    .map(item -> normalize(item, type))
-                    .forEach(results::add);
-            warnings.addAll(providerItems.warnings());
-        }
-
-        long partnerCount = results.stream()
-                .filter(item -> "partner".equals(item.get("source")))
-                .count();
-        Map<String, Long> sourceCounts = new LinkedHashMap<>();
-        sourceCounts.put("partner", partnerCount);
-        for (ProviderSearch provider : providers) {
-            sourceCounts.put(
-                    provider.source(),
-                    results.stream()
-                            .filter(item -> provider.source().equals(item.get("source")))
-                            .count());
-        }
         return new SearchOutcome(
                 List.copyOf(results),
                 List.copyOf(new LinkedHashSet<>(warnings)),
-                sourceCounts,
-                providerStatuses,
-                providerDiagnostics);
+                Map.of("partner", (long) results.size()));
     }
 
     public FilterOutcome filterHotels(
@@ -495,9 +360,8 @@ public class UnifiedInventoryService {
     private static Map<String, Object> normalize(Map<String, Object> original, String type) {
         Map<String, Object> item = new LinkedHashMap<>(original);
         String source = text(item.get("source")).toLowerCase(Locale.ROOT);
-        boolean supportedProvider = ("flight".equals(type) && "duffel".equals(source))
-                || ("hotel".equals(type) && "liteapi".equals(source));
-        if (!supportedProvider) source = "partner";
+        // Inventory comes from Scoutly's local partners only.
+        source = "partner";
         item.put("source", source);
         item.put("type", type);
 
@@ -596,7 +460,7 @@ public class UnifiedInventoryService {
         Object price = item.get("price");
         if (price == null) return List.of();
         Map<String, Object> offer = new LinkedHashMap<>();
-        offer.put("id", firstValue(item.get("duffel_offer_id"), item.get("id")));
+        offer.put("id", item.get("id"));
         offer.put("name", title);
         offer.put("price", price);
         offer.put("currency", item.get("currency"));

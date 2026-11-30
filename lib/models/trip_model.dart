@@ -20,7 +20,6 @@ class TripModel {
   final int? partnerListingId;
   final int passengerCount;
   final String source;
-  final String? sourceOfferId;
   final String priceCurrencyCode;
   final double? bookingDisplayAmount;
   final String bookingCurrencyCode;
@@ -50,7 +49,6 @@ class TripModel {
     this.partnerListingId,
     this.passengerCount = 1,
     this.source = 'partner',
-    this.sourceOfferId,
     this.priceCurrencyCode = 'USD',
     this.bookingDisplayAmount,
     String? bookingCurrencyCode,
@@ -120,7 +118,6 @@ class TripModel {
             : _intFromDynamic(json['partner_listing_id']),
         passengerCount: _intFromDynamic(json['passenger_count'], 1),
         source: (json['source'] ?? 'partner').toString(),
-        sourceOfferId: json['duffel_offer_id']?.toString(),
         priceCurrencyCode:
             (json['price_currency'] ?? 'USD').toString().toUpperCase(),
         bookingDisplayAmount: json['booking_display_amount'] == null
@@ -166,7 +163,6 @@ class TripModel {
         'partner_listing_id': partnerListingId,
         'passenger_count': passengerCount,
         'source': source,
-        'duffel_offer_id': sourceOfferId,
         'price_currency': priceCurrencyCode,
         'booking_display_amount': bookingDisplayAmount,
         'booking_currency': bookingCurrencyCode,
@@ -182,7 +178,6 @@ class TripModel {
     int? partnerListingId,
     int? passengerCount,
     String? source,
-    String? sourceOfferId,
     String? priceCurrencyCode,
     double? bookingDisplayAmount,
     String? bookingCurrencyCode,
@@ -212,7 +207,6 @@ class TripModel {
         partnerListingId: partnerListingId ?? this.partnerListingId,
         passengerCount: passengerCount ?? this.passengerCount,
         source: source ?? this.source,
-        sourceOfferId: sourceOfferId ?? this.sourceOfferId,
         priceCurrencyCode: priceCurrencyCode ?? this.priceCurrencyCode,
         bookingDisplayAmount: bookingDisplayAmount ?? this.bookingDisplayAmount,
         bookingCurrencyCode: bookingCurrencyCode ?? this.bookingCurrencyCode,

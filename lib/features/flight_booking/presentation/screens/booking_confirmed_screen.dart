@@ -250,8 +250,7 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
     // Show what was actually charged. The partner confirm API returns its own
     // total in USD (total_price) without the display amount, which was then
     // shown with the booking currency's label (e.g. "LYD 118.400" for 118.40
-    // USD), so use the charged amount from the draft. A Duffel confirmation is
-    // built in the app from the saved trip and is already in that currency.
+    // USD), so use the charged amount from the draft.
     final fromServer = widget.initialConfirmation == null;
     final paidAmount =
         fromServer ? widget.draft.totalPrice : confirmation.totalPrice;
@@ -274,28 +273,6 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
               fontSize: 12,
             ),
           ),
-          if (flight.isDuffelOffer) ...[
-            const SizedBox(height: 8),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: Text(
-                  l10n.flightSimulationBadge,
-                  style: const TextStyle(
-                    color: AppColors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ),
-          ],
           const SizedBox(height: 4),
           Text(
             '${flight.originCity} to ${flight.destinationCity}',

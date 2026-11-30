@@ -33,9 +33,6 @@ class PartnerControllerTest {
     private final ProfilePhotoStorage imageStorage = mock(ProfilePhotoStorage.class);
     private final AirportDirectoryService airportDirectoryService =
             mock(AirportDirectoryService.class);
-    private final DuffelFlightService duffelFlightService = mock(DuffelFlightService.class);
-    private final LiteApiHotelService liteApiHotelService =
-            mock(LiteApiHotelService.class);
     private final HotelDestinationCatalogService hotelDestinationCatalogService =
             mock(HotelDestinationCatalogService.class);
     private final PartnerController controller = new PartnerController(
@@ -43,8 +40,6 @@ class PartnerControllerTest {
             imageStorage,
             mock(GooglePlacesRatingSync.class),
             airportDirectoryService,
-            duffelFlightService,
-            liteApiHotelService,
             hotelDestinationCatalogService,
             mock(ExchangeRateService.class),
             new AppSettingsService(jdbc));
@@ -714,21 +709,10 @@ class PartnerControllerTest {
     }
 
     @Test
-    void flightSearchKeepsPartnerResultsWhenDuffelIsUnavailable() {
+    void flightSearchReturnsLocalPartnerFlights() {
         when(jdbc.queryForList(contains("WHERE l.type = 'flight'")))
                 .thenReturn(List.of(partnerFlight(
                         25L, "MRA", "MJI", "2026-11-10T08:00:00", 3)));
-        when(duffelFlightService.isConfigured()).thenReturn(true);
-        when(duffelFlightService.searchFlights(
-                eq("MRA"),
-                eq("MJI"),
-                eq(java.time.LocalDate.parse("2026-11-10")),
-                isNull(),
-                eq(2),
-                eq("economy")))
-                .thenThrow(new ResponseStatusException(
-                        org.springframework.http.HttpStatus.BAD_GATEWAY,
-                        "provider unavailable"));
 
         Map<String, Object> response = controller.searchFlights(
                 "MRA", "MJI", "2026-11-10", null, 2, "economy");
@@ -739,69 +723,7 @@ class PartnerControllerTest {
     }
 
     @Test
-    void hotelSearchUsesLiteApiAndPreservesProviderOffers() {
-        when(jdbc.queryForList(contains("WHERE l.type = 'hotel'")))
-                .thenReturn(List.of());
-        Map<String, Object> liteApiHotel = Map.of(
-                "id", "liteapi-lp123",
-                "source", "liteapi",
-                "name", "LiteAPI Data Hotel",
-                "price", new BigDecimal("125.00"),
-                "price_currency", "USD",
-                "availability_known", true,
-                "available_rooms", 2,
-                "offers", List.of(Map.of(
-                        "room_name", "Double",
-                        "price_per_night", new BigDecimal("125.00"),
-                        "stay_total", new BigDecimal("250.00"),
-                        "currency", "USD")));
-        when(liteApiHotelService.searchHotels(
-                "London",
-                LocalDate.parse("2026-12-01"),
-                LocalDate.parse("2026-12-03"),
-                1,
-                2,
-                "USD",
-                null,
-                null,
-                ""))
-                .thenReturn(UnifiedInventoryService.SourceOutcome.of(
-                        List.of(liteApiHotel)));
-
-        Map<String, Object> response = controller.searchHotels(
-                "London",
-                "2026-12-01",
-                "2026-12-03",
-                1,
-                2,
-                "USD",
-                null,
-                null,
-                null,
-                null,
-                null,
-                null);
-
-        List<?> hotels = (List<?>) response.get("hotels");
-        assertEquals(1, hotels.size());
-        assertEquals(Map.of(
-                "partner", 0L, "liteapi", 1L),
-                response.get("sources"));
-        assertEquals(List.of(), response.get("warnings"));
-        verify(liteApiHotelService).searchHotels(
-                "London",
-                LocalDate.parse("2026-12-01"),
-                LocalDate.parse("2026-12-03"),
-                1,
-                2,
-                "USD",
-                null,
-                null,
-                "");
-    }
-
-    @Test
-    void liteApiAccessFailureKeepsPartnerHotelsVisible() {
+    void hotelSearchReturnsLocalPartnerHotels() {
         Map<String, Object> partnerHotel = new LinkedHashMap<>(Map.ofEntries(
                 Map.entry("id", 17L),
                 Map.entry("title", "Partner London Hotel"),
@@ -826,20 +748,6 @@ class PartnerControllerTest {
                 contains("WHERE l.type = 'hotel'"),
                 any(Object[].class)))
                 .thenReturn(List.of(partnerHotel));
-        when(liteApiHotelService.searchHotels(
-                eq("London"),
-                eq(LocalDate.parse("2026-12-01")),
-                eq(LocalDate.parse("2026-12-03")),
-                eq(1),
-                eq(2),
-                eq("USD"),
-                isNull(),
-                isNull(),
-                eq("")))
-                .thenReturn(new UnifiedInventoryService.SourceOutcome(
-                        List.of(),
-                        List.of("LiteAPI access was denied.")));
-
         Map<String, Object> response = controller.searchHotels(
                 "London",
                 "2026-12-01",
@@ -857,8 +765,8 @@ class PartnerControllerTest {
         List<?> hotels = (List<?>) response.get("hotels");
         assertEquals(1, hotels.size());
         assertEquals("partner", ((Map<?, ?>) hotels.getFirst()).get("source"));
-        assertEquals(Map.of("partner", 1L, "liteapi", 0L), response.get("sources"));
-        assertEquals(List.of("LiteAPI access was denied."), response.get("warnings"));
+        assertEquals(Map.of("partner", 1L), response.get("sources"));
+        assertEquals(List.of(), response.get("warnings"));
     }
 
     @Test

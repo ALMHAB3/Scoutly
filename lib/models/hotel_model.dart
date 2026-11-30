@@ -84,8 +84,6 @@ class HotelModel {
     this.offers = const [],
   });
 
-  bool get isLiteApiOffer => source == 'liteapi';
-
   /// The search contract supplies a per-room, per-night provider amount.
   double? get comparisonNightlyPrice =>
       hasComparisonPrice && pricePerNight.isFinite && pricePerNight >= 0

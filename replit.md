@@ -79,7 +79,7 @@ comparisons need no exchange rate. Comparisons retain full precision before
 display rounding.
 
 Flight comparisons use the requested cabin's traveler total. Partner outbound
-prices are not comparable with Duffel round-trip totals. Hotel comparisons and
+prices are not ranked as round-trip totals. Hotel comparisons and
 category thresholds use per-room, per-night prices in the selected currency;
 these are not a guarantee of equivalent taxes or fees.
 

@@ -65,8 +65,6 @@ public class PartnerController {
     private final ProfilePhotoStorage imageStorage;
     private final GooglePlacesRatingSync googlePlacesRatingSync;
     private final AirportDirectoryService airportDirectoryService;
-    private final DuffelFlightService duffelFlightService;
-    private final LiteApiHotelService liteApiHotelService;
     private final HotelDestinationCatalogService hotelDestinationCatalogService;
     private final UnifiedInventoryService unifiedInventoryService;
 
@@ -75,8 +73,6 @@ public class PartnerController {
             ProfilePhotoStorage imageStorage,
             GooglePlacesRatingSync googlePlacesRatingSync,
             AirportDirectoryService airportDirectoryService,
-            DuffelFlightService duffelFlightService,
-            LiteApiHotelService liteApiHotelService,
             HotelDestinationCatalogService hotelDestinationCatalogService,
             ExchangeRateService exchangeRateService,
             AppSettingsService appSettingsService) {
@@ -84,8 +80,6 @@ public class PartnerController {
         this.imageStorage = imageStorage;
         this.googlePlacesRatingSync = googlePlacesRatingSync;
         this.airportDirectoryService = airportDirectoryService;
-        this.duffelFlightService = duffelFlightService;
-        this.liteApiHotelService = liteApiHotelService;
         this.hotelDestinationCatalogService = hotelDestinationCatalogService;
         this.unifiedInventoryService =
                 new UnifiedInventoryService(exchangeRateService, appSettingsService);
@@ -758,7 +752,6 @@ public class PartnerController {
         if (!Set.of("one_way", "round_trip").contains(tripType)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid trip_type");
         }
-        boolean roundTrip = "round_trip".equals(tripType);
         if (tripDurationDays < 1 || tripDurationDays > 60) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "trip_duration_days must be between 1 and 60");
@@ -790,7 +783,7 @@ public class PartnerController {
                     "flights", List.of(),
                     "months", selectedMonths.stream().map(YearMonth::toString).toList(),
                     "warnings", List.of(),
-                    "sources", Map.of("partner", 0L, "duffel", 0L));
+                    "sources", Map.of("partner", 0L));
         }
 
         UnifiedInventoryService.SearchOutcome merged = unifiedInventoryService.merge(
@@ -801,24 +794,7 @@ public class PartnerController {
                         Set.copyOf(departureDates),
                         adults,
                         normalizedClass),
-                () -> {
-                    if (!duffelFlightService.isConfigured()) {
-                        return new UnifiedInventoryService.SourceOutcome(
-                                List.of(), List.of("Duffel flight search is not configured."));
-                    }
-                    DuffelFlightService.SearchOutcome provider =
-                            duffelFlightService.searchFlightsForDatesWithWarnings(
-                                    originCode,
-                                    destinationCode,
-                                    departureDates,
-                                    roundTrip ? tripDurationDays : null,
-                                    adults,
-                                    normalizedClass);
-                    return new UnifiedInventoryService.SourceOutcome(
-                            provider.flights(), provider.warnings());
-                },
-                "Partner flight inventory is temporarily unavailable.",
-                "Duffel flight results are temporarily unavailable.");
+                "Partner flight inventory is temporarily unavailable.");
         List<Map<String, Object>> flights = new ArrayList<>(merged.items());
         flights.sort(Comparator.comparing(flight -> text(flight.get("departure_time"))));
         return Map.of(
@@ -865,22 +841,7 @@ public class PartnerController {
                         Set.of(requestedDeparture),
                         adults,
                         normalizedClass),
-                () -> {
-                    if (!duffelFlightService.isConfigured()) {
-                        return new UnifiedInventoryService.SourceOutcome(
-                                List.of(), List.of("Duffel flight search is not configured."));
-                    }
-                    return UnifiedInventoryService.SourceOutcome.of(
-                            duffelFlightService.searchFlights(
-                                    originCode,
-                                    destinationCode,
-                                    requestedDeparture,
-                                    requestedReturn,
-                                    adults,
-                                    normalizedClass));
-                },
-                "Partner flight inventory is temporarily unavailable.",
-                "Duffel flight results are temporarily unavailable.");
+                "Partner flight inventory is temporarily unavailable.");
         List<Map<String, Object>> flights = merged.items();
         return Map.of(
                 "flights", flights,
@@ -893,10 +854,7 @@ public class PartnerController {
         long partner = flights.stream()
                 .filter(flight -> "partner".equals(flight.get("source")))
                 .count();
-        long duffel = flights.stream()
-                .filter(flight -> "duffel".equals(flight.get("source")))
-                .count();
-        return Map.of("partner", partner, "duffel", duffel);
+        return Map.of("partner", partner);
     }
 
     private List<Map<String, Object>> partnerFlightListings(
@@ -1108,26 +1066,11 @@ public class PartnerController {
                         HttpStatus.BAD_REQUEST, "Invalid hotel stay dates");
             }
         }
-        List<UnifiedInventoryService.ProviderSearch> hotelProviders = List.of(
-                new UnifiedInventoryService.ProviderSearch(
-                        "liteapi",
-                        "LiteAPI hotel inventory is temporarily unavailable.",
-                        () -> liteApiHotelService.searchHotels(
-                                normalizedCity,
-                                parsedCheckIn,
-                                parsedCheckOut,
-                                rooms,
-                                guests,
-                                normalizedCurrency,
-                                latitude,
-                                longitude,
-                                normalizedCountryCode)));
         UnifiedInventoryService.SearchOutcome merged = unifiedInventoryService.merge(
                 "hotel",
                 () -> hotelSearchRows(normalizedCity).stream()
                         .map(row -> publicListing(row, "hotel"))
                         .toList(),
-                hotelProviders,
                 "Partner hotel inventory is temporarily unavailable.");
         UnifiedInventoryService.FilterOutcome filtered =
                 unifiedInventoryService.filterHotels(
@@ -1136,8 +1079,6 @@ public class PartnerController {
         warnings.addAll(filtered.warnings());
         long partnerCount = filtered.hotels().stream()
                 .filter(hotel -> "partner".equals(hotel.get("source"))).count();
-        long liteApiCount = filtered.hotels().stream()
-                .filter(hotel -> "liteapi".equals(hotel.get("source"))).count();
         List<String> distinctWarnings = warnings.stream().distinct().toList();
         boolean hasProviderFailure = merged.providerStatuses().values().stream()
                 .anyMatch(status -> "error".equals(status)
@@ -1161,9 +1102,7 @@ public class PartnerController {
 
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("hotels", filtered.hotels());
-        response.put("sources", Map.of(
-                "partner", partnerCount,
-                "liteapi", liteApiCount));
+        response.put("sources", Map.of("partner", partnerCount));
         response.put("warnings", distinctWarnings);
         response.put("status", searchStatus);
         response.put("reason", reason);

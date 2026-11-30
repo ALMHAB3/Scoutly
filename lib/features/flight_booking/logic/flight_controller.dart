@@ -58,9 +58,9 @@ class FlightController extends ChangeNotifier {
   }
 
   double? comparisonPrice(FlightModel flight) {
-    // A Partner listing has no return leg. Do not rank its one-way price
-    // against a Duffel round-trip total.
-    if (searchParams?.isRoundTrip == true && !flight.isDuffelOffer) return null;
+    // A partner listing has no return leg, so a one-way price is not ranked
+    // as a round-trip total.
+    if (searchParams?.isRoundTrip == true) return null;
     if (flight.comparisonTotal(
           passengers: searchParams?.passengers ?? 1,
           seatClass: searchParams?.seatClass ?? 'economy',

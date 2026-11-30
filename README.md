@@ -138,10 +138,6 @@ in the Supabase database after `20261101_role_access_rls.sql`. After the table
 exists, it supplies cached destination names. If the table is unavailable,
 suggestions fall back to OpenTripMap geonames and a small built-in city list.
 
-Hotel availability and price data are requested from LiteAPI's `POST
-/hotels/rates` endpoint using `LITEAPI_API_KEY`. The guest nationality defaults
-to `LY` and can be changed with `LITEAPI_GUEST_NATIONALITY`; the API key and
-optional `LITEAPI_BASE_URL` belong in backend environment settings only.
-LiteAPI is read-only in Scoutly: hotel checkout continues through the existing
-simulated partner-payment flow. Partner hotel listings remain available as a
-fallback if LiteAPI is unavailable.
+Flights and hotels come only from Scoutly's local (Libyan) partner listings;
+there is no external flight or hotel provider. Hotel checkout uses the existing
+simulated partner-payment flow.

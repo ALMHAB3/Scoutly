@@ -1,8 +1,7 @@
 import 'flight_model.dart';
 
 /// Search/summary estimate for a flight. Partner inventory uses Scoutly's
-/// existing 12% tax and $12 service-fee rules; Duffel supplies a total quote
-/// whose tax split is not available in the normalized offer.
+/// existing 12% tax and $12 service-fee rules.
 class FlightPriceBreakdown {
   final double subtotal;
   final double? taxesAndFees;
@@ -34,15 +33,6 @@ class FlightPriceBreakdown {
         serviceFee: null,
         total: 0,
         providerTotalIncludesFees: false,
-      );
-    }
-    if (flight.priceIsTotal) {
-      return FlightPriceBreakdown(
-        subtotal: quoted,
-        taxesAndFees: null,
-        serviceFee: null,
-        total: quoted,
-        providerTotalIncludesFees: true,
       );
     }
     final tax = quoted * 0.12;

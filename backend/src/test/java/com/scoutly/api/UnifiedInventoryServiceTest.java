@@ -21,160 +21,36 @@ class UnifiedInventoryServiceTest {
             new UnifiedInventoryService(exchangeRates);
 
     @Test
-    void mergesPartnerAndLiteApiResultsIntoTheSameLegacyCompatibleShape() {
-        Map<String, Object> partnerHotel = Map.of(
-                "id", "partner-7",
-                "source", "partner",
-                "name", "Partner Hotel",
-                "city", "Tripoli",
-                "price_per_night", new BigDecimal("84.50"),
-                "price_currency", "USD",
-                "booking_ref", "must-not-leak",
-                "amenities", List.of("Wi-Fi"),
-                "image_url", "https://example.com/partner.jpg");
-        Map<String, Object> liteApiHotel = Map.of(
-                "id", "liteapi-8",
-                "source", "liteapi",
-                "name", "LiteAPI Hotel",
-                "city", "Tripoli",
-                "price_per_night", new BigDecimal("100.00"),
-                "price_currency", "GBP",
-                "offers", List.of(
-                        Map.of("id", "rate-1", "price_per_night", 100, "price_currency", "GBP"),
-                        Map.of("id", "rate-2", "price_per_night", 120, "price_currency", "GBP")),
-                "gallery_images", List.of("https://example.com/liteapi.jpg"));
-
+    void mergeNormalizesPartnerResultsAndHidesBookingReferences() {
         UnifiedInventoryService.SearchOutcome result = service.merge(
                 "hotel",
-                () -> List.of(partnerHotel),
-                List.of(new UnifiedInventoryService.ProviderSearch(
-                        "liteapi",
-                        "LiteAPI unavailable",
-                        () -> UnifiedInventoryService.SourceOutcome.of(
-                                List.of(liteApiHotel)))),
-                "Partner inventory unavailable");
-
-        assertEquals(2, result.items().size());
-        assertEquals(Map.of("partner", 1L, "liteapi", 1L), result.sources());
-        Map<String, Object> partner = result.items().getFirst();
-        Map<String, Object> liteApi = result.items().getLast();
-        for (Map<String, Object> item : result.items()) {
-            for (String key : List.of(
-                    "id", "source", "type", "title", "location", "price", "currency",
-                    "dates", "images", "rating", "amenities", "offers", "booking_ref")) {
-                assertTrue(item.containsKey(key), "missing unified field: " + key);
-            }
-            assertEquals("hotel", item.get("type"));
-            assertEquals(null, item.get("booking_ref"));
-        }
-        assertEquals("Partner Hotel", partner.get("title"));
-        assertEquals(2, ((List<?>) liteApi.get("offers")).size());
-        assertEquals("GBP", liteApi.get("currency"));
-        assertEquals(
-                List.of("https://example.com/liteapi.jpg"), liteApi.get("images"));
-        assertTrue(((Map<?, ?>) ((List<?>) liteApi.get("offers")).getFirst())
-                .containsKey("conditions"));
-    }
-
-    @Test
-    void providerFailureKeepsPartnerResultsAndReturnsAWarning() {
-        UnifiedInventoryService.SearchOutcome result = service.merge(
-                "hotel",
-                () -> List.of(Map.of(
-                        "id", "partner-1",
-                        "source", "partner",
-                        "name", "Partner Hotel",
-                        "price_per_night", 80)),
-                () -> {
-                    throw new IllegalStateException("provider down");
-                },
-                "Partner inventory unavailable",
-                "LiteAPI unavailable");
-
-        assertEquals(1, result.items().size());
-        assertEquals("partner", result.items().getFirst().get("source"));
-        assertTrue(result.warnings().contains("LiteAPI unavailable"));
-    }
-
-    @Test
-    void emptyLiteApiRatesDoNotRemovePartnerFallbackHotels() {
-        UnifiedInventoryService.SearchOutcome result = service.merge(
-                "hotel",
-                () -> List.of(Map.of(
-                        "id", "partner-tripoli-1",
-                        "source", "partner",
-                        "name", "Partner Hotel",
-                        "price_per_night", 80)),
-                List.of(new UnifiedInventoryService.ProviderSearch(
-                        "liteapi",
-                        "LiteAPI returned no rates",
-                        () -> new UnifiedInventoryService.SourceOutcome(
-                                List.of(),
-                                List.of("No LiteAPI rates for the selected dates."),
-                                "empty",
-                                Map.of(
-                                        "metadata_count", 0,
-                                        "rates_count", 0,
-                                        "rates_http_status", 200)))),
+                () -> Arrays.asList(
+                        Map.of("id", "partner-1", "name", "Al-Masa Hotel",
+                                "source", "liteapi", "booking_ref", "SECRET"),
+                        null),
                 "Partner unavailable");
 
         assertEquals(1, result.items().size());
-        assertEquals("partner-tripoli-1", result.items().getFirst().get("id"));
-        assertEquals(Map.of("partner", 1L, "liteapi", 0L), result.sources());
-        assertEquals("empty", result.providerStatuses().get("liteapi"));
-        assertEquals(0, result.providerDiagnostics()
-                .get("liteapi").get("rates_count"));
-        assertTrue(result.warnings().contains(
-                "No LiteAPI rates for the selected dates."));
+        Map<String, Object> hotel = result.items().getFirst();
+        assertEquals("partner", hotel.get("source"));
+        assertEquals("hotel", hotel.get("type"));
+        assertEquals("Al-Masa Hotel", hotel.get("title"));
+        assertEquals(null, hotel.get("booking_ref"));
+        assertEquals(Map.of("partner", 1L), result.sources());
+        assertTrue(result.warnings().isEmpty());
     }
 
     @Test
-    void oneProviderFailureDoesNotRemoveResultsFromOtherProviders() {
-        UnifiedInventoryService.SearchOutcome result = service.merge(
-                "hotel",
-                () -> List.of(Map.of(
-                        "id", "partner-1",
-                        "source", "partner",
-                        "name", "Partner Hotel")),
-                List.of(
-                        new UnifiedInventoryService.ProviderSearch(
-                                "liteapi",
-                                "LiteAPI unavailable",
-                                () -> UnifiedInventoryService.SourceOutcome.of(List.of(Map.of(
-                                        "id", "liteapi-1",
-                                        "source", "liteapi",
-                                        "name", "LiteAPI Hotel")))),
-                        new UnifiedInventoryService.ProviderSearch(
-                                "liteapi",
-                                "LiteAPI secondary lookup unavailable",
-                                () -> {
-                                    throw new IllegalStateException("content provider denied");
-                                })),
-                "Partner unavailable");
-
-        assertEquals(2, result.items().size());
-        assertEquals(Map.of(
-                "partner", 1L, "liteapi", 1L), result.sources());
-        assertTrue(result.warnings().contains("LiteAPI secondary lookup unavailable"));
-    }
-
-    @Test
-    void partnerFailureKeepsDuffelFlightResultsAndReturnsAWarning() {
+    void partnerFailureReturnsAWarningInsteadOfAnError() {
         UnifiedInventoryService.SearchOutcome result = service.merge(
                 "flight",
                 () -> {
                     throw new IllegalStateException("database down");
                 },
-                () -> UnifiedInventoryService.SourceOutcome.of(List.of(Map.of(
-                        "id", "duffel-srr-1",
-                        "source", "duffel",
-                        "name", "Duffel flight"))),
-                "Partner unavailable",
-                "Duffel unavailable");
+                "Partner unavailable");
 
-        assertEquals(1, result.items().size());
-        assertEquals("duffel", result.items().getFirst().get("source"));
-        assertTrue(result.warnings().contains("Partner unavailable"));
+        assertTrue(result.items().isEmpty());
+        assertEquals(List.of("Partner unavailable"), result.warnings());
     }
 
     @Test
@@ -259,18 +135,12 @@ class UnifiedInventoryServiceTest {
     }
 
     @Test
-    void nullProviderRowsAndNullFilterInputAreHandledSafely() {
-        UnifiedInventoryService.SourceOutcome source =
-                new UnifiedInventoryService.SourceOutcome(
-                        Arrays.asList(null, Map.of("id", "hotel-1")),
-                        Arrays.asList(null, " "));
+    void nullFilterInputIsHandledSafely() {
         UnifiedInventoryService.FilterOutcome filtered = service.filterHotels(
                 null,
                 new UnifiedInventoryService.HotelFilters(
                         "USD", null, null, null, null, null, null));
 
-        assertEquals(1, source.items().size());
-        assertTrue(source.warnings().isEmpty());
         assertTrue(filtered.hotels().isEmpty());
         assertTrue(filtered.warnings().isEmpty());
     }

@@ -26,14 +26,13 @@ PriceComparison comparison({Future<ExchangeRates> Function()? load}) =>
     PriceComparison(loadRates: load ?? () async => rates(), clock: () => now);
 
 FlightModel flight(String id, double price, String currency,
-        {bool total = false, double? business}) =>
+        {double? business}) =>
     FlightModel.fromJson({
       'id': id,
-      'source': total ? 'duffel' : 'partner',
+      'source': 'partner',
       'economy_price': price,
       'business_price': business,
       'price_currency': currency,
-      'price_is_total': total,
       'duration_minutes': price.toInt(),
     });
 
@@ -42,7 +41,7 @@ HotelModel hotel(String id, double price, String currency) =>
       'id': id,
       'price_per_night': price,
       'price_currency': currency,
-      'source': currency == 'USD' ? 'partner' : 'duffel',
+      'source': 'partner',
     });
 
 FlightSearchParams flightParams(
@@ -103,8 +102,7 @@ void main() {
   });
 
   test(
-      'flight search breakdown matches partner checkout estimate and preserves'
-      ' Duffel inclusive total', () {
+      'flight search breakdown matches partner checkout estimate', () {
     final partner = FlightPriceBreakdown.forSearch(
       flight: flight('partner-1', 100, 'USD'),
       passengers: 2,
@@ -115,15 +113,6 @@ void main() {
     expect(partner.serviceFee, 12);
     expect(partner.total, 236);
     expect(partner.providerTotalIncludesFees, isFalse);
-
-    final duffel = FlightPriceBreakdown.forSearch(
-      flight: flight('duffel-1', 236, 'EUR', total: true),
-      passengers: 2,
-      seatClass: 'economy',
-    );
-    expect(duffel.total, 236);
-    expect(duffel.taxesAndFees, isNull);
-    expect(duffel.providerTotalIncludesFees, isTrue);
   });
   test('USD pivot conversion, identity and full-precision comparison',
       () async {
@@ -205,26 +194,25 @@ void main() {
       () async {
     final original = [
       flight('usd', 90, 'USD', business: 150),
-      flight('eur', 60, 'EUR', total: true),
-      flight('unknown', 1, 'XXX', total: true),
+      flight('cheap', 60, 'USD'),
+      flight('unknown', 1, 'XXX'),
     ];
     final c = FlightController(
         comparison: comparison(), searchFlights: (_) async => original);
     await c.search(flightParams());
-    expect(c.results.map((f) => f.id), ['eur', 'usd', 'unknown']);
+    expect(c.results.map((f) => f.id), ['cheap', 'usd', 'unknown']);
     expect(c.comparisonPrice(original[0]), 213.6);
-    expect(c.comparisonPrice(original[1]), 120);
+    expect(c.comparisonPrice(original[1]), closeTo(146.4, 0.001));
     c.setMaxBudget(150);
-    expect(c.results.map((f) => f.id), ['eur']);
+    expect(c.results.map((f) => f.id), ['cheap']);
     c.comparison.setCurrency('EUR');
-    expect(c.results.map((f) => f.id), ['eur', 'usd']);
+    expect(c.results.map((f) => f.id), ['cheap', 'usd']);
     c.setMaxBudget(null);
     await c.search(flightParams(cabin: 'business'));
     expect(
         c.comparisonPrice(original[0]), 174); // Includes partner tax and fee.
     expect(original[0].economyPrice, 90);
     expect(original[1].economyPrice, 60);
-    expect(original[1].priceCurrencyCode, 'EUR');
     c.setSort(FlightSort.fastest);
     expect(c.results.first.id, 'unknown');
   });
@@ -232,15 +220,10 @@ void main() {
   test('outbound-only Partner fares cannot rank against round-trip totals',
       () async {
     final partner = flight('partner', 10, 'USD');
-    final duffel = flight('duffel', 80, 'EUR', total: true);
     final c = FlightController(
-        comparison: comparison(),
-        searchFlights: (_) async => [partner, duffel]);
+        comparison: comparison(), searchFlights: (_) async => [partner]);
     await c.search(flightParams(roundTrip: true));
     expect(c.comparisonPrice(partner), isNull);
-    expect(c.results.first, duffel);
-    c.setMaxBudget(200);
-    expect(c.results, [duffel]);
     expect(partner.economyPrice, 10);
   });
 
