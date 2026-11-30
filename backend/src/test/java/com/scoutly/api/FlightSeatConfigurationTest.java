@@ -14,7 +14,7 @@ class FlightSeatConfigurationTest {
     }
 
     @Test
-    void actualLayoutAndUnpricedFaresAreNotFabricated() {
+    void actualLayoutIsKeptAndEveryCabinClassIsOffered() {
         Map<String, Object> result = FlightSeatConfiguration.response(
                 listing("2-2", 16, 25, Map.of("business_price", 331)), List.of("1A"), 2);
         assertEquals(List.of("A", "B", "C", "D"), result.get("seat_letters"));
@@ -22,7 +22,11 @@ class FlightSeatConfigurationTest {
         assertEquals(1, cabins.size());
         assertEquals(64, ((Map<?, ?>) cabins.getFirst()).get("total_seats"));
         List<?> fares = (List<?>) result.get("fares");
-        assertEquals(2, fares.size());
+        assertEquals(3, fares.size());
+        // The airline's own business price wins; first class falls back to
+        // the default multiplier over the 138 economy fare.
+        assertEquals(new java.math.BigDecimal("331"), ((Map<?, ?>) fares.get(1)).get("price"));
+        assertEquals(new java.math.BigDecimal("414.00"), ((Map<?, ?>) fares.get(2)).get("price"));
         assertEquals(23, ((Map<?, ?>) fares.getFirst()).get("available_seats"));
         assertEquals(true, ((Map<?, ?>) fares.getFirst()).get("shared_inventory"));
         assertEquals(Set.of(1, 7, 8), result.get("extra_legroom_rows"));
@@ -71,5 +75,16 @@ class FlightSeatConfigurationTest {
         assertEquals(FlightSeatConfiguration.TAX_RATE, pricing.get("tax_rate"));
         assertEquals(FlightSeatConfiguration.BOOKING_FEE, pricing.get("booking_fee"));
         assertEquals(FlightSeatConfiguration.EXTRAS, pricing.get("extras"));
+    }
+
+    @Test
+    void classPriceUsesAirlinePriceOrDefaultMultiplier() {
+        assertEquals(new java.math.BigDecimal("500"),
+                FlightSeatConfiguration.classPrice(100, "500", "business"));
+        assertEquals(new java.math.BigDecimal("200.00"),
+                FlightSeatConfiguration.classPrice(100, null, "business"));
+        assertEquals(new java.math.BigDecimal("300.00"),
+                FlightSeatConfiguration.classPrice("100", "", "first"));
+        assertNull(FlightSeatConfiguration.classPrice(null, null, "first"));
     }
 }

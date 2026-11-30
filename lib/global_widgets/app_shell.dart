@@ -14,6 +14,10 @@ import 'offline_banner.dart';
 class AppShellTabController {
   static final ValueNotifier<int?> pendingIndex = ValueNotifier<int?>(null);
 
+  /// The tab currently shown by [AppShell]; highlighted in the dock bar that
+  /// stays visible on screens pushed above the shell.
+  static final ValueNotifier<int> currentIndex = ValueNotifier<int>(0);
+
   static void goToChatbot() => pendingIndex.value = 2;
   static void goToTab(int index) => pendingIndex.value = index;
 }
@@ -44,6 +48,7 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
     _selectedIndex =
         AppShellTabController.pendingIndex.value ?? widget.initialIndex;
     AppShellTabController.pendingIndex.value = null;
+    AppShellTabController.currentIndex.value = _selectedIndex;
     AppShellTabController.pendingIndex.addListener(_onPendingIndexChanged);
     _animController = AnimationController(
         vsync: this, duration: const Duration(milliseconds: 250));
@@ -68,6 +73,7 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
   void _onItemTapped(int index) {
     if (index == _selectedIndex) return;
     setState(() => _selectedIndex = index);
+    AppShellTabController.currentIndex.value = index;
     _animController
       ..reset()
       ..forward();
@@ -113,8 +119,13 @@ class AppDockBar extends StatelessWidget {
 
   /// For screens pushed above the shell: closes them and opens [index].
   static void leaveTo(BuildContext context, int index) {
+    leaveWith(Navigator.of(context), index);
+  }
+
+  static void leaveWith(NavigatorState navigator, int index) {
     AppShellTabController.goToTab(index);
-    Navigator.of(context).popUntil((route) => route.isFirst);
+    navigator.popUntil(
+        (route) => route.settings.name == _homeRouteName || route.isFirst);
   }
 
   @override
@@ -266,6 +277,145 @@ class AppDockBar extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+const String _homeRouteName = '/home';
+
+/// Route names whose screens never show the customer dock bar.
+const Set<String> _dockFreeRoutes = {
+  '/',
+  '/onboarding',
+  '/auth',
+  '/register',
+  '/forgot-password',
+  '/verify-code',
+  '/reset-password',
+  '/admin-dashboard',
+  '/partner-dashboard',
+};
+
+/// Tracks the page stack so the dock bar can stay visible on every customer
+/// screen pushed above [AppShell] (which draws its own bar).
+class DockRouteObserver extends NavigatorObserver {
+  DockRouteObserver._();
+  static final DockRouteObserver instance = DockRouteObserver._();
+
+  final ValueNotifier<bool> showDock = ValueNotifier<bool>(false);
+  final List<Route<dynamic>> _pages = [];
+
+  void _update() {
+    final names = _pages.map((route) => route.settings.name).toList();
+    final shell = names.lastIndexOf(_homeRouteName);
+    if (shell == -1 || shell == names.length - 1) {
+      showDock.value = false;
+      return;
+    }
+    // Only the screens opened on top of the shell decide; sign-in and
+    // dashboard flows never show the customer bar.
+    showDock.value = !names
+        .skip(shell + 1)
+        .any((name) => name != null && _dockFreeRoutes.contains(name));
+  }
+
+  bool _isPage(Route<dynamic>? route) => route is PageRoute;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (_isPage(route)) {
+      _pages.add(route);
+      _update();
+    }
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (_pages.remove(route)) _update();
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (_pages.remove(route)) _update();
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    final index = oldRoute == null ? -1 : _pages.indexOf(oldRoute);
+    if (index != -1) {
+      if (_isPage(newRoute)) {
+        _pages[index] = newRoute!;
+      } else {
+        _pages.removeAt(index);
+      }
+    } else if (_isPage(newRoute)) {
+      _pages.add(newRoute!);
+    }
+    _update();
+  }
+}
+
+/// Wraps the whole app (MaterialApp.builder) and shows the dock bar under any
+/// customer screen opened from the main tabs, so navigation is always one tap
+/// away. Hidden while the on-screen keyboard is open.
+class PersistentDockScope extends StatelessWidget {
+  final Widget child;
+  final GlobalKey<NavigatorState> navigatorKey;
+
+  const PersistentDockScope({
+    super.key,
+    required this.child,
+    required this.navigatorKey,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: DockRouteObserver.instance.showDock,
+      builder: (context, show, _) {
+        final media = MediaQuery.of(context);
+        if (!show || media.viewInsets.bottom > 0) return child;
+        final bottomInset = media.padding.bottom;
+        return Column(
+          children: [
+            Expanded(
+              child: MediaQuery.removePadding(
+                context: context,
+                removeBottom: true,
+                child: child,
+              ),
+            ),
+            SizedBox(
+              height: 92 + bottomInset,
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                child: Overlay(
+                  initialEntries: [
+                    OverlayEntry(
+                      builder: (_) => Material(
+                        color: Theme.of(context).scaffoldBackgroundColor,
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: AppShellTabController.currentIndex,
+                          builder: (_, index, __) => AppDockBar(
+                            selectedIndex: index,
+                            onSelected: (tab) {
+                              final navigator = navigatorKey.currentState;
+                              if (navigator != null) {
+                                AppDockBar.leaveWith(navigator, tab);
+                              }
+                            },
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

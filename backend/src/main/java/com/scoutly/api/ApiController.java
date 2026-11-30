@@ -2109,11 +2109,11 @@ public class ApiController {
 
     private BigDecimal flightFare(Map<String, Object> listing, String seatClass) {
         Map<String, Object> attributes = flightAttributes(listing.get("attributes"));
-        Object rawFare = seatClass.equals("economy")
-                ? listing.get("price")
-                : attributes.get(seatClass + "_price");
-        BigDecimal fare = decimal(rawFare);
-        if (fare.signum() <= 0) {
+        BigDecimal fare = seatClass.equals("economy")
+                ? decimal(listing.get("price"))
+                : FlightSeatConfiguration.classPrice(
+                        listing.get("price"), attributes.get(seatClass + "_price"), seatClass);
+        if (fare == null || fare.signum() <= 0) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "The selected cabin fare is unavailable");
         }

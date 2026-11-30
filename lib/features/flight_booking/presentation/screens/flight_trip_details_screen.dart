@@ -420,6 +420,7 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
   // ── Travelers ────────────────────────────────────────────────────────────
 
   void _setCount(FlightTravelerType type, int count) {
+    final removed = <_TravelerEntry>[];
     setState(() {
       var current = _count(type);
       while (current < count) {
@@ -435,7 +436,7 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
       }
       while (current > count) {
         final index = _travelers.lastIndexWhere((t) => t.type == type);
-        _travelers.removeAt(index).dispose();
+        removed.add(_travelers.removeAt(index));
         current--;
       }
       // Every infant travels on an adult's lap.
@@ -443,13 +444,23 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
           _count(FlightTravelerType.adult)) {
         final index = _travelers
             .lastIndexWhere((t) => t.type == FlightTravelerType.infant);
-        _travelers.removeAt(index).dispose();
+        removed.add(_travelers.removeAt(index));
       }
       final seatedCount = _seated.length;
       if (_activeSeatTraveler >= seatedCount) {
-        _activeSeatTraveler = seatedCount - 1;
+        _activeSeatTraveler = seatedCount < 1 ? 0 : seatedCount - 1;
       }
     });
+    // The removed traveler's text fields are still on screen until this
+    // rebuild finishes; disposing their controllers now would crash the
+    // frame and blank the screen. Dispose them once the frame is done.
+    if (removed.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        for (final traveler in removed) {
+          traveler.dispose();
+        }
+      });
+    }
   }
 
   String _typeLabel(CheckoutLabels labels, FlightTravelerType type) =>

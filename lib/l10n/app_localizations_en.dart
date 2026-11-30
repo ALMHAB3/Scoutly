@@ -2934,6 +2934,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get partnerBusinessPrice => 'Business-class price';
 
   @override
+  String get partnerFirstPrice => 'First-class price';
+
+  @override
   String get partnerAddress => 'Street address';
 
   @override

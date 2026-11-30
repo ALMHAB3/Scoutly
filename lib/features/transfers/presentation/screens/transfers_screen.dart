@@ -22,6 +22,7 @@ import '../../../../models/transfer_model.dart';
 import '../../../car_rental/presentation/car_labels.dart';
 import '../../logic/transfers_controller.dart';
 import '../widgets/taxi_ride_status_card.dart';
+import '../../../../global_widgets/ui/road_route_layer.dart';
 
 class TransferSearchRouteArgs {
   final String initialFromLocation;
@@ -435,16 +436,12 @@ class _TransfersScreenState extends State<TransfersScreen> {
                     userAgentPackageName: 'com.scoutly.app',
                   ),
                 if (a != null && b != null)
-                  PolylineLayer(
-                    polylines: [
-                      Polyline(
-                        points: [a, b],
-                        strokeWidth: 5,
-                        color: AppColors.primary,
-                        borderStrokeWidth: 2,
-                        borderColor: AppColors.white,
-                      ),
-                    ],
+                  RoadRouteLayer(
+                    points: [a, b],
+                    strokeWidth: 5,
+                    color: AppColors.primary,
+                    borderStrokeWidth: 2,
+                    borderColor: AppColors.white,
                   ),
                 MarkerLayer(
                   markers: [

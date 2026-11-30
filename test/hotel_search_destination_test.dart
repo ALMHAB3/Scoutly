@@ -69,26 +69,25 @@ void main() {
 
   test('popular fallback matches Latin and Arabic destination prefixes', () {
     expect(
-      HotelDestinationSuggestion.popularMatches('ben')
-          .any((place) => place.name == 'Benghazi'),
+      HotelDestinationSuggestion.popularMatches('lo')
+          .any((place) => place.name == 'London'),
       isTrue,
     );
     expect(
-      HotelDestinationSuggestion.popularMatches('gha')
-          .any((place) => place.name == 'Ghadames'),
+      HotelDestinationSuggestion.popularMatches('par')
+          .any((place) => place.name == 'Paris'),
       isTrue,
     );
     expect(
-      HotelDestinationSuggestion.popularMatches('مصر')
-          .any((place) => place.name == 'Misrata'),
+      HotelDestinationSuggestion.popularMatches('دب')
+          .any((place) => place.name == 'Dubai'),
       isTrue,
     );
     expect(
-      HotelDestinationSuggestion.popularMatches('طرا')
-          .any((place) => place.name == 'Tripoli'),
+      HotelDestinationSuggestion.popularMatches('القا')
+          .any((place) => place.name == 'Cairo'),
       isTrue,
     );
-    expect(HotelDestinationSuggestion.popularMatches('lon'), isEmpty);
   });
 
   testWidgets('selects an English destination suggestion', (tester) async {

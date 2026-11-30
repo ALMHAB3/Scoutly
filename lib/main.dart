@@ -12,6 +12,7 @@ import 'core/services/push_notification_service.dart';
 import 'features/favorites/logic/favorites_controller.dart';
 import 'features/notifications/logic/notifications_store.dart';
 import 'features/price_alerts/logic/price_alerts_store.dart';
+import 'global_widgets/app_shell.dart';
 import 'global_widgets/app_snackbar.dart';
 import 'global_widgets/locale_controller.dart';
 import 'global_widgets/theme_controller.dart';
@@ -93,8 +94,13 @@ class ScoutlyApp extends StatelessWidget {
           themeMode: ThemeController.instance.themeMode,
           initialRoute: AppRoutes.splash,
           onGenerateRoute: AppRoutes.onGenerateRoute,
-          builder: (context, child) =>
-              CurrencyScope(child: child ?? const SizedBox.shrink()),
+          navigatorObservers: [DockRouteObserver.instance],
+          builder: (context, child) => CurrencyScope(
+            child: PersistentDockScope(
+              navigatorKey: navigatorKey,
+              child: child ?? const SizedBox.shrink(),
+            ),
+          ),
           locale: LocaleController.instance.locale,
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: const [

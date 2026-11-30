@@ -11,7 +11,6 @@ import '../../../../models/flight_model.dart';
 import '../../../../models/hotel_destination_suggestion.dart';
 import '../../../../routes/app_routes.dart';
 import '../../logic/hotel_controller.dart';
-import '../../../../global_widgets/app_shell.dart';
 import '../../../notifications/presentation/screens/notifications_screen.dart';
 import '../hotel_labels.dart';
 import '../../../../global_widgets/ui/ui.dart';
@@ -356,10 +355,6 @@ class _HotelSearchScreenState extends State<HotelSearchScreen> {
 
     return Scaffold(
       backgroundColor: context.uiPageBackground,
-      bottomNavigationBar: AppDockBar(
-        selectedIndex: 0,
-        onSelected: (index) => AppDockBar.leaveTo(context, index),
-      ),
       body: SafeArea(
         bottom: false,
         child: ListView(

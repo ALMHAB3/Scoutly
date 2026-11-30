@@ -105,7 +105,8 @@ public class SecurityConfig {
                     "/api/attractions/suggestions",
                     "/api/attractions/recent-destination",
                     "/api/exchange-rates",
-                    "/api/exchange-rates/lyd"
+                    "/api/exchange-rates/lyd",
+                    "/api/routes/driving"
                 ).permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/reviews", "/api/reviews/**")
                     .hasRole("CUSTOMER")

@@ -2925,6 +2925,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get partnerBusinessPrice => 'سعر درجة رجال الأعمال';
 
   @override
+  String get partnerFirstPrice => 'سعر الدرجة الأولى';
+
+  @override
   String get partnerAddress => 'عنوان الشارع';
 
   @override

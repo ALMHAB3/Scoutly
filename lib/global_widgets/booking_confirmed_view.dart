@@ -59,10 +59,6 @@ class BookingConfirmedView extends StatelessWidget {
       },
       child: Scaffold(
         backgroundColor: context.uiPageBackground,
-        bottomNavigationBar: AppDockBar(
-          selectedIndex: _tripsTab,
-          onSelected: (index) => AppDockBar.leaveTo(context, index),
-        ),
         body: SafeArea(
           bottom: false,
           child: ListView(

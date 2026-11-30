@@ -4,7 +4,6 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/current_location_service.dart';
 import '../../../../core/utils/price_format.dart';
-import '../../../../global_widgets/app_shell.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/car_model.dart';
 import '../../../../models/flight_model.dart';
@@ -120,10 +119,6 @@ class _CarRentalScreenState extends State<CarRentalScreen> {
     final labels = CarLabels(AppLocalizations.of(context));
     return Scaffold(
       backgroundColor: context.uiPageBackground,
-      bottomNavigationBar: AppDockBar(
-        selectedIndex: 0,
-        onSelected: (index) => AppDockBar.leaveTo(context, index),
-      ),
       body: SafeArea(
         bottom: false,
         child: ListenableBuilder(

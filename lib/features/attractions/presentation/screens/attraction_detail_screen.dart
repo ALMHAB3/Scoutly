@@ -185,6 +185,18 @@ class _AttractionDetailScreenState extends State<AttractionDetailScreen> {
             expandedHeight: 220,
             pinned: true,
             stretch: true,
+            backgroundColor: AppColors.primary,
+            foregroundColor: AppColors.white,
+            automaticallyImplyLeading: false,
+            leading: Navigator.of(context).canPop()
+                ? _OverlayIconButton(
+                    // Mirrors automatically in Arabic (RTL).
+                    icon: Icons.arrow_back_rounded,
+                    tooltip: MaterialLocalizations.of(context)
+                        .backButtonTooltip,
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  )
+                : null,
             flexibleSpace: FlexibleSpaceBar(
               title: Text(
                   a.displayName(Localizations.localeOf(context).languageCode),
@@ -221,12 +233,10 @@ class _AttractionDetailScreenState extends State<AttractionDetailScreen> {
                 listenable: FavoritesController.instance,
                 builder: (_, __) {
                   final isFav = FavoritesController.instance.isFavorite(a.id);
-                  return IconButton(
-                    icon: Icon(
-                        isFav
-                            ? Icons.bookmark_rounded
-                            : Icons.bookmark_border_rounded,
-                        color: AppColors.white),
+                  return _OverlayIconButton(
+                    icon: isFav
+                        ? Icons.bookmark_rounded
+                        : Icons.bookmark_border_rounded,
                     onPressed: () =>
                         FavoritesController.instance.toggle(FavoritePlace(
                       id: a.id,
@@ -441,4 +451,37 @@ class _InfoRow extends StatelessWidget {
                   const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
         ]),
       );
+}
+
+/// Icon button with a dark translucent circle so it stays visible on top of
+/// any photo, and on the solid app bar once the header collapses.
+class _OverlayIconButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onPressed;
+  final String? tooltip;
+
+  const _OverlayIconButton({
+    required this.icon,
+    required this.onPressed,
+    this.tooltip,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(6),
+      child: Material(
+        color: Colors.black.withValues(alpha: 0.45),
+        shape: const CircleBorder(
+          side: BorderSide(color: Colors.white54),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: IconButton(
+          tooltip: tooltip,
+          icon: Icon(icon, color: AppColors.white, size: 22),
+          onPressed: onPressed,
+        ),
+      ),
+    );
+  }
 }

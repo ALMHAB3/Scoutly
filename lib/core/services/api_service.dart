@@ -61,6 +61,37 @@ class ApiService {
     return ExchangeRates.fromJson(Map<String, dynamic>.from(response.data));
   }
 
+  /// Driving route along the road network through [points] (latitude,
+  /// longitude pairs, in travel order). Returns null when routing is
+  /// unavailable, so callers can keep the straight line.
+  Future<List<(double, double)>?> drivingRoute(
+      List<(double, double)> points) async {
+    if (points.length < 2) return null;
+    try {
+      final response = await _dio.get(
+        '/routes/driving',
+        queryParameters: {
+          'points': points.map((p) => '${p.$1},${p.$2}').join(';'),
+        },
+      );
+      final data = response.data;
+      if (data is! Map || data['source'] != 'osrm') return null;
+      final raw = data['points'];
+      if (raw is! List || raw.length < 2) return null;
+      final route = <(double, double)>[];
+      for (final point in raw) {
+        if (point is! List || point.length < 2) return null;
+        final lat = (point[0] as num?)?.toDouble();
+        final lon = (point[1] as num?)?.toDouble();
+        if (lat == null || lon == null) return null;
+        route.add((lat, lon));
+      }
+      return route;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Admin-managed USD -> LYD reference rate (public).
   Future<double> lydRate() async {
     final response = await _dio.get('/exchange-rates/lyd');

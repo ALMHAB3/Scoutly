@@ -2572,6 +2572,7 @@ class _PartnerListingDialogState extends State<_PartnerListingDialog> {
         'seats_available' => l10n.partnerSeatsAvailable,
         'seat_class' => l10n.partnerSeatClass,
         'business_price' => l10n.partnerBusinessPrice,
+        'first_price' => l10n.partnerFirstPrice,
         'address' => l10n.partnerAddress,
         'location_name' => l10n.partnerHotelLocationName,
         'tax_and_fees_percentage' => l10n.partnerHotelTaxAndFeesPercentage,
@@ -2988,6 +2989,7 @@ class _PartnerListingDialogState extends State<_PartnerListingDialog> {
     'seats_available',
     'available_rooms',
     'business_price',
+    'first_price',
     'rating',
     'latitude',
     'longitude',
@@ -3023,6 +3025,7 @@ class _PartnerListingDialogState extends State<_PartnerListingDialog> {
 
   static const _optionalAttributeKeys = {
     'business_price',
+    'first_price',
     'latitude',
     'longitude',
     'doors',
@@ -3111,6 +3114,7 @@ class _PartnerListingDialogState extends State<_PartnerListingDialog> {
             'seat_capacity': airbusA320.seatCapacity,
             'seats_available': airbusA320.seatCapacity,
             'business_price': null,
+            'first_price': null,
           },
         'hotel' => {
             'tax_and_fees_percentage': 12,

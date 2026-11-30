@@ -5488,6 +5488,12 @@ abstract class AppLocalizations {
   /// **'سعر درجة رجال الأعمال'**
   String get partnerBusinessPrice;
 
+  /// No description provided for @partnerFirstPrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'سعر الدرجة الأولى'**
+  String get partnerFirstPrice;
+
   /// No description provided for @partnerAddress.
   ///
   /// In ar, this message translates to:

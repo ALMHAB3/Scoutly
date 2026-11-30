@@ -1094,6 +1094,7 @@
   "partnerSeatsAvailable": "Seats available",
   "partnerSeatClass": "Seat class",
   "partnerBusinessPrice": "Business-class price",
+  "partnerFirstPrice": "First-class price",
   "partnerAddress": "Street address",
   "partnerStars": "Hotel stars",
   "partnerRating": "Rating",

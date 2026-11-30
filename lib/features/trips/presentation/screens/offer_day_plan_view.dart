@@ -13,6 +13,7 @@ import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/offer_stop.dart';
 import '../../../../models/travel_package_model.dart';
+import '../../../../global_widgets/ui/road_route_layer.dart';
 
 /// Minutes from the first stop's start to the end of the last stop.
 int offerDayMinutes(List<OfferStop> stops) {
@@ -851,16 +852,12 @@ class _RouteMap extends StatelessWidget {
             userAgentPackageName: 'com.scoutly.app',
           ),
         if (points.length > 1)
-          PolylineLayer(
-            polylines: [
-              Polyline(
-                points: points,
-                strokeWidth: 4,
-                color: AppColors.primary,
-                borderStrokeWidth: 2,
-                borderColor: AppColors.white,
-              ),
-            ],
+          RoadRouteLayer(
+            points: points,
+            strokeWidth: 4,
+            color: AppColors.primary,
+            borderStrokeWidth: 2,
+            borderColor: AppColors.white,
           ),
         MarkerLayer(
           markers: [

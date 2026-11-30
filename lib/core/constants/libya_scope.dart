@@ -1,9 +1,9 @@
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
-/// Scoutly is a domestic travel app: flights, hotels and places cover Libya
-/// only. The backend enforces this; the app uses these values to keep maps
-/// and defaults inside the country.
+/// Scoutly is a domestic-tourism app: attractions and places cover Libya
+/// only (flights and hotels may be international). The backend enforces
+/// this; the app uses these values to keep the places map inside Libya.
 abstract final class LibyaScope {
   static const String countryCode = 'LY';
 
