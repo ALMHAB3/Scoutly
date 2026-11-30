@@ -3813,4 +3813,155 @@ class AppLocalizationsEn extends AppLocalizations {
   String durationHours(int hours) {
     return '${hours}h';
   }
+
+  @override
+  String get quickActionVisa => 'Visa';
+
+  @override
+  String get visaTitle => 'Libya visa';
+
+  @override
+  String get visaIntro =>
+      'Apply for your visa to Libya. Once it is approved you also get a prepaid SIM code for calls and internet.';
+
+  @override
+  String get visaApply => 'Apply for a visa';
+
+  @override
+  String get visaNoApplications => 'You have no visa applications yet.';
+
+  @override
+  String get visaLoadFailed => 'Couldn\'t load your visa applications.';
+
+  @override
+  String get visaStatusPending => 'Under review';
+
+  @override
+  String get visaStatusApproved => 'Approved';
+
+  @override
+  String get visaStatusRejected => 'Rejected';
+
+  @override
+  String get visaReference => 'Application no.';
+
+  @override
+  String get visaNumber => 'Visa number';
+
+  @override
+  String visaValidity(Object from, Object until) {
+    return 'Valid $from – $until';
+  }
+
+  @override
+  String visaStayLength(int days) {
+    return '$days days in Libya';
+  }
+
+  @override
+  String get visaSimTitle => 'Calls & internet SIM';
+
+  @override
+  String get visaSimCode => 'Activation code';
+
+  @override
+  String get visaSimHint =>
+      'Use this code to activate your prepaid SIM when you arrive in Libya.';
+
+  @override
+  String get visaCopyCode => 'Copy code';
+
+  @override
+  String get visaCodeCopied => 'Code copied';
+
+  @override
+  String visaRejectedReason(Object note) {
+    return 'Reason: $note';
+  }
+
+  @override
+  String get visaPendingNote =>
+      'We will review your application and show the visa and SIM code here.';
+
+  @override
+  String get visaFullName => 'Full name (as in passport)';
+
+  @override
+  String get visaNationality => 'Nationality';
+
+  @override
+  String get visaDateOfBirth => 'Date of birth';
+
+  @override
+  String get visaPassportNumber => 'Passport number';
+
+  @override
+  String get visaPassportExpiry => 'Passport expiry date';
+
+  @override
+  String get visaEmail => 'Email';
+
+  @override
+  String get visaPhone => 'Phone number';
+
+  @override
+  String get visaArrivalDate => 'Arrival date in Libya';
+
+  @override
+  String get visaStayDays => 'Length of stay (days)';
+
+  @override
+  String get visaPurpose => 'Purpose of visit';
+
+  @override
+  String get visaPurposeTourism => 'Tourism';
+
+  @override
+  String get visaPurposeBusiness => 'Business';
+
+  @override
+  String get visaPurposeFamily => 'Family visit';
+
+  @override
+  String get visaPurposeOther => 'Other';
+
+  @override
+  String get visaSubmit => 'Submit application';
+
+  @override
+  String get visaSubmitted => 'Your visa application was sent for review.';
+
+  @override
+  String get visaFieldRequired => 'Required';
+
+  @override
+  String get visaPickDate => 'Choose a date';
+
+  @override
+  String get visaStayRange => 'Enter 1 to 90 days';
+
+  @override
+  String get visaPassportInvalid => '5 to 20 letters or digits';
+
+  @override
+  String get visaPassportValidity =>
+      'The passport must be valid for 6 months after you leave Libya';
+
+  @override
+  String get visaEmailInvalid => 'Enter a valid email';
+
+  @override
+  String get visaAdminTitle => 'Visa applications';
+
+  @override
+  String get visaAdminEmpty => 'No visa applications.';
+
+  @override
+  String get visaApprove => 'Approve';
+
+  @override
+  String get visaReject => 'Reject';
+
+  @override
+  String get visaRejectReason => 'Reason (optional)';
 }

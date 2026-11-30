@@ -3792,4 +3792,154 @@ class AppLocalizationsAr extends AppLocalizations {
   String durationHours(int hours) {
     return '$hours س';
   }
+
+  @override
+  String get quickActionVisa => 'التأشيرة';
+
+  @override
+  String get visaTitle => 'تأشيرة ليبيا';
+
+  @override
+  String get visaIntro =>
+      'قدّم على تأشيرة دخول ليبيا. عند الموافقة تحصل أيضاً على شفرة شريحة اتصال وإنترنت مسبقة الدفع.';
+
+  @override
+  String get visaApply => 'تقديم طلب تأشيرة';
+
+  @override
+  String get visaNoApplications => 'لا توجد لديك طلبات تأشيرة بعد.';
+
+  @override
+  String get visaLoadFailed => 'تعذّر تحميل طلبات التأشيرة.';
+
+  @override
+  String get visaStatusPending => 'قيد المراجعة';
+
+  @override
+  String get visaStatusApproved => 'تمت الموافقة';
+
+  @override
+  String get visaStatusRejected => 'مرفوض';
+
+  @override
+  String get visaReference => 'رقم الطلب';
+
+  @override
+  String get visaNumber => 'رقم التأشيرة';
+
+  @override
+  String visaValidity(Object from, Object until) {
+    return 'صالحة من $from إلى $until';
+  }
+
+  @override
+  String visaStayLength(int days) {
+    return '$days يوماً في ليبيا';
+  }
+
+  @override
+  String get visaSimTitle => 'شريحة الاتصال والإنترنت';
+
+  @override
+  String get visaSimCode => 'شفرة التفعيل';
+
+  @override
+  String get visaSimHint =>
+      'استخدم هذه الشفرة لتفعيل شريحتك مسبقة الدفع عند وصولك إلى ليبيا.';
+
+  @override
+  String get visaCopyCode => 'نسخ الشفرة';
+
+  @override
+  String get visaCodeCopied => 'تم نسخ الشفرة';
+
+  @override
+  String visaRejectedReason(Object note) {
+    return 'السبب: $note';
+  }
+
+  @override
+  String get visaPendingNote => 'سنراجع طلبك ونعرض التأشيرة وشفرة الشريحة هنا.';
+
+  @override
+  String get visaFullName => 'الاسم الكامل (كما في الجواز)';
+
+  @override
+  String get visaNationality => 'الجنسية';
+
+  @override
+  String get visaDateOfBirth => 'تاريخ الميلاد';
+
+  @override
+  String get visaPassportNumber => 'رقم جواز السفر';
+
+  @override
+  String get visaPassportExpiry => 'تاريخ انتهاء الجواز';
+
+  @override
+  String get visaEmail => 'البريد الإلكتروني';
+
+  @override
+  String get visaPhone => 'رقم الهاتف';
+
+  @override
+  String get visaArrivalDate => 'تاريخ الوصول إلى ليبيا';
+
+  @override
+  String get visaStayDays => 'مدة الإقامة (بالأيام)';
+
+  @override
+  String get visaPurpose => 'الغرض من الزيارة';
+
+  @override
+  String get visaPurposeTourism => 'سياحة';
+
+  @override
+  String get visaPurposeBusiness => 'عمل';
+
+  @override
+  String get visaPurposeFamily => 'زيارة عائلية';
+
+  @override
+  String get visaPurposeOther => 'أخرى';
+
+  @override
+  String get visaSubmit => 'إرسال الطلب';
+
+  @override
+  String get visaSubmitted => 'تم إرسال طلب التأشيرة للمراجعة.';
+
+  @override
+  String get visaFieldRequired => 'مطلوب';
+
+  @override
+  String get visaPickDate => 'اختر التاريخ';
+
+  @override
+  String get visaStayRange => 'أدخل من 1 إلى 90 يوماً';
+
+  @override
+  String get visaPassportInvalid => 'من 5 إلى 20 حرفاً أو رقماً';
+
+  @override
+  String get visaPassportValidity =>
+      'يجب أن يكون الجواز صالحاً لمدة 6 أشهر بعد مغادرة ليبيا';
+
+  @override
+  String get visaEmailInvalid => 'أدخل بريداً إلكترونياً صحيحاً';
+
+  @override
+  String get visaAdminTitle => 'طلبات التأشيرة';
+
+  @override
+  String get visaAdminEmpty => 'لا توجد طلبات تأشيرة.';
+
+  @override
+  String get visaApprove => 'موافقة';
+
+  @override
+  String get visaReject => 'رفض';
+
+  @override
+  String get visaRejectReason => 'سبب الرفض (اختياري)';
 }

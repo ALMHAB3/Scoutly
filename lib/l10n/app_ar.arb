@@ -1488,5 +1488,70 @@
         "type": "int"
       }
     }
-  }
+  },
+  "quickActionVisa": "التأشيرة",
+  "visaTitle": "تأشيرة ليبيا",
+  "visaIntro": "قدّم على تأشيرة دخول ليبيا. عند الموافقة تحصل أيضاً على شفرة شريحة اتصال وإنترنت مسبقة الدفع.",
+  "visaApply": "تقديم طلب تأشيرة",
+  "visaNoApplications": "لا توجد لديك طلبات تأشيرة بعد.",
+  "visaLoadFailed": "تعذّر تحميل طلبات التأشيرة.",
+  "visaStatusPending": "قيد المراجعة",
+  "visaStatusApproved": "تمت الموافقة",
+  "visaStatusRejected": "مرفوض",
+  "visaReference": "رقم الطلب",
+  "visaNumber": "رقم التأشيرة",
+  "visaValidity": "صالحة من {from} إلى {until}",
+  "@visaValidity": {
+    "placeholders": {
+      "from": {},
+      "until": {}
+    }
+  },
+  "visaStayLength": "{days} يوماً في ليبيا",
+  "@visaStayLength": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "visaSimTitle": "شريحة الاتصال والإنترنت",
+  "visaSimCode": "شفرة التفعيل",
+  "visaSimHint": "استخدم هذه الشفرة لتفعيل شريحتك مسبقة الدفع عند وصولك إلى ليبيا.",
+  "visaCopyCode": "نسخ الشفرة",
+  "visaCodeCopied": "تم نسخ الشفرة",
+  "visaRejectedReason": "السبب: {note}",
+  "@visaRejectedReason": {
+    "placeholders": {
+      "note": {}
+    }
+  },
+  "visaPendingNote": "سنراجع طلبك ونعرض التأشيرة وشفرة الشريحة هنا.",
+  "visaFullName": "الاسم الكامل (كما في الجواز)",
+  "visaNationality": "الجنسية",
+  "visaDateOfBirth": "تاريخ الميلاد",
+  "visaPassportNumber": "رقم جواز السفر",
+  "visaPassportExpiry": "تاريخ انتهاء الجواز",
+  "visaEmail": "البريد الإلكتروني",
+  "visaPhone": "رقم الهاتف",
+  "visaArrivalDate": "تاريخ الوصول إلى ليبيا",
+  "visaStayDays": "مدة الإقامة (بالأيام)",
+  "visaPurpose": "الغرض من الزيارة",
+  "visaPurposeTourism": "سياحة",
+  "visaPurposeBusiness": "عمل",
+  "visaPurposeFamily": "زيارة عائلية",
+  "visaPurposeOther": "أخرى",
+  "visaSubmit": "إرسال الطلب",
+  "visaSubmitted": "تم إرسال طلب التأشيرة للمراجعة.",
+  "visaFieldRequired": "مطلوب",
+  "visaPickDate": "اختر التاريخ",
+  "visaStayRange": "أدخل من 1 إلى 90 يوماً",
+  "visaPassportInvalid": "من 5 إلى 20 حرفاً أو رقماً",
+  "visaPassportValidity": "يجب أن يكون الجواز صالحاً لمدة 6 أشهر بعد مغادرة ليبيا",
+  "visaEmailInvalid": "أدخل بريداً إلكترونياً صحيحاً",
+  "visaAdminTitle": "طلبات التأشيرة",
+  "visaAdminEmpty": "لا توجد طلبات تأشيرة.",
+  "visaApprove": "موافقة",
+  "visaReject": "رفض",
+  "visaRejectReason": "سبب الرفض (اختياري)"
 }

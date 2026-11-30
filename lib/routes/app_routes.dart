@@ -27,6 +27,7 @@ import '../features/transfers/presentation/screens/transfers_screen.dart';
 import '../features/profile/presentation/screens/terms_screen.dart';
 import '../features/admin/presentation/screens/admin_dashboard_screen.dart';
 import '../features/admin/presentation/screens/partner_dashboard_screen.dart';
+import '../features/visa/presentation/screens/visa_screen.dart';
 import '../global_widgets/app_shell.dart';
 import '../models/travel_package_model.dart';
 import '../models/trip_model.dart';
@@ -60,6 +61,7 @@ abstract class AppRoutes {
   static const String privacy = '/privacy';
   static const String adminDashboard = '/admin-dashboard';
   static const String partnerDashboard = '/partner-dashboard';
+  static const String visa = '/visa';
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     final user = ApiService.instance.currentUser;
@@ -204,6 +206,8 @@ abstract class AppRoutes {
         return _fade(const AdminDashboardScreen(), settings);
       case partnerDashboard:
         return _fade(const PartnerDashboardScreen(), settings);
+      case visa:
+        return _slide(const VisaScreen(), settings);
       default:
         return _fade(const SplashScreen(), settings);
     }

@@ -482,6 +482,15 @@ class _HomeScreenState extends State<HomeScreen> {
                           onTap: _openHotels,
                         ),
                       ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _ServiceButton(
+                          icon: Icons.assignment_ind_outlined,
+                          label: l10n.quickActionVisa,
+                          onTap: () =>
+                              Navigator.pushNamed(context, AppRoutes.visa),
+                        ),
+                      ),
                     ],
                   ),
                 ),

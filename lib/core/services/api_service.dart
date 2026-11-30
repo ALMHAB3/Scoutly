@@ -38,6 +38,7 @@ import '../../models/map_search_result.dart';
 import '../../models/admin_dashboard_model.dart';
 import '../../models/partner_dashboard_model.dart';
 import '../../models/legacy_attraction_review_model.dart';
+import '../../models/visa_application.dart';
 
 /// طبقة الشبكة المركزية — كل التواصل مع Spring Boot API يمر من هنا.
 /// الـ Controllers لا تُنشئ Dio مباشرةً أبداً، بل تستدعي ApiService.instance.
@@ -886,6 +887,46 @@ class ApiService {
         .map((row) => Map<String, dynamic>.from(row))
         .toList(growable: false);
   }
+
+  // ── Libyan visa ──────────────────────────────────────────────────────
+
+  Future<ApiResult<List<VisaApplication>>> getVisaApplications() =>
+      _request(() async => _rows(
+              (await _dio.get('/visa/applications')).data, 'applications')
+          .map(VisaApplication.fromJson)
+          .toList());
+
+  Future<ApiResult<VisaApplication>> applyForVisa(
+          VisaApplicationRequest request) =>
+      _request(() async {
+        final response =
+            await _dio.post('/visa/applications', data: request.toJson());
+        return VisaApplication.fromJson(
+            Map<String, dynamic>.from(response.data['application'] as Map));
+      });
+
+  /// Admin only: every application, pending ones first.
+  Future<ApiResult<List<VisaApplication>>> getAdminVisaApplications() =>
+      _request(() async => _rows(
+              (await _dio.get('/admin/visa-applications')).data,
+              'applications')
+          .map(VisaApplication.fromJson)
+          .toList());
+
+  /// Admin only: approve (issues the visa and SIM code) or reject.
+  Future<ApiResult<VisaApplication>> reviewVisaApplication(
+    int id, {
+    required bool approve,
+    String? note,
+  }) =>
+      _request(() async {
+        final response = await _dio.post(
+          '/admin/visa-applications/$id/${approve ? 'approve' : 'reject'}',
+          data: approve ? null : {'note': note ?? ''},
+        );
+        return VisaApplication.fromJson(
+            Map<String, dynamic>.from(response.data['application'] as Map));
+      });
 
   Future<ApiResult<List<Map<String, dynamic>>>> getFavorites() => _request(
       () async => _rows((await _dio.get('/favorites')).data, 'favorites'));

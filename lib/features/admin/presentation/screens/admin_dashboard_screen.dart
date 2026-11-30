@@ -12,6 +12,7 @@ import '../../../../models/admin_dashboard_model.dart';
 import '../../../../routes/app_routes.dart';
 import 'admin_catalog_management.dart';
 import 'admin_partners_management.dart';
+import '../../../visa/presentation/screens/admin_visa_screen.dart';
 import '../../../../global_widgets/ui/ui.dart';
 
 enum _AdminSection {
@@ -402,6 +403,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   ),
               ],
             ),
+          ),
+          IconButton(
+            key: const ValueKey('admin-visa-applications'),
+            tooltip: l10n.visaAdminTitle,
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const AdminVisaScreen()),
+            ),
+            icon: const Icon(Icons.assignment_ind_outlined),
           ),
           IconButton(
             tooltip: l10n.adminRefresh,

@@ -7077,6 +7077,288 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'{hours} س'**
   String durationHours(int hours);
+
+  /// No description provided for @quickActionVisa.
+  ///
+  /// In ar, this message translates to:
+  /// **'التأشيرة'**
+  String get quickActionVisa;
+
+  /// No description provided for @visaTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأشيرة ليبيا'**
+  String get visaTitle;
+
+  /// No description provided for @visaIntro.
+  ///
+  /// In ar, this message translates to:
+  /// **'قدّم على تأشيرة دخول ليبيا. عند الموافقة تحصل أيضاً على شفرة شريحة اتصال وإنترنت مسبقة الدفع.'**
+  String get visaIntro;
+
+  /// No description provided for @visaApply.
+  ///
+  /// In ar, this message translates to:
+  /// **'تقديم طلب تأشيرة'**
+  String get visaApply;
+
+  /// No description provided for @visaNoApplications.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد لديك طلبات تأشيرة بعد.'**
+  String get visaNoApplications;
+
+  /// No description provided for @visaLoadFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحميل طلبات التأشيرة.'**
+  String get visaLoadFailed;
+
+  /// No description provided for @visaStatusPending.
+  ///
+  /// In ar, this message translates to:
+  /// **'قيد المراجعة'**
+  String get visaStatusPending;
+
+  /// No description provided for @visaStatusApproved.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمت الموافقة'**
+  String get visaStatusApproved;
+
+  /// No description provided for @visaStatusRejected.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرفوض'**
+  String get visaStatusRejected;
+
+  /// No description provided for @visaReference.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم الطلب'**
+  String get visaReference;
+
+  /// No description provided for @visaNumber.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم التأشيرة'**
+  String get visaNumber;
+
+  /// No description provided for @visaValidity.
+  ///
+  /// In ar, this message translates to:
+  /// **'صالحة من {from} إلى {until}'**
+  String visaValidity(Object from, Object until);
+
+  /// No description provided for @visaStayLength.
+  ///
+  /// In ar, this message translates to:
+  /// **'{days} يوماً في ليبيا'**
+  String visaStayLength(int days);
+
+  /// No description provided for @visaSimTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'شريحة الاتصال والإنترنت'**
+  String get visaSimTitle;
+
+  /// No description provided for @visaSimCode.
+  ///
+  /// In ar, this message translates to:
+  /// **'شفرة التفعيل'**
+  String get visaSimCode;
+
+  /// No description provided for @visaSimHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'استخدم هذه الشفرة لتفعيل شريحتك مسبقة الدفع عند وصولك إلى ليبيا.'**
+  String get visaSimHint;
+
+  /// No description provided for @visaCopyCode.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسخ الشفرة'**
+  String get visaCopyCode;
+
+  /// No description provided for @visaCodeCopied.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم نسخ الشفرة'**
+  String get visaCodeCopied;
+
+  /// No description provided for @visaRejectedReason.
+  ///
+  /// In ar, this message translates to:
+  /// **'السبب: {note}'**
+  String visaRejectedReason(Object note);
+
+  /// No description provided for @visaPendingNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'سنراجع طلبك ونعرض التأشيرة وشفرة الشريحة هنا.'**
+  String get visaPendingNote;
+
+  /// No description provided for @visaFullName.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاسم الكامل (كما في الجواز)'**
+  String get visaFullName;
+
+  /// No description provided for @visaNationality.
+  ///
+  /// In ar, this message translates to:
+  /// **'الجنسية'**
+  String get visaNationality;
+
+  /// No description provided for @visaDateOfBirth.
+  ///
+  /// In ar, this message translates to:
+  /// **'تاريخ الميلاد'**
+  String get visaDateOfBirth;
+
+  /// No description provided for @visaPassportNumber.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم جواز السفر'**
+  String get visaPassportNumber;
+
+  /// No description provided for @visaPassportExpiry.
+  ///
+  /// In ar, this message translates to:
+  /// **'تاريخ انتهاء الجواز'**
+  String get visaPassportExpiry;
+
+  /// No description provided for @visaEmail.
+  ///
+  /// In ar, this message translates to:
+  /// **'البريد الإلكتروني'**
+  String get visaEmail;
+
+  /// No description provided for @visaPhone.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم الهاتف'**
+  String get visaPhone;
+
+  /// No description provided for @visaArrivalDate.
+  ///
+  /// In ar, this message translates to:
+  /// **'تاريخ الوصول إلى ليبيا'**
+  String get visaArrivalDate;
+
+  /// No description provided for @visaStayDays.
+  ///
+  /// In ar, this message translates to:
+  /// **'مدة الإقامة (بالأيام)'**
+  String get visaStayDays;
+
+  /// No description provided for @visaPurpose.
+  ///
+  /// In ar, this message translates to:
+  /// **'الغرض من الزيارة'**
+  String get visaPurpose;
+
+  /// No description provided for @visaPurposeTourism.
+  ///
+  /// In ar, this message translates to:
+  /// **'سياحة'**
+  String get visaPurposeTourism;
+
+  /// No description provided for @visaPurposeBusiness.
+  ///
+  /// In ar, this message translates to:
+  /// **'عمل'**
+  String get visaPurposeBusiness;
+
+  /// No description provided for @visaPurposeFamily.
+  ///
+  /// In ar, this message translates to:
+  /// **'زيارة عائلية'**
+  String get visaPurposeFamily;
+
+  /// No description provided for @visaPurposeOther.
+  ///
+  /// In ar, this message translates to:
+  /// **'أخرى'**
+  String get visaPurposeOther;
+
+  /// No description provided for @visaSubmit.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال الطلب'**
+  String get visaSubmit;
+
+  /// No description provided for @visaSubmitted.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إرسال طلب التأشيرة للمراجعة.'**
+  String get visaSubmitted;
+
+  /// No description provided for @visaFieldRequired.
+  ///
+  /// In ar, this message translates to:
+  /// **'مطلوب'**
+  String get visaFieldRequired;
+
+  /// No description provided for @visaPickDate.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر التاريخ'**
+  String get visaPickDate;
+
+  /// No description provided for @visaStayRange.
+  ///
+  /// In ar, this message translates to:
+  /// **'أدخل من 1 إلى 90 يوماً'**
+  String get visaStayRange;
+
+  /// No description provided for @visaPassportInvalid.
+  ///
+  /// In ar, this message translates to:
+  /// **'من 5 إلى 20 حرفاً أو رقماً'**
+  String get visaPassportInvalid;
+
+  /// No description provided for @visaPassportValidity.
+  ///
+  /// In ar, this message translates to:
+  /// **'يجب أن يكون الجواز صالحاً لمدة 6 أشهر بعد مغادرة ليبيا'**
+  String get visaPassportValidity;
+
+  /// No description provided for @visaEmailInvalid.
+  ///
+  /// In ar, this message translates to:
+  /// **'أدخل بريداً إلكترونياً صحيحاً'**
+  String get visaEmailInvalid;
+
+  /// No description provided for @visaAdminTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلبات التأشيرة'**
+  String get visaAdminTitle;
+
+  /// No description provided for @visaAdminEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد طلبات تأشيرة.'**
+  String get visaAdminEmpty;
+
+  /// No description provided for @visaApprove.
+  ///
+  /// In ar, this message translates to:
+  /// **'موافقة'**
+  String get visaApprove;
+
+  /// No description provided for @visaReject.
+  ///
+  /// In ar, this message translates to:
+  /// **'رفض'**
+  String get visaReject;
+
+  /// No description provided for @visaRejectReason.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب الرفض (اختياري)'**
+  String get visaRejectReason;
 }
 
 class _AppLocalizationsDelegate
