@@ -108,8 +108,8 @@ abstract class AppColors {
   static const Color seatMapInk = Color(0xFF20263A);
   static const Color seatMapMuted = Color(0xFF8991A2);
   static const Color seatAvailable = Color(0xFFE8ECF5);
-  static const Color seatTaken = Color(0xFFE9EBF0);
-  static const Color seatTakenText = Color(0xFFC6CBD4);
+  static const Color seatTaken = Color(0xFF5A6276);
+  static const Color seatTakenText = Color(0xCCFFFFFF);
   static const Color seatPlaceholder = Color(0xFFE9ECF3);
 
   // ── Classic booking confirmation (attractions, packages) ─

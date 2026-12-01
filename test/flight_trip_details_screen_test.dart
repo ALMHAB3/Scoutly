@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/core/constants/app_colors.dart';
 import 'package:scoutly/core/services/api_result.dart';
 import 'package:scoutly/global_widgets/ui/ui.dart';
+import 'package:scoutly/features/flight_booking/presentation/screens/flight_seat_map_view.dart';
 import 'package:scoutly/features/flight_booking/presentation/screens/flight_seat_widgets.dart';
 import 'package:scoutly/models/flight_model.dart';
 import 'package:scoutly/models/flight_seat_map.dart';
@@ -123,7 +124,7 @@ void main() {
     expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
     expect(find.text('Compare in'), findsNothing);
     expect(find.text('Who’s flying?'), findsOneWidget);
-    expect(find.text('DECK'), findsOneWidget);
+    expect(find.byType(FlightSeatMapView), findsOneWidget);
     expect(find.byType(FlightSeatLegend), findsOneWidget);
     // 1 adult economy: 138 × 1.12 + 8 = 162.56 USD
     expect(_footerTotal(tester), '\$162.56');
@@ -259,7 +260,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls, 2);
     expect(find.textContaining('Seat selection not available'), findsNothing);
-    expect(find.text('DECK'), findsOneWidget);
+    expect(find.byType(FlightSeatMapView), findsOneWidget);
   });
 
   testWidgets('complete details open Pay with travelers, seats and total',

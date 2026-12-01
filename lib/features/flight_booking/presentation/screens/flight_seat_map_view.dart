@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
 
-
 /// Cabin rows are the actual aircraft row numbers supplied by the seat API.
-/// Rows advance horizontally, with the aisle running between the two groups.
+/// The whole cabin is drawn top to bottom like an airline seat map: one line
+/// per row, seats on both sides of the aisle and the row number in the
+/// aisle. Seat letters always read left to right (A on the left), also in
+/// Arabic, as on the aircraft.
 class FlightSeatMapView extends StatelessWidget {
   final List<int> rows;
   final List<String> seatLetters;
@@ -33,12 +35,14 @@ class FlightSeatMapView extends StatelessWidget {
     required this.onSeatTap,
   });
 
+  static const double _aisleWidth = 30;
+  static const double _seatGap = 4;
+
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final split = seatLetters.length ~/ 2;
-    final upper = seatLetters.take(split).toList();
-    final lower = seatLetters.skip(split).toList();
+    final left = seatLetters.take(split).toList();
+    final right = seatLetters.skip(split).toList();
     final selectedSeatNumbers = <String, int>{...?seatNumbers};
     if (seatNumbers == null) {
       var passengerNumber = 1;
@@ -46,107 +50,100 @@ class FlightSeatMapView extends StatelessWidget {
         selectedSeatNumbers[seat] = passengerNumber++;
       }
     }
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: const BorderRadius.horizontal(
-          left: Radius.circular(86),
-          right: Radius.circular(24),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.seatNavy.withValues(alpha: .035),
-            blurRadius: 18,
-            offset: const Offset(0, 7),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 19, 10, 18),
-        child: LayoutBuilder(builder: (context, constraints) {
-          final columnWidth = math.max(
-            52.0,
-            (constraints.maxWidth - 70) / math.max(1, rows.length),
-          );
-          return SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                SizedBox(
-                  width: 70,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      for (var index = 0; index < upper.length; index++)
-                        const SizedBox(height: 44),
-                      const SizedBox(height: 3),
-                      SizedBox(
-                        height: 24,
-                        child: Center(
-                          child: Text(isArabic ? 'المقصورة' : 'DECK',
-                              style: const TextStyle(
-                                  color: AppColors.seatMapMuted,
-                                  fontSize: 10,
-                                  letterSpacing: 1.2,
-                                  fontWeight: FontWeight.w900)),
-                        ),
-                      ),
-                      for (var index = 0; index < lower.length; index++)
-                        const SizedBox(height: 44),
-                    ],
-                  ),
+
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              // Aircraft nose at the top of the cabin.
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(140),
+                bottom: Radius.circular(28),
+              ),
+              border: Border.all(color: AppColors.seatLine, width: 1.5),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.seatNavy.withValues(alpha: .035),
+                  blurRadius: 18,
+                  offset: const Offset(0, 7),
                 ),
-                for (final row in rows)
-                  SizedBox(
-                    width: columnWidth,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (final letter in upper)
-                          _SeatTile(
-                            seatId: '$row$letter',
-                            letter: letter,
-                            premium: extraLegroomRows.contains(row),
-                            occupied: occupiedSeats.contains('$row$letter'),
-                            selected: selectedSeats.contains('$row$letter'),
-                            passengerNumber: showPassengerNumbers
-                                ? selectedSeatNumbers['$row$letter']
-                                : null,
-                            enabled: enabled,
-                            onTap: onSeatTap,
-                          ),
-                        const SizedBox(height: 3),
-                        SizedBox(
-                          height: 24,
-                          child: Center(
-                            child: Text('$row',
-                                style: const TextStyle(
-                                    color: AppColors.seatMapMuted,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600)),
-                          ),
-                        ),
-                        for (final letter in lower)
-                          _SeatTile(
-                            seatId: '$row$letter',
-                            letter: letter,
-                            premium: extraLegroomRows.contains(row),
-                            occupied: occupiedSeats.contains('$row$letter'),
-                            selected: selectedSeats.contains('$row$letter'),
-                            passengerNumber: showPassengerNumbers
-                                ? selectedSeatNumbers['$row$letter']
-                                : null,
-                            enabled: enabled,
-                            onTap: onSeatTap,
-                          ),
-                      ],
-                    ),
-                  ),
               ],
             ),
-          );
-        }),
+            padding: const EdgeInsets.fromLTRB(12, 64, 12, 20),
+            child: LayoutBuilder(builder: (context, constraints) {
+              final seatSize = math.min(
+                42.0,
+                (constraints.maxWidth - _aisleWidth) / seatLetters.length -
+                    _seatGap,
+              );
+              Widget seat(int row, String letter) => Padding(
+                    padding: const EdgeInsets.all(_seatGap / 2),
+                    child: _SeatTile(
+                      seatId: '$row$letter',
+                      letter: letter,
+                      size: seatSize,
+                      premium: extraLegroomRows.contains(row),
+                      occupied: occupiedSeats.contains('$row$letter'),
+                      selected: selectedSeats.contains('$row$letter'),
+                      passengerNumber: showPassengerNumbers
+                          ? selectedSeatNumbers['$row$letter']
+                          : null,
+                      enabled: enabled,
+                      onTap: onSeatTap,
+                    ),
+                  );
+              Widget letterHeader(String letter) => SizedBox(
+                    width: seatSize + _seatGap,
+                    child: Text(letter,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                            color: AppColors.seatMapMuted,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800)),
+                  );
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (final letter in left) letterHeader(letter),
+                      const SizedBox(width: _aisleWidth),
+                      for (final letter in right) letterHeader(letter),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  for (final row in rows) ...[
+                    // Extra-legroom rows sit behind a little more space,
+                    // like exit rows on the aircraft.
+                    if (extraLegroomRows.contains(row) && row != rows.first)
+                      const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (final letter in left) seat(row, letter),
+                        SizedBox(
+                          width: _aisleWidth,
+                          child: Text('$row',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                  color: AppColors.seatMapMuted,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700)),
+                        ),
+                        for (final letter in right) seat(row, letter),
+                      ],
+                    ),
+                  ],
+                ],
+              );
+            }),
+          ),
+        ),
       ),
     );
   }
@@ -155,6 +152,7 @@ class FlightSeatMapView extends StatelessWidget {
 class _SeatTile extends StatelessWidget {
   final String seatId;
   final String letter;
+  final double size;
   final bool premium;
   final bool occupied;
   final bool selected;
@@ -165,6 +163,7 @@ class _SeatTile extends StatelessWidget {
   const _SeatTile({
     required this.seatId,
     required this.letter,
+    required this.size,
     required this.premium,
     required this.occupied,
     required this.selected,
@@ -195,57 +194,59 @@ class _SeatTile extends StatelessWidget {
         : occupied
             ? AppColors.seatTakenText
             : AppColors.seatMapInk;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Semantics(
-        key: ValueKey('seat-$seatId'),
-        button: true,
-        enabled: canSelect,
-        selected: selected,
-        label: _seatSemanticLabel(context),
-        child: SizedBox(
-          width: 42,
-          height: 40,
-          child: Material(
-            color: fill,
+    return Semantics(
+      key: ValueKey('seat-$seatId'),
+      button: true,
+      enabled: canSelect,
+      selected: selected,
+      label: _seatSemanticLabel(context),
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Material(
+          color: fill,
+          borderRadius: BorderRadius.circular(11),
+          child: InkWell(
+            onTap: canSelect ? () => onTap(seatId) : null,
             borderRadius: BorderRadius.circular(11),
-            child: InkWell(
-              onTap: canSelect ? () => onTap(seatId) : null,
-              borderRadius: BorderRadius.circular(11),
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(11),
-                  border: Border.all(color: edge, width: 1.5),
-                ),
-                alignment: Alignment.center,
-                child: Stack(
-                  children: [
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(color: edge, width: 1.5),
+              ),
+              alignment: Alignment.center,
+              child: Stack(
+                children: [
+                  if (occupied && !selected)
                     Center(
+                      child: Icon(Icons.close_rounded,
+                          size: size * 0.5, color: foreground),
+                    ),
+                  Center(
+                    child: Text(
+                      occupied && !selected ? '' : letter,
+                      style: TextStyle(
+                        color: foreground,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  if (selected && passengerNumber != null)
+                    PositionedDirectional(
+                      top: 1,
+                      end: 3,
                       child: Text(
-                        occupied && !selected ? '' : letter,
+                        '$passengerNumber',
                         style: TextStyle(
-                          color: foreground,
-                          fontSize: 14,
+                          color: AppColors.white.withValues(alpha: 0.78),
+                          fontSize: 7,
+                          height: 1,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
-                    if (selected && passengerNumber != null)
-                      PositionedDirectional(
-                        top: 1,
-                        end: 3,
-                        child: Text(
-                          '$passengerNumber',
-                          style: TextStyle(
-                            color: AppColors.white.withValues(alpha: 0.78),
-                            fontSize: 7,
-                            height: 1,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
+                ],
               ),
             ),
           ),
