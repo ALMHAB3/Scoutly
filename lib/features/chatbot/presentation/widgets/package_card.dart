@@ -195,7 +195,17 @@ class PackageCard extends StatelessWidget {
                     // Expired prices cannot be confirmed.
                     onPressed: expired ? null : onConfirm,
                     variant: AppButtonVariant.secondary,
-                    child: Text(l10n.packageConfirm),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: AppColors.white,
+                      foregroundColor: AppColors.primary,
+                      disabledBackgroundColor:
+                          AppColors.white.withValues(alpha: 0.25),
+                      disabledForegroundColor:
+                          AppColors.white.withValues(alpha: 0.7),
+                      side: BorderSide.none,
+                    ),
+                    child: Text(l10n.packageConfirm,
+                        style: const TextStyle(fontWeight: FontWeight.w800)),
                   ),
                 ),
               ],
