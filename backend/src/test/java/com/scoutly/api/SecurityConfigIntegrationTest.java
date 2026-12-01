@@ -296,6 +296,10 @@ class SecurityConfigIntegrationTest {
                 HttpStatus.SERVICE_UNAVAILABLE, "The configured Gemini model is unavailable."))
                 .when(geminiChatService)
                 .streamReply(any(), eq("en"), any(String.class), any());
+        org.mockito.Mockito.doThrow(new ResponseStatusException(
+                HttpStatus.SERVICE_UNAVAILABLE, "The configured Gemini model is unavailable."))
+                .when(geminiChatService)
+                .streamReply(any(), eq("en"), any(String.class), any(), any());
 
         MvcResult started = mockMvc.perform(post("/api/ai/chat")
                         .header("Authorization", "Bearer " + token)

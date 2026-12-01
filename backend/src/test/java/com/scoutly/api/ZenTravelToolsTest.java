@@ -1,0 +1,183 @@
+package com.scoutly.api;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.web.server.ResponseStatusException;
+
+class ZenTravelToolsTest {
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private final PartnerController partners = mock(PartnerController.class);
+    private final ApiController bookings = mock(ApiController.class);
+    private final String day = LocalDate.now().plusDays(10).toString();
+    private final String nextWeek = LocalDate.now().plusDays(13).toString();
+
+    private ZenTravelTools tools(BigDecimal visaFee) {
+        return new ZenTravelTools(partners, bookings, mock(JdbcTemplate.class), null, visaFee);
+    }
+
+    private static JsonNode args(String json) throws Exception {
+        return JSON.readTree(json);
+    }
+
+    @BeforeEach
+    void inventory() {
+        when(partners.searchFlights(eq("MJI"), eq("BEN"), anyString(), isNull(), eq(2),
+                eq("economy"))).thenReturn(Map.of("flights", List.of(
+                        Map.of("partner_listing_id", 7L, "airline", "Libyan Airlines",
+                                "flight_number", "LN-7", "origin_code", "MJI",
+                                "destination_code", "BEN",
+                                "departure_time", day + "T08:00:00",
+                                "arrival_time", day + "T09:05:00"),
+                        Map.of("partner_listing_id", 8L, "airline", "Buraq Air",
+                                "flight_number", "UZ-8", "origin_code", "MJI",
+                                "destination_code", "BEN",
+                                "departure_time", day + "T15:00:00",
+                                "arrival_time", day + "T16:05:00"))));
+        when(bookings.quoteFlight(7L, "economy", 2)).thenReturn(new BigDecimal("321.12"));
+        when(bookings.quoteFlight(8L, "economy", 2))
+                .thenThrow(new ResponseStatusException(HttpStatus.CONFLICT, "sold out"));
+        when(partners.searchHotelsEndpoint(eq("Benghazi"), anyString(), anyString(), eq(1),
+                eq(2), eq("USD"), any(), any(), any(), any(), any(), any(), any(), any(), any(),
+                any(), any())).thenReturn(Map.of("hotels", List.of(
+                        Map.of("partner_listing_id", 11L, "name", "Al-Masa Hotel",
+                                "city", "Benghazi", "available_rooms", 3),
+                        Map.of("partner_listing_id", 12L, "name", "Full Hotel",
+                                "city", "Benghazi", "available_rooms", 0))));
+        when(bookings.quotePartnerListing(eq(11L), eq("hotel"), any(), any()))
+                .thenReturn(new BigDecimal("268.80"));
+        when(partners.publicInventory("car", "Benghazi")).thenReturn(Map.of("items", List.of(
+                Map.of("partner_listing_id", 21L, "title", "Toyota Corolla",
+                        "city", "Benghazi", "available_vehicles", 2))));
+        when(bookings.quotePartnerListing(eq(21L), eq("car"), any(), any()))
+                .thenReturn(new BigDecimal("134.00"));
+    }
+
+    @Test
+    void searchesReturnOnlyBookableOffersWithServerPrices() throws Exception {
+        ZenTravelTools.Session session = tools(null).session(42L, "en");
+        Map<String, Object> flights = session.call("search_flights", args("""
+                {"origin":"mji","destination":"BEN","depart_date":"%s","passengers":2}
+                """.formatted(day)));
+        List<?> offers = (List<?>) flights.get("flights");
+        assertEquals(1, offers.size()); // the sold-out flight is skipped
+        Map<?, ?> offer = (Map<?, ?>) offers.getFirst();
+        assertEquals("F1", offer.get("ref"));
+        assertEquals(new BigDecimal("321.12"), offer.get("total_price"));
+        assertNull(offer.get("listing_id")); // internal ids are not shown to the model
+
+        Map<String, Object> hotels = session.call("search_hotels", args("""
+                {"destination":"Benghazi","check_in":"%s","check_out":"%s","guests":2}
+                """.formatted(day, nextWeek)));
+        assertEquals(1, ((List<?>) hotels.get("hotels")).size()); // full hotel skipped
+    }
+
+    @Test
+    void proposalsRejectRefsTheSearchesDidNotReturn() throws Exception {
+        ZenTravelTools.Session session = tools(null).session(42L, "en");
+        Map<String, Object> result = session.call("propose_package", args("""
+                {"items":[{"ref":"F1"}]}"""));
+        assertTrue(result.get("error").toString().contains("Unknown ref"));
+        assertNull(session.proposedPackage());
+
+        session.call("search_hotels", args("""
+                {"destination":"Benghazi","check_in":"%s","check_out":"%s","guests":2}
+                """.formatted(day, nextWeek)));
+        Map<String, Object> invented = session.call("propose_package", args("""
+                {"items":[{"ref":"H1","price":1},{"ref":"H99"}]}"""));
+        assertTrue(invented.get("error").toString().contains("H99"));
+        assertNull(session.proposedPackage());
+    }
+
+    @Test
+    void everySubsetBecomesAPackageWithAServerTotal() throws Exception {
+        record Case(String items, int count, String total) {}
+        for (Case c : List.of(
+                new Case("[{\"ref\":\"F1\"}]", 1, "321.12"),
+                new Case("[{\"ref\":\"H2\"}]", 1, "268.80"),
+                new Case("[{\"ref\":\"C3\"}]", 1, "134.00"),
+                new Case("[{\"type\":\"visa\"}]", 1, "0.00"),
+                new Case("[{\"ref\":\"F1\"},{\"ref\":\"H2\"}]", 2, "589.92"),
+                new Case("[{\"ref\":\"F1\"},{\"ref\":\"H2\"},{\"ref\":\"C3\"},"
+                        + "{\"type\":\"visa\"}]", 4, "723.92"))) {
+            ZenTravelTools.Session session = searchedSession(tools(null));
+            session.call("propose_package", args("{\"items\":" + c.items() + "}"));
+            Map<String, Object> pkg = session.proposedPackage();
+            assertNotNull(pkg, c.items());
+            assertEquals(c.count(), ((List<?>) pkg.get("items")).size(), c.items());
+            assertEquals(new BigDecimal(c.total()), pkg.get("total"), c.items());
+            assertEquals("USD", pkg.get("currency"));
+            assertNotNull(pkg.get("expires_at"));
+        }
+    }
+
+    @Test
+    void visaWithoutAConfiguredFeeHasNoPrice() throws Exception {
+        ZenTravelTools.Session session = tools(null).session(42L, "ar");
+        session.call("propose_package", args("{\"items\":[{\"type\":\"visa\"}]}"));
+        Map<?, ?> visa = (Map<?, ?>) ((List<?>) session.proposedPackage().get("items")).getFirst();
+        assertNull(visa.get("price"));
+        assertEquals("requested", ((Map<?, ?>) visa.get("details")).get("status"));
+
+        ZenTravelTools.Session paid = tools(new BigDecimal("50.00")).session(42L, "ar");
+        paid.call("propose_package", args("{\"items\":[{\"type\":\"visa\"}]}"));
+        assertEquals(new BigDecimal("50.00"), paid.proposedPackage().get("total"));
+    }
+
+    @Test
+    void limitsDuplicatesAndToolCalls() throws Exception {
+        ZenTravelTools.Session session = searchedSession(tools(null));
+        Map<String, Object> twoHotels = session.call("propose_package", args("""
+                {"items":[{"ref":"H2"},{"ref":"H2"}]}"""));
+        assertNotNull(twoHotels.get("error"));
+        for (int i = 0; i < ZenTravelTools.MAX_TOOL_CALLS; i++) {
+            session.call("search_cars", args("""
+                    {"pickup_location":"Benghazi","pickup_date":"%s","dropoff_date":"%s"}
+                    """.formatted(day, nextWeek)));
+        }
+        assertTrue(session.call("search_cars", args("{}")).get("error").toString()
+                .contains("limit"));
+    }
+
+    @Test
+    void parsesTheVisaFeeProperty() {
+        assertNull(ZenTravelTools.parseFee(""));
+        assertNull(ZenTravelTools.parseFee("abc"));
+        assertNull(ZenTravelTools.parseFee("-5"));
+        assertEquals(new BigDecimal("45.00"), ZenTravelTools.parseFee("45"));
+    }
+
+    private ZenTravelTools.Session searchedSession(ZenTravelTools tools) throws Exception {
+        ZenTravelTools.Session session = tools.session(42L, "en");
+        session.call("search_flights", args("""
+                {"origin":"MJI","destination":"BEN","depart_date":"%s","passengers":2}
+                """.formatted(day)));
+        session.call("search_hotels", args("""
+                {"destination":"Benghazi","check_in":"%s","check_out":"%s","guests":2}
+                """.formatted(day, nextWeek)));
+        session.call("search_cars", args("""
+                {"pickup_location":"Benghazi","pickup_date":"%s","dropoff_date":"%s"}
+                """.formatted(day, nextWeek)));
+        return session;
+    }
+}

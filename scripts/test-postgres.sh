@@ -139,14 +139,25 @@ psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_te
 psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
   -f backend/src/main/resources/migrations/20261130_visa_applications.sql \
   > "$cluster/visa-applications-idempotency.log"
+psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
+  -f backend/src/main/resources/migrations/20261201_ai_chat_message_payload.sql \
+  > "$cluster/ai-chat-payload-migration.log"
+psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
+  -f backend/src/main/resources/migrations/20261201_ai_chat_message_payload.sql \
+  > "$cluster/ai-chat-payload-idempotency.log"
 psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test <<'SQL'
 DO $$
 DECLARE
     table_name TEXT;
     role_name TEXT;
 BEGIN
-    IF (SELECT COUNT(*) FROM public.schema_migrations) <> 13 THEN
-        RAISE EXCEPTION 'Expected all 13 SQL migrations to be tracked';
+    IF (SELECT COUNT(*) FROM public.schema_migrations) <> 14 THEN
+        RAISE EXCEPTION 'Expected all 14 SQL migrations to be tracked';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                   WHERE table_schema = 'public' AND table_name = 'ai_chat_messages'
+                     AND column_name = 'payload') THEN
+        RAISE EXCEPTION 'ai_chat_messages.payload is missing';
     END IF;
     IF NOT (SELECT relrowsecurity FROM pg_class
             WHERE oid = to_regclass('public.visa_applications')) THEN

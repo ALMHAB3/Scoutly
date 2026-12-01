@@ -260,4 +260,94 @@ class AiChatControllerTest {
         assertTrue(stream.contains("The trip plan is ready."));
         assertTrue(stream.contains("event: done"));
     }
+
+    @Test
+    void emitsAndStoresTheProposedPackage() throws Exception {
+        PartnerController partners = mock(PartnerController.class);
+        ApiController bookings = mock(ApiController.class);
+        String day = java.time.LocalDate.now().plusDays(5).toString();
+        String later = java.time.LocalDate.now().plusDays(7).toString();
+        when(partners.searchHotelsEndpoint(eq("Benghazi"), anyString(), anyString(),
+                org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt(),
+                eq("USD"), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
+                any())).thenReturn(Map.of("hotels", List.of(Map.of(
+                        "partner_listing_id", 11L, "name", "Al-Masa Hotel", "city", "Benghazi"))));
+        when(bookings.quotePartnerListing(eq(11L), eq("hotel"), any(), any()))
+                .thenReturn(new java.math.BigDecimal("268.80"));
+        ZenTravelTools tools = new ZenTravelTools(partners, bookings, jdbc,
+                (org.springframework.transaction.support.TransactionTemplate) null,
+                (java.math.BigDecimal) null);
+        AiChatController withTools = new AiChatController(jdbc, gemini, tools, transactionManager);
+
+        when(jdbc.queryForList(anyString(), eq(42L), eq("pkg"), eq(10))).thenReturn(List.of());
+        when(jdbc.queryForList(anyString(), eq(42L))).thenReturn(List.of());
+        when(jdbc.queryForObject(org.mockito.ArgumentMatchers.contains("information_schema"),
+                eq(Boolean.class))).thenReturn(true);
+        doAnswer(invocation -> {
+            java.util.function.Consumer<String> onDelta = invocation.getArgument(3);
+            GoogleGeminiChatService.ToolHandler handler = invocation.getArgument(4);
+            com.fasterxml.jackson.databind.ObjectMapper json =
+                    new com.fasterxml.jackson.databind.ObjectMapper();
+            handler.call("search_hotels", json.readTree("""
+                    {"destination":"Benghazi","check_in":"%s","check_out":"%s","guests":1}
+                    """.formatted(day, later)));
+            handler.call("propose_package", json.readTree("""
+                    {"items":[{"ref":"H1"}]}"""));
+            onDelta.accept("هل أنت متأكد أن هذه اختياراتك؟");
+            return null;
+        }).when(gemini).streamReply(anyList(), eq("ar"), anyString(), any(), any());
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setAttribute("authUserId", 42L);
+
+        ResponseEntity<?> response = withTools.chat(Map.of(
+                "message", "فندق في بنغازي", "session_id", "pkg",
+                "request_id", "pkg-1", "language", "ar"), request);
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        ((StreamingResponseBody) response.getBody()).writeTo(output);
+        String stream = output.toString(StandardCharsets.UTF_8);
+
+        int packageEvent = stream.indexOf("event: package");
+        assertTrue(packageEvent > 0, stream);
+        assertTrue(packageEvent < stream.indexOf("event: done"));
+        assertTrue(stream.contains("\"total\":268.80"));
+        assertTrue(stream.contains("\"package_id\""));
+        verify(jdbc).update(org.mockito.ArgumentMatchers.contains("payload"),
+                eq(42L), eq("pkg"), eq("فندق في بنغازي"), eq(42L), eq("pkg"),
+                eq("هل أنت متأكد أن هذه اختياراتك؟"),
+                org.mockito.ArgumentMatchers.argThat((String payload) ->
+                        payload.contains("Al-Masa Hotel") && payload.contains("268.80")));
+    }
+
+    @Test
+    void storesTextOnlyWhenThePayloadMigrationIsMissing() throws Exception {
+        ZenTravelTools tools = new ZenTravelTools(
+                mock(PartnerController.class), mock(ApiController.class), jdbc,
+                (org.springframework.transaction.support.TransactionTemplate) null,
+                (java.math.BigDecimal) null);
+        AiChatController withTools = new AiChatController(jdbc, gemini, tools, transactionManager);
+        when(jdbc.queryForList(anyString(), eq(42L), eq("old"), eq(10))).thenReturn(List.of());
+        when(jdbc.queryForList(anyString(), eq(42L))).thenReturn(List.of());
+        when(jdbc.queryForObject(org.mockito.ArgumentMatchers.contains("information_schema"),
+                eq(Boolean.class))).thenReturn(false);
+        doAnswer(invocation -> {
+            GoogleGeminiChatService.ToolHandler handler = invocation.getArgument(4);
+            handler.call("propose_package", new com.fasterxml.jackson.databind.ObjectMapper()
+                    .readTree("{\"items\":[{\"type\":\"visa\"}]}"));
+            ((java.util.function.Consumer<String>) invocation.getArgument(3)).accept("Visa request");
+            return null;
+        }).when(gemini).streamReply(anyList(), eq("en"), anyString(), any(), any());
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setAttribute("authUserId", 42L);
+
+        ResponseEntity<?> response = withTools.chat(Map.of(
+                "message", "Visa please", "session_id", "old",
+                "request_id", "old-1", "language", "en"), request);
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        ((StreamingResponseBody) response.getBody()).writeTo(output);
+
+        assertTrue(output.toString(StandardCharsets.UTF_8).contains("event: package"));
+        verify(jdbc).update(org.mockito.ArgumentMatchers.argThat((String sql) ->
+                        sql.contains("INSERT INTO ai_chat_messages") && !sql.contains("payload")),
+                eq(42L), eq("old"), eq("Visa please"), eq(42L), eq("old"), eq("Visa request"));
+    }
 }

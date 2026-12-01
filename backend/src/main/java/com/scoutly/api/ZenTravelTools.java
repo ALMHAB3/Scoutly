@@ -1,0 +1,564 @@
+package com.scoutly.api;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Supplier;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.server.ResponseStatusException;
+
+/**
+ * Tools Scoutly AI can call while chatting: search the real partner
+ * inventory (flights, hotels, cars) and propose a travel package made only
+ * of options those searches returned. Every price is calculated here with
+ * the booking rules; the model never supplies a price or a total.
+ */
+@Service
+public class ZenTravelTools {
+    private static final Logger LOG = LoggerFactory.getLogger(ZenTravelTools.class);
+    static final int MAX_TOOL_CALLS = 8;
+    static final int MAX_RESULTS = 5;
+    static final long PACKAGE_TTL_MINUTES = 30;
+    static final String CURRENCY = "USD";
+
+    private final PartnerController partners;
+    private final ApiController bookings;
+    private final JdbcTemplate jdbc;
+    private final TransactionTemplate transaction;
+    private final BigDecimal visaFee;
+
+    @Autowired
+    public ZenTravelTools(
+            PartnerController partners,
+            ApiController bookings,
+            JdbcTemplate jdbc,
+            ObjectProvider<PlatformTransactionManager> transactionManagers,
+            @Value("${package.visa.libya.fee:}") String visaFee) {
+        this(partners, bookings, jdbc,
+                transactionManagers.getIfAvailable() == null
+                        ? null : new TransactionTemplate(transactionManagers.getIfAvailable()),
+                parseFee(visaFee));
+    }
+
+    ZenTravelTools(
+            PartnerController partners,
+            ApiController bookings,
+            JdbcTemplate jdbc,
+            TransactionTemplate transaction,
+            BigDecimal visaFee) {
+        this.partners = partners;
+        this.bookings = bookings;
+        this.jdbc = jdbc;
+        this.transaction = transaction;
+        this.visaFee = visaFee;
+    }
+
+    static BigDecimal parseFee(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        try {
+            BigDecimal fee = new BigDecimal(raw.trim()).setScale(2, RoundingMode.HALF_UP);
+            return fee.signum() < 0 ? null : fee;
+        } catch (NumberFormatException exception) {
+            LOG.warn("Ignoring invalid package.visa.libya.fee value");
+            return null;
+        }
+    }
+
+    /** The configured Libyan visa assistance fee in USD, or null when not set. */
+    public BigDecimal visaFee() {
+        return visaFee;
+    }
+
+    public Session session(long userId, String language) {
+        return new Session(userId, "ar".equals(language));
+    }
+
+    /** One option a search returned in this reply. */
+    record Offer(String ref, String type, String summary, BigDecimal price,
+                 Map<String, Object> details) {}
+
+    /** Tools for one chat reply: remembers what the searches returned. */
+    public final class Session implements GoogleGeminiChatService.ToolHandler {
+        private final long userId;
+        private final boolean arabic;
+        private final Map<String, Offer> offers = new LinkedHashMap<>();
+        private int calls;
+        private Map<String, Object> proposed;
+
+        private Session(long userId, boolean arabic) {
+            this.userId = userId;
+            this.arabic = arabic;
+        }
+
+        public Map<String, Object> proposedPackage() {
+            return proposed;
+        }
+
+        @Override
+        public boolean producedResult() {
+            return proposed != null;
+        }
+
+        @Override
+        public List<Map<String, Object>> declarations() {
+            return DECLARATIONS;
+        }
+
+        @Override
+        public Map<String, Object> call(String name, JsonNode arguments) {
+            if (++calls > MAX_TOOL_CALLS) {
+                return Map.of("error", "Tool call limit reached for this reply. "
+                        + "Answer with what you have.");
+            }
+            JsonNode args = arguments == null ? com.fasterxml.jackson.databind.node
+                    .JsonNodeFactory.instance.objectNode() : arguments;
+            return switch (name) {
+                case "search_flights" -> asUser(() -> searchFlights(args));
+                case "search_hotels" -> asUser(() -> searchHotels(args));
+                case "search_cars" -> asUser(() -> searchCars(args));
+                case "propose_package" -> proposePackage(args);
+                default -> Map.of("error", "Unknown tool " + name);
+            };
+        }
+
+        private Map<String, Object> searchFlights(JsonNode args) {
+            String origin = upper(args, "origin");
+            String destination = upper(args, "destination");
+            LocalDate depart = futureDate(args, "depart_date");
+            String returnDate = text(args, "return_date");
+            int passengers = integer(args, "passengers", 1);
+            String cabin = cabin(text(args, "cabin"));
+            Map<String, Object> result = partners.searchFlights(
+                    origin, destination, depart.toString(),
+                    returnDate.isBlank() ? null : returnDate, passengers, cabin);
+            List<Map<String, Object>> found = new ArrayList<>();
+            for (Object raw : list(result.get("flights"))) {
+                if (found.size() >= MAX_RESULTS) break;
+                if (!(raw instanceof Map<?, ?> flight)) continue;
+                Long listingId = listingId(flight);
+                if (listingId == null) continue;
+                BigDecimal price;
+                try {
+                    price = bookings.quoteFlight(listingId, cabin, passengers);
+                } catch (ResponseStatusException exception) {
+                    continue; // sold out or no longer bookable
+                }
+                Map<String, Object> details = new LinkedHashMap<>();
+                details.put("listing_id", listingId);
+                details.put("seat_class", cabin);
+                details.put("passengers", passengers);
+                details.put("airline", str(flight.get("airline")));
+                details.put("flight_number", str(flight.get("flight_number")));
+                details.put("origin_code", str(flight.get("origin_code")));
+                details.put("origin_city", str(flight.get("origin_city")));
+                details.put("destination_code", str(flight.get("destination_code")));
+                details.put("destination_city", str(flight.get("destination_city")));
+                details.put("departure_time", str(flight.get("departure_time")));
+                details.put("arrival_time", str(flight.get("arrival_time")));
+                String summary = details.get("airline") + " " + details.get("flight_number")
+                        + " · " + details.get("origin_code") + " → " + details.get("destination_code")
+                        + " · " + details.get("departure_time").toString().replace('T', ' ');
+                Offer offer = remember("flight", summary, price, details);
+                found.add(modelView(offer));
+            }
+            return searchResult(found, "flights");
+        }
+
+        private Map<String, Object> searchHotels(JsonNode args) {
+            String destination = required(args, "destination");
+            LocalDate checkIn = futureDate(args, "check_in");
+            LocalDate checkOut = date(args, "check_out");
+            if (!checkOut.isAfter(checkIn)) throw invalid("check_out must be after check_in");
+            int guests = integer(args, "guests", 1);
+            BigDecimal budget = decimalOrNull(args, "budget");
+            Map<String, Object> result = partners.searchHotelsEndpoint(
+                    destination, checkIn.toString(), checkOut.toString(), 1, guests, CURRENCY,
+                    null, null, null, null, null, null, null, null, null, null, null);
+            List<Map<String, Object>> found = new ArrayList<>();
+            for (Object raw : list(result.get("hotels"))) {
+                if (found.size() >= MAX_RESULTS) break;
+                if (!(raw instanceof Map<?, ?> hotel)) continue;
+                Long listingId = listingId(hotel);
+                if (listingId == null || availableUnits(hotel, "available_rooms") == 0) continue;
+                BigDecimal price;
+                try {
+                    price = bookings.quotePartnerListing(
+                            listingId, "hotel", at(checkIn, 14), at(checkOut, 12));
+                } catch (ResponseStatusException exception) {
+                    continue;
+                }
+                if (budget != null && price.compareTo(budget) > 0) continue;
+                String name = firstText(hotel.get("name"), hotel.get("title"));
+                Map<String, Object> details = new LinkedHashMap<>();
+                details.put("listing_id", listingId);
+                details.put("name", name);
+                details.put("city", str(hotel.get("city")));
+                details.put("check_in", checkIn.toString());
+                details.put("check_out", checkOut.toString());
+                details.put("nights", ChronoUnit.DAYS.between(checkIn, checkOut));
+                details.put("guests", guests);
+                details.put("rooms", 1);
+                details.put("image_url", hotel.get("image_url"));
+                String summary = name + " · " + details.get("city") + " · "
+                        + checkIn + " → " + checkOut;
+                found.add(modelView(remember("hotel", summary, price, details)));
+            }
+            return searchResult(found, "hotels");
+        }
+
+        private Map<String, Object> searchCars(JsonNode args) {
+            String location = required(args, "pickup_location");
+            LocalDate pickup = futureDate(args, "pickup_date");
+            LocalDate dropoff = date(args, "dropoff_date");
+            if (!dropoff.isAfter(pickup)) throw invalid("dropoff_date must be after pickup_date");
+            Map<String, Object> result = partners.publicInventory("car", location);
+            List<Map<String, Object>> found = new ArrayList<>();
+            for (Object raw : list(result.get("items"))) {
+                if (found.size() >= MAX_RESULTS) break;
+                if (!(raw instanceof Map<?, ?> car)) continue;
+                Long listingId = listingId(car);
+                if (listingId == null || availableUnits(car, "available_vehicles") == 0) continue;
+                BigDecimal price;
+                try {
+                    price = bookings.quotePartnerListing(
+                            listingId, "car", at(pickup, 10), at(dropoff, 10));
+                } catch (ResponseStatusException exception) {
+                    continue;
+                }
+                String name = firstText(car.get("title"), car.get("name"),
+                        str(car.get("brand")) + " " + str(car.get("model")));
+                Map<String, Object> details = new LinkedHashMap<>();
+                details.put("listing_id", listingId);
+                details.put("name", name.trim());
+                details.put("city", firstText(car.get("pickup_location"), car.get("city")));
+                details.put("pickup_date", pickup.toString());
+                details.put("dropoff_date", dropoff.toString());
+                details.put("days", ChronoUnit.DAYS.between(pickup, dropoff));
+                details.put("image_url", car.get("image_url"));
+                String summary = details.get("name") + " · " + details.get("city") + " · "
+                        + pickup + " → " + dropoff;
+                found.add(modelView(remember("car", summary, price, details)));
+            }
+            return searchResult(found, "cars");
+        }
+
+        private Map<String, Object> proposePackage(JsonNode args) {
+            JsonNode items = args.path("items");
+            if (!items.isArray() || items.isEmpty() || items.size() > 5) {
+                return Map.of("error", "items must list 1 to 5 options");
+            }
+            List<Map<String, Object>> packageItems = new ArrayList<>();
+            Map<String, Integer> counts = new LinkedHashMap<>();
+            BigDecimal total = BigDecimal.ZERO;
+            for (JsonNode item : items) {
+                String type = item.path("type").asText("").trim().toLowerCase(Locale.ROOT);
+                String ref = item.path("ref").asText("").trim();
+                Map<String, Object> entry = new LinkedHashMap<>();
+                if ("visa".equals(type) || "VISA".equalsIgnoreCase(ref)) {
+                    entry.put("type", "visa");
+                    entry.put("summary", arabic
+                            ? "طلب مساعدة في تأشيرة دخول ليبيا"
+                            : "Libyan visa assistance request");
+                    entry.put("price", visaFee);
+                    entry.put("details", Map.of("country", LibyaScope.COUNTRY_CODE,
+                            "status", "requested"));
+                    if (visaFee != null) total = total.add(visaFee);
+                } else {
+                    Offer offer = offers.get(ref);
+                    if (offer == null) {
+                        return Map.of("error", "Unknown ref '" + ref + "'. Use only refs that "
+                                + "search_flights, search_hotels or search_cars returned in this reply.");
+                    }
+                    entry.put("type", offer.type());
+                    entry.put("ref", offer.ref());
+                    entry.put("summary", offer.summary());
+                    entry.put("price", offer.price());
+                    entry.put("details", offer.details());
+                    total = total.add(offer.price());
+                }
+                String itemType = entry.get("type").toString();
+                int count = counts.merge(itemType, 1, Integer::sum);
+                if (count > ("flight".equals(itemType) ? 2 : 1)) {
+                    return Map.of("error", "A package holds at most two flights "
+                            + "(outbound and return) and one hotel, car and visa request.");
+                }
+                packageItems.add(entry);
+            }
+            int travelers = Math.max(1, Math.min(9, args.path("travelers").asInt(1)));
+            for (Map<String, Object> entry : packageItems) {
+                if ("flight".equals(entry.get("type"))) {
+                    travelers = (Integer) ((Map<?, ?>) entry.get("details")).get("passengers");
+                }
+            }
+            proposed = packagePayload(packageItems, total, travelers);
+            return Map.of(
+                    "package_id", proposed.get("package_id"),
+                    "total", proposed.get("total"),
+                    "currency", CURRENCY,
+                    "items", packageItems.stream().map(item -> Map.of(
+                            "type", item.get("type"),
+                            "summary", item.get("summary"),
+                            "price", item.get("price") == null ? "set by the partner" : item.get("price")))
+                            .toList(),
+                    "note", "The app now shows this package as a card with Confirm and Change. "
+                            + "Explain it briefly and ask the user to confirm.");
+        }
+
+        private Offer remember(
+                String type, String summary, BigDecimal price, Map<String, Object> details) {
+            String prefix = switch (type) {
+                case "flight" -> "F";
+                case "hotel" -> "H";
+                default -> "C";
+            };
+            String ref = prefix + (offers.size() + 1);
+            Offer offer = new Offer(ref, type, summary, price,
+                    java.util.Collections.unmodifiableMap(new LinkedHashMap<>(details)));
+            offers.put(ref, offer);
+            return offer;
+        }
+
+        private <T> T asUser(Supplier<T> work) {
+            if (transaction == null) return work.get();
+            return transaction.execute(status -> {
+                jdbc.execute("SET LOCAL ROLE zentrip_api_runtime");
+                jdbc.queryForObject("SELECT set_config(?, ?, true)", String.class,
+                        "app.auth_role", "customer");
+                jdbc.queryForObject("SELECT set_config(?, ?, true)", String.class,
+                        "app.user_id", Long.toString(userId));
+                jdbc.queryForObject("SELECT set_config(?, ?, true)", String.class,
+                        "app.partner_id", "");
+                return work.get();
+            });
+        }
+    }
+
+    static Map<String, Object> packagePayload(
+            List<Map<String, Object>> items, BigDecimal total, int travelers) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("package_id", UUID.randomUUID().toString());
+        payload.put("currency", CURRENCY);
+        payload.put("items", items);
+        payload.put("total", total.setScale(2, RoundingMode.HALF_UP));
+        payload.put("travelers", travelers);
+        payload.put("expires_at", Instant.now().plus(PACKAGE_TTL_MINUTES, ChronoUnit.MINUTES)
+                .truncatedTo(ChronoUnit.SECONDS).toString());
+        return payload;
+    }
+
+    private static Map<String, Object> modelView(Offer offer) {
+        Map<String, Object> view = new LinkedHashMap<>();
+        view.put("ref", offer.ref());
+        view.put("summary", offer.summary());
+        view.put("total_price", offer.price());
+        view.put("currency", CURRENCY);
+        offer.details().forEach((key, value) -> {
+            if (!"listing_id".equals(key) && !"image_url".equals(key)) view.put(key, value);
+        });
+        return view;
+    }
+
+    private static Map<String, Object> searchResult(List<Map<String, Object>> found, String key) {
+        return Map.of(
+                key, found,
+                "count", found.size(),
+                "note", found.isEmpty()
+                        ? "Nothing available for these criteria."
+                        : "Prices are totals in USD including taxes and fees, from live inventory.");
+    }
+
+    static OffsetDateTime at(LocalDate date, int hour) {
+        return date.atTime(hour, 0).atOffset(ZoneOffset.UTC);
+    }
+
+    private static int availableUnits(Map<?, ?> item, String key) {
+        Object value = item.get(key);
+        if (value == null) return -1; // unknown: let the booking decide
+        try {
+            return Integer.parseInt(value.toString().trim());
+        } catch (NumberFormatException exception) {
+            return -1;
+        }
+    }
+
+    private static Long listingId(Map<?, ?> item) {
+        Object raw = item.get("partner_listing_id");
+        if (raw instanceof Number number) return number.longValue();
+        try {
+            return raw == null ? null : Long.parseLong(raw.toString());
+        } catch (NumberFormatException exception) {
+            return null;
+        }
+    }
+
+    private static List<?> list(Object value) {
+        return value instanceof List<?> list ? list : List.of();
+    }
+
+    private static String str(Object value) {
+        return value == null ? "" : value.toString();
+    }
+
+    private static String firstText(Object... values) {
+        for (Object value : values) {
+            if (value != null && !value.toString().isBlank()) return value.toString();
+        }
+        return "";
+    }
+
+    private static String text(JsonNode args, String field) {
+        JsonNode value = args.path(field);
+        return value.isMissingNode() || value.isNull() ? "" : value.asText("").trim();
+    }
+
+    private static String required(JsonNode args, String field) {
+        String value = text(args, field);
+        if (value.isEmpty()) throw invalid(field + " is required");
+        if (value.length() > 120) throw invalid(field + " is too long");
+        return value;
+    }
+
+    private static String upper(JsonNode args, String field) {
+        return required(args, field).toUpperCase(Locale.ROOT);
+    }
+
+    private static LocalDate date(JsonNode args, String field) {
+        try {
+            return LocalDate.parse(required(args, field));
+        } catch (DateTimeParseException exception) {
+            throw invalid(field + " must use YYYY-MM-DD");
+        }
+    }
+
+    private static LocalDate futureDate(JsonNode args, String field) {
+        LocalDate date = date(args, field);
+        if (date.isBefore(LocalDate.now())) throw invalid(field + " is in the past");
+        return date;
+    }
+
+    private static int integer(JsonNode args, String field, int fallback) {
+        JsonNode value = args.path(field);
+        int result = value.isNumber() ? value.asInt()
+                : value.isTextual() ? parseInt(value.asText(), fallback) : fallback;
+        if (result < 1 || result > 9) throw invalid(field + " must be between 1 and 9");
+        return result;
+    }
+
+    private static int parseInt(String value, int fallback) {
+        try {
+            return Integer.parseInt(value.trim());
+        } catch (NumberFormatException exception) {
+            return fallback;
+        }
+    }
+
+    private static BigDecimal decimalOrNull(JsonNode args, String field) {
+        JsonNode value = args.path(field);
+        if (value.isNumber()) return value.decimalValue();
+        if (value.isTextual() && !value.asText().isBlank()) {
+            try {
+                return new BigDecimal(value.asText().trim());
+            } catch (NumberFormatException exception) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    private static String cabin(String raw) {
+        String cabin = raw == null || raw.isBlank() ? "economy" : raw.trim().toLowerCase(Locale.ROOT);
+        if (!List.of("economy", "business", "first").contains(cabin)) {
+            throw invalid("cabin must be economy, business or first");
+        }
+        return cabin;
+    }
+
+    private static ResponseStatusException invalid(String message) {
+        return new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, message);
+    }
+
+    private static Map<String, Object> property(String type, String description) {
+        return Map.of("type", type, "description", description);
+    }
+
+    static final List<Map<String, Object>> DECLARATIONS = List.of(
+            Map.of(
+                    "name", "search_flights",
+                    "description", "Search bookable Scoutly partner flights (domestic Libyan routes). "
+                            + "Returns up to 5 offers with a ref and the total price for all travelers.",
+                    "parameters", Map.of(
+                            "type", "object",
+                            "properties", Map.of(
+                                    "origin", property("string", "Origin airport IATA code, e.g. MJI"),
+                                    "destination", property("string", "Destination airport IATA code, e.g. BEN"),
+                                    "depart_date", property("string", "Departure date YYYY-MM-DD"),
+                                    "return_date", property("string", "Optional return date YYYY-MM-DD"),
+                                    "passengers", property("integer", "Number of travelers, 1 to 9"),
+                                    "cabin", property("string", "economy, business or first")),
+                            "required", List.of("origin", "destination", "depart_date", "passengers"))),
+            Map.of(
+                    "name", "search_hotels",
+                    "description", "Search bookable Scoutly partner hotels in a Libyan city. "
+                            + "Returns up to 5 offers with a ref and the total stay price.",
+                    "parameters", Map.of(
+                            "type", "object",
+                            "properties", Map.of(
+                                    "destination", property("string", "City, e.g. Benghazi"),
+                                    "check_in", property("string", "Check-in date YYYY-MM-DD"),
+                                    "check_out", property("string", "Check-out date YYYY-MM-DD"),
+                                    "guests", property("integer", "Number of guests, 1 to 9"),
+                                    "budget", property("number", "Optional maximum stay total in USD")),
+                            "required", List.of("destination", "check_in", "check_out", "guests"))),
+            Map.of(
+                    "name", "search_cars",
+                    "description", "Search bookable Scoutly partner rental cars in a Libyan city. "
+                            + "Returns up to 5 offers with a ref and the total rental price.",
+                    "parameters", Map.of(
+                            "type", "object",
+                            "properties", Map.of(
+                                    "pickup_location", property("string", "City or area, e.g. Tripoli"),
+                                    "pickup_date", property("string", "Pick-up date YYYY-MM-DD"),
+                                    "dropoff_date", property("string", "Drop-off date YYYY-MM-DD")),
+                            "required", List.of("pickup_location", "pickup_date", "dropoff_date"))),
+            Map.of(
+                    "name", "propose_package",
+                    "description", "Show the user a travel package built from options the searches "
+                            + "in this reply returned. Include only services the user asked for. "
+                            + "The server calculates every price and the total.",
+                    "parameters", Map.of(
+                            "type", "object",
+                            "properties", Map.of(
+                                    "items", Map.of(
+                                            "type", "array",
+                                            "description", "Chosen options: {ref} from a search, or {type: \"visa\"} "
+                                                    + "for a Libyan visa assistance request",
+                                            "items", Map.of(
+                                                    "type", "object",
+                                                    "properties", Map.of(
+                                                            "ref", property("string", "Ref returned by a search"),
+                                                            "type", property("string", "Only \"visa\" for a visa request")))),
+                                    "travelers", property("integer", "Number of travelers")),
+                            "required", List.of("items"))));
+}

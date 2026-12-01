@@ -76,7 +76,12 @@ WITH checks(sort_order, item, present, fixed_by) AS (
           '20261122_app_settings.sql',
     (120, 'table public.visa_applications  (Libyan visa + SIM)',
           to_regclass('public.visa_applications') IS NOT NULL,
-          '20261130_visa_applications.sql')
+          '20261130_visa_applications.sql'),
+    (130, 'column ai_chat_messages.payload  (AI package cards)',
+          EXISTS (SELECT 1 FROM pg_attribute
+                  WHERE attrelid = to_regclass('public.ai_chat_messages')
+                    AND attname = 'payload' AND NOT attisdropped),
+          '20261201_ai_chat_message_payload.sql')
 )
 SELECT sort_order,
        item,

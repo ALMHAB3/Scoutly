@@ -56,16 +56,22 @@ public class AiChatController {
 
     private final JdbcTemplate jdbc;
     private final GoogleGeminiChatService gemini;
+    private final ZenTravelTools travelTools;
     private final TransactionTemplate transaction;
+    /** Whether ai_chat_messages.payload exists (migration 20261201); null = not checked yet. */
+    private volatile Boolean payloadColumn;
+    private volatile long payloadColumnCheckedAt;
     private final Map<String, Long> cancelledRequests = new ConcurrentHashMap<>();
 
     @Autowired
     public AiChatController(
             JdbcTemplate jdbc,
             GoogleGeminiChatService gemini,
+            ObjectProvider<ZenTravelTools> travelTools,
             ObjectProvider<PlatformTransactionManager> transactionManagers) {
         this.jdbc = jdbc;
         this.gemini = gemini;
+        this.travelTools = travelTools.getIfAvailable();
         PlatformTransactionManager transactionManager = transactionManagers.getIfAvailable();
         this.transaction = transactionManager == null
                 ? null : new TransactionTemplate(transactionManager);
@@ -75,8 +81,17 @@ public class AiChatController {
             JdbcTemplate jdbc,
             GoogleGeminiChatService gemini,
             PlatformTransactionManager transactionManager) {
+        this(jdbc, gemini, null, transactionManager);
+    }
+
+    AiChatController(
+            JdbcTemplate jdbc,
+            GoogleGeminiChatService gemini,
+            ZenTravelTools travelTools,
+            PlatformTransactionManager transactionManager) {
         this.jdbc = jdbc;
         this.gemini = gemini;
+        this.travelTools = travelTools;
         this.transaction = new TransactionTemplate(transactionManager);
     }
 
@@ -215,8 +230,10 @@ public class AiChatController {
                 STREAM_HEARTBEAT_INTERVAL_SECONDS,
                 STREAM_HEARTBEAT_INTERVAL_SECONDS,
                 TimeUnit.SECONDS);
+        ZenTravelTools.Session tools =
+                travelTools == null ? null : travelTools.session(userId, language);
         try {
-            gemini.streamReply(turns, language, context, delta -> {
+            java.util.function.Consumer<String> onDelta = delta -> {
                 if (outputFailed.get()) {
                     throw new UncheckedIOException(new IOException("Scoutly chat client disconnected"));
                 }
@@ -227,10 +244,17 @@ public class AiChatController {
                     outputFailed.set(true);
                     throw new UncheckedIOException(exception);
                 }
-            });
+            };
+            if (tools == null) {
+                gemini.streamReply(turns, language, context, onDelta);
+            } else {
+                gemini.streamReply(turns, language, context, onDelta, tools);
+            }
             if (consumeCancellation(cancellationKey)) return;
+            Map<String, Object> travelPackage = tools == null ? null : tools.proposedPackage();
+            if (travelPackage != null) writeEvent(output, "package", travelPackage);
             try {
-                persistConversation(userId, sessionId, message, reply.toString());
+                persistConversation(userId, sessionId, message, reply.toString(), travelPackage);
             } catch (DataAccessException exception) {
                 LOG.warn("Scoutly chat response could not be persisted for user {}.", userId,
                         exception);
@@ -256,7 +280,7 @@ public class AiChatController {
         }
     }
 
-    private static void writeEvent(OutputStream output, String event, Map<String, String> data)
+    private static void writeEvent(OutputStream output, String event, Map<String, ?> data)
             throws IOException {
         String payload = JSON.writeValueAsString(data);
         synchronized (output) {
@@ -287,12 +311,26 @@ public class AiChatController {
     }
 
     private void persistConversation(
-            long userId, String sessionId, String message, String reply) {
+            long userId, String sessionId, String message, String reply,
+            Map<String, Object> payload) {
         Runnable persist = () -> {
-            jdbc.update("""
-                    INSERT INTO ai_chat_messages (user_id, session_id, role, content)
-                    VALUES (?, ?, 'user', ?), (?, ?, 'model', ?)
-                    """, userId, sessionId, message, userId, sessionId, reply);
+            if (payload != null && hasPayloadColumn()) {
+                String payloadJson;
+                try {
+                    payloadJson = JSON.writeValueAsString(payload);
+                } catch (com.fasterxml.jackson.core.JsonProcessingException exception) {
+                    throw new IllegalStateException(exception);
+                }
+                jdbc.update("""
+                        INSERT INTO ai_chat_messages (user_id, session_id, role, content, payload)
+                        VALUES (?, ?, 'user', ?, NULL), (?, ?, 'model', ?, CAST(? AS JSONB))
+                        """, userId, sessionId, message, userId, sessionId, reply, payloadJson);
+            } else {
+                jdbc.update("""
+                        INSERT INTO ai_chat_messages (user_id, session_id, role, content)
+                        VALUES (?, ?, 'user', ?), (?, ?, 'model', ?)
+                        """, userId, sessionId, message, userId, sessionId, reply);
+            }
             trimHistory(userId, sessionId);
         };
         if (transaction == null) {
@@ -306,6 +344,34 @@ public class AiChatController {
             setLocal("app.partner_id", "");
             persist.run();
         });
+    }
+
+    /**
+     * The package card is stored only once migration 20261201 adds the column;
+     * until then the reply text is saved as before. Rechecked every 5 minutes.
+     */
+    private boolean hasPayloadColumn() {
+        long now = System.currentTimeMillis();
+        Boolean known = payloadColumn;
+        if (known != null && (known || now - payloadColumnCheckedAt < 300_000)) return known;
+        boolean exists;
+        try {
+            exists = Boolean.TRUE.equals(jdbc.queryForObject("""
+                    SELECT EXISTS (
+                        SELECT 1 FROM information_schema.columns
+                        WHERE table_schema = 'public' AND table_name = 'ai_chat_messages'
+                          AND column_name = 'payload')
+                    """, Boolean.class));
+        } catch (DataAccessException exception) {
+            exists = false;
+        }
+        if (!exists && !Boolean.FALSE.equals(known)) {
+            LOG.warn("ai_chat_messages.payload is missing; apply migration "
+                    + "20261201_ai_chat_message_payload.sql to keep package cards in chat history");
+        }
+        payloadColumn = exists;
+        payloadColumnCheckedAt = now;
+        return exists;
     }
 
     @PostMapping("/chat/cancel")

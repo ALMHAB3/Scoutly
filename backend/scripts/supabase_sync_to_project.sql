@@ -20,7 +20,8 @@
 --      price alerts and settings saved per account instead of per phone)
 --  12. app_settings (admin-managed USD -> LYD rate)
 --  13. visa_applications (Libyan visa applications + SIM code)
---  14. cleanup: drop flyway_schema_history (baseline only) and the unused
+--  14. ai_chat_messages.payload (Scoutly AI package cards in chat history)
+--  15. cleanup: drop flyway_schema_history (baseline only) and the unused
 --      users.remember_token column
 --
 -- Safety: every section is its own transaction and first checks its
@@ -1795,6 +1796,50 @@ COMMIT;
 
 
 -- ---------------------------------------------------------------------
+-- 20261201_ai_chat_message_payload.sql
+-- ---------------------------------------------------------------------
+-- Structured content for Scoutly AI chat messages (the travel package card a
+-- reply proposes), so the card can be restored with the conversation.
+-- Additive: the chat keeps working without this column (the backend checks
+-- for it and stores text only). Existing rows stay valid (payload NULL).
+-- Row access is unchanged: the existing ai_chat_messages owner policy and
+-- table grants cover the new column. Safe to rerun.
+BEGIN;
+
+DO $$
+BEGIN
+    IF to_regclass('public.schema_migrations') IS NULL
+       OR to_regclass('public.ai_chat_messages') IS NULL THEN
+        RAISE EXCEPTION 'Migration 20261201_ai_chat_message_payload requires schema_migrations and ai_chat_messages';
+    END IF;
+END
+$$;
+
+ALTER TABLE public.ai_chat_messages
+    ADD COLUMN IF NOT EXISTS payload JSONB;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'ai_chat_messages_payload_object'
+          AND conrelid = 'public.ai_chat_messages'::regclass
+    ) THEN
+        ALTER TABLE public.ai_chat_messages
+            ADD CONSTRAINT ai_chat_messages_payload_object
+            CHECK (payload IS NULL OR jsonb_typeof(payload) = 'object');
+    END IF;
+END
+$$;
+
+INSERT INTO public.schema_migrations (version, name)
+VALUES ('20261201_ai_chat_message_payload', 'ai_chat_message_payload')
+ON CONFLICT (version) DO NOTHING;
+
+COMMIT;
+
+
+-- ---------------------------------------------------------------------
 -- Cleanup of objects the backend never uses
 -- ---------------------------------------------------------------------
 BEGIN;
@@ -1916,7 +1961,12 @@ WITH checks(sort_order, item, present, fixed_by) AS (
           '20261122_app_settings.sql'),
     (120, 'table public.visa_applications  (Libyan visa + SIM)',
           to_regclass('public.visa_applications') IS NOT NULL,
-          '20261130_visa_applications.sql')
+          '20261130_visa_applications.sql'),
+    (130, 'column ai_chat_messages.payload  (AI package cards)',
+          EXISTS (SELECT 1 FROM pg_attribute
+                  WHERE attrelid = to_regclass('public.ai_chat_messages')
+                    AND attname = 'payload' AND NOT attisdropped),
+          '20261201_ai_chat_message_payload.sql')
 )
 SELECT sort_order,
        item,
