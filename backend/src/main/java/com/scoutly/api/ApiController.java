@@ -1596,7 +1596,20 @@ public class ApiController {
     public ResponseEntity<?> confirmFlightBooking(
             @RequestBody Map<String, Object> body,
             HttpServletRequest request) {
-        long userId = requireUserId(request);
+        return flightBooking(requireUserId(request), body, false);
+    }
+
+    /**
+     * Books a flight that is part of a Scoutly AI travel package. Same rules
+     * and pricing as {@code /bookings/confirm}; the package pays once and
+     * sends one notification, so neither happens here.
+     */
+    public ResponseEntity<?> flightBookingForPackage(long userId, Map<String, Object> body) {
+        return flightBooking(userId, body, true);
+    }
+
+    private ResponseEntity<?> flightBooking(
+            long userId, Map<String, Object> body, boolean partOfPackage) {
         long flightId;
         try {
             flightId = Long.parseLong(required(body, "flight_id"));
@@ -1617,10 +1630,13 @@ public class ApiController {
                     HttpStatus.UNPROCESSABLE_ENTITY, "Unsupported seat_class");
         }
 
-        ResponseEntity<?> existingConfirmation =
-                existingSeatConfirmation(flightId, userId, seats);
-        if (existingConfirmation != null) return existingConfirmation;
-        Long paymentAttemptId = lockSuccessfulPaymentAttempt(body, userId);
+        if (!partOfPackage) {
+            ResponseEntity<?> existingConfirmation =
+                    existingSeatConfirmation(flightId, userId, seats);
+            if (existingConfirmation != null) return existingConfirmation;
+        }
+        Long paymentAttemptId = partOfPackage
+                ? null : lockSuccessfulPaymentAttempt(body, userId);
 
         for (String seat : seats) {
             List<String> held = jdbc.queryForList("""
@@ -1834,7 +1850,7 @@ public class ApiController {
                 : "تم تأكيد باقتك " + text(packageOffer.get("title"))
                         + " ورحلتك " + flightRouteArabic
                         + ". رقم الحجز: " + reference + ".";
-        insertUserNotification(
+        if (!partOfPackage) insertUserNotification(
                 userId,
                 (packageOffer == null ? "flight-booking:" + tripId
                         : "package-booking:" + packageBookingId),
@@ -1858,7 +1874,8 @@ public class ApiController {
         }
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
                 "booking", booking,
-                "trip", tripRow(tripId)));
+                "trip", tripRow(tripId),
+                "trip_id", tripId));
     }
 
     private Map<String, Object> packageOfferForFlight(String offerId, long flightId) {
@@ -2361,8 +2378,21 @@ public class ApiController {
     @PostMapping("/bookings")
     @Transactional(rollbackFor = Exception.class)
     public ResponseEntity<?> createBooking(@RequestBody Map<String, Object> body, HttpServletRequest request) {
-        long userId = requireUserId(request);
-        Long paymentAttemptId = lockSuccessfulPaymentAttempt(body, userId);
+        return booking(requireUserId(request), body, false);
+    }
+
+    /**
+     * Books a hotel or car that is part of a Scoutly AI travel package, with
+     * the same pricing and inventory rules as {@code POST /bookings}.
+     */
+    public ResponseEntity<?> bookingForPackage(long userId, Map<String, Object> body) {
+        return booking(userId, body, true);
+    }
+
+    private ResponseEntity<?> booking(
+            long userId, Map<String, Object> body, boolean partOfPackage) {
+        Long paymentAttemptId = partOfPackage
+                ? null : lockSuccessfulPaymentAttempt(body, userId);
         String type = supportedBookingType(required(body, "type"));
         try {
             String title = required(body, "title");
@@ -2431,7 +2461,7 @@ public class ApiController {
                     ? "" : " Reference: " + bookingReference + ".";
             String arabicReference = bookingReference.isBlank()
                     ? "" : " رقم الحجز: " + bookingReference + ".";
-            insertUserNotification(
+            if (!partOfPackage) insertUserNotification(
                     userId,
                     "booking:" + id,
                     "booking",
@@ -3140,6 +3170,71 @@ public class ApiController {
             default -> attribution.price();
         };
         return price.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    // ── Scoutly AI travel packages ───────────────────────────────────────
+
+    /**
+     * Live price of a partner flight for the given travelers and cabin, with
+     * the same rule as {@code /bookings/confirm} before seat and extra fees.
+     */
+    public BigDecimal quoteFlight(long listingId, String seatClass, int passengers) {
+        if (passengers < 1 || passengers > 9) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY, "passengers must be between 1 and 9");
+        }
+        Map<String, Object> listing = flightListing(listingId, false);
+        if (integer(listing.get("seats_available"), 0) < passengers) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Insufficient available flight seats");
+        }
+        return flightFare(listing, seatClass)
+                .multiply(BigDecimal.valueOf(passengers))
+                .multiply(BigDecimal.ONE.add(FlightSeatConfiguration.TAX_RATE))
+                .add(FlightSeatConfiguration.BOOKING_FEE)
+                .setScale(2, RoundingMode.HALF_UP);
+    }
+
+    /** Live price of a partner hotel stay or car rental, as {@code POST /bookings} charges it. */
+    public BigDecimal quotePartnerListing(
+            long listingId, String type, OffsetDateTime start, OffsetDateTime end) {
+        PartnerListingAttribution attribution =
+                partnerListingAttribution(Long.toString(listingId), type);
+        return partnerBookingPrice(attribution, type, start, end, BigDecimal.ZERO);
+    }
+
+    /** The successful, still unlinked simulated payment for a package (null if none sent). */
+    public Map<String, Object> lockPackagePayment(Map<String, Object> body, long userId) {
+        Long attemptId = lockSuccessfulPaymentAttempt(body, userId);
+        if (attemptId == null) return null;
+        Map<String, Object> attempt = new LinkedHashMap<>(jdbc.queryForMap(
+                "SELECT id, amount, currency FROM payment_attempts WHERE id = ?", attemptId));
+        attempt.put("id", attemptId);
+        return attempt;
+    }
+
+    public void linkPackagePayment(long attemptId, long userId, long packageBookingId) {
+        linkPaymentAttemptToBooking(attemptId, userId, packageBookingId);
+    }
+
+    public boolean paymentLedgerAvailable() {
+        return paymentAttemptsTableAvailable();
+    }
+
+    public void notifyPackageBooking(
+            long userId, long packageBookingId, String reference,
+            String bodyEn, String bodyAr) {
+        insertUserNotification(
+                userId,
+                "ai-package:" + packageBookingId,
+                "booking",
+                "Travel package confirmed",
+                "تم تأكيد الباقة السياحية",
+                bodyEn,
+                bodyAr,
+                "booking",
+                packageBookingId,
+                reference);
     }
 
     private record PartnerListingAttribution(
