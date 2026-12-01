@@ -154,9 +154,9 @@ BEGIN
     IF (SELECT COUNT(*) FROM public.schema_migrations) <> 14 THEN
         RAISE EXCEPTION 'Expected all 14 SQL migrations to be tracked';
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM information_schema.columns
-                   WHERE table_schema = 'public' AND table_name = 'ai_chat_messages'
-                     AND column_name = 'payload') THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_attribute
+                   WHERE attrelid = to_regclass('public.ai_chat_messages')
+                     AND attname = 'payload' AND NOT attisdropped) THEN
         RAISE EXCEPTION 'ai_chat_messages.payload is missing';
     END IF;
     IF NOT (SELECT relrowsecurity FROM pg_class

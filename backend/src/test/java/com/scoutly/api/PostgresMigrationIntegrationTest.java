@@ -1353,6 +1353,72 @@ class PostgresMigrationIntegrationTest {
     }
 
     @Test
+    void aiTravelPackageIsPricedLiveBookedOnceAndConfirmedIdempotently() throws Exception {
+        long hotel = listing("hotel", "{}");
+        long car = listing("car", "{\"available_vehicles\":2}");
+        String checkIn = java.time.LocalDate.now().plusDays(20).toString();
+        String checkOut = java.time.LocalDate.now().plusDays(22).toString();
+        String packageId = UUID.randomUUID().toString();
+        java.util.function.Function<Map<String, Object>, Map<String, Object>> request = prices -> {
+            Map<String, Object> visa = new java.util.HashMap<>();
+            visa.put("type", "visa");
+            visa.put("price", null);
+            visa.put("details", Map.of("country", "LY"));
+            Map<String, Object> body = new java.util.HashMap<>();
+            body.put("package", Map.of("package_id", packageId, "travelers", 1, "items", java.util.List.of(
+                    Map.of("type", "hotel", "ref", "H1", "summary", "Migration hotel",
+                            "price", prices.get("hotel"), "details", Map.of(
+                                    "listing_id", hotel, "name", "Migration hotel",
+                                    "city", "Tripoli", "check_in", checkIn, "check_out", checkOut)),
+                    Map.of("type", "car", "ref", "C2", "summary", "Migration car",
+                            "price", prices.get("car"), "details", Map.of(
+                                    "listing_id", car, "name", "Migration car", "city", "Tripoli",
+                                    "pickup_date", checkIn, "dropoff_date", checkOut)),
+                    visa)));
+            body.put("visa", Map.of("applicant_name", "Maria Rossi", "nationality", "Italy"));
+            return body;
+        };
+
+        // A stale price is reported with the live total; nothing is booked.
+        JsonNode changed = postJson("/api/packages/confirm",
+                request.apply(Map.of("hotel", 1, "car", 1)), 409);
+        assertEquals("PACKAGE_PRICE_CHANGED", changed.path("message").asText());
+        java.math.BigDecimal hotelPrice = changed.path("items").get(0).path("price").decimalValue();
+        java.math.BigDecimal carPrice = changed.path("items").get(1).path("price").decimalValue();
+        java.math.BigDecimal total = changed.path("total").decimalValue();
+        assertEquals(0, new java.math.BigDecimal("224.00").compareTo(hotelPrice)); // 100 × 2 × 1.12
+        assertEquals(0, hotelPrice.add(carPrice).compareTo(total));
+
+        String sessionId = postJson("/api/payments/checkout",
+                Map.of("amount", total, "currency", "USD"), 200).path("session_id").asText();
+        long attemptId = postJson("/api/payments/verify/" + sessionId,
+                Map.of("paid", true, "amount", total, "currency", "USD"), 201)
+                .path("attempt_id").asLong();
+        Map<String, Object> confirm = request.apply(Map.of("hotel", hotelPrice, "car", carPrice));
+        confirm.put("payment_attempt_id", attemptId);
+
+        JsonNode created = postJson("/api/packages/confirm", confirm, 201);
+        assertEquals(0, total.compareTo(created.path("total").decimalValue()));
+        assertEquals(3, created.path("bookings").size());
+        assertEquals("requested", created.path("bookings").get(2).path("status").asText());
+        long packageBooking = created.path("package_booking_id").asLong();
+        assertEquals(Long.valueOf(packageBooking), jdbc.queryForObject(
+                "SELECT booking_id FROM payment_attempts WHERE id = ?", Long.class, attemptId));
+        assertEquals(Integer.valueOf(9), jdbc.queryForObject(
+                "SELECT available_rooms FROM partner_listings WHERE id = ?", Integer.class, hotel));
+
+        // Confirming again returns the same package without booking twice.
+        JsonNode again = postJson("/api/packages/confirm", confirm, 200);
+        assertTrue(again.path("already_confirmed").asBoolean());
+        assertEquals(packageBooking, again.path("package_booking_id").asLong());
+        assertEquals(Integer.valueOf(4), jdbc.queryForObject(
+                "SELECT COUNT(*) FROM bookings WHERE user_id = ?", Integer.class, userId));
+        assertEquals(Integer.valueOf(1), jdbc.queryForObject(
+                "SELECT COUNT(*) FROM bookings WHERE user_id = ? AND type = 'visa' "
+                        + "AND status = 'requested'", Integer.class, userId));
+    }
+
+    @Test
     void visaApplicationIsReviewedByAnAdminAndIssuesASimCode() throws Exception {
         java.time.LocalDate arrival = java.time.LocalDate.now().plusDays(15);
         Map<String, Object> body = new java.util.HashMap<>(Map.of(
