@@ -6,6 +6,7 @@ import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/services/api_service.dart';
+import '../../../models/travel_package_proposal.dart';
 
 // ── Models ───────────────────────────────────────────────────────────────────
 
@@ -17,6 +18,9 @@ class ChatMessage {
   final Map<String, dynamic>? itineraryData;
   final bool isSavedItinerary;
 
+  /// Travel package proposed by Scoutly AI (the structured `package` event).
+  final Map<String, dynamic>? packageData;
+
   const ChatMessage({
     required this.text,
     required this.isUser,
@@ -24,7 +28,11 @@ class ChatMessage {
     this.isItinerary = false,
     this.itineraryData,
     this.isSavedItinerary = false,
+    this.packageData,
   });
+
+  TravelPackageProposal? get travelPackage =>
+      TravelPackageProposal.tryParse(packageData);
 
   Map<String, dynamic> toJson() => {
         'text': text,
@@ -33,6 +41,7 @@ class ChatMessage {
         'is_itinerary': isItinerary,
         'itinerary_data': itineraryData,
         'is_saved_itinerary': isSavedItinerary,
+        if (packageData != null) 'package_data': packageData,
       };
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) => ChatMessage(
@@ -42,6 +51,9 @@ class ChatMessage {
         isItinerary: json['is_itinerary'] as bool? ?? false,
         itineraryData: json['itinerary_data'] as Map<String, dynamic>?,
         isSavedItinerary: json['is_saved_itinerary'] as bool? ?? false,
+        packageData: json['package_data'] is Map
+            ? Map<String, dynamic>.from(json['package_data'] as Map)
+            : null,
       );
 }
 
@@ -238,6 +250,7 @@ class ChatbotController extends ChangeNotifier {
     errorMessage = null;
     notifyListeners();
 
+    Map<String, dynamic>? travelPackage;
     try {
       final String reply;
       if (ApiService.useMockMode) {
@@ -254,6 +267,9 @@ class ChatbotController extends ChangeNotifier {
           locationRequested: wantsLocation,
           currentLocation: currentLocation,
           cancelToken: cancelToken,
+          onPackage: (proposal) {
+            if (generation == _requestGeneration) travelPackage = proposal;
+          },
           onChunk: (delta) {
             if (generation != _requestGeneration) return;
             final previous = _streamingAssistantMessage;
@@ -282,7 +298,9 @@ class ChatbotController extends ChangeNotifier {
 
       if (generation != _requestGeneration) return;
 
-      final itineraryData = _itineraryIntent.hasMatch(messageText)
+      // A structured package replaces text-based itinerary detection.
+      final itineraryData = travelPackage == null &&
+              _itineraryIntent.hasMatch(messageText)
           ? parseItineraryResponse(
               reply,
               requestedDestination: messageText,
@@ -295,6 +313,7 @@ class ChatbotController extends ChangeNotifier {
         timestamp: streamedMessage?.timestamp ?? DateTime.now(),
         isItinerary: itineraryData != null,
         itineraryData: itineraryData,
+        packageData: travelPackage,
       );
       if (streamedMessage == null) {
         messages.add(completedMessage);
@@ -395,6 +414,16 @@ class ChatbotController extends ChangeNotifier {
       ));
     }
   }
+
+  /// "Change" on a package card: Scoutly AI continues the conversation.
+  Future<void> requestPackageChange() => sendMessage(_isArabic
+      ? 'أريد تعديل هذه الباقة'
+      : 'I would like to change this package');
+
+  /// Expired package: ask Scoutly AI to search again for current prices.
+  Future<void> requestPackageRefresh() => sendMessage(_isArabic
+      ? 'انتهت صلاحية الأسعار، من فضلك حدّث الباقة بالأسعار الحالية'
+      : 'The prices expired, please refresh the package with current prices');
 
   Future<void> requestItinerarySuggestion(String destination) async {
     await sendMessage(_isArabic

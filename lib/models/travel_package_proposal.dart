@@ -1,0 +1,107 @@
+/// A Scoutly AI travel package: only the services the traveler asked for
+/// (flight, hotel, car, Libyan visa assistance request). Prices and the
+/// total come from the server; the app never computes them.
+class TravelPackageItem {
+  final String type; // flight | hotel | car | visa
+  final String? ref;
+  final String summary;
+  final double? price;
+  final Map<String, dynamic> details;
+
+  const TravelPackageItem({
+    required this.type,
+    this.ref,
+    required this.summary,
+    this.price,
+    this.details = const {},
+  });
+
+  bool get isFlight => type == 'flight';
+  bool get isVisa => type == 'visa';
+
+  factory TravelPackageItem.fromJson(Map<String, dynamic> json) =>
+      TravelPackageItem(
+        type: json['type']?.toString() ?? '',
+        ref: json['ref']?.toString(),
+        summary: json['summary']?.toString() ?? '',
+        price: json['price'] is num
+            ? (json['price'] as num).toDouble()
+            : double.tryParse('${json['price'] ?? ''}'),
+        details: json['details'] is Map
+            ? Map<String, dynamic>.from(json['details'] as Map)
+            : const {},
+      );
+
+  Map<String, dynamic> toJson() => {
+        'type': type,
+        if (ref != null) 'ref': ref,
+        'summary': summary,
+        'price': price,
+        'details': details,
+      };
+}
+
+class TravelPackageProposal {
+  final String packageId;
+  final String currency;
+  final List<TravelPackageItem> items;
+  final double total;
+  final int travelers;
+  final DateTime? expiresAt;
+
+  const TravelPackageProposal({
+    required this.packageId,
+    required this.currency,
+    required this.items,
+    required this.total,
+    required this.travelers,
+    this.expiresAt,
+  });
+
+  bool isExpired([DateTime? now]) =>
+      expiresAt != null && !(now ?? DateTime.now()).isBefore(expiresAt!);
+
+  List<TravelPackageItem> get flights =>
+      items.where((item) => item.isFlight).toList();
+
+  TravelPackageItem? itemOfType(String type) {
+    for (final item in items) {
+      if (item.type == type) return item;
+    }
+    return null;
+  }
+
+  /// Null when the payload is not a usable package.
+  static TravelPackageProposal? tryParse(Object? json) {
+    if (json is! Map) return null;
+    final map = Map<String, dynamic>.from(json);
+    final items = (map['items'] is List ? map['items'] as List : const [])
+        .whereType<Map>()
+        .map((item) => TravelPackageItem.fromJson(Map<String, dynamic>.from(item)))
+        .where((item) => const {'flight', 'hotel', 'car', 'visa'}.contains(item.type))
+        .toList();
+    final id = map['package_id']?.toString() ?? '';
+    if (id.isEmpty || items.isEmpty) return null;
+    final total = map['total'] is num
+        ? (map['total'] as num).toDouble()
+        : double.tryParse('${map['total'] ?? ''}');
+    if (total == null) return null;
+    return TravelPackageProposal(
+      packageId: id,
+      currency: map['currency']?.toString() ?? 'USD',
+      items: items,
+      total: total,
+      travelers: (map['travelers'] as num?)?.toInt() ?? 1,
+      expiresAt: DateTime.tryParse(map['expires_at']?.toString() ?? ''),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'package_id': packageId,
+        'currency': currency,
+        'items': items.map((item) => item.toJson()).toList(),
+        'total': total,
+        'travelers': travelers,
+        if (expiresAt != null) 'expires_at': expiresAt!.toUtc().toIso8601String(),
+      };
+}

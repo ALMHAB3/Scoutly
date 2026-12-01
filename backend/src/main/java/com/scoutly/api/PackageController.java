@@ -88,39 +88,10 @@ public class PackageController {
         if (existing != null) return existing;
 
         // 1. Live prices. Never charge a price the user did not see.
-        List<Map<String, Object>> changes = new ArrayList<>();
-        BigDecimal liveTotal = BigDecimal.ZERO;
-        List<BigDecimal> livePrices = new ArrayList<>();
-        for (Item item : items) {
-            BigDecimal live;
-            try {
-                live = livePrice(item);
-            } catch (ResponseStatusException exception) {
-                return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
-                        "message", "PACKAGE_ITEM_UNAVAILABLE",
-                        "type", item.type(),
-                        "detail", exception.getReason() == null ? "" : exception.getReason()));
-            }
-            livePrices.add(live);
-            if (live != null) liveTotal = liveTotal.add(live);
-            if (!samePrice(item.quoted(), live)) {
-                Map<String, Object> change = new LinkedHashMap<>();
-                change.put("type", item.type());
-                change.put("ref", item.ref());
-                change.put("price_before", item.quoted());
-                change.put("price", live);
-                changes.add(change);
-            }
-        }
-        liveTotal = liveTotal.setScale(2, RoundingMode.HALF_UP);
-        if (!changes.isEmpty()) {
-            Map<String, Object> conflict = new LinkedHashMap<>();
-            conflict.put("message", "PACKAGE_PRICE_CHANGED");
-            conflict.put("currency", ZenTravelTools.CURRENCY);
-            conflict.put("total", liveTotal);
-            conflict.put("items", changes);
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(conflict);
-        }
+        Pricing pricing = price(items);
+        if (pricing.problem() != null) return pricing.problem();
+        BigDecimal liveTotal = pricing.total();
+        List<BigDecimal> livePrices = pricing.prices();
 
         // 2. One payment for the whole package (simulator). A package with
         //    nothing to pay (a visa request without a configured fee) needs none.
@@ -207,6 +178,66 @@ public class PackageController {
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(confirmation(packageBookingId, reference, total, created));
+    }
+
+    /**
+     * Re-prices a proposed package without booking or charging anything, so
+     * the app can show changed prices before the user pays.
+     */
+    @PostMapping("/packages/quote")
+    @Transactional(readOnly = true)
+    public ResponseEntity<?> quote(
+            @RequestBody Map<String, Object> body,
+            HttpServletRequest request) {
+        requireUserId(request);
+        List<Item> items = items(map(body.get("package")).get("items"));
+        Pricing pricing = price(items);
+        if (pricing.problem() != null) return pricing.problem();
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("currency", ZenTravelTools.CURRENCY);
+        result.put("total", pricing.total());
+        result.put("unchanged", true);
+        return ResponseEntity.ok(result);
+    }
+
+    record Pricing(BigDecimal total, List<BigDecimal> prices, ResponseEntity<?> problem) {}
+
+    private Pricing price(List<Item> items) {
+        List<Map<String, Object>> changes = new ArrayList<>();
+        BigDecimal liveTotal = BigDecimal.ZERO;
+        List<BigDecimal> livePrices = new ArrayList<>();
+        for (Item item : items) {
+            BigDecimal live;
+            try {
+                live = livePrice(item);
+            } catch (ResponseStatusException exception) {
+                return new Pricing(null, null, ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                        "message", "PACKAGE_ITEM_UNAVAILABLE",
+                        "type", item.type(),
+                        "detail", exception.getReason() == null ? "" : exception.getReason())));
+            }
+            livePrices.add(live);
+            if (live != null) liveTotal = liveTotal.add(live);
+            if (!samePrice(item.quoted(), live)) {
+                Map<String, Object> change = new LinkedHashMap<>();
+                change.put("type", item.type());
+                change.put("ref", item.ref());
+                change.put("price_before", item.quoted());
+                change.put("price", live);
+                changes.add(change);
+            }
+        }
+        liveTotal = liveTotal.setScale(2, RoundingMode.HALF_UP);
+        if (!changes.isEmpty()) {
+            Map<String, Object> conflict = new LinkedHashMap<>();
+            conflict.put("message", "PACKAGE_PRICE_CHANGED");
+            conflict.put("currency", ZenTravelTools.CURRENCY);
+            conflict.put("total", liveTotal);
+            conflict.put("items", changes);
+            return new Pricing(liveTotal, livePrices,
+                    ResponseEntity.status(HttpStatus.CONFLICT).body(conflict));
+        }
+        return new Pricing(liveTotal, livePrices, null);
     }
 
     // ── Items and live prices ────────────────────────────────────────────

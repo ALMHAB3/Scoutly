@@ -243,4 +243,15 @@ class PackageControllerTest {
         noId.put("package", Map.of("package_id", "x", "items", List.of(hotel("268.80"))));
         assertThrows(ResponseStatusException.class, () -> controller.confirm(noId, user()));
     }
+
+    @Test
+    void quoteReportsChangesWithoutBookingOrCharging() {
+        assertEquals(200, controller.quote(body(List.of(hotel("268.80"))), user())
+                .getStatusCode().value());
+        ResponseEntity<?> changed = controller.quote(body(List.of(hotel("200.00"))), user());
+        assertEquals(409, changed.getStatusCode().value());
+        assertEquals(new BigDecimal("268.80"), ((Map<?, ?>) changed.getBody()).get("total"));
+        verify(bookings, never()).lockPackagePayment(anyMap(), anyLong());
+        verify(bookings, never()).bookingForPackage(anyLong(), anyMap());
+    }
 }
