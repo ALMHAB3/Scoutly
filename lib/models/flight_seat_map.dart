@@ -1,3 +1,5 @@
+import '../features/aircraft/aircraft_catalog.dart';
+
 /// Live inventory and presentation configuration returned by the flight API.
 class FlightSeatMap {
   final int rowCount;
@@ -26,27 +28,34 @@ class FlightSeatMap {
 
   factory FlightSeatMap.fromJson(Map<String, dynamic> json) {
     final rows = _integer(json['row_count']);
-    final letters = _list(json['seat_letters']).map((v) => v.toString()).toList();
+    final letters =
+        _list(json['seat_letters']).map((v) => v.toString()).toList();
     final fares = _list(json['fares'])
-        .map((v) => FlightSeatFare.fromJson(_map(v))).toList();
+        .map((v) => FlightSeatFare.fromJson(_map(v)))
+        .toList();
     final cabins = _list(json['cabins'])
-        .map((v) => FlightSeatCabin.fromJson(_map(v))).toList();
+        .map((v) => FlightSeatCabin.fromJson(_map(v)))
+        .toList();
     final pricing = _map(json['pricing']);
     final extras = _map(pricing['extras']);
     final premiumRows = _list(json['extra_legroom_rows']).map(_integer).toSet();
     final assignedRows = cabins.expand((c) => c.rows).toList();
     final totalSeats = rows * letters.length;
-    if (rows < 1 || rows > 30 ||
-        ![4, 6].contains(letters.length) ||
-        letters.toSet().length != letters.length ||
-        letters.asMap().entries.any((v) => v.value != 'ABCDEF'[v.key]) ||
-        fares.isEmpty || cabins.isEmpty ||
+    if (rows < 1 ||
+        rows > 40 ||
+        !aircraftLayoutLetters.values.any((layout) =>
+            layout.length == letters.length &&
+            layout.asMap().entries.every((v) => letters[v.key] == v.value)) ||
+        fares.isEmpty ||
+        cabins.isEmpty ||
         fares.map((v) => v.id).toSet().length != fares.length ||
         cabins.map((v) => v.id).toSet().length != cabins.length ||
-        assignedRows.length != rows || assignedRows.toSet().length != rows ||
+        assignedRows.length != rows ||
+        assignedRows.toSet().length != rows ||
         premiumRows.any((row) => row < 1 || row > rows) ||
         fares.any((v) => v.availableSeats > totalSeats) ||
-        cabins.any((c) => c.rows.isEmpty ||
+        cabins.any((c) =>
+            c.rows.isEmpty ||
             c.rows.any((row) => row < 1 || row > rows) ||
             c.totalSeats != c.rows.length * letters.length ||
             c.availableSeats > c.totalSeats)) {
@@ -56,7 +65,8 @@ class FlightSeatMap {
       rowCount: rows,
       seatLetters: letters,
       extraLegroomRows: premiumRows,
-      occupiedSeats: _list(json['occupied_seats']).map((v) => v.toString()).toSet(),
+      occupiedSeats:
+          _list(json['occupied_seats']).map((v) => v.toString()).toSet(),
       fares: fares,
       cabins: cabins,
       extraLegroomFee: _number(pricing['extra_legroom_fee']),
@@ -83,12 +93,12 @@ class FlightSeatFare {
   });
 
   factory FlightSeatFare.fromJson(Map<String, dynamic> json) => FlightSeatFare(
-    id: _text(json['id']),
-    label: _text(json['label']),
-    price: _positivePrice(json['price']),
-    availableSeats: _integer(json['available_seats']),
-    sharedInventory: json['shared_inventory'] == true,
-  );
+        id: _text(json['id']),
+        label: _text(json['label']),
+        price: _positivePrice(json['price']),
+        availableSeats: _integer(json['available_seats']),
+        sharedInventory: json['shared_inventory'] == true,
+      );
 }
 
 class FlightSeatCabin {
@@ -106,22 +116,25 @@ class FlightSeatCabin {
     required this.availableSeats,
   });
 
-  factory FlightSeatCabin.fromJson(Map<String, dynamic> json) => FlightSeatCabin(
-    id: _text(json['id']),
-    name: _text(json['name']),
-    rows: _list(json['rows']).map(_integer).toList(),
-    totalSeats: _integer(json['total_seats']),
-    availableSeats: _integer(json['available_seats']),
-  );
+  factory FlightSeatCabin.fromJson(Map<String, dynamic> json) =>
+      FlightSeatCabin(
+        id: _text(json['id']),
+        name: _text(json['name']),
+        rows: _list(json['rows']).map(_integer).toList(),
+        totalSeats: _integer(json['total_seats']),
+        availableSeats: _integer(json['available_seats']),
+      );
 }
 
 Map<String, dynamic> _map(dynamic value) {
-  if (value is! Map) throw const FormatException('Invalid flight seat response');
+  if (value is! Map)
+    throw const FormatException('Invalid flight seat response');
   return Map<String, dynamic>.from(value);
 }
 
 List<dynamic> _list(dynamic value) {
-  if (value is! List) throw const FormatException('Invalid flight seat response');
+  if (value is! List)
+    throw const FormatException('Invalid flight seat response');
   return value;
 }
 

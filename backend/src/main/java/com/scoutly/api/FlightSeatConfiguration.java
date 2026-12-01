@@ -60,8 +60,7 @@ final class FlightSeatConfiguration {
     static Map<String, Object> response(
             Map<String, Object> listing, List<String> occupied, int activeHolds) {
         int rowCount = count(listing.get("row_count"));
-        List<String> letters = "2-2".equals(listing.get("seat_layout"))
-                ? List.of("A", "B", "C", "D") : List.of("A", "B", "C", "D", "E", "F");
+        List<String> letters = AircraftCatalog.lettersFor(String.valueOf(listing.get("seat_layout")));
         Map<?, ?> attributes = attributes(listing);
         Set<String> occupiedSet = new LinkedHashSet<>(occupied);
         int physicalAvailable = 0;
@@ -160,8 +159,12 @@ final class FlightSeatConfiguration {
             }
             return result;
         }
-        List<Integer> defaults = "2-2".equals(listing.get("seat_layout"))
-                ? List.of(1, 7, 8) : List.of(1, 11, 12);
+        AircraftCatalog.Type aircraft = AircraftCatalog.find(
+                String.valueOf(attributes(listing).get("aircraft_model")));
+        if (aircraft == null) {
+            aircraft = AircraftCatalog.defaultFor(String.valueOf(listing.get("seat_layout")));
+        }
+        List<Integer> defaults = aircraft.legroomRows();
         Set<Integer> result = new LinkedHashSet<>();
         defaults.stream().filter(row -> row <= rowCount).forEach(result::add);
         return result;

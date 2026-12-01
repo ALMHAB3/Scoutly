@@ -268,28 +268,28 @@ public class PartnerController {
         return baseLocation;
     }
 
-    private static void normalizeFlightAircraft(Map<String, Object> attributes) {
-        String rawModel = text(attributes.get("aircraft_model"))
-                .trim().toLowerCase(Locale.ROOT)
-                .replaceAll("[^a-z0-9]", "");
-        String rawLayout = text(attributes.get("seat_layout"))
-                .trim().toLowerCase(Locale.ROOT)
-                .replace('×', '-')
-                .replace('x', '-')
-                .replace('+', '-')
-                .replace(" ", "");
-        boolean atr = switch (rawModel) {
-            case "atr72" -> true;
-            case "airbusa320" -> false;
-            case "" -> rawLayout.startsWith("2-");
-            default -> throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Unsupported aircraft_model");
-        };
-        String model = atr ? "atr72" : "airbus_a320";
-        String name = atr ? "ATR 72" : "Airbus A320";
-        String layout = atr ? "2-2" : "3-3";
-        int rows = atr ? 16 : 30;
-        int capacity = atr ? 64 : 180;
+    static void normalizeFlightAircraft(Map<String, Object> attributes) {
+        String rawModel = text(attributes.get("aircraft_model")).trim();
+        String rawLayout = AircraftCatalog.normalizeLayout(text(attributes.get("seat_layout")));
+        AircraftCatalog.Type aircraft;
+        if (rawModel.isEmpty()) {
+            if (!rawLayout.isEmpty() && !AircraftCatalog.isSupportedLayout(rawLayout)) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "Unsupported seat_layout");
+            }
+            aircraft = AircraftCatalog.defaultFor(rawLayout);
+        } else {
+            aircraft = AircraftCatalog.find(rawModel);
+            if (aircraft == null) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "Unsupported aircraft_model");
+            }
+        }
+        String model = aircraft.id();
+        String name = aircraft.name();
+        String layout = aircraft.layout();
+        int rows = aircraft.rows();
+        int capacity = aircraft.capacity();
 
         if (!rawLayout.isEmpty() && !layout.equals(rawLayout)) {
             throw new ResponseStatusException(

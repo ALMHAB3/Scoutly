@@ -1979,7 +1979,7 @@ public class ApiController {
         int rowCount = integer(
                 attributes.get("seat_rows"),
                 integer(attributes.get("row_count"), defaultRows));
-        if (rowCount < 1 || rowCount > 30) {
+        if (rowCount < 1 || rowCount > AircraftCatalog.MAX_ROWS) {
             throw new ResponseStatusException(
                     HttpStatus.INTERNAL_SERVER_ERROR, "Invalid seat row configuration");
         }
@@ -2011,12 +2011,8 @@ public class ApiController {
                 attributes.get("seat_layout"),
                 value(attributes.get("seat_configuration"),
                         value(attributes.get("aircraft_layout"), "3-3")));
-        String normalized = raw.trim().toLowerCase(Locale.ROOT)
-                .replace('×', '-')
-                .replace('x', '-')
-                .replace('+', '-')
-                .replace(" ", "");
-        if (!Set.of("2-2", "3-3").contains(normalized)) {
+        String normalized = AircraftCatalog.normalizeLayout(raw);
+        if (!AircraftCatalog.isSupportedLayout(normalized)) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "Unsupported flight seat layout");
         }
@@ -2030,21 +2026,20 @@ public class ApiController {
             throw new ResponseStatusException(
                     HttpStatus.UNPROCESSABLE_ENTITY, "Select between one and nine seats");
         }
-        int seatsPerSide = "2-2".equals(listing.get("seat_layout")) ? 2 : 3;
+        List<String> letters = AircraftCatalog.lettersFor(text(listing.get("seat_layout")));
         int rowCount = integer(listing.get("row_count"), 30);
         Set<String> unique = new LinkedHashSet<>();
         for (Object value : values) {
             String seat = text(value).trim().toUpperCase(Locale.ROOT);
             java.util.regex.Matcher matcher =
-                    java.util.regex.Pattern.compile("^([1-9][0-9]?)([A-F])$")
+                    java.util.regex.Pattern.compile("^([1-9][0-9]?)([A-Z])$")
                             .matcher(seat);
             if (!matcher.matches()) {
                 throw new ResponseStatusException(
                         HttpStatus.UNPROCESSABLE_ENTITY, "Invalid seat number");
             }
             int row = Integer.parseInt(matcher.group(1));
-            int column = matcher.group(2).charAt(0) - 'A';
-            if (row > rowCount || column >= seatsPerSide * 2) {
+            if (row > rowCount || !letters.contains(matcher.group(2))) {
                 throw new ResponseStatusException(
                         HttpStatus.UNPROCESSABLE_ENTITY,
                         "Seat does not exist in this aircraft layout");

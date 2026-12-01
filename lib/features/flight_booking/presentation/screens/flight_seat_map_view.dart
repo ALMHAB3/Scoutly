@@ -40,9 +40,21 @@ class FlightSeatMapView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final split = seatLetters.length ~/ 2;
-    final left = seatLetters.take(split).toList();
-    final right = seatLetters.skip(split).toList();
+    // Seat groups between aisles: 2-2 and 3-3 jets have one aisle,
+    // 2-4-2 wide-bodies (A330, A300) have two.
+    final sizes = seatLetters.length == 8
+        ? const [2, 4, 2]
+        : [
+            seatLetters.length ~/ 2,
+            seatLetters.length - seatLetters.length ~/ 2
+          ];
+    final groups = <List<String>>[];
+    var start = 0;
+    for (final size in sizes) {
+      groups.add(seatLetters.sublist(start, start + size));
+      start += size;
+    }
+    final aisles = groups.length - 1;
     final selectedSeatNumbers = <String, int>{...?seatNumbers};
     if (seatNumbers == null) {
       var passengerNumber = 1;
@@ -55,7 +67,7 @@ class FlightSeatMapView extends StatelessWidget {
       textDirection: TextDirection.ltr,
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 380),
+          constraints: BoxConstraints(maxWidth: aisles > 1 ? 460 : 380),
           child: Container(
             decoration: BoxDecoration(
               color: AppColors.white,
@@ -75,9 +87,11 @@ class FlightSeatMapView extends StatelessWidget {
             ),
             padding: const EdgeInsets.fromLTRB(12, 64, 12, 20),
             child: LayoutBuilder(builder: (context, constraints) {
+              final aisleWidth = aisles > 1 ? 22.0 : _aisleWidth;
               final seatSize = math.min(
                 42.0,
-                (constraints.maxWidth - _aisleWidth) / seatLetters.length -
+                (constraints.maxWidth - aisleWidth * aisles) /
+                        seatLetters.length -
                     _seatGap,
               );
               Widget seat(int row, String letter) => Padding(
@@ -111,9 +125,10 @@ class FlightSeatMapView extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      for (final letter in left) letterHeader(letter),
-                      const SizedBox(width: _aisleWidth),
-                      for (final letter in right) letterHeader(letter),
+                      for (final (index, group) in groups.indexed) ...[
+                        if (index > 0) SizedBox(width: aisleWidth),
+                        for (final letter in group) letterHeader(letter),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 6),
@@ -125,17 +140,20 @@ class FlightSeatMapView extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        for (final letter in left) seat(row, letter),
-                        SizedBox(
-                          width: _aisleWidth,
-                          child: Text('$row',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                  color: AppColors.seatMapMuted,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700)),
-                        ),
-                        for (final letter in right) seat(row, letter),
+                        for (final (index, group) in groups.indexed) ...[
+                          // The row number sits in each aisle.
+                          if (index > 0)
+                            SizedBox(
+                              width: aisleWidth,
+                              child: Text('$row',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                      color: AppColors.seatMapMuted,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700)),
+                            ),
+                          for (final letter in group) seat(row, letter),
+                        ],
                       ],
                     ),
                   ],

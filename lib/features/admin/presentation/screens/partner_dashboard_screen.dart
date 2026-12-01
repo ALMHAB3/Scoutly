@@ -10,7 +10,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/api_service.dart';
 import '../../../aircraft/aircraft.dart';
 import '../../../aircraft/airbus_a320.dart';
-import '../../../aircraft/atr72.dart';
+import '../../../aircraft/aircraft_catalog.dart';
 import '../../logic/hotel_location_parser.dart';
 import 'car_pickup_point_picker.dart';
 import 'package:latlong2/latlong.dart';
@@ -1215,8 +1215,7 @@ class _PartnerListingDialogState extends State<_PartnerListingDialog> {
   String? _error;
   bool _saving = false;
 
-  Aircraft get _selectedAircraft =>
-      _aircraftId == atr72.id ? atr72 : airbusA320;
+  Aircraft get _selectedAircraft => aircraftFor(_aircraftId);
 
   @override
   void initState() {
@@ -1237,11 +1236,10 @@ class _PartnerListingDialogState extends State<_PartnerListingDialog> {
     };
     if (widget.type == 'flight') {
       final aircraftId = '${attributes['aircraft_model'] ?? ''}';
-      final seatLayout = '${attributes['seat_layout'] ?? ''}'.toLowerCase();
-      _aircraftId = aircraftId == atr72.id ||
-              (aircraftId.isEmpty && seatLayout.contains('2'))
-          ? atr72.id
-          : airbusA320.id;
+      _aircraftId = aircraftFor(
+        aircraftId,
+        seatLayout: '${attributes['seat_layout'] ?? ''}',
+      ).id;
     }
     _hotelLocationName = TextEditingController(
       text: '${attributes['location_name'] ?? listing?.locationName ?? ''}',
@@ -1494,13 +1492,10 @@ class _PartnerListingDialogState extends State<_PartnerListingDialog> {
         final destination =
             _airportFromInput(_destinationCity.text, _destinationCode.text)!;
         final aircraft = _selectedAircraft;
-        final existingAircraft = widget.existing?.attributes['aircraft_model'];
-        final existingLayout =
-            '${widget.existing?.attributes['seat_layout'] ?? ''}'.toLowerCase();
-        final previousAircraftId = existingAircraft == atr72.id ||
-                (existingAircraft == null && existingLayout.contains('2'))
-            ? atr72.id
-            : airbusA320.id;
+        final previousAircraftId = aircraftFor(
+          widget.existing?.attributes['aircraft_model']?.toString(),
+          seatLayout: '${widget.existing?.attributes['seat_layout'] ?? ''}',
+        ).id;
         final availableSeats = int.tryParse(
               '${widget.existing?.attributes['seats_available'] ?? aircraft.seatCapacity}',
             ) ??
@@ -1649,7 +1644,7 @@ class _PartnerListingDialogState extends State<_PartnerListingDialog> {
             initialValue: _aircraftId,
             decoration: InputDecoration(labelText: l10n.partnerAircraft),
             items: [
-              for (final option in [airbusA320, atr72])
+              for (final option in libyanFleetAircraft)
                 DropdownMenuItem(
                   value: option.id,
                   child: Text(option.name),
@@ -3069,8 +3064,7 @@ class _PartnerListingDialogState extends State<_PartnerListingDialog> {
   static Set<String> _editableAttributeKeys(String type) =>
       _starterAttributes(type).keys.toSet();
 
-  static Aircraft _aircraftById(String id) =>
-      id == atr72.id ? atr72 : airbusA320;
+  static Aircraft _aircraftById(String id) => aircraftFor(id);
 
   static Set<String> _hiddenAttributeKeys(String type) => switch (type) {
         'flight' => {
