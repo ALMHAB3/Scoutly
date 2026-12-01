@@ -8,6 +8,8 @@ import '../../../../l10n/app_localizations.dart';
 import '../../logic/chatbot_controller.dart';
 import '../widgets/itinerary_card.dart';
 import 'chat_history_screen.dart';
+import '../widgets/package_card.dart';
+import 'package_checkout_screen.dart';
 
 class ChatbotScreen extends StatefulWidget {
   const ChatbotScreen({super.key});
@@ -180,6 +182,32 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                       return _TypingIndicator();
                     }
                     final msg = _chatCtrl.messages[i];
+                    final travelPackage = msg.travelPackage;
+                    if (travelPackage != null) {
+                      final busy = _chatCtrl.isLoading;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (msg.text.trim().isNotEmpty)
+                            _MessageBubble(message: msg),
+                          PackageCard(
+                            proposal: travelPackage,
+                            onConfirm: busy
+                                ? null
+                                : () => Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => PackageCheckoutScreen(
+                                            proposal: travelPackage),
+                                      ),
+                                    ),
+                            onChange:
+                                busy ? null : _chatCtrl.requestPackageChange,
+                            onRefresh:
+                                busy ? null : _chatCtrl.requestPackageRefresh,
+                          ),
+                        ],
+                      );
+                    }
                     if (msg.isItinerary && msg.itineraryData != null) {
                       return ItineraryCard(
                         data: msg.itineraryData!,

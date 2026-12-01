@@ -92,7 +92,10 @@ class TripsController extends ChangeNotifier {
   static TripKind kindForBooking(BookingType type) => switch (type) {
         BookingType.hotel => TripKind.hotel,
         BookingType.car => TripKind.car,
-        BookingType.attraction || BookingType.package => TripKind.tour,
+        BookingType.attraction ||
+        BookingType.package ||
+        BookingType.visa =>
+          TripKind.tour,
       };
 
   static String? coverForCity(String code) => switch (code.toUpperCase()) {

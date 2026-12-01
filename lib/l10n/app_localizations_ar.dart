@@ -3942,4 +3942,135 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get visaRejectReason => 'سبب الرفض (اختياري)';
+
+  @override
+  String get packageCardTitle => 'باقتك السياحية';
+
+  @override
+  String packageTravelers(int count) {
+    return 'عدد المسافرين: $count';
+  }
+
+  @override
+  String get packageItemFlight => 'رحلة طيران';
+
+  @override
+  String get packageItemHotel => 'فندق';
+
+  @override
+  String get packageItemCar => 'تأجير سيارة';
+
+  @override
+  String get packageItemVisa => 'طلب تأشيرة ليبيا';
+
+  @override
+  String get packagePriceByPartner => 'السعر يحدده الشريك';
+
+  @override
+  String get packageTotal => 'الإجمالي';
+
+  @override
+  String get packageConfirm => 'تأكيد';
+
+  @override
+  String get packageChange => 'تعديل';
+
+  @override
+  String get packageExpired =>
+      'انتهت صلاحية هذه الأسعار. اطلب من Scoutly AI تحديثها قبل التأكيد.';
+
+  @override
+  String get packageRefresh => 'تحديث الأسعار';
+
+  @override
+  String get packageCheckoutTitle => 'تأكيد الباقة';
+
+  @override
+  String get packageSummary => 'ملخص الباقة';
+
+  @override
+  String get packageContact => 'بيانات التواصل';
+
+  @override
+  String get packageFullName => 'الاسم الكامل';
+
+  @override
+  String get packageFlightTravelers => 'المسافرون (كما في جواز السفر)';
+
+  @override
+  String packageTravelerNumber(int number) {
+    return 'المسافر $number';
+  }
+
+  @override
+  String packageSeatsFor(Object flight) {
+    return 'المقاعد · $flight';
+  }
+
+  @override
+  String packageSeatsHint(int count) {
+    return 'اختر $count مقاعد';
+  }
+
+  @override
+  String get packageSeatsMissing => 'اختر مقعداً لكل مسافر';
+
+  @override
+  String get packageSeatMapFailed => 'تعذّر تحميل خريطة المقاعد.';
+
+  @override
+  String get packageSeatFees => 'مقاعد بمساحة إضافية للأرجل';
+
+  @override
+  String get packageVisaApplicant => 'طلب التأشيرة';
+
+  @override
+  String get packageVisaNote =>
+      'هذا طلب مساعدة في تأشيرة ليبيا وليس تأشيرة. الموافقة غير مضمونة، ويمكنك إكمال الطلب الكامل من شاشة التأشيرة.';
+
+  @override
+  String packagePay(Object amount) {
+    return 'ادفع $amount';
+  }
+
+  @override
+  String get packagePriceChangedTitle => 'تغيّرت الأسعار';
+
+  @override
+  String packagePriceChangedBody(Object total) {
+    return 'الإجمالي الجديد $total. هل تريد المتابعة؟';
+  }
+
+  @override
+  String get packageContinue => 'متابعة';
+
+  @override
+  String get packageItemUnavailable =>
+      'لم يعد جزء من هذه الباقة متاحاً. اطلب من Scoutly AI خيارات جديدة.';
+
+  @override
+  String get packageFailed => 'تعذّر تأكيد الباقة. لم يتم حجز أي شيء.';
+
+  @override
+  String get packagePaymentNotCompleted => 'لم يكتمل الدفع. لم يتم حجز أي شيء.';
+
+  @override
+  String get packageConfirmedTitle => 'تم تأكيد الباقة';
+
+  @override
+  String packageReference(Object reference) {
+    return 'رقم الحجز $reference';
+  }
+
+  @override
+  String get packageStatusRequested => 'تم الطلب';
+
+  @override
+  String get packageDownloadTickets => 'تنزيل التذاكر (PDF)';
+
+  @override
+  String get packageGoToTrips => 'الذهاب إلى رحلاتي';
+
+  @override
+  String get packageSimulatedPayment => 'دفع تجريبي: لم يتم خصم أي مبلغ حقيقي.';
 }

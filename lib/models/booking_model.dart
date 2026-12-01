@@ -1,7 +1,8 @@
 /// نوع الحجز — الطيران بيستخدم TripModel المخصص له (شكله مختلف تمامًا:
 /// مطارات، رقم رحلة..الخ)، والموديل ده بيغطي الباقي (فندق/سيارة/نشاط)
 /// اللي بينفعهم شكل عام موحّد.
-enum BookingType { hotel, car, attraction, package }
+/// `visa` is a Libyan visa assistance request from a Scoutly AI package.
+enum BookingType { hotel, car, attraction, package, visa }
 
 class BookingModel {
   final String id;

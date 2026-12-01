@@ -3964,4 +3964,138 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get visaRejectReason => 'Reason (optional)';
+
+  @override
+  String get packageCardTitle => 'Your travel package';
+
+  @override
+  String packageTravelers(int count) {
+    return '$count travelers';
+  }
+
+  @override
+  String get packageItemFlight => 'Flight';
+
+  @override
+  String get packageItemHotel => 'Hotel';
+
+  @override
+  String get packageItemCar => 'Car rental';
+
+  @override
+  String get packageItemVisa => 'Libyan visa request';
+
+  @override
+  String get packagePriceByPartner => 'Price set by the partner';
+
+  @override
+  String get packageTotal => 'Total';
+
+  @override
+  String get packageConfirm => 'Confirm';
+
+  @override
+  String get packageChange => 'Change';
+
+  @override
+  String get packageExpired =>
+      'These prices have expired. Ask Scoutly AI to refresh them before confirming.';
+
+  @override
+  String get packageRefresh => 'Refresh prices';
+
+  @override
+  String get packageCheckoutTitle => 'Confirm your package';
+
+  @override
+  String get packageSummary => 'Package summary';
+
+  @override
+  String get packageContact => 'Contact details';
+
+  @override
+  String get packageFullName => 'Full name';
+
+  @override
+  String get packageFlightTravelers => 'Flight travelers (as in passport)';
+
+  @override
+  String packageTravelerNumber(int number) {
+    return 'Traveler $number';
+  }
+
+  @override
+  String packageSeatsFor(Object flight) {
+    return 'Seats · $flight';
+  }
+
+  @override
+  String packageSeatsHint(int count) {
+    return 'Choose $count seats';
+  }
+
+  @override
+  String get packageSeatsMissing => 'Choose a seat for every traveler';
+
+  @override
+  String get packageSeatMapFailed => 'Couldn\'t load the seat map.';
+
+  @override
+  String get packageSeatFees => 'Extra-legroom seats';
+
+  @override
+  String get packageVisaApplicant => 'Visa request';
+
+  @override
+  String get packageVisaNote =>
+      'This is a request for help with a Libyan visa, not a visa. Approval is not guaranteed; complete the full application from the Visa screen.';
+
+  @override
+  String packagePay(Object amount) {
+    return 'Pay $amount';
+  }
+
+  @override
+  String get packagePriceChangedTitle => 'Prices changed';
+
+  @override
+  String packagePriceChangedBody(Object total) {
+    return 'The new total is $total. Do you want to continue?';
+  }
+
+  @override
+  String get packageContinue => 'Continue';
+
+  @override
+  String get packageItemUnavailable =>
+      'Part of this package is no longer available. Ask Scoutly AI for new options.';
+
+  @override
+  String get packageFailed =>
+      'The package could not be confirmed. Nothing was booked.';
+
+  @override
+  String get packagePaymentNotCompleted =>
+      'The payment was not completed. Nothing was booked.';
+
+  @override
+  String get packageConfirmedTitle => 'Package confirmed';
+
+  @override
+  String packageReference(Object reference) {
+    return 'Reference $reference';
+  }
+
+  @override
+  String get packageStatusRequested => 'Requested';
+
+  @override
+  String get packageDownloadTickets => 'Download tickets (PDF)';
+
+  @override
+  String get packageGoToTrips => 'Go to My Trips';
+
+  @override
+  String get packageSimulatedPayment =>
+      'Simulated payment: no real money was charged.';
 }

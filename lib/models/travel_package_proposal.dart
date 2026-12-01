@@ -105,3 +105,57 @@ class TravelPackageProposal {
         if (expiresAt != null) 'expires_at': expiresAt!.toUtc().toIso8601String(),
       };
 }
+
+/// Answer of POST /packages/quote or /packages/confirm: success, or a 409
+/// explaining that prices changed or an item is no longer available.
+class PackageOutcome {
+  final int status;
+  final Map<String, dynamic> body;
+
+  const PackageOutcome(this.status, this.body);
+
+  bool get ok => status >= 200 && status < 300;
+  bool get priceChanged =>
+      status == 409 && body['message'] == 'PACKAGE_PRICE_CHANGED';
+  bool get itemUnavailable =>
+      status == 409 && body['message'] == 'PACKAGE_ITEM_UNAVAILABLE';
+
+  double? get total => body['total'] is num
+      ? (body['total'] as num).toDouble()
+      : double.tryParse('${body['total'] ?? ''}');
+
+  /// The package with the live prices from a PACKAGE_PRICE_CHANGED answer.
+  TravelPackageProposal withLivePrices(TravelPackageProposal proposal) {
+    final changes = (body['items'] is List ? body['items'] as List : const [])
+        .whereType<Map>()
+        .toList();
+    final items = [
+      for (final item in proposal.items)
+        () {
+          for (final change in changes) {
+            final sameItem = change['type'] == item.type &&
+                (item.ref == null || change['ref']?.toString() == item.ref);
+            if (sameItem) {
+              final price = change['price'];
+              return TravelPackageItem(
+                type: item.type,
+                ref: item.ref,
+                summary: item.summary,
+                price: price is num ? price.toDouble() : double.tryParse('$price'),
+                details: item.details,
+              );
+            }
+          }
+          return item;
+        }(),
+    ];
+    return TravelPackageProposal(
+      packageId: proposal.packageId,
+      currency: proposal.currency,
+      items: items,
+      total: total ?? proposal.total,
+      travelers: proposal.travelers,
+      expiresAt: proposal.expiresAt,
+    );
+  }
+}

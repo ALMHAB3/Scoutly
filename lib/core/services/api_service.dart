@@ -39,6 +39,7 @@ import '../../models/admin_dashboard_model.dart';
 import '../../models/partner_dashboard_model.dart';
 import '../../models/legacy_attraction_review_model.dart';
 import '../../models/visa_application.dart';
+import '../../models/travel_package_proposal.dart';
 
 /// طبقة الشبكة المركزية — كل التواصل مع Spring Boot API يمر من هنا.
 /// الـ Controllers لا تُنشئ Dio مباشرةً أبداً، بل تستدعي ApiService.instance.
@@ -887,6 +888,35 @@ class ApiService {
         .map((row) => Map<String, dynamic>.from(row))
         .toList(growable: false);
   }
+
+  // ── Scoutly AI travel packages ───────────────────────────────────────
+
+  Future<ApiResult<PackageOutcome>> _packageCall(
+          String path, Map<String, dynamic> data) =>
+      _request(() async {
+        final response = await _dio.post(
+          path,
+          data: data,
+          // 409 carries the new prices / unavailable item: read it as data.
+          options: Options(
+            validateStatus: (status) =>
+                status != null && (status < 300 || status == 409),
+          ),
+        );
+        final body = response.data is Map
+            ? Map<String, dynamic>.from(response.data as Map)
+            : <String, dynamic>{};
+        return PackageOutcome(response.statusCode ?? 0, body);
+      });
+
+  /// Re-prices a package from live inventory without booking or charging.
+  Future<ApiResult<PackageOutcome>> quotePackage(
+          TravelPackageProposal proposal) =>
+      _packageCall('/packages/quote', {'package': proposal.toJson()});
+
+  /// Books every service of the package with one (simulated) payment.
+  Future<ApiResult<PackageOutcome>> confirmPackage(Map<String, dynamic> body) =>
+      _packageCall('/packages/confirm', body);
 
   // ── Libyan visa ──────────────────────────────────────────────────────
 

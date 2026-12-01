@@ -7359,6 +7359,234 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'سبب الرفض (اختياري)'**
   String get visaRejectReason;
+
+  /// No description provided for @packageCardTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'باقتك السياحية'**
+  String get packageCardTitle;
+
+  /// No description provided for @packageTravelers.
+  ///
+  /// In ar, this message translates to:
+  /// **'عدد المسافرين: {count}'**
+  String packageTravelers(int count);
+
+  /// No description provided for @packageItemFlight.
+  ///
+  /// In ar, this message translates to:
+  /// **'رحلة طيران'**
+  String get packageItemFlight;
+
+  /// No description provided for @packageItemHotel.
+  ///
+  /// In ar, this message translates to:
+  /// **'فندق'**
+  String get packageItemHotel;
+
+  /// No description provided for @packageItemCar.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأجير سيارة'**
+  String get packageItemCar;
+
+  /// No description provided for @packageItemVisa.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلب تأشيرة ليبيا'**
+  String get packageItemVisa;
+
+  /// No description provided for @packagePriceByPartner.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر يحدده الشريك'**
+  String get packagePriceByPartner;
+
+  /// No description provided for @packageTotal.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإجمالي'**
+  String get packageTotal;
+
+  /// No description provided for @packageConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد'**
+  String get packageConfirm;
+
+  /// No description provided for @packageChange.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل'**
+  String get packageChange;
+
+  /// No description provided for @packageExpired.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهت صلاحية هذه الأسعار. اطلب من Scoutly AI تحديثها قبل التأكيد.'**
+  String get packageExpired;
+
+  /// No description provided for @packageRefresh.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحديث الأسعار'**
+  String get packageRefresh;
+
+  /// No description provided for @packageCheckoutTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد الباقة'**
+  String get packageCheckoutTitle;
+
+  /// No description provided for @packageSummary.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملخص الباقة'**
+  String get packageSummary;
+
+  /// No description provided for @packageContact.
+  ///
+  /// In ar, this message translates to:
+  /// **'بيانات التواصل'**
+  String get packageContact;
+
+  /// No description provided for @packageFullName.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاسم الكامل'**
+  String get packageFullName;
+
+  /// No description provided for @packageFlightTravelers.
+  ///
+  /// In ar, this message translates to:
+  /// **'المسافرون (كما في جواز السفر)'**
+  String get packageFlightTravelers;
+
+  /// No description provided for @packageTravelerNumber.
+  ///
+  /// In ar, this message translates to:
+  /// **'المسافر {number}'**
+  String packageTravelerNumber(int number);
+
+  /// No description provided for @packageSeatsFor.
+  ///
+  /// In ar, this message translates to:
+  /// **'المقاعد · {flight}'**
+  String packageSeatsFor(Object flight);
+
+  /// No description provided for @packageSeatsHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر {count} مقاعد'**
+  String packageSeatsHint(int count);
+
+  /// No description provided for @packageSeatsMissing.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر مقعداً لكل مسافر'**
+  String get packageSeatsMissing;
+
+  /// No description provided for @packageSeatMapFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحميل خريطة المقاعد.'**
+  String get packageSeatMapFailed;
+
+  /// No description provided for @packageSeatFees.
+  ///
+  /// In ar, this message translates to:
+  /// **'مقاعد بمساحة إضافية للأرجل'**
+  String get packageSeatFees;
+
+  /// No description provided for @packageVisaApplicant.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلب التأشيرة'**
+  String get packageVisaApplicant;
+
+  /// No description provided for @packageVisaNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا طلب مساعدة في تأشيرة ليبيا وليس تأشيرة. الموافقة غير مضمونة، ويمكنك إكمال الطلب الكامل من شاشة التأشيرة.'**
+  String get packageVisaNote;
+
+  /// No description provided for @packagePay.
+  ///
+  /// In ar, this message translates to:
+  /// **'ادفع {amount}'**
+  String packagePay(Object amount);
+
+  /// No description provided for @packagePriceChangedTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تغيّرت الأسعار'**
+  String get packagePriceChangedTitle;
+
+  /// No description provided for @packagePriceChangedBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإجمالي الجديد {total}. هل تريد المتابعة؟'**
+  String packagePriceChangedBody(Object total);
+
+  /// No description provided for @packageContinue.
+  ///
+  /// In ar, this message translates to:
+  /// **'متابعة'**
+  String get packageContinue;
+
+  /// No description provided for @packageItemUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يعد جزء من هذه الباقة متاحاً. اطلب من Scoutly AI خيارات جديدة.'**
+  String get packageItemUnavailable;
+
+  /// No description provided for @packageFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تأكيد الباقة. لم يتم حجز أي شيء.'**
+  String get packageFailed;
+
+  /// No description provided for @packagePaymentNotCompleted.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يكتمل الدفع. لم يتم حجز أي شيء.'**
+  String get packagePaymentNotCompleted;
+
+  /// No description provided for @packageConfirmedTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم تأكيد الباقة'**
+  String get packageConfirmedTitle;
+
+  /// No description provided for @packageReference.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم الحجز {reference}'**
+  String packageReference(Object reference);
+
+  /// No description provided for @packageStatusRequested.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم الطلب'**
+  String get packageStatusRequested;
+
+  /// No description provided for @packageDownloadTickets.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنزيل التذاكر (PDF)'**
+  String get packageDownloadTickets;
+
+  /// No description provided for @packageGoToTrips.
+  ///
+  /// In ar, this message translates to:
+  /// **'الذهاب إلى رحلاتي'**
+  String get packageGoToTrips;
+
+  /// No description provided for @packageSimulatedPayment.
+  ///
+  /// In ar, this message translates to:
+  /// **'دفع تجريبي: لم يتم خصم أي مبلغ حقيقي.'**
+  String get packageSimulatedPayment;
 }
 
 class _AppLocalizationsDelegate

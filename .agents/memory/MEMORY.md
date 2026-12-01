@@ -13,6 +13,7 @@
 - [Currency comparison scope](currency-comparison-scope.md) — comparison estimates do not authorize booking-table or settlement changes.
 - [UI styling preservation](ui-styling-preservation.md) — keep existing screen design intact during backend and data integrations.
 - [OpenTripMap landmark source](opentripmap-landmarks.md) — keep landmark records on OpenTripMap, with only the requested Wikipedia image fallback; preserve Geoapify for airport/geocoding use.
+- [Scoutly AI travel packages](ai-travel-packages.md) — packages use only same-reply search results and server prices; visa is a request; confirm is all-or-nothing and idempotent.
 - [Flight checkout data boundary](flight-checkout-data-boundary.md) — use only existing trip and booking persistence; passenger passport and payment details remain transient.
 - [Replit preview framing](replit-preview-framing.md) — a default DENY frame header can blank the embedded preview while the app still works directly.
 - [Notification persistence rollout safety](notification-persistence.md) — keep booking success independent of the inbox migration and retain a local alert fallback until server storage is ready.

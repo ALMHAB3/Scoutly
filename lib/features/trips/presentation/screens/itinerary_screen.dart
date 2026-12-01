@@ -76,6 +76,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
         BookingType.car => Icons.directions_car_rounded,
         BookingType.attraction => Icons.local_activity_rounded,
         BookingType.package => Icons.card_travel_rounded,
+        BookingType.visa => Icons.assignment_ind_rounded,
       };
 
   Color _colorFor(BookingType t) => switch (t) {
@@ -83,6 +84,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
         BookingType.car => AppColors.accentOrange,
         BookingType.attraction => AppColors.accentPurple,
         BookingType.package => AppColors.accentGreen,
+        BookingType.visa => AppColors.accentOrange,
       };
 
   @override

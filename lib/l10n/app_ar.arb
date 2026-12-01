@@ -1553,5 +1553,84 @@
   "visaAdminEmpty": "لا توجد طلبات تأشيرة.",
   "visaApprove": "موافقة",
   "visaReject": "رفض",
-  "visaRejectReason": "سبب الرفض (اختياري)"
+  "visaRejectReason": "سبب الرفض (اختياري)",
+  "packageCardTitle": "باقتك السياحية",
+  "packageTravelers": "عدد المسافرين: {count}",
+  "@packageTravelers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "packageItemFlight": "رحلة طيران",
+  "packageItemHotel": "فندق",
+  "packageItemCar": "تأجير سيارة",
+  "packageItemVisa": "طلب تأشيرة ليبيا",
+  "packagePriceByPartner": "السعر يحدده الشريك",
+  "packageTotal": "الإجمالي",
+  "packageConfirm": "تأكيد",
+  "packageChange": "تعديل",
+  "packageExpired": "انتهت صلاحية هذه الأسعار. اطلب من Scoutly AI تحديثها قبل التأكيد.",
+  "packageRefresh": "تحديث الأسعار",
+  "packageCheckoutTitle": "تأكيد الباقة",
+  "packageSummary": "ملخص الباقة",
+  "packageContact": "بيانات التواصل",
+  "packageFullName": "الاسم الكامل",
+  "packageFlightTravelers": "المسافرون (كما في جواز السفر)",
+  "packageTravelerNumber": "المسافر {number}",
+  "@packageTravelerNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "packageSeatsFor": "المقاعد · {flight}",
+  "@packageSeatsFor": {
+    "placeholders": {
+      "flight": {}
+    }
+  },
+  "packageSeatsHint": "اختر {count} مقاعد",
+  "@packageSeatsHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "packageSeatsMissing": "اختر مقعداً لكل مسافر",
+  "packageSeatMapFailed": "تعذّر تحميل خريطة المقاعد.",
+  "packageSeatFees": "مقاعد بمساحة إضافية للأرجل",
+  "packageVisaApplicant": "طلب التأشيرة",
+  "packageVisaNote": "هذا طلب مساعدة في تأشيرة ليبيا وليس تأشيرة. الموافقة غير مضمونة، ويمكنك إكمال الطلب الكامل من شاشة التأشيرة.",
+  "packagePay": "ادفع {amount}",
+  "@packagePay": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "packagePriceChangedTitle": "تغيّرت الأسعار",
+  "packagePriceChangedBody": "الإجمالي الجديد {total}. هل تريد المتابعة؟",
+  "@packagePriceChangedBody": {
+    "placeholders": {
+      "total": {}
+    }
+  },
+  "packageContinue": "متابعة",
+  "packageItemUnavailable": "لم يعد جزء من هذه الباقة متاحاً. اطلب من Scoutly AI خيارات جديدة.",
+  "packageFailed": "تعذّر تأكيد الباقة. لم يتم حجز أي شيء.",
+  "packagePaymentNotCompleted": "لم يكتمل الدفع. لم يتم حجز أي شيء.",
+  "packageConfirmedTitle": "تم تأكيد الباقة",
+  "packageReference": "رقم الحجز {reference}",
+  "@packageReference": {
+    "placeholders": {
+      "reference": {}
+    }
+  },
+  "packageStatusRequested": "تم الطلب",
+  "packageDownloadTickets": "تنزيل التذاكر (PDF)",
+  "packageGoToTrips": "الذهاب إلى رحلاتي",
+  "packageSimulatedPayment": "دفع تجريبي: لم يتم خصم أي مبلغ حقيقي."
 }

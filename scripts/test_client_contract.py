@@ -83,6 +83,27 @@ class ClientApiContractTest(unittest.TestCase):
             "OpenTripMapAttractionService.java"
         ).read_text())
 
+    def test_ai_package_client_and_server_contract_matches(self):
+        package_controller = (
+            ROOT / "backend/src/main/java/com/scoutly/api/PackageController.java"
+        ).read_text()
+        chat_controller = (
+            ROOT / "backend/src/main/java/com/scoutly/api/AiChatController.java"
+        ).read_text()
+        packages = section(
+            API_CLIENT,
+            "Future<ApiResult<PackageOutcome>> _packageCall(",
+            "// ── Libyan visa",
+        )
+        self.assertIn("'/packages/quote'", packages)
+        self.assertIn("'/packages/confirm'", packages)
+        self.assertIn('@PostMapping("/packages/quote")', package_controller)
+        self.assertIn('@PostMapping("/packages/confirm")', package_controller)
+        self.assertIn('"/api/packages", "/api/packages/**"', SECURITY)
+        # The chat stream's structured package event reaches the app.
+        self.assertIn('writeEvent(output, "package", travelPackage)', chat_controller)
+        self.assertIn("event == 'package'", API_CLIENT)
+
     def test_cors_uses_exact_configured_origins_without_wildcard_default(self):
         properties = (
             ROOT / "backend/src/main/resources/application.properties"
