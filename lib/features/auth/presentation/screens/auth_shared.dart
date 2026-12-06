@@ -241,7 +241,7 @@ class _AnimatedPlane extends StatelessWidget {
                   child: Transform.rotate(
                     angle: math.pi / 2 + tilt,
                     child: const Icon(Icons.flight,
-                        size: planeSize, color: AppColors.authNavy),
+                        size: planeSize, color: AppColors.authPlane),
                   ),
                 ),
               ],
@@ -278,51 +278,202 @@ class _MountainPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
-    final cloud = Paint()..color = AppColors.white.withValues(alpha: 0.9);
+    _drawCrescentAndStar(canvas, Offset(w * 0.13, h * 0.24), h * 0.085);
+
+    final cloud = Paint()..color = AppColors.white.withValues(alpha: 0.92);
     void drawCloud(double cx, double cy, double s) {
       canvas.drawCircle(Offset(cx, cy), 14 * s, cloud);
       canvas.drawCircle(Offset(cx + 16 * s, cy + 4 * s), 12 * s, cloud);
       canvas.drawCircle(Offset(cx - 16 * s, cy + 5 * s), 11 * s, cloud);
     }
 
-    // Desert sun with a soft glow.
-    final sun = Offset(w * 0.30, h * 0.40);
-    canvas.drawCircle(
-        sun, 46, Paint()..color = AppColors.white.withValues(alpha: 0.25));
-    canvas.drawCircle(
-        sun, 30, Paint()..color = AppColors.white.withValues(alpha: 0.85));
+    drawCloud(w * 0.40, h * 0.15, 1.0);
+    drawCloud(w * 0.88, h * 0.10, 0.9);
 
-    drawCloud(w * 0.12, h * 0.24, 1.05);
-    drawCloud(w * 0.90, h * 0.16, 0.9);
+    // Pale sun behind the arch.
+    canvas.drawCircle(Offset(w * 0.50, h * 0.58), w * 0.12,
+        Paint()..color = AppColors.authSun.withValues(alpha: 0.75));
 
-    // Sand dunes: a far, lighter ridge and a near, darker one.
+    // Far dune.
     canvas.drawPath(
-      Path()
-        ..moveTo(0, h * 0.62)
-        ..quadraticBezierTo(w * 0.22, h * 0.40, w * 0.50, h * 0.58)
-        ..quadraticBezierTo(w * 0.70, h * 0.70, w, h * 0.50)
-        ..lineTo(w, h)
-        ..lineTo(0, h)
-        ..close(),
+      _dune(w, h, h * 0.66, [w * 0.25, h * 0.58, w * 0.5, h * 0.64],
+          [w * 0.78, h * 0.70, w, h * 0.60]),
+      Paint()..color = AppColors.authDuneFar,
+    );
+
+    // Leptis-style broken columns either side of the arch.
+    for (final c in [
+      [0.215, 0.24],
+      [0.255, 0.15],
+      [0.525, 0.20],
+      [0.565, 0.13],
+    ]) {
+      _drawColumn(canvas, Offset(w * c[0], h * 0.80), w * 0.022, h * c[1]);
+    }
+
+    _drawMarcusAureliusArch(
+        canvas, Offset(w * 0.385, h * 0.80), w * 0.19, h * 0.40);
+
+    _drawGhadamesHouses(canvas, w, h);
+
+    _drawPalm(canvas, Offset(w * 0.09, h * 0.78), h * 0.34, flip: false);
+    _drawPalm(canvas, Offset(w * 0.925, h * 0.79), h * 0.22, flip: true);
+
+    // Middle and near dunes.
+    canvas.drawPath(
+      _dune(w, h, h * 0.75, [w * 0.30, h * 0.69, w * 0.55, h * 0.75],
+          [w * 0.80, h * 0.80, w, h * 0.72]),
       Paint()..color = AppColors.authMountainLight,
     );
-    _drawMarcusAureliusArch(canvas, Offset(w * 0.60, h * 0.80), w * 0.28,
-        h * 0.40);
-
     canvas.drawPath(
-      Path()
-        ..moveTo(0, h * 0.86)
-        ..quadraticBezierTo(w * 0.35, h * 0.62, w * 0.62, h * 0.78)
-        ..quadraticBezierTo(w * 0.82, h * 0.90, w, h * 0.70)
-        ..lineTo(w, h)
-        ..lineTo(0, h)
-        ..close(),
+      _dune(w, h, h * 0.81, [w * 0.30, h * 0.79, w * 0.60, h * 0.80],
+          [w * 0.85, h * 0.84, w, h * 0.78]),
       Paint()..color = AppColors.authMountainDark,
     );
   }
 
-  /// The Arch of Marcus Aurelius in Tripoli: a marble Roman arch with
-  /// an arched passage, side niches and an octagonal dome, seen from the front.
+  /// A dune ridge from the left edge at [startY] through two quadratic curves
+  /// (each [control x, control y, end x, end y]), filled down to the bottom.
+  Path _dune(
+          double w, double h, double startY, List<double> a, List<double> b) =>
+      Path()
+        ..moveTo(0, startY)
+        ..quadraticBezierTo(a[0], a[1], a[2], a[3])
+        ..quadraticBezierTo(b[0], b[1], b[2], b[3])
+        ..lineTo(w, h)
+        ..lineTo(0, h)
+        ..close();
+
+  /// The crescent and star of the Libyan flag, in white.
+  void _drawCrescentAndStar(Canvas canvas, Offset c, double r) {
+    final white = Paint()..color = AppColors.white;
+    final moon = Path.combine(
+      PathOperation.difference,
+      Path()..addOval(Rect.fromCircle(center: c, radius: r)),
+      Path()
+        ..addOval(Rect.fromCircle(
+            center: c.translate(r * 0.42, -r * 0.12), radius: r * 0.86)),
+    );
+    canvas.drawPath(moon, white);
+    final star = Path();
+    final sc = c.translate(r * 1.45, r * 0.15);
+    final outer = r * 0.48;
+    final inner = outer * 0.42;
+    for (var i = 0; i < 10; i++) {
+      final rad = i.isEven ? outer : inner;
+      final a = -math.pi / 2 + i * math.pi / 5;
+      final p = sc + Offset(math.cos(a) * rad, math.sin(a) * rad);
+      i == 0 ? star.moveTo(p.dx, p.dy) : star.lineTo(p.dx, p.dy);
+    }
+    canvas.drawPath(star..close(), white);
+  }
+
+  void _drawColumn(Canvas canvas, Offset base, double width, double height) {
+    final stone = Paint()..color = AppColors.landmarkStone;
+    canvas.drawRect(
+        Rect.fromLTRB(base.dx - width / 2, base.dy - height,
+            base.dx + width / 2, base.dy),
+        stone);
+    canvas.drawRect(
+        Rect.fromLTRB(base.dx - width * 0.8, base.dy - height,
+            base.dx + width * 0.8, base.dy - height + width * 0.5),
+        Paint()..color = AppColors.landmarkStoneShade);
+  }
+
+  /// Whitewashed Ghadames houses with crenellated rooftops and clay doors.
+  void _drawGhadamesHouses(Canvas canvas, double w, double h) {
+    final wall = Paint()..color = AppColors.authHouseWall;
+    final side = Paint()..color = AppColors.authHouseShade;
+    final door = Paint()..color = AppColors.authHouseDoor;
+    // [left, top, right] as fractions; all stand on the same ground line.
+    final ground = h * 0.80;
+    const houses = [
+      [0.655, 0.63, 0.715],
+      [0.690, 0.55, 0.735],
+      [0.725, 0.60, 0.780],
+      [0.790, 0.67, 0.835],
+    ];
+    for (final hs in houses) {
+      final l = w * hs[0], t = h * hs[1], r = w * hs[2];
+      canvas.drawRect(Rect.fromLTRB(r - (r - l) * 0.14, t, r, ground), side);
+      canvas.drawRect(Rect.fromLTRB(l, t, r - (r - l) * 0.14, ground), wall);
+      // Crenellations.
+      final teeth = 3;
+      final tw = (r - l) / (teeth * 2);
+      for (var i = 0; i < teeth; i++) {
+        final x = l + tw * (i * 2 + 0.5);
+        canvas.drawPath(
+            Path()
+              ..moveTo(x, t)
+              ..lineTo(x + tw / 2, t - tw * 0.9)
+              ..lineTo(x + tw, t)
+              ..close(),
+            wall);
+      }
+      // Arched door.
+      final dw = (r - l) * 0.34;
+      final dx = l + (r - l) * 0.43;
+      final dTop = ground - (ground - t) * 0.42;
+      canvas.drawPath(
+        Path()
+          ..moveTo(dx - dw / 2, ground)
+          ..lineTo(dx - dw / 2, dTop + dw / 2)
+          ..arcToPoint(Offset(dx + dw / 2, dTop + dw / 2),
+              radius: Radius.circular(dw / 2))
+          ..lineTo(dx + dw / 2, ground)
+          ..close(),
+        door,
+      );
+      // Small window.
+      canvas.drawOval(
+          Rect.fromCenter(
+              center: Offset(dx, t + (ground - t) * 0.22),
+              width: dw * 0.45,
+              height: dw * 0.6),
+          door);
+    }
+  }
+
+  /// A date palm: a gently curved trunk and drooping fronds.
+  void _drawPalm(Canvas canvas, Offset base, double height,
+      {required bool flip}) {
+    final dir = flip ? -1.0 : 1.0;
+    final top = base.translate(dir * height * 0.08, -height);
+    canvas.drawPath(
+      Path()
+        ..moveTo(base.dx, base.dy)
+        ..quadraticBezierTo(base.dx - dir * height * 0.06,
+            base.dy - height * 0.5, top.dx, top.dy),
+      Paint()
+        ..color = AppColors.authPalmTrunk
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = height * 0.045
+        ..strokeCap = StrokeCap.round,
+    );
+    final leaf = Paint()..color = AppColors.authPalmLeaf;
+    final len = height * 0.42;
+    for (final a in [-2.6, -2.1, -1.55, -1.0, -0.5]) {
+      final angle = a;
+      final tip = top +
+          Offset(math.cos(angle) * len, math.sin(angle) * len + len * 0.35);
+      final ctrl = top +
+          Offset(math.cos(angle) * len * 0.55, math.sin(angle) * len * 0.75);
+      final normal = Offset(-math.sin(angle), math.cos(angle)) * (len * 0.12);
+      canvas.drawPath(
+        Path()
+          ..moveTo(top.dx, top.dy)
+          ..quadraticBezierTo(
+              ctrl.dx + normal.dx, ctrl.dy + normal.dy, tip.dx, tip.dy)
+          ..quadraticBezierTo(
+              ctrl.dx - normal.dx, ctrl.dy - normal.dy, top.dx, top.dy)
+          ..close(),
+        leaf,
+      );
+    }
+  }
+
+  /// The Arch of Marcus Aurelius in Tripoli: a marble Roman arch with an
+  /// arched passage, side pilasters and a heavy attic, seen from the front.
   /// [base] is the centre of its foot, [width] and [height] its body size.
   void _drawMarcusAureliusArch(
       Canvas canvas, Offset base, double width, double height) {
@@ -332,93 +483,44 @@ class _MountainPainter extends CustomPainter {
     final left = base.dx - width / 2;
     final top = base.dy - height;
 
-    // Octagonal dome on a low drum.
-    final domeW = width * 0.56;
-    final drumTop = top - height * 0.08;
+    // Attic block and cornice on top.
     canvas.drawRect(
-        Rect.fromLTRB(base.dx - domeW / 2, drumTop, base.dx + domeW / 2, top),
-        shade);
-    final domeH = height * 0.20;
-    canvas.drawPath(
-      Path()
-        ..moveTo(base.dx - domeW / 2, drumTop)
-        ..lineTo(base.dx - domeW * 0.36, drumTop - domeH * 0.62)
-        ..lineTo(base.dx - domeW * 0.14, drumTop - domeH)
-        ..lineTo(base.dx + domeW * 0.14, drumTop - domeH)
-        ..lineTo(base.dx + domeW * 0.36, drumTop - domeH * 0.62)
-        ..lineTo(base.dx + domeW / 2, drumTop)
-        ..close(),
-      stone,
-    );
-    // Dome facets.
-    final facet = Paint()
-      ..color = AppColors.landmarkStoneShade
-      ..strokeWidth = 1.2;
-    canvas.drawLine(Offset(base.dx - domeW * 0.14, drumTop - domeH),
-        Offset(base.dx - domeW * 0.20, drumTop), facet);
-    canvas.drawLine(Offset(base.dx + domeW * 0.14, drumTop - domeH),
-        Offset(base.dx + domeW * 0.20, drumTop), facet);
-
-    // Main marble body and cornice.
-    canvas.drawRect(Rect.fromLTRB(left, top, left + width, base.dy), stone);
-    canvas.drawRect(
-        Rect.fromLTRB(left - width * 0.05, top, left + width * 1.05,
-            top + height * 0.07),
+        Rect.fromLTRB(
+            left - width * 0.04, top - height * 0.22, left + width * 1.04, top),
         shade);
     canvas.drawRect(
-        Rect.fromLTRB(left - width * 0.02, top + height * 0.07,
-            left + width * 1.02, top + height * 0.10),
+        Rect.fromLTRB(left - width * 0.10, top - height * 0.28,
+            left + width * 1.10, top - height * 0.22),
         stone);
 
-    // Central arched passage.
-    final archW = width * 0.40;
-    final archTop = top + height * 0.30;
-    final passage = Path()
-      ..moveTo(base.dx - archW / 2, base.dy)
-      ..lineTo(base.dx - archW / 2, archTop + archW / 2)
-      ..arcToPoint(Offset(base.dx + archW / 2, archTop + archW / 2),
-          radius: Radius.circular(archW / 2))
-      ..lineTo(base.dx + archW / 2, base.dy)
-      ..close();
-    canvas.drawPath(passage, opening);
-    // Voussoir ring around the passage.
-    canvas.drawPath(
-      Path()
-        ..addArc(
-            Rect.fromCircle(
-                center: Offset(base.dx, archTop + archW / 2),
-                radius: archW / 2 + 3),
-            math.pi,
-            math.pi),
-      Paint()
-        ..color = AppColors.landmarkStoneShade
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5,
-    );
+    // Body.
+    canvas.drawRect(Rect.fromLTRB(left, top, left + width, base.dy), stone);
 
-    // Side niches with pilasters between them.
-    final nicheW = width * 0.11;
-    for (final dx in [-width * 0.36, width * 0.36]) {
-      final cx = base.dx + dx;
-      final nTop = top + height * 0.38;
-      final nBottom = base.dy - height * 0.22;
-      canvas.drawPath(
-        Path()
-          ..moveTo(cx - nicheW / 2, nBottom)
-          ..lineTo(cx - nicheW / 2, nTop + nicheW / 2)
-          ..arcToPoint(Offset(cx + nicheW / 2, nTop + nicheW / 2),
-              radius: Radius.circular(nicheW / 2))
-          ..lineTo(cx + nicheW / 2, nBottom)
-          ..close(),
-        shade,
-      );
-    }
-    for (final dx in [-width * 0.25, width * 0.25]) {
+    // Pilasters with capitals.
+    for (final x in [left + width * 0.08, left + width * 0.92]) {
       canvas.drawRect(
-          Rect.fromLTRB(base.dx + dx - 2, top + height * 0.12,
-              base.dx + dx + 2, base.dy),
+          Rect.fromLTRB(
+              x - width * 0.05, top + height * 0.04, x + width * 0.05, base.dy),
+          Paint()..color = AppColors.white.withValues(alpha: 0.55));
+      canvas.drawRect(
+          Rect.fromLTRB(
+              x - width * 0.08, top, x + width * 0.08, top + height * 0.05),
           shade);
     }
+
+    // Central arched passage.
+    final archW = width * 0.44;
+    final archTop = top + height * 0.24;
+    canvas.drawPath(
+      Path()
+        ..moveTo(base.dx - archW / 2, base.dy)
+        ..lineTo(base.dx - archW / 2, archTop + archW / 2)
+        ..arcToPoint(Offset(base.dx + archW / 2, archTop + archW / 2),
+            radius: Radius.circular(archW / 2))
+        ..lineTo(base.dx + archW / 2, base.dy)
+        ..close(),
+      opening,
+    );
   }
 
   @override
