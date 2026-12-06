@@ -637,8 +637,10 @@ public class ApiController {
         Map<String, Object> filtered = new LinkedHashMap<>(response);
         if (response.get(key) instanceof List<?> items) {
             List<Object> kept = items.stream()
+                    // Only places confirmed to be in Libya (by coordinates or
+                    // country); places with no location at all are dropped.
                     .filter(item -> item instanceof Map<?, ?> place
-                            && !LibyaScope.isKnownOutside(place))
+                            && LibyaScope.containsPlace(place))
                     .map(item -> (Object) item)
                     .toList();
             int removed = items.size() - kept.size();
