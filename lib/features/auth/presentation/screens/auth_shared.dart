@@ -1,5 +1,4 @@
 import '../../../../l10n/app_localizations.dart';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -8,11 +7,13 @@ import '../../../../core/utils/auth_fonts.dart'
 
 // ───────────────────────── Colors ─────────────────────────
 
-// ───────────────────────── Scaffold (hero + plane + sheet) ─────────────────────────
-class AuthScaffold extends StatefulWidget {
-  /// نسبة ارتفاع الصورة العلوية من الشاشة (0.46 للدخول، 0.30 للتسجيل)
+// ───────────────────────── Scaffold (hero scene + sheet) ─────────────────────────
+class AuthScaffold extends StatelessWidget {
+  /// نسبة ارتفاع الصورة العلوية من الشاشة (0.36 للدخول، 0.30 للتسجيل)
   final double heroFraction;
   final Widget child;
+
+  /// لم يعد مستخدماً: المشهد الجديد يحتوي الحافلة. يبقى للتوافق مع الشاشات.
   final IconData signIcon;
   final bool showBack;
 
@@ -25,34 +26,12 @@ class AuthScaffold extends StatefulWidget {
   });
 
   @override
-  State<AuthScaffold> createState() => _AuthScaffoldState();
-}
-
-class _AuthScaffoldState extends State<AuthScaffold>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _planeCtrl;
-
-  @override
-  void initState() {
-    super.initState();
-    _planeCtrl =
-        AnimationController(vsync: this, duration: const Duration(seconds: 9))
-          ..repeat();
-  }
-
-  @override
-  void dispose() {
-    _planeCtrl.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
     final usableHeight = (mq.size.height - mq.viewInsets.bottom)
         .clamp(0.0, double.infinity)
         .toDouble();
-    final heroHeight = usableHeight * widget.heroFraction;
+    final heroHeight = usableHeight * heroFraction;
     final topPad = mq.padding.top;
 
     return Scaffold(
@@ -64,33 +43,25 @@ class _AuthScaffoldState extends State<AuthScaffold>
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // ── Hero ──
+            // ── Hero: isometric scene (Tripoli, Libya) ──
             Positioned(
               top: 0,
               left: 0,
               right: 0,
               height: heroHeight + 40,
-              child: Stack(
-                children: [
-                  const Positioned.fill(child: _SkyBackground()),
-                  if (heroHeight >= topPad + 92)
-                    Positioned(
-                      bottom: 40,
-                      right: 28,
-                      child: _SignPost(icon: widget.signIcon),
-                    ),
-                  Positioned.fill(
-                    child: _AnimatedPlane(
-                      controller: _planeCtrl,
-                      top: topPad + 62,
-                    ),
-                  ),
-                ],
+              child: const ColoredBox(
+                color: AppColors.sand,
+                child: Image(
+                  image: AssetImage('assets/images/auth_scene.png'),
+                  fit: BoxFit.cover,
+                  alignment: Alignment(0, 0.25),
+                  excludeFromSemantics: true,
+                ),
               ),
             ),
 
             // ── Back button ──
-            if (widget.showBack && Navigator.of(context).canPop())
+            if (showBack && Navigator.of(context).canPop())
               PositionedDirectional(
                 top: topPad + 8,
                 start: 16,
@@ -122,14 +93,7 @@ class _AuthScaffoldState extends State<AuthScaffold>
               child: Container(
                 decoration: const BoxDecoration(
                   color: AppColors.white,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.shadowSoft,
-                      blurRadius: 24,
-                      offset: Offset(0, -6),
-                    ),
-                  ],
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
                 ),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
@@ -158,7 +122,7 @@ class _AuthScaffoldState extends State<AuthScaffold>
                                   BoxConstraints(minHeight: contentHeight),
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.start,
-                                children: [widget.child],
+                                children: [child],
                               ),
                             ),
                           ),
@@ -188,156 +152,6 @@ class _AuthScaffoldState extends State<AuthScaffold>
           ],
         ),
       ),
-    );
-  }
-}
-
-// ───────────────────────── Plane ─────────────────────────
-class _AnimatedPlane extends StatelessWidget {
-  final Animation<double> controller;
-  final double top;
-  const _AnimatedPlane({required this.controller, required this.top});
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, c) {
-      return AnimatedBuilder(
-        animation: controller,
-        builder: (context, _) {
-          final t = controller.value;
-          const planeSize = 26.0;
-          const trailLen = 90.0;
-
-          final x = -trailLen + (c.maxWidth + trailLen * 2) * t;
-          final y = top + math.sin(t * math.pi * 4) * 10;
-          final tilt = math.cos(t * math.pi * 4) * 0.12;
-
-          double opacity = 1;
-          if (t < 0.08) opacity = t / 0.08;
-          if (t > 0.92) opacity = (1 - t) / 0.08;
-
-          return Opacity(
-            opacity: opacity.clamp(0.0, 1.0),
-            child: Stack(
-              children: [
-                Positioned(
-                  left: x - trailLen,
-                  top: y + planeSize / 2 - 1,
-                  child: Container(
-                    width: trailLen,
-                    height: 2,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(2),
-                      gradient: LinearGradient(colors: [
-                        AppColors.white.withValues(alpha: 0),
-                        AppColors.white.withValues(alpha: 0.85),
-                      ]),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: x,
-                  top: y,
-                  child: Transform.rotate(
-                    angle: math.pi / 2 + tilt,
-                    child: const Icon(Icons.flight,
-                        size: planeSize, color: AppColors.authNavy),
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      );
-    });
-  }
-}
-
-// ───────────────────────── Hero pieces ─────────────────────────
-class _SkyBackground extends StatelessWidget {
-  const _SkyBackground();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppColors.authSkyTop, AppColors.authSkyBottom],
-        ),
-      ),
-      child: CustomPaint(painter: _MountainPainter(), size: Size.infinite),
-    );
-  }
-}
-
-class _MountainPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    Path mountain(double x0, double peakX, double peakY, double x1) => Path()
-      ..moveTo(x0, h)
-      ..lineTo(peakX, peakY)
-      ..lineTo(x1, h)
-      ..close();
-
-    final cloud = Paint()..color = AppColors.white.withValues(alpha: 0.9);
-    void drawCloud(double cx, double cy, double s) {
-      canvas.drawCircle(Offset(cx, cy), 14 * s, cloud);
-      canvas.drawCircle(Offset(cx + 16 * s, cy + 4 * s), 12 * s, cloud);
-      canvas.drawCircle(Offset(cx - 16 * s, cy + 5 * s), 11 * s, cloud);
-    }
-
-    drawCloud(w * 0.12, h * 0.24, 1.05);
-    drawCloud(w * 0.90, h * 0.16, 0.9);
-
-    canvas.drawPath(mountain(-w * 0.1, w * 0.28, h * 0.30, w * 0.75),
-        Paint()..color = AppColors.authMountainLight);
-    canvas.drawPath(mountain(w * 0.35, w * 0.72, h * 0.42, w * 1.15),
-        Paint()..color = AppColors.authMountainDark);
-    canvas.drawPath(
-      Path()
-        ..moveTo(w * 0.28 - 28, h * 0.30 + 40)
-        ..lineTo(w * 0.28, h * 0.30)
-        ..lineTo(w * 0.28 + 28, h * 0.30 + 40)
-        ..close(),
-      Paint()..color = AppColors.white.withValues(alpha: 0.7),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter old) => false;
-}
-
-class _SignPost extends StatelessWidget {
-  final IconData icon;
-  const _SignPost({required this.icon});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(
-            color: AppColors.authSignpost,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.authSignpostBorder, width: 3),
-          ),
-          child: Icon(icon, color: AppColors.white, size: 28),
-        ),
-        Container(
-          key: const ValueKey('bus-stop-sign-pole'),
-          width: 4,
-          height: 34,
-          color: AppColors.authSignpostPole,
-        ),
-      ],
     );
   }
 }

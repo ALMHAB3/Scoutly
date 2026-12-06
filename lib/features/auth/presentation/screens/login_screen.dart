@@ -92,7 +92,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthScaffold(
-      heroFraction: 0.28,
+      heroFraction: 0.36,
       showBack: false,
       child: _buildForm(),
     );
@@ -319,11 +319,11 @@ class _InputField extends StatelessWidget {
         fillColor: AppColors.authFieldBackground,
         contentPadding: const EdgeInsets.symmetric(vertical: 16),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AppColors.authNavy, width: 1.4),
         ),
       ),

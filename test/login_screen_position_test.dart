@@ -9,7 +9,7 @@ void main() {
     Size(402, 874),
     Size(1280, 900),
   ]) {
-    testWidgets('login header and sheet align on ${size.height}px screen',
+    testWidgets('login scene and sheet align on ${size.height}px screen',
         (tester) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
@@ -26,16 +26,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       final sheetRect = tester.getRect(find.byType(SingleChildScrollView));
-      final signRect =
-          tester.getRect(find.byIcon(Icons.directions_bus_rounded));
-      final poleRect =
-          tester.getRect(find.byKey(const ValueKey('bus-stop-sign-pole')));
-      expect(sheetRect.top, lessThan(size.height * 0.30));
-      expect(signRect.top, greaterThanOrEqualTo(32));
-      expect(signRect.bottom, lessThan(sheetRect.top));
-      expect(poleRect.height, 34);
-      expect(poleRect.top, greaterThan(signRect.bottom));
-      expect(poleRect.bottom, closeTo(sheetRect.top, 0.01));
+      expect(sheetRect.top, lessThan(size.height * 0.40));
+      expect(find.byType(Image), findsAtLeastNWidgets(1));
       expect(tester.takeException(), isNull);
 
       await tester.pumpWidget(const SizedBox.shrink());

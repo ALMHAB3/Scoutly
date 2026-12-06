@@ -1,0 +1,27 @@
+{
+  "name": "scoutly-libya",
+  "direction": "Mediterranean city and desert edge: sand, sea teal, terracotta, amber bus",
+  "color": {
+    "primary":        { "value": "#0E5A67", "use": "primary button, links, focus ring, selected state" },
+    "primary-hover":  { "value": "#0B4B56", "use": "primary hover/pressed" },
+    "secondary":      { "value": "#B24C2A", "use": "secondary actions, warm alerts (large text/buttons only)" },
+    "accent":         { "value": "#E8A12F", "use": "badges, ratings, bus yellow; always with dark text" },
+    "on-accent":      { "value": "#2A1F0F", "use": "text on accent" },
+    "background":     { "value": "#FBF6EA", "use": "screen background" },
+    "surface":        { "value": "#FFFFFF", "use": "cards, sheets, form" },
+    "field":          { "value": "#F4F5F8", "use": "input background" },
+    "border":         { "value": "rgba(30,36,48,0.10)", "use": "hairlines" },
+    "text":           { "value": "#1E2430", "use": "primary text" },
+    "text-secondary": { "value": "#3A3F52", "use": "labels, helper rows" },
+    "text-muted":     { "value": "#5B6070", "use": "icons, placeholders" },
+    "success":        { "value": "#2F6B4A", "use": "success only" },
+    "sand":           { "value": "#EEE0BC", "use": "illustration ground, splash" },
+    "sea":            { "value": "#86CBD0", "use": "illustration only" }
+  },
+  "font": { "family": "IBM Plex Sans Arabic", "weights": [400, 500], "sizes": { "title": 28, "body": 15, "label": 14, "button": 16 }, "line-height": { "title": 38 } },
+  "space": { "grid": 4, "page-x": 24, "field-gap": 12 },
+  "radius": { "control": 12, "sheet": 28 },
+  "size": { "field-height": 52, "button-height": 52, "touch-min": 44, "icon": 20, "icon-stroke": 1.5 },
+  "layout": { "screen": "390x844", "scene": "390x440 at top", "sheet": "bottom, white, radius 28 top corners, padding 28 24 32" },
+  "rtl": true
+}
