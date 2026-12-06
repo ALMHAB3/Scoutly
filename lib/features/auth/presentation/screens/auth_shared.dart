@@ -2,6 +2,7 @@ import '../../../../l10n/app_localizations.dart';
 
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../widgets/auth_hero_scene.dart';
 import '../../../../core/utils/auth_fonts.dart'
     as GoogleFonts; // ignore: library_prefixes
 
@@ -43,7 +44,7 @@ class AuthScaffold extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // ── Hero: isometric scene (Tripoli, Libya) ──
+            // ── Hero: isometric scene (Tripoli, Libya), bus and camels moving ──
             Positioned(
               top: 0,
               left: 0,
@@ -51,12 +52,7 @@ class AuthScaffold extends StatelessWidget {
               height: heroHeight + 40,
               child: const ColoredBox(
                 color: AppColors.sand,
-                child: Image(
-                  image: AssetImage('assets/images/auth_scene.png'),
-                  fit: BoxFit.cover,
-                  alignment: Alignment(0, 0.25),
-                  excludeFromSemantics: true,
-                ),
+                child: AuthHeroScene(),
               ),
             ),
 

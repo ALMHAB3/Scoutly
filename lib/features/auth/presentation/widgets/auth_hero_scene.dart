@@ -1,0 +1,468 @@
+import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+
+/// Isometric Tripoli scene on the auth screens, with the bus driving along
+/// the road and the camel herd walking along its trail.
+///
+/// The static picture (sea, road, houses, palace) is one image. The bus and
+/// each camel are separate images placed on top, in the scene's own
+/// 390 x 440 coordinate space, so they line up with the road and the trail.
+/// With reduced motion turned on, everything stays where the artwork has it.
+class AuthHeroScene extends StatefulWidget {
+  final Alignment alignment;
+
+  const AuthHeroScene({super.key, this.alignment = const Alignment(0, 0.25)});
+
+  static const Size sceneSize = Size(390, 440);
+
+  @override
+  State<AuthHeroScene> createState() => _AuthHeroSceneState();
+}
+
+class _AuthHeroSceneState extends State<AuthHeroScene>
+    with SingleTickerProviderStateMixin {
+  late final Ticker _ticker;
+  final ValueNotifier<double> _seconds = ValueNotifier(0);
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker((elapsed) {
+      _seconds.value = elapsed.inMicroseconds / Duration.microsecondsPerSecond;
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (still) {
+      if (_ticker.isActive) _ticker.stop();
+      _seconds.value = 0;
+    } else if (!_ticker.isActive) {
+      _ticker.start();
+    }
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    _seconds.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: ClipRect(
+        child: FittedBox(
+          fit: BoxFit.cover,
+          alignment: widget.alignment,
+          child: SizedBox.fromSize(
+            size: AuthHeroScene.sceneSize,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                const Positioned.fill(
+                  child: Image(
+                    image: AssetImage('assets/images/auth_scene.png'),
+                    fit: BoxFit.fill,
+                  ),
+                ),
+                ValueListenableBuilder<double>(
+                  valueListenable: _seconds,
+                  builder: (context, t, _) => Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      _bus(t),
+                      ..._camels(t),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ── Bus ──────────────────────────────────────────────────────────────
+
+  static const double _busSpeed = 52; // scene units per second
+  static final _RoadPath _road = _RoadPath(_roadPath);
+
+  static const double _busSteer = 0.45;
+
+  /// Point of the road the bus's wheels sit on in the artwork.
+  static const Offset _busAnchor = Offset(215.0, 129.3);
+  static final double _busStart = _road.distanceNearest(_busAnchor);
+  static final double _busBaseAngle = _road.angleAt(_busStart);
+
+  Widget _bus(double t) {
+    final s = (_busStart + t * _busSpeed) % _road.length;
+    final p = _road.pointAt(s);
+    // The bus is drawn in isometric side view, so turning it fully with the
+    // road would lay it on its side. Steer it part of the way instead.
+    final turn = (_road.angleAt(s) - _busBaseAngle) * _busSteer;
+    final rect = _busSprite.rect;
+    final anchor = _busAnchor - rect.topLeft;
+    return Positioned(
+      left: p.dx - anchor.dx,
+      top: p.dy - anchor.dy,
+      width: rect.width,
+      height: rect.height,
+      child: Transform(
+        transform: Matrix4.identity()
+          ..translateByDouble(anchor.dx, anchor.dy, 0, 1)
+          ..rotateZ(turn)
+          ..translateByDouble(-anchor.dx, -anchor.dy, 0, 1),
+        child: Image(image: AssetImage(_busSprite.asset), fit: BoxFit.fill),
+      ),
+    );
+  }
+
+  // ── Camels ───────────────────────────────────────────────────────────
+
+  /// Direction of the footprint trail (down and to the right).
+  static final Offset _trail = () {
+    const d = Offset(181, 94);
+    return d / d.distance;
+  }();
+  static const double _camelSpeed = 5.5;
+  static const double _trailBefore = 130; // walk in from the left edge
+  static const double _trailAfter = 80; // and out past the herd
+  static const double _fade = 22;
+
+  static double _along(Offset p) => p.dx * _trail.dx + p.dy * _trail.dy;
+
+  static final List<double> _camelStart = [
+    for (final c in _camelSprites) _along(c.rect.bottomCenter),
+  ];
+  static final double _trailFrom = _camelStart.reduce(math.min) - _trailBefore;
+  static final double _trailTo = _camelStart.reduce(math.max) + _trailAfter;
+
+  List<Widget> _camels(double t) {
+    final span = _trailTo - _trailFrom;
+    final placed = <({double y, Widget w})>[];
+    for (var i = 0; i < _camelSprites.length; i++) {
+      final sprite = _camelSprites[i];
+      final rect = sprite.rect;
+      // Camel 5 is the calf: it trots a little faster to keep up.
+      final speed = _camelSpeed * (i == 5 ? 1.15 : 1.0);
+      final u = _trailFrom +
+          ((_camelStart[i] - _trailFrom + t * speed) % span + span) % span;
+      final shift = _trail * (u - _camelStart[i]);
+      final opacity = math.min(
+        ((u - _trailFrom) / _fade).clamp(0.0, 1.0),
+        ((_trailTo - u) / _fade).clamp(0.0, 1.0),
+      );
+      // Gentle sway of a walking camel.
+      final bob = t == 0 ? 0.0 : -0.7 * math.sin(t * 5.2 + i * 1.7).abs();
+      final topLeft = rect.topLeft + shift + Offset(0, bob);
+      placed.add((
+        y: rect.bottom + shift.dy,
+        w: Positioned(
+          left: topLeft.dx,
+          top: topLeft.dy,
+          width: rect.width,
+          height: rect.height,
+          child: Opacity(
+            opacity: opacity,
+            child: Image(image: AssetImage(sprite.asset), fit: BoxFit.fill),
+          ),
+        ),
+      ));
+    }
+    placed.sort((a, b) => a.y.compareTo(b.y));
+    return [for (final p in placed) p.w];
+  }
+}
+
+class _Sprite {
+  final String asset;
+
+  /// Where the image sits in the 390 x 440 scene.
+  final Rect rect;
+
+  const _Sprite(this.asset, this.rect);
+}
+
+/// A polyline measured by distance, used to drive the bus along the road.
+class _RoadPath {
+  final List<Offset> points;
+  final List<double> _dist;
+
+  _RoadPath(this.points) : _dist = _cumulative(points);
+
+  static List<double> _cumulative(List<Offset> pts) {
+    final d = <double>[0];
+    for (var i = 1; i < pts.length; i++) {
+      d.add(d.last + (pts[i] - pts[i - 1]).distance);
+    }
+    return d;
+  }
+
+  double get length => _dist.last;
+
+  int _segment(double s) {
+    var lo = 0, hi = _dist.length - 1;
+    while (hi - lo > 1) {
+      final mid = (lo + hi) >> 1;
+      if (_dist[mid] <= s) {
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    return lo;
+  }
+
+  Offset pointAt(double s) {
+    final i = _segment(s.clamp(0.0, length));
+    final seg = _dist[i + 1] - _dist[i];
+    final f = seg == 0 ? 0.0 : (s - _dist[i]) / seg;
+    return Offset(
+      lerpDouble(points[i].dx, points[i + 1].dx, f)!,
+      lerpDouble(points[i].dy, points[i + 1].dy, f)!,
+    );
+  }
+
+  /// Heading at distance [s], smoothed over a bus length so it turns softly.
+  double angleAt(double s) {
+    const half = 14.0;
+    final a = pointAt(math.max(0, s - half));
+    final b = pointAt(math.min(length, s + half));
+    return math.atan2(b.dy - a.dy, b.dx - a.dx);
+  }
+
+  double distanceNearest(Offset p) {
+    var best = 0, bestD = double.infinity;
+    for (var i = 0; i < points.length; i++) {
+      final d = (points[i] - p).distanceSquared;
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    }
+    return _dist[best];
+  }
+}
+
+// ── Scene data (from docs/design/scoutly-login-scene.svg) ──────────────
+// Road centre line, from the top right corner to the bottom left corner,
+// starting just above the top edge and ending under the login sheet, so the
+// bus enters and leaves out of sight.
+const List<Offset> _roadPath = [
+  Offset(406.8, -32.9),
+  Offset(404.4, -30.7),
+  Offset(402.2, -28.5),
+  Offset(400.2, -26.1),
+  Offset(398.4, -23.7),
+  Offset(396.7, -21.2),
+  Offset(395.2, -18.5),
+  Offset(393.9, -15.8),
+  Offset(392.6, -13.0),
+  Offset(391.6, -10.1),
+  Offset(390.7, -7.2),
+  Offset(389.9, -4.1),
+  Offset(389.2, -1.0),
+  Offset(388.7, 2.2),
+  Offset(388.2, 5.4),
+  Offset(387.7, 8.7),
+  Offset(387.5, 12.0),
+  Offset(387.2, 15.3),
+  Offset(387.0, 18.7),
+  Offset(386.8, 22.1),
+  Offset(386.7, 25.5),
+  Offset(386.5, 29.0),
+  Offset(386.4, 32.4),
+  Offset(386.2, 35.8),
+  Offset(386.0, 39.2),
+  Offset(385.8, 42.5),
+  Offset(385.5, 45.8),
+  Offset(385.2, 49.2),
+  Offset(384.7, 52.4),
+  Offset(384.2, 55.6),
+  Offset(383.6, 58.7),
+  Offset(382.8, 61.8),
+  Offset(382.0, 64.8),
+  Offset(381.0, 67.7),
+  Offset(379.8, 70.5),
+  Offset(378.6, 73.3),
+  Offset(377.1, 76.0),
+  Offset(375.5, 78.6),
+  Offset(373.8, 81.0),
+  Offset(371.8, 83.4),
+  Offset(369.7, 85.7),
+  Offset(367.5, 87.9),
+  Offset(365.0, 90.0),
+  Offset(362.3, 92.0),
+  Offset(359.6, 93.8),
+  Offset(356.6, 95.6),
+  Offset(353.4, 97.3),
+  Offset(350.1, 98.9),
+  Offset(346.6, 100.4),
+  Offset(343.0, 101.8),
+  Offset(339.2, 103.1),
+  Offset(335.2, 104.3),
+  Offset(331.2, 105.4),
+  Offset(327.0, 106.5),
+  Offset(322.7, 107.5),
+  Offset(318.3, 108.5),
+  Offset(313.8, 109.4),
+  Offset(309.2, 110.2),
+  Offset(304.5, 111.0),
+  Offset(299.8, 111.8),
+  Offset(295.0, 112.5),
+  Offset(290.2, 113.2),
+  Offset(285.3, 114.0),
+  Offset(280.5, 114.7),
+  Offset(275.6, 115.3),
+  Offset(270.8, 116.0),
+  Offset(266.0, 116.8),
+  Offset(261.2, 117.5),
+  Offset(256.5, 118.3),
+  Offset(251.9, 119.1),
+  Offset(247.3, 120.0),
+  Offset(242.9, 120.9),
+  Offset(238.5, 121.9),
+  Offset(234.2, 123.0),
+  Offset(230.1, 124.1),
+  Offset(226.1, 125.2),
+  Offset(222.3, 126.5),
+  Offset(218.6, 127.9),
+  Offset(215.0, 129.3),
+  Offset(211.6, 130.8),
+  Offset(208.4, 132.5),
+  Offset(205.3, 134.2),
+  Offset(202.4, 136.1),
+  Offset(199.7, 138.0),
+  Offset(197.2, 140.0),
+  Offset(194.8, 142.1),
+  Offset(192.6, 144.4),
+  Offset(190.6, 146.7),
+  Offset(188.8, 149.1),
+  Offset(187.1, 151.7),
+  Offset(185.6, 154.3),
+  Offset(184.2, 157.0),
+  Offset(183.0, 159.8),
+  Offset(181.9, 162.7),
+  Offset(181.0, 165.7),
+  Offset(180.2, 168.7),
+  Offset(179.5, 171.8),
+  Offset(179.0, 175.0),
+  Offset(178.5, 178.2),
+  Offset(178.1, 181.5),
+  Offset(177.8, 184.8),
+  Offset(177.5, 188.2),
+  Offset(177.3, 191.6),
+  Offset(177.2, 194.9),
+  Offset(177.0, 198.4),
+  Offset(176.9, 201.8),
+  Offset(176.7, 205.2),
+  Offset(176.6, 208.6),
+  Offset(176.4, 212.0),
+  Offset(176.1, 215.3),
+  Offset(175.9, 218.7),
+  Offset(175.5, 222.0),
+  Offset(175.1, 225.2),
+  Offset(174.6, 228.4),
+  Offset(173.9, 231.6),
+  Offset(173.2, 234.6),
+  Offset(172.4, 237.6),
+  Offset(171.3, 240.6),
+  Offset(170.2, 243.4),
+  Offset(168.9, 246.2),
+  Offset(167.5, 248.8),
+  Offset(165.9, 251.4),
+  Offset(164.2, 253.9),
+  Offset(162.2, 256.3),
+  Offset(160.1, 258.6),
+  Offset(157.9, 260.8),
+  Offset(155.4, 262.9),
+  Offset(152.8, 264.8),
+  Offset(150.0, 266.7),
+  Offset(147.0, 268.5),
+  Offset(143.9, 270.2),
+  Offset(140.5, 271.8),
+  Offset(137.1, 273.3),
+  Offset(133.4, 274.7),
+  Offset(129.7, 275.9),
+  Offset(125.7, 277.2),
+  Offset(121.7, 278.4),
+  Offset(117.5, 279.4),
+  Offset(113.2, 280.4),
+  Offset(108.7, 281.4),
+  Offset(104.2, 282.3),
+  Offset(99.7, 283.2),
+  Offset(95.0, 283.9),
+  Offset(90.2, 284.7),
+  Offset(85.5, 285.4),
+  Offset(80.7, 286.2),
+  Offset(75.8, 286.9),
+  Offset(71.0, 287.6),
+  Offset(66.1, 288.3),
+  Offset(61.3, 289.0),
+  Offset(56.5, 289.7),
+  Offset(51.7, 290.5),
+  Offset(47.0, 291.2),
+  Offset(42.4, 292.0),
+  Offset(37.8, 292.9),
+  Offset(33.3, 293.8),
+  Offset(29.0, 294.8),
+  Offset(24.7, 295.9),
+  Offset(20.6, 296.9),
+  Offset(16.6, 298.2),
+  Offset(12.7, 299.4),
+  Offset(9.0, 300.8),
+  Offset(5.4, 302.2),
+  Offset(2.0, 303.7),
+  Offset(-1.2, 305.4),
+  Offset(-4.3, 307.1),
+  Offset(-7.2, 308.9),
+  Offset(-9.9, 310.9),
+  Offset(-12.4, 312.9),
+  Offset(-14.8, 315.0),
+  Offset(-17.0, 317.2),
+  Offset(-19.0, 319.6),
+  Offset(-20.8, 322.0),
+  Offset(-22.5, 324.5),
+  Offset(-24.1, 327.2),
+  Offset(-25.4, 329.9),
+  Offset(-26.6, 332.7),
+  Offset(-27.7, 335.6),
+  Offset(-28.6, 338.5),
+  Offset(-29.4, 341.6),
+  Offset(-30.1, 344.7),
+  Offset(-30.7, 347.8),
+  Offset(-31.2, 351.1),
+  Offset(-31.6, 354.3),
+  Offset(-31.9, 357.6),
+  Offset(-32.1, 361.0),
+  Offset(-32.4, 364.4),
+  Offset(-32.5, 367.8),
+  Offset(-32.7, 371.1),
+  Offset(-32.8, 374.6),
+  Offset(-33.0, 378.0),
+  Offset(-33.1, 381.4),
+  Offset(-33.3, 384.8),
+  Offset(-33.5, 388.2),
+  Offset(-33.8, 391.5),
+  Offset(-34.1, 394.8),
+];
+
+const _busSprite = _Sprite('assets/images/auth_bus.png', Rect.fromLTRB(170.33, 82.33, 259.33, 159.00));
+
+const List<_Sprite> _camelSprites = [
+  _Sprite('assets/images/auth_camel_0.png', Rect.fromLTRB(89.33, 318.67, 118.67, 356.00)),
+  _Sprite('assets/images/auth_camel_1.png', Rect.fromLTRB(125.00, 330.67, 156.67, 371.00)),
+  _Sprite('assets/images/auth_camel_2.png', Rect.fromLTRB(163.67, 346.67, 193.00, 384.00)),
+  _Sprite('assets/images/auth_camel_3.png', Rect.fromLTRB(67.00, 349.67, 96.33, 387.00)),
+  _Sprite('assets/images/auth_camel_4.png', Rect.fromLTRB(201.00, 359.67, 231.33, 398.33)),
+  _Sprite('assets/images/auth_camel_5.png', Rect.fromLTRB(111.67, 375.00, 130.00, 398.33)),
+  _Sprite('assets/images/auth_camel_6.png', Rect.fromLTRB(145.33, 373.33, 174.67, 410.67)),
+];
