@@ -71,7 +71,8 @@ class SecurityConfigIntegrationTest {
     void unifiedPlaceListingIsPublicAndReturnsOnlyTheCatalogResponse() throws Exception {
         when(landmarkCatalogService.listCanonicalPlaces("", "", "", "", "en", 40, 0))
                 .thenReturn(Map.of(
-                        "places", List.of(Map.of("canonical_name", "Leptis Magna")),
+                        "places", List.of(Map.of("canonical_name", "Leptis Magna",
+                                "country_code", "LY")),
                         "total_count", 1,
                         "limit", 40,
                         "offset", 0,

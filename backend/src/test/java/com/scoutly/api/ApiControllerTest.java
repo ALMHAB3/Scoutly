@@ -431,7 +431,8 @@ class ApiControllerTest {
     @Test
     void unifiedPlacesEndpointPassesFiltersAndPaginationToTheCatalog() {
         Map<String, Object> expected = Map.of(
-                "places", List.of(Map.of("canonical_name", "Leptis Magna")),
+                "places", List.of(Map.of("canonical_name", "Leptis Magna",
+                        "country_code", "LY")),
                 "total_count", 1L,
                 "limit", 10,
                 "offset", 20,
@@ -518,11 +519,18 @@ class ApiControllerTest {
     @Test
     void attractionSuggestionsUseTheOpenTripMapServerAdapter() {
         when(openTripMapAttractionService.suggestPlaces("Trip", "ar", null, null))
-                .thenReturn(List.of(Map.of("label", "طرابلس", "result_type", "city")));
+                .thenReturn(List.of(
+                        Map.of("label", "طرابلس", "result_type", "city",
+                                "latitude", 32.89, "longitude", 13.19),
+                        Map.of("label", "Tunis", "result_type", "city",
+                                "country_code", "TN"),
+                        Map.of("label", "Somewhere", "result_type", "landmark")));
 
         Map<String, Object> response =
                 controller.suggestAttractionPlaces("Trip", "ar");
 
+        // Only the place confirmed to be in Libya is shown: one outside the
+        // country and one with no location at all are both left out.
         assertEquals(1, ((List<?>) response.get("suggestions")).size());
         verify(openTripMapAttractionService).suggestPlaces("Trip", "ar", null, null);
     }
