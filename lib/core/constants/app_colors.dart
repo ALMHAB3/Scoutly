@@ -72,9 +72,9 @@ abstract class AppColors {
   static const Color authPlane = Color(0xFF1F3A93);
   static const Color authPalmLeaf = Color(0xFF2E8B57);
   static const Color authPalmTrunk = Color(0xFF7A4A22);
-  static const Color authHouseWall = Color(0xFFFBF6EC);
-  static const Color authHouseShade = Color(0xFFE6DCCB);
-  static const Color authHouseDoor = Color(0xFFB5532B);
+  static const Color authRoad = Color(0xFF7D746C);
+  static const Color authRoadKerb = Color(0xFFF2D293);
+  static const Color authRoadLine = Color(0xFFFFF4DC);
   static const Color authSignpost = Color(0xFFE9B949);
   static const Color authSignpostBorder = Color(0xFF7A4A12);
   static const Color authSignpostPole = Color(0xFFA8977F);
