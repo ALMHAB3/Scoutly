@@ -278,12 +278,6 @@ class _MountainPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
-    Path mountain(double x0, double peakX, double peakY, double x1) => Path()
-      ..moveTo(x0, h)
-      ..lineTo(peakX, peakY)
-      ..lineTo(x1, h)
-      ..close();
-
     final cloud = Paint()..color = AppColors.white.withValues(alpha: 0.9);
     void drawCloud(double cx, double cy, double s) {
       canvas.drawCircle(Offset(cx, cy), 14 * s, cloud);
@@ -291,20 +285,36 @@ class _MountainPainter extends CustomPainter {
       canvas.drawCircle(Offset(cx - 16 * s, cy + 5 * s), 11 * s, cloud);
     }
 
+    // Desert sun with a soft glow.
+    final sun = Offset(w * 0.30, h * 0.40);
+    canvas.drawCircle(
+        sun, 46, Paint()..color = AppColors.white.withValues(alpha: 0.25));
+    canvas.drawCircle(
+        sun, 30, Paint()..color = AppColors.white.withValues(alpha: 0.85));
+
     drawCloud(w * 0.12, h * 0.24, 1.05);
     drawCloud(w * 0.90, h * 0.16, 0.9);
 
-    canvas.drawPath(mountain(-w * 0.1, w * 0.28, h * 0.30, w * 0.75),
-        Paint()..color = AppColors.authMountainLight);
-    canvas.drawPath(mountain(w * 0.35, w * 0.72, h * 0.42, w * 1.15),
-        Paint()..color = AppColors.authMountainDark);
+    // Sand dunes: a far, lighter ridge and a near, darker one.
     canvas.drawPath(
       Path()
-        ..moveTo(w * 0.28 - 28, h * 0.30 + 40)
-        ..lineTo(w * 0.28, h * 0.30)
-        ..lineTo(w * 0.28 + 28, h * 0.30 + 40)
+        ..moveTo(0, h * 0.62)
+        ..quadraticBezierTo(w * 0.22, h * 0.40, w * 0.50, h * 0.58)
+        ..quadraticBezierTo(w * 0.70, h * 0.70, w, h * 0.50)
+        ..lineTo(w, h)
+        ..lineTo(0, h)
         ..close(),
-      Paint()..color = AppColors.white.withValues(alpha: 0.7),
+      Paint()..color = AppColors.authMountainLight,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, h * 0.86)
+        ..quadraticBezierTo(w * 0.35, h * 0.62, w * 0.62, h * 0.78)
+        ..quadraticBezierTo(w * 0.82, h * 0.90, w, h * 0.70)
+        ..lineTo(w, h)
+        ..lineTo(0, h)
+        ..close(),
+      Paint()..color = AppColors.authMountainDark,
     );
   }
 
