@@ -5,9 +5,9 @@ import 'package:flutter/material.dart';
 /// استخدم هذه الثوابت مباشرةً في الـ Widgets بدل أي ألوان hardcoded.
 abstract class AppColors {
   // ── Primary ──────────────────────────────────────────────
-  static const Color primary = Color(0xFF9C6B23);
-  static const Color primaryLight = Color(0xFFD4A64F);
-  static const Color primarySurface = Color(0xFFF7EBD3);
+  static const Color primary = Color(0xFFB8860B);
+  static const Color primaryLight = Color(0xFFE0B84A);
+  static const Color primarySurface = Color(0xFFFAF0D2);
 
   // ── Accent ───────────────────────────────────────────────
   static const Color accentTeal = Color(0xFF2A9D8F);
@@ -18,11 +18,11 @@ abstract class AppColors {
   static const Color accentPurple = Color(0xFF7A4E7E);
 
   // ── Neutral ──────────────────────────────────────────────
-  static const Color background = Color(0xFFFBF6EA);
+  static const Color background = Color(0xFFFCF8EC);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color surfaceSecondary = Color(0xFFF5EDDC);
-  static const Color border = Color(0xFFECE0C8);
-  static const Color divider = Color(0xFFF2E8D4);
+  static const Color surfaceSecondary = Color(0xFFF8F0DA);
+  static const Color border = Color(0xFFEFE3C2);
+  static const Color divider = Color(0xFFF4EAD0);
 
   // ── Text (Light) ─────────────────────────────────────────
   static const Color textPrimary = Color(0xFF2B1D14);
@@ -57,11 +57,11 @@ abstract class AppColors {
   static const Color overlayHeavy = Color(0xE6000000);
 
   // ── Auth screens (login, register, password reset) ───────
-  static const Color authNavy = Color(0xFF8C5E1C);
-  static const Color authFieldBackground = Color(0xFFF8F1E3);
+  static const Color authNavy = Color(0xFF9A7209);
+  static const Color authFieldBackground = Color(0xFFFAF4E2);
   static const Color authHint = Color(0xFFA8977F);
   static const Color authText = Color(0xFF2B1D14);
-  static const Color authLine = Color(0xFFF0E5CF);
+  static const Color authLine = Color(0xFFF2E8CC);
   static const Color authError = Color(0xFFE5484D);
   static const Color authSkyTop = Color(0xFF5FAEE9);
   static const Color authSkyBottom = Color(0xFFCDE8F8);
@@ -95,14 +95,14 @@ abstract class AppColors {
   static const Color googleBlue = Color(0xFF4285F4);
 
   // ── Home screen ──────────────────────────────────────────
-  static const Color homePrimary = Color(0xFF9C6B23);
+  static const Color homePrimary = Color(0xFFB8860B);
   static const Color homeText = Color(0xFF2B1D14);
   static const Color homeMuted = Color(0xFF9A8573);
-  static const Color homeField = Color(0xFFFBF5E9);
-  static const Color homeToggleBackground = Color(0xFFF5ECDA);
-  static const Color homeTint = Color(0xFFF7EBD3);
-  static const Color homeDivider = Color(0xFFEEE3CC);
-  static const Color homeGreeting = Color(0xFFF7E3BC);
+  static const Color homeField = Color(0xFFFCF7EA);
+  static const Color homeToggleBackground = Color(0xFFF8EFD6);
+  static const Color homeTint = Color(0xFFFAF0D2);
+  static const Color homeDivider = Color(0xFFF0E5C6);
+  static const Color homeGreeting = Color(0xFFFFF0C2);
   static const Color homeBadge = Color(0xFFE9B949);
   static const Color homeSecondaryText = Color(0xFF6E5A4A);
 
@@ -112,16 +112,16 @@ abstract class AppColors {
   static const Color landmarkOpening = Color(0xFF9C5A2E);
 
   // ── Splash ───────────────────────────────────────────────
-  static const Color splashBackground = Color(0xFFFDF9F0);
+  static const Color splashBackground = Color(0xFFFEFAF0);
 
   // ── Flight seat map ──────────────────────────────────────
-  static const Color seatNavy = Color(0xFF6B4A17);
+  static const Color seatNavy = Color(0xFF7A5A08);
   static const Color seatInk = Color(0xFF2B1D14);
   static const Color seatMuted = Color(0xFF8E7B6A);
   static const Color seatLine = Color(0xFFEDE3D6);
   static const Color seatMapInk = Color(0xFF33251B);
   static const Color seatMapMuted = Color(0xFF968372);
-  static const Color seatAvailable = Color(0xFFF4EBD8);
+  static const Color seatAvailable = Color(0xFFF6EDD3);
   static const Color seatTaken = Color(0xFF6B5A4C);
   static const Color seatTakenText = Color(0xCCFFFFFF);
   static const Color seatPlaceholder = Color(0xFFEFE5D8);
@@ -153,13 +153,13 @@ abstract class AppColors {
   static const LinearGradient primaryGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFC9963F), Color(0xFF8C5E1C)],
+    colors: [Color(0xFFD4AF37), Color(0xFFA87C0A)],
   );
 
   static const LinearGradient skyGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0xFF8C5E1C), Color(0xFFD4A64F)],
+    colors: [Color(0xFFA87C0A), Color(0xFFE0B84A)],
   );
 
   static const LinearGradient sunsetGradient = LinearGradient(
@@ -177,7 +177,7 @@ abstract class AppColors {
   static const LinearGradient purpleGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF7A4E7E), Color(0xFF9C6B23)],
+    colors: [Color(0xFF7A4E7E), Color(0xFFB8860B)],
   );
 
   // قائمة تدرجات الوجهات — تُستخدم عشوائياً على بطاقات الحزم السياحية
@@ -185,15 +185,15 @@ abstract class AppColors {
     LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF8C5E1C), Color(0xFFD4A64F)]),
+        colors: [Color(0xFFA87C0A), Color(0xFFE0B84A)]),
     LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF7A4E7E), Color(0xFFD4A64F)]),
+        colors: [Color(0xFF7A4E7E), Color(0xFFE0B84A)]),
     LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF3E9B62), Color(0xFF8C5E1C)]),
+        colors: [Color(0xFF3E9B62), Color(0xFFA87C0A)]),
     LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
@@ -201,7 +201,7 @@ abstract class AppColors {
     LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF4A3412), Color(0xFF9C6B23)]),
+        colors: [Color(0xFF5C4306), Color(0xFFB8860B)]),
     LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
