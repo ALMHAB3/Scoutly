@@ -271,7 +271,7 @@ class _QuickPrompts extends StatelessWidget {
     final locale = Localizations.localeOf(context).languageCode;
     final budget = CurrencyService.instance.format(1000, locale: locale);
     final prompts = <(String, String)>[
-      (l10n.chatQuickPromptIstanbul, l10n.chatQuickPromptIstanbulText),
+      (l10n.chatQuickPromptGhadames, l10n.chatQuickPromptGhadamesText),
       (l10n.chatQuickPromptCheapest, l10n.chatQuickPromptCheapestText),
       (
         l10n.chatQuickPromptBudget(budget),

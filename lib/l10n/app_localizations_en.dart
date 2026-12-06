@@ -427,19 +427,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notifBookingConfirmedBody =>
-      'Your hotel booking in Dubai is confirmed';
+      'Your hotel booking in Tripoli is confirmed';
 
   @override
   String get notifPriceDropTitle => 'Price drop';
 
   @override
-  String get notifPriceDropBody => 'Flights to Istanbul just got cheaper';
+  String get notifPriceDropBody => 'Flights to Benghazi just got cheaper';
 
   @override
   String get notifTripReminderTitle => 'Upcoming trip';
 
   @override
-  String get notifTripReminderBody => 'Your trip to Bali starts in 3 days';
+  String get notifTripReminderBody => 'Your trip to Ghadames starts in 3 days';
 
   @override
   String get notifPromoTitle => 'Special offer';
@@ -744,13 +744,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get zenTyping => 'Scoutly is thinking...';
 
   @override
-  String get quickPrompt1 => 'Plan a trip to Istanbul';
+  String get quickPrompt1 => 'Plan a trip to Ghadames';
 
   @override
-  String get quickPrompt2 => 'What\'s the best time to visit Bali?';
+  String get quickPrompt2 => 'What\'s the best time to visit Leptis Magna?';
 
   @override
-  String get quickPrompt3 => 'Budget trip ideas for Europe';
+  String get quickPrompt3 => 'Budget trip ideas within Libya';
 
   @override
   String get travelPreferencesTitle => 'Travel Preferences';
@@ -797,7 +797,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get travelDestinationLabel => 'Preferred destination (optional)';
 
   @override
-  String get travelDestinationHint => 'e.g. Istanbul';
+  String get travelDestinationHint => 'e.g. Ghadames';
 
   @override
   String get travelInterestsLabel => 'What do you enjoy?';
@@ -1490,10 +1490,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatMessagesCount => 'messages';
 
   @override
-  String get chatQuickPromptIstanbul => 'Istanbul 7 days 🕌';
+  String get chatQuickPromptGhadames => 'Ghadames 3 days 🏜️';
 
   @override
-  String get chatQuickPromptCheapest => 'Cheapest destinations ✈️';
+  String get chatQuickPromptCheapest => 'Cheapest in Libya ✈️';
 
   @override
   String chatQuickPromptBudget(String budget) {
@@ -1501,16 +1501,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get chatQuickPromptIstanbulText =>
-      'I want a full 7-day travel itinerary for Istanbul';
+  String get chatQuickPromptGhadamesText =>
+      'I want a full 3-day travel itinerary for Ghadames';
 
   @override
   String get chatQuickPromptCheapestText =>
-      'What are the cheapest travel destinations from Egypt this month?';
+      'What are the cheapest destinations within Libya this month?';
 
   @override
   String chatQuickPromptBudgetText(String budget) {
-    return 'A great trip on a $budget budget — suggest destinations for me';
+    return 'A great trip within Libya on a $budget budget — suggest destinations for me';
   }
 
   @override
@@ -2272,7 +2272,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get packageCatDesert => 'Desert';
 
   @override
-  String get homeMonuments => 'Popular places by country';
+  String get homeMonuments => 'Landmarks of Libya';
 
   @override
   String get carTypeElectric => 'Electric';
