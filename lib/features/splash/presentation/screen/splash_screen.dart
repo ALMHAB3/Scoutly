@@ -54,8 +54,18 @@ class _SplashScreenState extends State<SplashScreen>
         if (!_introDone.isCompleted) _introDone.complete();
       });
     } else {
-      _intro.forward().whenComplete(() {
-        if (!_introDone.isCompleted) _introDone.complete();
+      // Load the camel images first so the herd is there from the first
+      // frame instead of popping in once decoded.
+      Future.wait([
+        for (final c in _herd) precacheImage(AssetImage(c.asset), context),
+      ])
+          .timeout(const Duration(seconds: 1), onTimeout: () => const [])
+          .catchError((Object _) => const <void>[])
+          .whenComplete(() {
+        if (!mounted) return;
+        _intro.forward().whenComplete(() {
+          if (!_introDone.isCompleted) _introDone.complete();
+        });
       });
     }
     _init();
@@ -207,13 +217,11 @@ class _SplashScene extends StatelessWidget {
     final tagline = _part(progress, 0.14, 0.34, Curves.easeOutCubic);
     final pool = _part(progress, 0.0, 0.3, Curves.easeOutCubic);
     final grow = _part(progress, 0.04, 0.4, Curves.easeOutBack);
-    final herdIn = _part(progress, 0.08, 0.26, Curves.easeOut);
 
     return LayoutBuilder(builder: (context, box) {
       final view = _View(box.biggest);
       final camels = [
-        for (var i = 0; i < _herd.length; i++)
-          _camel(view, _herd[i], i, herdIn, t),
+        for (var i = 0; i < _herd.length; i++) _camel(view, _herd[i], i, t),
       ]..sort((a, b) => a.y.compareTo(b.y));
       return Stack(
         children: [
@@ -303,43 +311,45 @@ const List<({double x, double y, double scale})> _palms = [
 /// Palms at or beyond this depth are drawn behind the camels.
 const double _herdDepth = 260;
 
-/// Camel herd walking across in front of the pool: image, size in the
-/// sign-in scene, and where each one's feet start (x, depth below horizon).
+/// Camel herd walking across in front of the pool. It is already on the move
+/// when the splash opens, and the rear camels walk in from the left edge.
+/// Image, size in the sign-in scene, and where each one's feet start (x,
+/// depth below horizon).
 const List<({String asset, Size size, Offset feet})> _herd = [
   (
     asset: 'assets/images/auth_camel_3.png',
     size: Size(29.33, 37.33),
-    feet: Offset(-6, 202)
+    feet: Offset(-46, 202)
   ),
   (
     asset: 'assets/images/auth_camel_0.png',
     size: Size(29.33, 37.33),
-    feet: Offset(44, 192)
+    feet: Offset(4, 192)
   ),
   (
     asset: 'assets/images/auth_camel_5.png',
     size: Size(18.33, 23.33),
-    feet: Offset(78, 210)
+    feet: Offset(38, 210)
   ),
   (
     asset: 'assets/images/auth_camel_1.png',
     size: Size(31.67, 40.33),
-    feet: Offset(104, 198)
+    feet: Offset(64, 198)
   ),
   (
     asset: 'assets/images/auth_camel_6.png',
     size: Size(29.33, 37.33),
-    feet: Offset(150, 212)
+    feet: Offset(110, 212)
   ),
   (
     asset: 'assets/images/auth_camel_2.png',
     size: Size(29.33, 37.33),
-    feet: Offset(176, 190)
+    feet: Offset(136, 190)
   ),
   (
     asset: 'assets/images/auth_camel_4.png',
     size: Size(30.33, 38.67),
-    feet: Offset(222, 204)
+    feet: Offset(182, 204)
   ),
 ];
 
@@ -350,10 +360,9 @@ const double _camelScale = 1.9;
   _View v,
   ({String asset, Size size, Offset feet}) c,
   int i,
-  double shown,
   double seconds,
 ) {
-  const pace = 16.0; // scene units per second, left to right
+  const pace = 22.0; // scene units per second, left to right
   final depthScale = _camelScale * (0.75 + c.feet.dy / 600);
   final x = c.feet.dx + pace * seconds;
   final bob = -1.3 * math.sin(seconds * 6 + i * 1.7).abs();
@@ -366,10 +375,7 @@ const double _camelScale = 1.9;
       top: feet.dy - size.height + 4 * v.s,
       width: size.width,
       height: size.height,
-      child: Opacity(
-        opacity: shown,
-        child: Image(image: AssetImage(c.asset), fit: BoxFit.fill),
-      ),
+      child: Image(image: AssetImage(c.asset), fit: BoxFit.fill),
     ),
   );
 }
