@@ -174,7 +174,8 @@ class _SplashScreenState extends State<SplashScreen>
   Widget build(BuildContext context) {
     final fadeOut = Tween<double>(begin: 1, end: 0).animate(_outro);
     return Scaffold(
-      backgroundColor: AppColors.sand,
+      backgroundColor:
+          AppColors.sand, // ground colour, behind the painted scene
       body: FadeTransition(
         opacity: fadeOut,
         child: AnimatedBuilder(
@@ -186,191 +187,183 @@ class _SplashScreenState extends State<SplashScreen>
   }
 }
 
-/// Sand background, the Scoutly name, and a desert oasis: a pool ringed by
-/// palms whose fronds sway in the wind, and a camel herd walking past.
+/// A desert oasis seen at eye level: sky and dunes on the horizon, a pool
+/// with a wandering shoreline, palms whose fronds sway in the wind, and a
+/// camel herd walking across in front. The Scoutly name sits in the sky.
 class _SplashScene extends StatelessWidget {
   final double progress;
 
   const _SplashScene({required this.progress});
+
+  static const double seconds = 3.2; // length of the intro
 
   static double _part(double t, double from, double to, Curve curve) =>
       curve.transform(((t - from) / (to - from)).clamp(0.0, 1.0));
 
   @override
   Widget build(BuildContext context) {
+    final t = progress * seconds;
     final words = _part(progress, 0.06, 0.28, Curves.easeOutCubic);
     final tagline = _part(progress, 0.14, 0.34, Curves.easeOutCubic);
-    return SafeArea(
-      child: Column(
+    final pool = _part(progress, 0.0, 0.3, Curves.easeOutCubic);
+    final grow = _part(progress, 0.04, 0.4, Curves.easeOutBack);
+    final herdIn = _part(progress, 0.08, 0.26, Curves.easeOut);
+
+    return LayoutBuilder(builder: (context, box) {
+      final view = _View(box.biggest);
+      final camels = [
+        for (var i = 0; i < _herd.length; i++)
+          _camel(view, _herd[i], i, herdIn, t),
+      ]..sort((a, b) => a.y.compareTo(b.y));
+      return Stack(
         children: [
-          const Spacer(flex: 2),
-          Opacity(
-            opacity: words,
-            child: Transform.translate(
-              offset: Offset(0, 14 * (1 - words)),
-              child: Text(
-                'Scoutly',
-                style: GoogleFonts.plusJakartaSans(
-                  color: AppColors.primary,
-                  fontSize: 40,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -1,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Opacity(
-            opacity: tagline,
-            child: Text(
-              AppLocalizations.of(context).splashTagline,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-          Flexible(
-            flex: 8,
-            child: FittedBox(
-              child: SizedBox.fromSize(
-                size: _Oasis.box,
-                child: ClipRect(child: _Oasis(progress: progress)),
-              ),
-            ),
-          ),
-          const Spacer(flex: 3),
-        ],
-      ),
-    );
-  }
-}
-
-class _Oasis extends StatelessWidget {
-  final double progress;
-
-  const _Oasis({required this.progress});
-
-  static const Size box = Size(390, 340);
-  static const double seconds = 3.2; // length of the intro
-
-  @override
-  Widget build(BuildContext context) {
-    final t = progress * seconds;
-    final pool = _SplashScene._part(progress, 0.0, 0.3, Curves.easeOutCubic);
-    final grow = _SplashScene._part(progress, 0.06, 0.42, Curves.easeOutBack);
-    final herdIn = _SplashScene._part(progress, 0.1, 0.3, Curves.easeOut);
-    final scenery = <({double y, Widget w})>[
-      for (var i = 0; i < _palms.length; i++)
-        (
-          y: _palms[i].base.dy,
-          w: Positioned.fill(
+          Positioned.fill(
             child: CustomPaint(
-              painter: _PalmPainter(
-                base: _palms[i].base,
-                scale: _palms[i].scale,
-                grow: _stagger(grow, i, _palms.length),
-                seconds: t,
-                phase: i * 1.3,
-              ),
+              painter: _LandscapePainter(view, pool, grow, t, near: false),
             ),
           ),
-        ),
-      for (var i = 0; i < _herd.length; i++) _camel(_herd[i], i, herdIn, t),
-    ]..sort((a, b) => a.y.compareTo(b.y));
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned.fill(
-          child: CustomPaint(painter: _OasisGroundPainter(pool, t)),
-        ),
-        for (final item in scenery) item.w,
-      ],
-    );
+          for (final c in camels) c.w,
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _LandscapePainter(view, pool, grow, t, near: true),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: box.maxHeight * 0.15,
+            child: Column(
+              children: [
+                Opacity(
+                  opacity: words,
+                  child: Transform.translate(
+                    offset: Offset(0, 14 * (1 - words)),
+                    child: Text(
+                      'Scoutly',
+                      style: GoogleFonts.plusJakartaSans(
+                        color: AppColors.primary,
+                        fontSize: 40,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -1,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Opacity(
+                  opacity: tagline,
+                  child: Text(
+                    AppLocalizations.of(context).splashTagline,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    });
   }
 }
 
-/// Palm trees around the pool: foot of the trunk and size.
-const List<({Offset base, double scale})> _palms = [
-  (base: Offset(96, 126), scale: 1.25),
-  (base: Offset(152, 110), scale: 1.55),
-  (base: Offset(232, 108), scale: 1.4),
-  (base: Offset(302, 124), scale: 1.2),
-  (base: Offset(58, 168), scale: 1.5),
-  (base: Offset(342, 162), scale: 1.55),
-  (base: Offset(98, 222), scale: 1.3),
-  (base: Offset(306, 226), scale: 1.15),
+/// Scene units are 390 wide; y is measured down from the horizon, which
+/// sits a little below the middle of the screen.
+class _View {
+  final Size size;
+  final double s;
+  final double horizon;
+
+  _View(this.size)
+      : s = size.width / 390,
+        horizon = size.height * 0.46;
+
+  Offset p(double x, double y) => Offset(x * s, horizon + y * s);
+}
+
+/// Palm trees, from the far side of the pool to the viewer's shoulders.
+/// `y` below the horizon sets depth; `scale` is the palm's size there.
+const List<({double x, double y, double scale})> _palms = [
+  (x: 92, y: 30, scale: 0.55),
+  (x: 128, y: 26, scale: 0.7),
+  (x: 246, y: 27, scale: 0.62),
+  (x: 290, y: 31, scale: 0.78),
+  (x: 322, y: 34, scale: 0.5),
+  (x: 48, y: 62, scale: 1.0),
+  (x: 352, y: 66, scale: 1.1),
+  // Near palms framing the view.
+  (x: -8, y: 330, scale: 3.1),
+  (x: 372, y: 290, scale: 2.3),
 ];
 
-/// Camel herd in front of the oasis, walking down and to the right: the
-/// camel images from the sign-in scene and where each one's feet start.
+/// Palms at or beyond this depth are drawn behind the camels.
+const double _herdDepth = 260;
+
+/// Camel herd walking across in front of the pool: image, size in the
+/// sign-in scene, and where each one's feet start (x, depth below horizon).
 const List<({String asset, Size size, Offset feet})> _herd = [
-  (
-    asset: 'assets/images/auth_camel_0.png',
-    size: Size(29.33, 37.33),
-    feet: Offset(70, 262),
-  ),
-  (
-    asset: 'assets/images/auth_camel_1.png',
-    size: Size(31.67, 40.33),
-    feet: Offset(116, 270),
-  ),
   (
     asset: 'assets/images/auth_camel_3.png',
     size: Size(29.33, 37.33),
-    feet: Offset(36, 290),
+    feet: Offset(-6, 202)
   ),
   (
-    asset: 'assets/images/auth_camel_2.png',
+    asset: 'assets/images/auth_camel_0.png',
     size: Size(29.33, 37.33),
-    feet: Offset(160, 284),
+    feet: Offset(44, 192)
   ),
   (
     asset: 'assets/images/auth_camel_5.png',
     size: Size(18.33, 23.33),
-    feet: Offset(92, 300),
+    feet: Offset(78, 210)
+  ),
+  (
+    asset: 'assets/images/auth_camel_1.png',
+    size: Size(31.67, 40.33),
+    feet: Offset(104, 198)
   ),
   (
     asset: 'assets/images/auth_camel_6.png',
     size: Size(29.33, 37.33),
-    feet: Offset(130, 318),
+    feet: Offset(150, 212)
+  ),
+  (
+    asset: 'assets/images/auth_camel_2.png',
+    size: Size(29.33, 37.33),
+    feet: Offset(176, 190)
   ),
   (
     asset: 'assets/images/auth_camel_4.png',
     size: Size(30.33, 38.67),
-    feet: Offset(200, 306),
+    feet: Offset(222, 204)
   ),
 ];
 
-/// Each palm springs up a little after the one before it.
-double _stagger(double t, int i, int count) =>
-    ((t * (count + 2) - i) / 3).clamp(0.0, 1.0);
-
-/// The herd is drawn a little larger than in the sign-in scene.
-const double _camelScale = 1.3;
+/// Camels grow with nearness: this size at the herd's depth.
+const double _camelScale = 1.9;
 
 ({double y, Widget w}) _camel(
+  _View v,
   ({String asset, Size size, Offset feet}) c,
   int i,
   double shown,
   double seconds,
 ) {
-  // Walking pace in scene units per second, down the slope.
-  const step = Offset(0.887, 0.461);
-  const pace = 13.0;
-  final walked = step * (pace * seconds);
-  // Rocking gait: each camel on its own beat.
-  final bob = -1.1 * math.sin(seconds * 6 + i * 1.7).abs();
-  final feet = c.feet + walked;
-  final size = c.size * _camelScale;
+  const pace = 16.0; // scene units per second, left to right
+  final depthScale = _camelScale * (0.75 + c.feet.dy / 600);
+  final x = c.feet.dx + pace * seconds;
+  final bob = -1.3 * math.sin(seconds * 6 + i * 1.7).abs();
+  final feet = v.p(x, c.feet.dy + bob);
+  final size = c.size * depthScale * v.s;
   return (
-    y: feet.dy,
+    y: c.feet.dy,
     w: Positioned(
       left: feet.dx - size.width / 2,
-      top: feet.dy - size.height + 4 + bob,
+      top: feet.dy - size.height + 4 * v.s,
       width: size.width,
       height: size.height,
       child: Opacity(
@@ -381,154 +374,346 @@ const double _camelScale = 1.3;
   );
 }
 
-/// Dunes behind the oasis, the grass ring, and the pool with slow ripples.
-class _OasisGroundPainter extends CustomPainter {
-  final double shown;
-  final double seconds;
-
-  _OasisGroundPainter(this.shown, this.seconds);
-
-  static const _duneFar = Color(0xFFE6D3A2);
-  static const _duneNear = Color(0xFFDFC892);
-  static const _grassOuter = Color(0xFFB9D08C);
-  static const _grass = Color(0xFFA2C47F);
-  static const _bank = Color(0xFFE2CE9A);
-  static const _waterDeep = Color(0xFF62AEBC);
-  static const _water = Color(0xFF86CBD0);
-  static const _foam = Color(0xFFF8F4E8);
-
-  static const Offset centre = Offset(198, 176);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final fill = Paint()..style = PaintingStyle.fill;
-
-    // Dunes on the horizon.
-    final far = Path()
-      ..moveTo(-10, 96)
-      ..quadraticBezierTo(70, 40, 150, 78)
-      ..quadraticBezierTo(240, 30, 320, 66)
-      ..quadraticBezierTo(370, 44, 400, 58)
-      ..lineTo(400, 112)
-      ..quadraticBezierTo(200, 124, -10, 112)
-      ..close();
-    canvas.drawPath(far, fill..color = _duneFar);
-    final near = Path()
-      ..moveTo(-10, 112)
-      ..quadraticBezierTo(60, 76, 130, 100)
-      ..quadraticBezierTo(170, 112, 220, 104)
-      ..quadraticBezierTo(300, 80, 400, 104)
-      ..lineTo(400, 124)
-      ..quadraticBezierTo(200, 134, -10, 124)
-      ..close();
-    canvas.drawPath(near, fill..color = _duneNear);
-
-    if (shown <= 0) return;
-    canvas.save();
-    canvas.translate(centre.dx, centre.dy);
-    canvas.scale(0.6 + 0.4 * shown);
-    Rect oval(double rx, double ry, [double dy = 0]) =>
-        Rect.fromCenter(center: Offset(0, dy), width: rx * 2, height: ry * 2);
-    final a = (shown * 255).round();
-    canvas.drawOval(oval(162, 70, 2), fill..color = _grassOuter.withAlpha(a));
-    canvas.drawOval(oval(146, 62), fill..color = _grass.withAlpha(a));
-    canvas.drawOval(oval(118, 47), fill..color = _bank.withAlpha(a));
-    canvas.drawOval(oval(110, 42), fill..color = _waterDeep.withAlpha(a));
-    canvas.drawOval(oval(104, 37, 3), fill..color = _water.withAlpha(a));
-
-    // Ripples drifting outwards from the middle of the pool.
-    final ripple = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
-      ..strokeCap = StrokeCap.round;
-    for (var k = 0; k < 3; k++) {
-      final f = ((seconds / 2.4) + k / 3) % 1.0;
-      ripple.color = _foam.withAlpha((a * 0.7 * (1 - f)).round());
-      canvas.drawArc(oval(22 + 70 * f, 8 + 26 * f, 4), math.pi * 1.1,
-          math.pi * 0.8, false, ripple);
-    }
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_OasisGroundPainter old) =>
-      old.shown != shown || old.seconds != seconds;
-}
-
-/// A date palm, in the sign-in scene's style, with fronds that sway.
-class _PalmPainter extends CustomPainter {
-  final Offset base;
-  final double scale;
+class _LandscapePainter extends CustomPainter {
+  final _View v;
+  final double pool;
   final double grow;
   final double seconds;
-  final double phase;
 
-  _PalmPainter({
-    required this.base,
-    required this.scale,
-    required this.grow,
-    required this.seconds,
-    required this.phase,
-  });
+  /// Paints only the near palms (in front of the camels) when true, and
+  /// everything else when false.
+  final bool near;
 
-  static const _shadow = Color(0x388A6A2E);
-  static const _trunk = Color(0xFF8A6A3E);
-  static const _leafDark = Color(0xFF3B7D52);
-  static const _leafLight = Color(0xFF4E9360);
-  static const _crown = Color(0xFF7A5A30);
+  _LandscapePainter(this.v, this.pool, this.grow, this.seconds,
+      {required this.near});
+
+  static const _skyTop = Color(0xFFCFE6E4);
+  static const _skyLow = Color(0xFFF8EED6);
+  static const _sun = Color(0xFFF6DA92);
+  static const _duneFar = Color(0xFFE3CF9E);
+  static const _duneMid = Color(0xFFDCC48C);
+  static const _ground = Color(0xFFEEE0BC);
+  static const _groundNear = Color(0xFFE5D2A4);
+  static const _grass = Color(0xFFA9C784);
+  static const _grassDark = Color(0xFF8DB36E);
+  static const _bank = Color(0xFFDCC690);
+  static const _waterFar = Color(0xFFA9DAD8);
+  static const _waterNear = Color(0xFF5FA9B7);
+  static const _shine = Color(0xFFF8F4E8);
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (grow <= 0) return;
-    canvas.save();
-    canvas.translate(base.dx, base.dy);
-    final s = scale * (0.4 + 0.6 * grow);
-    canvas.scale(s);
-    final alpha = (grow.clamp(0.0, 1.0) * 255).round();
+    if (!near) {
+      _paintLand(canvas, size);
+      _paintPool(canvas);
+    }
+    final palms = [
+      for (var i = 0; i < _palms.length; i++)
+        if ((_palms[i].y >= _herdDepth) == near) i,
+    ]..sort((a, b) => _palms[a].y.compareTo(_palms[b].y));
+    for (final i in palms) {
+      final p = _palms[i];
+      _paintPalm(
+        canvas,
+        v.p(p.x, p.y),
+        p.scale * v.s,
+        _stagger(grow, i, _palms.length),
+        phase: i * 1.3,
+      );
+    }
+  }
 
-    // Wind: a slow lean of the whole crown plus quicker flutter per frond.
-    final gust = math.sin(seconds * 2.1 + phase);
-    final lean = 2.2 * gust;
+  void _paintLand(Canvas canvas, Size size) {
+    final h = v.horizon;
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, size.width, h + 1),
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [_skyTop, _skyLow],
+        ).createShader(Rect.fromLTWH(0, 0, size.width, h)),
+    );
+    canvas.drawCircle(v.p(285, -38), 30 * v.s, Paint()..color = _sun);
+
+    Path dunes(List<Offset> pts, double baseY) {
+      final path = Path()..moveTo(v.p(-20, baseY).dx, v.p(-20, baseY).dy);
+      for (var i = 0; i < pts.length - 1; i++) {
+        final a = v.p(pts[i].dx, pts[i].dy);
+        final b = v.p(pts[i + 1].dx, pts[i + 1].dy);
+        final mid = Offset((a.dx + b.dx) / 2, (a.dy + b.dy) / 2);
+        if (i == 0) path.lineTo(a.dx, a.dy);
+        path.quadraticBezierTo(a.dx, a.dy, mid.dx, mid.dy);
+      }
+      final last = v.p(pts.last.dx, pts.last.dy);
+      path
+        ..lineTo(last.dx, last.dy)
+        ..lineTo(v.p(410, baseY).dx, v.p(410, baseY).dy)
+        ..close();
+      return path;
+    }
+
+    canvas.drawPath(
+      dunes(const [
+        Offset(-20, -14),
+        Offset(40, -30),
+        Offset(110, -16),
+        Offset(170, -8),
+        Offset(230, -26),
+        Offset(300, -40),
+        Offset(360, -22),
+        Offset(410, -12),
+      ], 2),
+      Paint()..color = _duneFar,
+    );
+    canvas.drawPath(
+      dunes(const [
+        Offset(-20, -4),
+        Offset(50, -14),
+        Offset(120, -2),
+        Offset(200, -10),
+        Offset(270, 0),
+        Offset(340, -12),
+        Offset(410, -4),
+      ], 4),
+      Paint()..color = _duneMid,
+    );
+
+    final groundRect = Rect.fromLTRB(0, h, size.width, size.height);
+    canvas.drawRect(
+      groundRect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [_ground, _groundNear],
+        ).createShader(groundRect),
+    );
+
+    // A few wind lines drifting across the sand.
+    final wind = Paint()
+      ..color = _shine.withValues(alpha: 0.55)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4 * v.s
+      ..strokeCap = StrokeCap.round;
+    for (var k = 0; k < 4; k++) {
+      final y = 105.0 + k * 52;
+      final x = ((seconds * 30 + k * 97) % 520) - 80;
+      final a = v.p(x, y), b = v.p(x + 34 + k * 6, y - 2);
+      canvas.drawLine(a, b, wind);
+    }
+  }
+
+  /// Smooth closed shape through [pts] (scene units).
+  Path _blob(List<Offset> pts, {double grow = 1, Offset centre = Offset.zero}) {
+    Offset at(int i) {
+      final q = pts[i % pts.length];
+      return v.p(centre.dx + (q.dx - centre.dx) * grow,
+          centre.dy + (q.dy - centre.dy) * grow);
+    }
+
+    final path = Path();
+    for (var i = 0; i < pts.length; i++) {
+      final a = at(i), b = at(i + 1);
+      final mid = Offset((a.dx + b.dx) / 2, (a.dy + b.dy) / 2);
+      if (i == 0) {
+        final prev = at(pts.length - 1);
+        final start = Offset((prev.dx + a.dx) / 2, (prev.dy + a.dy) / 2);
+        path.moveTo(start.dx, start.dy);
+      }
+      path.quadraticBezierTo(a.dx, a.dy, mid.dx, mid.dy);
+    }
+    return path..close();
+  }
+
+  // Wandering shoreline, wide and shallow because it is seen from the side.
+  static const _shore = [
+    Offset(70, 52),
+    Offset(98, 40),
+    Offset(140, 44),
+    Offset(176, 36),
+    Offset(222, 42),
+    Offset(262, 36),
+    Offset(306, 46),
+    Offset(334, 58),
+    Offset(316, 72),
+    Offset(270, 70),
+    Offset(232, 82),
+    Offset(184, 76),
+    Offset(140, 84),
+    Offset(100, 74),
+  ];
+  static const _grassEdge = [
+    Offset(28, 54),
+    Offset(70, 28),
+    Offset(130, 30),
+    Offset(190, 24),
+    Offset(250, 28),
+    Offset(312, 30),
+    Offset(372, 52),
+    Offset(360, 82),
+    Offset(300, 90),
+    Offset(236, 102),
+    Offset(170, 96),
+    Offset(110, 104),
+    Offset(52, 88),
+  ];
+
+  void _paintPool(Canvas canvas) {
+    if (pool <= 0) return;
+    const centre = Offset(200, 60);
+    final a = pool.clamp(0.0, 1.0);
+    final g = 0.7 + 0.3 * pool;
+    canvas.drawPath(_blob(_grassEdge, grow: g, centre: centre),
+        Paint()..color = _grass.withValues(alpha: a));
+    canvas.drawPath(
+        _blob(_grassEdge, grow: g * 0.93, centre: centre.translate(0, 4)),
+        Paint()..color = _grassDark.withValues(alpha: a * 0.6));
+    canvas.drawPath(_blob(_shore, grow: g * 1.06, centre: centre),
+        Paint()..color = _bank.withValues(alpha: a));
+    final water = _blob(_shore, grow: g, centre: centre);
+    final bounds = water.getBounds();
+    canvas.drawPath(
+      water,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            _waterFar.withValues(alpha: a),
+            _waterNear.withValues(alpha: a),
+          ],
+        ).createShader(bounds),
+    );
+
+    // Sun glints sliding gently on the water.
+    canvas.save();
+    canvas.clipPath(water);
+    final glint = Paint()
+      ..color = _shine.withValues(alpha: 0.7 * a)
+      ..strokeWidth = 1.6 * v.s
+      ..strokeCap = StrokeCap.round;
+    for (var k = 0; k < 6; k++) {
+      final y = 46.0 + k * 6;
+      final drift = math.sin(seconds * 1.6 + k * 1.9) * 10;
+      final x = 120.0 + (k * 53) % 170 + drift;
+      final len = 12.0 + (k % 3) * 8;
+      canvas.drawLine(v.p(x, y), v.p(x + len, y), glint);
+    }
+    canvas.restore();
+  }
+
+  static const _shadow = Color(0x2E8A6A2E);
+  static const _trunk = Color(0xFF8A6A3E);
+  static const _trunkRing = Color(0xFF6F5430);
+  static const _leafDark = Color(0xFF3B7D52);
+  static const _leafLight = Color(0xFF4E9360);
+  static const _dates = Color(0xFFC2702C);
+
+  /// A date palm seen from the side; fronds sway in the wind.
+  void _paintPalm(Canvas canvas, Offset foot, double scale, double grow,
+      {required double phase}) {
+    if (grow <= 0) return;
+    final alpha = grow.clamp(0.0, 1.0);
+    canvas.save();
+    canvas.translate(foot.dx, foot.dy);
+    canvas.scale(scale * (0.4 + 0.6 * grow));
+
+    final gust = math.sin(seconds * 2.0 + phase);
+    final lean = 3 * gust;
 
     canvas.drawOval(
-      Rect.fromCenter(center: const Offset(5, 1), width: 26, height: 9),
-      Paint()..color = _shadow.withAlpha((0x38 * grow).round()),
+      Rect.fromCenter(center: const Offset(4, 0), width: 34, height: 6),
+      Paint()..color = _shadow.withValues(alpha: 0.18 * alpha),
     );
 
-    final crown = Offset(5 + lean, -36);
-    final trunk = Path()
-      ..moveTo(0, 0)
-      ..quadraticBezierTo(-2, -20, crown.dx, crown.dy);
-    canvas.drawPath(
-      trunk,
-      Paint()
-        ..color = _trunk.withAlpha(alpha)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3.4
-        ..strokeCap = StrokeCap.round,
-    );
-
-    const count = 7;
-    for (var k = 0; k < count; k++) {
-      final baseAngle = (9.5 + k * 28.3) * math.pi / 180;
-      final flutter =
-          0.16 * math.sin(seconds * 4.3 + phase + k * 0.9) + 0.08 * gust;
-      final angle = baseAngle + flutter;
-      final centre = crown + Offset(math.cos(angle) * 7, math.sin(angle) * 4);
-      canvas.save();
-      canvas.translate(centre.dx, centre.dy);
-      canvas.rotate(angle);
-      canvas.drawOval(
-        Rect.fromCenter(center: Offset.zero, width: 25, height: 7),
-        Paint()..color = (k.isEven ? _leafDark : _leafLight).withAlpha(alpha),
+    // Trunk: slightly curved and tapered, with ring marks.
+    final crown = Offset(7 + lean, -66);
+    final ctrl = Offset(-3 + lean * 0.3, -34);
+    Offset along(double f) {
+      final u = 1 - f;
+      return Offset(
+        u * u * 0 + 2 * u * f * ctrl.dx + f * f * crown.dx,
+        u * u * 0 + 2 * u * f * ctrl.dy + f * f * crown.dy,
       );
-      canvas.restore();
     }
-    canvas.drawCircle(crown, 2.5, Paint()..color = _crown.withAlpha(alpha));
+
+    final trunk = Path();
+    const steps = 12;
+    for (var k = 0; k <= steps; k++) {
+      final f = k / steps;
+      final c = along(f);
+      final w = 3.6 - 1.6 * f;
+      k == 0 ? trunk.moveTo(c.dx - w, c.dy) : trunk.lineTo(c.dx - w, c.dy);
+    }
+    for (var k = steps; k >= 0; k--) {
+      final f = k / steps;
+      final c = along(f);
+      final w = 3.6 - 1.6 * f;
+      trunk.lineTo(c.dx + w, c.dy);
+    }
+    trunk.close();
+    canvas.drawPath(trunk, Paint()..color = _trunk.withValues(alpha: alpha));
+    final ring = Paint()
+      ..color = _trunkRing.withValues(alpha: 0.55 * alpha)
+      ..strokeWidth = 0.9;
+    for (var k = 1; k < 10; k++) {
+      final f = k / 10;
+      final c = along(f);
+      final w = 3.4 - 1.6 * f;
+      canvas.drawLine(c.translate(-w, 0.6), c.translate(w, -0.6), ring);
+    }
+
+    // Fronds: a fan that arches over and droops, back ones darker.
+    const fronds = [
+      (-168.0, 30.0, 0),
+      (-140.0, 34.0, 1),
+      (-112.0, 30.0, 0),
+      (-82.0, 26.0, 1),
+      (-55.0, 32.0, 0),
+      (-28.0, 34.0, 1),
+      (-6.0, 30.0, 0),
+      (-188.0, 26.0, 1),
+      (14.0, 26.0, 0),
+    ];
+    for (var k = 0; k < fronds.length; k++) {
+      final (deg, length, shade) = fronds[k];
+      final sway =
+          0.14 * math.sin(seconds * 3.6 + phase + k * 0.8) + 0.1 * gust;
+      final angle = deg * math.pi / 180 + sway;
+      final dir = Offset(math.cos(angle), math.sin(angle));
+      final tip = crown + dir * length + Offset(0, length * 0.32);
+      final normal = Offset(-dir.dy, dir.dx);
+      final mid = crown + dir * (length * 0.55) - Offset(0, length * 0.12);
+      final leaf = Path()
+        ..moveTo(crown.dx, crown.dy)
+        ..quadraticBezierTo(
+            mid.dx + normal.dx * 4, mid.dy + normal.dy * 4, tip.dx, tip.dy)
+        ..quadraticBezierTo(
+            mid.dx - normal.dx * 2, mid.dy - normal.dy * 2, crown.dx, crown.dy)
+        ..close();
+      canvas.drawPath(
+        leaf,
+        Paint()
+          ..color =
+              (shade == 0 ? _leafDark : _leafLight).withValues(alpha: alpha),
+      );
+    }
+    final datesPaint = Paint()..color = _dates.withValues(alpha: alpha);
+    canvas.drawCircle(crown.translate(-3, 4), 2.4, datesPaint);
+    canvas.drawCircle(crown.translate(1.5, 5), 2.2, datesPaint);
+    canvas.drawCircle(crown.translate(4, 3), 2.0, datesPaint);
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_PalmPainter old) =>
-      old.grow != grow || old.seconds != seconds;
+  bool shouldRepaint(_LandscapePainter old) =>
+      old.seconds != seconds ||
+      old.pool != pool ||
+      old.grow != grow ||
+      old.v.size != v.size;
 }
+
+/// Each palm springs up a little after the one before it.
+double _stagger(double t, int i, int count) =>
+    ((t * (count + 2) - i) / 3).clamp(0.0, 1.0);
