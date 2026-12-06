@@ -21,6 +21,7 @@ import '../../../../models/attraction_model.dart';
 import '../../../../models/flight_model.dart';
 import '../../../../models/travel_package_model.dart';
 import '../../../../routes/app_routes.dart';
+import '../widgets/scoutly_fact_buddy.dart';
 import 'packages_list_screen.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../global_widgets/ui/ui.dart';
@@ -410,7 +411,9 @@ class _HomeScreenState extends State<HomeScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        body: RefreshIndicator(
+        body: Stack(
+      children: [
+        RefreshIndicator(
           onRefresh: _loadHomeSections,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -542,6 +545,13 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ),
+        const Positioned(
+          right: 0,
+          bottom: 16,
+          child: ScoutlyFactBuddy(),
+        ),
+      ],
+    ),
       ),
     );
   }
