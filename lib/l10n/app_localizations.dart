@@ -104,6 +104,12 @@ abstract class AppLocalizations {
   /// **'سكاوتلي'**
   String get appName;
 
+  /// No description provided for @splashTagline.
+  ///
+  /// In ar, this message translates to:
+  /// **'استكشف ليبيا'**
+  String get splashTagline;
+
   /// No description provided for @welcomeTitle.
   ///
   /// In ar, this message translates to:

@@ -12,6 +12,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appName => 'Scoutly';
 
   @override
+  String get splashTagline => 'Explore Libya';
+
+  @override
   String get welcomeTitle => 'Plan smarter. Travel lighter.';
 
   @override

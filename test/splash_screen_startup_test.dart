@@ -32,7 +32,11 @@ void main() {
       ),
     ));
 
-    await tester.pump(const Duration(seconds: 4));
+    // Intro animation (2 s), then the content fades out before the route
+    // change.
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 

@@ -12,6 +12,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get appName => 'سكاوتلي';
 
   @override
+  String get splashTagline => 'استكشف ليبيا';
+
+  @override
   String get welcomeTitle => 'خطط بذكاء. سافر بخفة.';
 
   @override

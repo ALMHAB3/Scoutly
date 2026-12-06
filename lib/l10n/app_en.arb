@@ -1,6 +1,7 @@
 {
   "@@locale": "en",
   "appName": "Scoutly",
+  "splashTagline": "Explore Libya",
   "welcomeTitle": "Plan smarter. Travel lighter.",
   "welcomeSubtitle": "Your AI-powered travel companion for the perfect trip",
   "navHome": "Explore",
