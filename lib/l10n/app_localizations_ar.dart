@@ -421,19 +421,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String get notifBookingConfirmedTitle => 'تم تأكيد الحجز';
 
   @override
-  String get notifBookingConfirmedBody => 'تم تأكيد حجز الفندق بتاعك في دبي';
+  String get notifBookingConfirmedBody =>
+      'تم تأكيد حجز الفندق الخاص بك في طرابلس';
 
   @override
   String get notifPriceDropTitle => 'انخفاض في السعر';
 
   @override
-  String get notifPriceDropBody => 'أسعار الرحلات لإسطنبول رخصت';
+  String get notifPriceDropBody => 'أسعار الرحلات إلى بنغازي انخفضت';
 
   @override
   String get notifTripReminderTitle => 'رحلة قريبة';
 
   @override
-  String get notifTripReminderBody => 'رحلتك لبالي هتبدأ بعد 3 أيام';
+  String get notifTripReminderBody => 'رحلتك إلى غدامس تبدأ بعد 3 أيام';
 
   @override
   String get notifPromoTitle => 'عرض خاص';
@@ -736,13 +737,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get zenTyping => 'يفكر Scoutly AI...';
 
   @override
-  String get quickPrompt1 => 'خطط رحلة إلى إسطنبول';
+  String get quickPrompt1 => 'خطط رحلة إلى غدامس';
 
   @override
-  String get quickPrompt2 => 'أفضل وقت لزيارة بالي؟';
+  String get quickPrompt2 => 'ما أفضل وقت لزيارة لبدة الكبرى؟';
 
   @override
-  String get quickPrompt3 => 'أفكار رحلات اقتصادية لأوروبا';
+  String get quickPrompt3 => 'أفكار رحلات اقتصادية داخل ليبيا';
 
   @override
   String get travelPreferencesTitle => 'تفضيلات السفر';
@@ -789,7 +790,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get travelDestinationLabel => 'الوجهة المفضلة (اختياري)';
 
   @override
-  String get travelDestinationHint => 'مثال: إسطنبول';
+  String get travelDestinationHint => 'مثال: غدامس';
 
   @override
   String get travelInterestsLabel => 'ما الذي تستمتع به؟';
@@ -1482,10 +1483,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chatMessagesCount => 'رسالة';
 
   @override
-  String get chatQuickPromptIstanbul => 'إسطنبول 7 أيام 🕌';
+  String get chatQuickPromptGhadames => 'غدامس 3 أيام 🏜️';
 
   @override
-  String get chatQuickPromptCheapest => 'أرخص وجهات ✈️';
+  String get chatQuickPromptCheapest => 'أرخص وجهات في ليبيا ✈️';
 
   @override
   String chatQuickPromptBudget(String budget) {
@@ -1493,16 +1494,16 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get chatQuickPromptIstanbulText =>
-      'أريد برنامج سفر كامل إلى إسطنبول لمدة 7 أيام';
+  String get chatQuickPromptGhadamesText =>
+      'أريد برنامج سفر كامل إلى غدامس لمدة 3 أيام';
 
   @override
   String get chatQuickPromptCheapestText =>
-      'ما هي أرخص وجهات السفر من مصر هذا الشهر؟';
+      'ما هي أرخص الوجهات داخل ليبيا هذا الشهر؟';
 
   @override
   String chatQuickPromptBudgetText(String budget) {
-    return 'رحلة مميزة بميزانية $budget — اقترح لي وجهات';
+    return 'رحلة مميزة داخل ليبيا بميزانية $budget — اقترح لي وجهات';
   }
 
   @override
@@ -2265,7 +2266,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get packageCatDesert => 'صحراء';
 
   @override
-  String get homeMonuments => 'أماكن شهيرة في البلدان';
+  String get homeMonuments => 'معالم ليبيا';
 
   @override
   String get carTypeElectric => 'كهربائية';

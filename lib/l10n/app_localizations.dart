@@ -911,7 +911,7 @@ abstract class AppLocalizations {
   /// No description provided for @notifBookingConfirmedBody.
   ///
   /// In ar, this message translates to:
-  /// **'تم تأكيد حجز الفندق بتاعك في دبي'**
+  /// **'تم تأكيد حجز الفندق الخاص بك في طرابلس'**
   String get notifBookingConfirmedBody;
 
   /// No description provided for @notifPriceDropTitle.
@@ -923,7 +923,7 @@ abstract class AppLocalizations {
   /// No description provided for @notifPriceDropBody.
   ///
   /// In ar, this message translates to:
-  /// **'أسعار الرحلات لإسطنبول رخصت'**
+  /// **'أسعار الرحلات إلى بنغازي انخفضت'**
   String get notifPriceDropBody;
 
   /// No description provided for @notifTripReminderTitle.
@@ -935,7 +935,7 @@ abstract class AppLocalizations {
   /// No description provided for @notifTripReminderBody.
   ///
   /// In ar, this message translates to:
-  /// **'رحلتك لبالي هتبدأ بعد 3 أيام'**
+  /// **'رحلتك إلى غدامس تبدأ بعد 3 أيام'**
   String get notifTripReminderBody;
 
   /// No description provided for @notifPromoTitle.
@@ -1500,19 +1500,19 @@ abstract class AppLocalizations {
   /// No description provided for @quickPrompt1.
   ///
   /// In ar, this message translates to:
-  /// **'خطط رحلة إلى إسطنبول'**
+  /// **'خطط رحلة إلى غدامس'**
   String get quickPrompt1;
 
   /// No description provided for @quickPrompt2.
   ///
   /// In ar, this message translates to:
-  /// **'أفضل وقت لزيارة بالي؟'**
+  /// **'ما أفضل وقت لزيارة لبدة الكبرى؟'**
   String get quickPrompt2;
 
   /// No description provided for @quickPrompt3.
   ///
   /// In ar, this message translates to:
-  /// **'أفكار رحلات اقتصادية لأوروبا'**
+  /// **'أفكار رحلات اقتصادية داخل ليبيا'**
   String get quickPrompt3;
 
   /// No description provided for @travelPreferencesTitle.
@@ -1602,7 +1602,7 @@ abstract class AppLocalizations {
   /// No description provided for @travelDestinationHint.
   ///
   /// In ar, this message translates to:
-  /// **'مثال: إسطنبول'**
+  /// **'مثال: غدامس'**
   String get travelDestinationHint;
 
   /// No description provided for @travelInterestsLabel.
@@ -2871,16 +2871,16 @@ abstract class AppLocalizations {
   /// **'رسالة'**
   String get chatMessagesCount;
 
-  /// No description provided for @chatQuickPromptIstanbul.
+  /// No description provided for @chatQuickPromptGhadames.
   ///
   /// In ar, this message translates to:
-  /// **'إسطنبول 7 أيام 🕌'**
-  String get chatQuickPromptIstanbul;
+  /// **'غدامس 3 أيام 🏜️'**
+  String get chatQuickPromptGhadames;
 
   /// No description provided for @chatQuickPromptCheapest.
   ///
   /// In ar, this message translates to:
-  /// **'أرخص وجهات ✈️'**
+  /// **'أرخص وجهات في ليبيا ✈️'**
   String get chatQuickPromptCheapest;
 
   /// No description provided for @chatQuickPromptBudget.
@@ -2889,22 +2889,22 @@ abstract class AppLocalizations {
   /// **'ميزانية {budget} 💰'**
   String chatQuickPromptBudget(String budget);
 
-  /// No description provided for @chatQuickPromptIstanbulText.
+  /// No description provided for @chatQuickPromptGhadamesText.
   ///
   /// In ar, this message translates to:
-  /// **'أريد برنامج سفر كامل إلى إسطنبول لمدة 7 أيام'**
-  String get chatQuickPromptIstanbulText;
+  /// **'أريد برنامج سفر كامل إلى غدامس لمدة 3 أيام'**
+  String get chatQuickPromptGhadamesText;
 
   /// No description provided for @chatQuickPromptCheapestText.
   ///
   /// In ar, this message translates to:
-  /// **'ما هي أرخص وجهات السفر من مصر هذا الشهر؟'**
+  /// **'ما هي أرخص الوجهات داخل ليبيا هذا الشهر؟'**
   String get chatQuickPromptCheapestText;
 
   /// No description provided for @chatQuickPromptBudgetText.
   ///
   /// In ar, this message translates to:
-  /// **'رحلة مميزة بميزانية {budget} — اقترح لي وجهات'**
+  /// **'رحلة مميزة داخل ليبيا بميزانية {budget} — اقترح لي وجهات'**
   String chatQuickPromptBudgetText(String budget);
 
   /// No description provided for @chatConnectionError.
@@ -4207,7 +4207,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeMonuments.
   ///
   /// In ar, this message translates to:
-  /// **'أماكن شهيرة في البلدان'**
+  /// **'معالم ليبيا'**
   String get homeMonuments;
 
   /// No description provided for @carTypeElectric.
