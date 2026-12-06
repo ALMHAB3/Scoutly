@@ -538,9 +538,9 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
             return FlightReviewPayScreen(
               flight: _flight!,
               passengers: [for (final t in _travelers) t.toPassenger()],
-              seats:
-                  [for (final t in _seated) t.seat!],
-              fareLabel: fare.label,
+              seats: [for (final t in _seated) t.seat!],
+              fareLabel: CheckoutLabels(AppLocalizations.of(routeContext))
+                  .fareForClass(fare.id),
               currencyCode: charge.currency,
               totalPrice: charge.amount,
               priceLines: _priceLines(routeContext, charge.currency),
@@ -769,7 +769,7 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
       footer: CheckoutFooter(
         key: const ValueKey('trip-details-footer'),
         total: totalText,
-        caption: '${fare?.label ?? ''} · '
+        caption: '${fare == null ? '' : labels.fareForClass(fare.id)} · '
             '${labels.travellerPrice(_travelers.length)}',
         buttonLabel: labels.continueLabel,
         onPressed: null,
@@ -1493,7 +1493,9 @@ class _FareChoiceCard extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(fare.label,
+                        child: Text(
+                            CheckoutLabels(AppLocalizations.of(context))
+                                .fareForClass(fare.id),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
