@@ -9,6 +9,7 @@ import '../../logic/chatbot_controller.dart';
 import '../widgets/itinerary_card.dart';
 import 'chat_history_screen.dart';
 import '../widgets/package_card.dart';
+import '../widgets/scoutly_bot_avatar.dart';
 import 'package_checkout_screen.dart';
 
 class ChatbotScreen extends StatefulWidget {
@@ -101,14 +102,13 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
       appBar: AppBar(
         title: Row(
           children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                gradient: AppColors.purpleGradient,
-                borderRadius: BorderRadius.circular(10),
+            ListenableBuilder(
+              listenable: _chatCtrl,
+              builder: (_, __) => ScoutlyBotAvatar(
+                size: 34,
+                interactive: true,
+                isLoading: _chatCtrl.isLoading,
               ),
-              child: const Icon(Icons.auto_awesome_rounded,
-                  color: AppColors.white, size: 18),
             ),
             const SizedBox(width: 12),
             Column(
@@ -379,10 +379,7 @@ class _MessageBubble extends StatelessWidget {
             width: 30,
             height: 30,
             margin: const EdgeInsetsDirectional.only(end: 6, bottom: 2),
-            decoration: const BoxDecoration(
-                gradient: AppColors.purpleGradient, shape: BoxShape.circle),
-            child: const Icon(Icons.auto_awesome_rounded,
-                color: AppColors.white, size: 14),
+            child: const ScoutlyBotAvatar(size: 30, pose: BotPose.ready),
           ),
           Flexible(child: bubble),
         ],
@@ -403,10 +400,7 @@ class _TypingIndicator extends StatelessWidget {
             width: 30,
             height: 30,
             margin: const EdgeInsetsDirectional.only(end: 6),
-            decoration: const BoxDecoration(
-                gradient: AppColors.purpleGradient, shape: BoxShape.circle),
-            child: const Icon(Icons.auto_awesome_rounded,
-                color: AppColors.white, size: 14),
+            child: const ScoutlyBotAvatar(size: 30, pose: BotPose.think),
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),

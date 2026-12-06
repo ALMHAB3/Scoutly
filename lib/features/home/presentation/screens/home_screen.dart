@@ -545,11 +545,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ),
-        const Positioned(
-          right: 0,
-          bottom: 16,
-          child: ScoutlyFactBuddy(),
-        ),
+        const Positioned.fill(child: ScoutlyFactBuddy()),
       ],
     ),
       ),
