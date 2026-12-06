@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 /// استخدم هذه الثوابت مباشرةً في الـ Widgets بدل أي ألوان hardcoded.
 abstract class AppColors {
   // ── Primary ──────────────────────────────────────────────
-  static const Color primary = Color(0xFFC8981C);
-  static const Color primaryLight = Color(0xFFE6C35A);
+  static const Color primary = Color(0xFFD4A82E);
+  static const Color primaryLight = Color(0xFFEBCD6A);
   static const Color primarySurface = Color(0xFFFAF0D2);
 
   // ── Accent ───────────────────────────────────────────────
@@ -57,7 +57,7 @@ abstract class AppColors {
   static const Color overlayHeavy = Color(0xE6000000);
 
   // ── Auth screens (login, register, password reset) ───────
-  static const Color authNavy = Color(0xFFA8800F);
+  static const Color authNavy = Color(0xFFB88E14);
   static const Color authFieldBackground = Color(0xFFFAF4E2);
   static const Color authHint = Color(0xFFA8977F);
   static const Color authText = Color(0xFF2B1D14);
@@ -95,7 +95,7 @@ abstract class AppColors {
   static const Color googleBlue = Color(0xFF4285F4);
 
   // ── Home screen ──────────────────────────────────────────
-  static const Color homePrimary = Color(0xFFC8981C);
+  static const Color homePrimary = Color(0xFFD4A82E);
   static const Color homeText = Color(0xFF2B1D14);
   static const Color homeMuted = Color(0xFF9A8573);
   static const Color homeField = Color(0xFFFCF7EA);
@@ -153,13 +153,13 @@ abstract class AppColors {
   static const LinearGradient primaryGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFDEBD4A), Color(0xFFB88E14)],
+    colors: [Color(0xFFE6C75A), Color(0xFFC99E26)],
   );
 
   static const LinearGradient skyGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0xFFB88E14), Color(0xFFE6C35A)],
+    colors: [Color(0xFFC99E26), Color(0xFFEBCD6A)],
   );
 
   static const LinearGradient sunsetGradient = LinearGradient(
@@ -177,7 +177,7 @@ abstract class AppColors {
   static const LinearGradient purpleGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF7A4E7E), Color(0xFFC8981C)],
+    colors: [Color(0xFF7A4E7E), Color(0xFFD4A82E)],
   );
 
   // قائمة تدرجات الوجهات — تُستخدم عشوائياً على بطاقات الحزم السياحية
@@ -185,15 +185,15 @@ abstract class AppColors {
     LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFFB88E14), Color(0xFFE6C35A)]),
+        colors: [Color(0xFFC99E26), Color(0xFFEBCD6A)]),
     LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF7A4E7E), Color(0xFFE6C35A)]),
+        colors: [Color(0xFF7A4E7E), Color(0xFFEBCD6A)]),
     LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF3E9B62), Color(0xFFB88E14)]),
+        colors: [Color(0xFF3E9B62), Color(0xFFC99E26)]),
     LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
@@ -201,7 +201,7 @@ abstract class AppColors {
     LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF6B5009), Color(0xFFC8981C)]),
+        colors: [Color(0xFF7A5C0E), Color(0xFFD4A82E)]),
     LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
