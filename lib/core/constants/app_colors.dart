@@ -98,6 +98,11 @@ abstract class AppColors {
   static const Color homeBadge = Color(0xFFE9B949);
   static const Color homeSecondaryText = Color(0xFF6E5A4A);
 
+  // ── Landmark illustration (Arch of Marcus Aurelius, Tripoli) ──
+  static const Color landmarkStone = Color(0xFFF6E7CF);
+  static const Color landmarkStoneShade = Color(0xFFD9B88E);
+  static const Color landmarkOpening = Color(0xFF9C5A2E);
+
   // ── Splash ───────────────────────────────────────────────
   static const Color splashBackground = Color(0xFFFDF8F2);
 

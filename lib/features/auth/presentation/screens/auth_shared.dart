@@ -306,6 +306,9 @@ class _MountainPainter extends CustomPainter {
         ..close(),
       Paint()..color = AppColors.authMountainLight,
     );
+    _drawMarcusAureliusArch(canvas, Offset(w * 0.60, h * 0.80), w * 0.28,
+        h * 0.40);
+
     canvas.drawPath(
       Path()
         ..moveTo(0, h * 0.86)
@@ -316,6 +319,106 @@ class _MountainPainter extends CustomPainter {
         ..close(),
       Paint()..color = AppColors.authMountainDark,
     );
+  }
+
+  /// The Arch of Marcus Aurelius in Tripoli: a marble Roman arch with
+  /// an arched passage, side niches and an octagonal dome, seen from the front.
+  /// [base] is the centre of its foot, [width] and [height] its body size.
+  void _drawMarcusAureliusArch(
+      Canvas canvas, Offset base, double width, double height) {
+    final stone = Paint()..color = AppColors.landmarkStone;
+    final shade = Paint()..color = AppColors.landmarkStoneShade;
+    final opening = Paint()..color = AppColors.landmarkOpening;
+    final left = base.dx - width / 2;
+    final top = base.dy - height;
+
+    // Octagonal dome on a low drum.
+    final domeW = width * 0.56;
+    final drumTop = top - height * 0.08;
+    canvas.drawRect(
+        Rect.fromLTRB(base.dx - domeW / 2, drumTop, base.dx + domeW / 2, top),
+        shade);
+    final domeH = height * 0.20;
+    canvas.drawPath(
+      Path()
+        ..moveTo(base.dx - domeW / 2, drumTop)
+        ..lineTo(base.dx - domeW * 0.36, drumTop - domeH * 0.62)
+        ..lineTo(base.dx - domeW * 0.14, drumTop - domeH)
+        ..lineTo(base.dx + domeW * 0.14, drumTop - domeH)
+        ..lineTo(base.dx + domeW * 0.36, drumTop - domeH * 0.62)
+        ..lineTo(base.dx + domeW / 2, drumTop)
+        ..close(),
+      stone,
+    );
+    // Dome facets.
+    final facet = Paint()
+      ..color = AppColors.landmarkStoneShade
+      ..strokeWidth = 1.2;
+    canvas.drawLine(Offset(base.dx - domeW * 0.14, drumTop - domeH),
+        Offset(base.dx - domeW * 0.20, drumTop), facet);
+    canvas.drawLine(Offset(base.dx + domeW * 0.14, drumTop - domeH),
+        Offset(base.dx + domeW * 0.20, drumTop), facet);
+
+    // Main marble body and cornice.
+    canvas.drawRect(Rect.fromLTRB(left, top, left + width, base.dy), stone);
+    canvas.drawRect(
+        Rect.fromLTRB(left - width * 0.05, top, left + width * 1.05,
+            top + height * 0.07),
+        shade);
+    canvas.drawRect(
+        Rect.fromLTRB(left - width * 0.02, top + height * 0.07,
+            left + width * 1.02, top + height * 0.10),
+        stone);
+
+    // Central arched passage.
+    final archW = width * 0.40;
+    final archTop = top + height * 0.30;
+    final passage = Path()
+      ..moveTo(base.dx - archW / 2, base.dy)
+      ..lineTo(base.dx - archW / 2, archTop + archW / 2)
+      ..arcToPoint(Offset(base.dx + archW / 2, archTop + archW / 2),
+          radius: Radius.circular(archW / 2))
+      ..lineTo(base.dx + archW / 2, base.dy)
+      ..close();
+    canvas.drawPath(passage, opening);
+    // Voussoir ring around the passage.
+    canvas.drawPath(
+      Path()
+        ..addArc(
+            Rect.fromCircle(
+                center: Offset(base.dx, archTop + archW / 2),
+                radius: archW / 2 + 3),
+            math.pi,
+            math.pi),
+      Paint()
+        ..color = AppColors.landmarkStoneShade
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5,
+    );
+
+    // Side niches with pilasters between them.
+    final nicheW = width * 0.11;
+    for (final dx in [-width * 0.36, width * 0.36]) {
+      final cx = base.dx + dx;
+      final nTop = top + height * 0.38;
+      final nBottom = base.dy - height * 0.22;
+      canvas.drawPath(
+        Path()
+          ..moveTo(cx - nicheW / 2, nBottom)
+          ..lineTo(cx - nicheW / 2, nTop + nicheW / 2)
+          ..arcToPoint(Offset(cx + nicheW / 2, nTop + nicheW / 2),
+              radius: Radius.circular(nicheW / 2))
+          ..lineTo(cx + nicheW / 2, nBottom)
+          ..close(),
+        shade,
+      );
+    }
+    for (final dx in [-width * 0.25, width * 0.25]) {
+      canvas.drawRect(
+          Rect.fromLTRB(base.dx + dx - 2, top + height * 0.12,
+              base.dx + dx + 2, base.dy),
+          shade);
+    }
   }
 
   @override
