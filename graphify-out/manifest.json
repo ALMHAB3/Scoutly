@@ -1,0 +1,2702 @@
+{
+  ".github/workflows/backend-postgres.yml": {
+    "mtime": 1795560500.2310388,
+    "seen": 1796139814.514317,
+    "ast_hash": "2d9b64a58a7b071a02438e393648245f",
+    "semantic_hash": "2d9b64a58a7b071a02438e393648245f"
+  },
+  ".vscode/launch.json": {
+    "mtime": 1795562437.8034067,
+    "seen": 1796139814.5143223,
+    "ast_hash": "fa0af3ad0576e4c5f592763651100cde",
+    "semantic_hash": "fa0af3ad0576e4c5f592763651100cde"
+  },
+  "analysis_options.yaml": {
+    "mtime": 1795560500.2310388,
+    "seen": 1796139814.5143244,
+    "ast_hash": "33d8d2f7b7af52c5eaf407230a2a91d6",
+    "semantic_hash": "33d8d2f7b7af52c5eaf407230a2a91d6"
+  },
+  "android/app/build.gradle.kts": {
+    "mtime": 1795562437.8034067,
+    "seen": 1796139814.5143259,
+    "ast_hash": "6b21563e9f1b4ac6540536993e64a918",
+    "semantic_hash": "6b21563e9f1b4ac6540536993e64a918"
+  },
+  "android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java": {
+    "mtime": 1795560500.2317543,
+    "seen": 1796139814.5143268,
+    "ast_hash": "b0dd086468030d288851339315731d3c",
+    "semantic_hash": "b0dd086468030d288851339315731d3c"
+  },
+  "android/app/src/main/kotlin/com/scoutly/app/MainActivity.kt": {
+    "mtime": 1795562437.808942,
+    "seen": 1796139814.5143278,
+    "ast_hash": "00ff0db958ff099a6942662c0a2f6f1b",
+    "semantic_hash": "00ff0db958ff099a6942662c0a2f6f1b"
+  },
+  "android/build.gradle.kts": {
+    "mtime": 1795560500.2318518,
+    "seen": 1796139814.5143292,
+    "ast_hash": "f11f360aed44d4f6871b398346af14f0",
+    "semantic_hash": "f11f360aed44d4f6871b398346af14f0"
+  },
+  "android/gradlew": {
+    "mtime": 1795560500.23235,
+    "seen": 1796139814.51433,
+    "ast_hash": "7f1cd7eb3f75a1dc85cd37753972a6e2",
+    "semantic_hash": "7f1cd7eb3f75a1dc85cd37753972a6e2"
+  },
+  "android/settings.gradle.kts": {
+    "mtime": 1795560500.23235,
+    "seen": 1796139814.5143309,
+    "ast_hash": "094e3cafe85d4dbf756dfe0bd754c6cb",
+    "semantic_hash": "094e3cafe85d4dbf756dfe0bd754c6cb"
+  },
+  "backend/pom.xml": {
+    "mtime": 1795562437.808942,
+    "seen": 1796139814.5143316,
+    "ast_hash": "80f91eb979af00a7ec0e0dfcb8eab28d",
+    "semantic_hash": "80f91eb979af00a7ec0e0dfcb8eab28d"
+  },
+  "backend/scripts/DatabaseInspection.java": {
+    "mtime": 1795560500.243473,
+    "seen": 1796139814.5143325,
+    "ast_hash": "1f3ca2576bd17f569efa4b050cc28809",
+    "semantic_hash": "1f3ca2576bd17f569efa4b050cc28809"
+  },
+  "backend/scripts/migrate_20261108_arabic_catalog_fields.sql": {
+    "mtime": 1795560500.243604,
+    "seen": 1796139814.5143337,
+    "ast_hash": "3093c3d632cc764bef5e78cb997e6af3",
+    "semantic_hash": "3093c3d632cc764bef5e78cb997e6af3"
+  },
+  "backend/scripts/migrate_attraction_visits.sql": {
+    "mtime": 1795560500.243604,
+    "seen": 1796139814.5143344,
+    "ast_hash": "ce1dc9015a3e1f62a642cd3c556f2da4",
+    "semantic_hash": "ce1dc9015a3e1f62a642cd3c556f2da4"
+  },
+  "backend/scripts/migrate_booking_integrity_and_search_indexes.sql": {
+    "mtime": 1795560500.243604,
+    "seen": 1796139814.5143352,
+    "ast_hash": "25bf64ad5fdbe4faf840057b0ef11ef5",
+    "semantic_hash": "25bf64ad5fdbe4faf840057b0ef11ef5"
+  },
+  "backend/scripts/migrate_hotel_listing_fields.sql": {
+    "mtime": 1795560500.243604,
+    "seen": 1796139814.514336,
+    "ast_hash": "f46e6213e2ad01f87ef197c4875b379f",
+    "semantic_hash": "f46e6213e2ad01f87ef197c4875b379f"
+  },
+  "backend/scripts/optional_legacy_cleanup.sql": {
+    "mtime": 1795562437.808942,
+    "seen": 1796139814.5143368,
+    "ast_hash": "b626d217759c64e70ca6336f11c6f859",
+    "semantic_hash": "b626d217759c64e70ca6336f11c6f859"
+  },
+  "backend/scripts/production_preflight.sql": {
+    "mtime": 1796138209.1351736,
+    "seen": 1796139814.5143378,
+    "ast_hash": "01a746e11dd308491a7ea709771d0368",
+    "semantic_hash": "01a746e11dd308491a7ea709771d0368"
+  },
+  "backend/scripts/seed_partner_demo_inventory.sql": {
+    "mtime": 1795560500.243604,
+    "seen": 1796139814.5143385,
+    "ast_hash": "42e7d85e6fae3b638ea3435b5852a412",
+    "semantic_hash": "42e7d85e6fae3b638ea3435b5852a412"
+  },
+  "backend/scripts/supabase_sync_to_project.sql": {
+    "mtime": 1796138209.135359,
+    "seen": 1796139814.514339,
+    "ast_hash": "91ab4e05fb8337f0ac3a8e57d70bbbe2",
+    "semantic_hash": "91ab4e05fb8337f0ac3a8e57d70bbbe2"
+  },
+  "backend/src/main/java/com/scoutly/api/AdminController.java": {
+    "mtime": 1795562437.8118856,
+    "seen": 1796139814.51434,
+    "ast_hash": "18d14bea41441f65eed4d1b9a6dcc745",
+    "semantic_hash": "18d14bea41441f65eed4d1b9a6dcc745"
+  },
+  "backend/src/main/java/com/scoutly/api/AdminRoleBootstrap.java": {
+    "mtime": 1795562437.8122492,
+    "seen": 1796139814.5143406,
+    "ast_hash": "f9807d2057fa9cf48f7b21817e6f25bc",
+    "semantic_hash": "f9807d2057fa9cf48f7b21817e6f25bc"
+  },
+  "backend/src/main/java/com/scoutly/api/AiChatController.java": {
+    "mtime": 1796138209.1358337,
+    "seen": 1796139814.5143414,
+    "ast_hash": "59eb8e95535bd16499f8662543befda3",
+    "semantic_hash": "59eb8e95535bd16499f8662543befda3"
+  },
+  "backend/src/main/java/com/scoutly/api/AircraftCatalog.java": {
+    "mtime": 1796138209.1360416,
+    "seen": 1796139814.5143423,
+    "ast_hash": "926c92aa3669861b7afdbc6420a3ac06",
+    "semantic_hash": "926c92aa3669861b7afdbc6420a3ac06"
+  },
+  "backend/src/main/java/com/scoutly/api/AirportDirectoryService.java": {
+    "mtime": 1796053904.7137034,
+    "seen": 1796139814.5143433,
+    "ast_hash": "8346f36be6af1062d3f2fefebcbd4e2a",
+    "semantic_hash": "8346f36be6af1062d3f2fefebcbd4e2a"
+  },
+  "backend/src/main/java/com/scoutly/api/ApiController.java": {
+    "mtime": 1796138209.1363997,
+    "seen": 1796139814.5143442,
+    "ast_hash": "dc8f8922f0ef8dfdf29f1de7dac5068d",
+    "semantic_hash": "dc8f8922f0ef8dfdf29f1de7dac5068d"
+  },
+  "backend/src/main/java/com/scoutly/api/AppSettingsService.java": {
+    "mtime": 1795562437.8122492,
+    "seen": 1796139814.514345,
+    "ast_hash": "fdb0cd552715c2bed02cd730722825eb",
+    "semantic_hash": "fdb0cd552715c2bed02cd730722825eb"
+  },
+  "backend/src/main/java/com/scoutly/api/ClaudeLandmarkDuplicateVerifier.java": {
+    "mtime": 1795562437.8122492,
+    "seen": 1796139814.5143454,
+    "ast_hash": "899acd6b1ac63535429c70cb636dc149",
+    "semantic_hash": "899acd6b1ac63535429c70cb636dc149"
+  },
+  "backend/src/main/java/com/scoutly/api/ExchangeRateController.java": {
+    "mtime": 1795562437.8122492,
+    "seen": 1796139814.5143461,
+    "ast_hash": "9fa331436d23e036f3d11960eca47e32",
+    "semantic_hash": "9fa331436d23e036f3d11960eca47e32"
+  },
+  "backend/src/main/java/com/scoutly/api/ExchangeRateService.java": {
+    "mtime": 1795562437.8122492,
+    "seen": 1796139814.5143476,
+    "ast_hash": "6f632413e06b47f73c7a96d06fd9eddd",
+    "semantic_hash": "6f632413e06b47f73c7a96d06fd9eddd"
+  },
+  "backend/src/main/java/com/scoutly/api/FlightSeatConfiguration.java": {
+    "mtime": 1796138209.1372511,
+    "seen": 1796139814.5143483,
+    "ast_hash": "0e32d24398df691a355372dcd51ebd81",
+    "semantic_hash": "0e32d24398df691a355372dcd51ebd81"
+  },
+  "backend/src/main/java/com/scoutly/api/GeoapifyAirportService.java": {
+    "mtime": 1795562437.8122492,
+    "seen": 1796139814.5143487,
+    "ast_hash": "2d1865e7ff5e3342d11517a5a9e0c04c",
+    "semantic_hash": "2d1865e7ff5e3342d11517a5a9e0c04c"
+  },
+  "backend/src/main/java/com/scoutly/api/GoogleGeminiChatService.java": {
+    "mtime": 1796138209.13742,
+    "seen": 1796139814.5143495,
+    "ast_hash": "43142511c503004dbbc71c1c13e08a34",
+    "semantic_hash": "43142511c503004dbbc71c1c13e08a34"
+  },
+  "backend/src/main/java/com/scoutly/api/GooglePlacesRatingStartupSync.java": {
+    "mtime": 1795562437.8149412,
+    "seen": 1796139814.5143504,
+    "ast_hash": "223aa9fedc61187407375be71f2eeba8",
+    "semantic_hash": "223aa9fedc61187407375be71f2eeba8"
+  },
+  "backend/src/main/java/com/scoutly/api/GooglePlacesRatingSync.java": {
+    "mtime": 1795562437.8149412,
+    "seen": 1796139814.5143511,
+    "ast_hash": "336011d96f0ea8a8d4d1a50a2c27c343",
+    "semantic_hash": "336011d96f0ea8a8d4d1a50a2c27c343"
+  },
+  "backend/src/main/java/com/scoutly/api/HotelDestinationCatalogService.java": {
+    "mtime": 1796053904.7137034,
+    "seen": 1796139814.5143516,
+    "ast_hash": "19eded580ba01a5f0ad267e8c6e1a30d",
+    "semantic_hash": "19eded580ba01a5f0ad267e8c6e1a30d"
+  },
+  "backend/src/main/java/com/scoutly/api/HotelListing.java": {
+    "mtime": 1795562437.8149412,
+    "seen": 1796139814.5143523,
+    "ast_hash": "14572b25f6c9d6164f8d6097785f2b9f",
+    "semantic_hash": "14572b25f6c9d6164f8d6097785f2b9f"
+  },
+  "backend/src/main/java/com/scoutly/api/LandmarkCatalogService.java": {
+    "mtime": 1795562437.8149412,
+    "seen": 1796139814.514353,
+    "ast_hash": "307dc2051025a3dd2612d95d467253fe",
+    "semantic_hash": "307dc2051025a3dd2612d95d467253fe"
+  },
+  "backend/src/main/java/com/scoutly/api/LandmarkDuplicateVerifier.java": {
+    "mtime": 1795562437.8149412,
+    "seen": 1796139814.514354,
+    "ast_hash": "45fa80bdd35a08021c79fd5a88d5b909",
+    "semantic_hash": "45fa80bdd35a08021c79fd5a88d5b909"
+  },
+  "backend/src/main/java/com/scoutly/api/LandmarkProvider.java": {
+    "mtime": 1795562437.8149412,
+    "seen": 1796139814.514355,
+    "ast_hash": "f938924d8d6418480c2856727666c74c",
+    "semantic_hash": "f938924d8d6418480c2856727666c74c"
+  },
+  "backend/src/main/java/com/scoutly/api/LibyaScope.java": {
+    "mtime": 1796138209.137666,
+    "seen": 1796139814.5143554,
+    "ast_hash": "27cb6f2afe7691720a8eb6ca0880b48d",
+    "semantic_hash": "27cb6f2afe7691720a8eb6ca0880b48d"
+  },
+  "backend/src/main/java/com/scoutly/api/OpenTripMapAttractionService.java": {
+    "mtime": 1795562437.8149412,
+    "seen": 1796139814.5143564,
+    "ast_hash": "8229ab513e12a4f5265d8bb45ae99028",
+    "semantic_hash": "8229ab513e12a4f5265d8bb45ae99028"
+  },
+  "backend/src/main/java/com/scoutly/api/PackageController.java": {
+    "mtime": 1796138209.1378853,
+    "seen": 1796139814.5143573,
+    "ast_hash": "c214d814cf75ac3b92bf01e030e71c0d",
+    "semantic_hash": "c214d814cf75ac3b92bf01e030e71c0d"
+  },
+  "backend/src/main/java/com/scoutly/api/PartnerController.java": {
+    "mtime": 1796138209.1395276,
+    "seen": 1796139814.514358,
+    "ast_hash": "64c5bb2591f0cbb65e3f03c5ccc7b652",
+    "semantic_hash": "64c5bb2591f0cbb65e3f03c5ccc7b652"
+  },
+  "backend/src/main/java/com/scoutly/api/PasswordResetService.java": {
+    "mtime": 1795562437.8154066,
+    "seen": 1796139814.5143614,
+    "ast_hash": "d8bb012f8442a0b1be864b53bb44d5a4",
+    "semantic_hash": "d8bb012f8442a0b1be864b53bb44d5a4"
+  },
+  "backend/src/main/java/com/scoutly/api/ProfilePhotoStorage.java": {
+    "mtime": 1795562437.8154066,
+    "seen": 1796139814.514362,
+    "ast_hash": "77ace59d5ae8aec178c3929b0174ebfa",
+    "semantic_hash": "77ace59d5ae8aec178c3929b0174ebfa"
+  },
+  "backend/src/main/java/com/scoutly/api/RlsContextFilter.java": {
+    "mtime": 1795562437.8154066,
+    "seen": 1796139814.5143628,
+    "ast_hash": "59b9969e29c5767118a63220dca1c3f2",
+    "semantic_hash": "59b9969e29c5767118a63220dca1c3f2"
+  },
+  "backend/src/main/java/com/scoutly/api/RoadRouteService.java": {
+    "mtime": 1796138209.1431472,
+    "seen": 1796139814.5143638,
+    "ast_hash": "302e5df69bc5c2e813ff6d1094c4805e",
+    "semantic_hash": "302e5df69bc5c2e813ff6d1094c4805e"
+  },
+  "backend/src/main/java/com/scoutly/api/RouteController.java": {
+    "mtime": 1796138209.1434498,
+    "seen": 1796139814.5143642,
+    "ast_hash": "0b7d8cba606a0c3ec141080aff4eb2b6",
+    "semantic_hash": "0b7d8cba606a0c3ec141080aff4eb2b6"
+  },
+  "backend/src/main/java/com/scoutly/api/ScoutlyApiApplication.java": {
+    "mtime": 1795562437.8154066,
+    "seen": 1796139814.514365,
+    "ast_hash": "2810176e5d5431d5c5813149ba911c9c",
+    "semantic_hash": "2810176e5d5431d5c5813149ba911c9c"
+  },
+  "backend/src/main/java/com/scoutly/api/SecurityConfig.java": {
+    "mtime": 1796138209.1436667,
+    "seen": 1796139814.5143657,
+    "ast_hash": "a18e78b39005b5f785d2817c379eff17",
+    "semantic_hash": "a18e78b39005b5f785d2817c379eff17"
+  },
+  "backend/src/main/java/com/scoutly/api/TokenAuthFilter.java": {
+    "mtime": 1795562437.8154066,
+    "seen": 1796139814.5143664,
+    "ast_hash": "6e29b3117f20c301295caf2864998f62",
+    "semantic_hash": "6e29b3117f20c301295caf2864998f62"
+  },
+  "backend/src/main/java/com/scoutly/api/TravelPreferencesController.java": {
+    "mtime": 1795562437.8154066,
+    "seen": 1796139814.5143676,
+    "ast_hash": "e5aa155007a7e7d0f2652832ef16802e",
+    "semantic_hash": "e5aa155007a7e7d0f2652832ef16802e"
+  },
+  "backend/src/main/java/com/scoutly/api/UnifiedInventoryService.java": {
+    "mtime": 1796138209.1439316,
+    "seen": 1796139814.5143683,
+    "ast_hash": "b144762aeffe3079435d7a3742bbfb74",
+    "semantic_hash": "b144762aeffe3079435d7a3742bbfb74"
+  },
+  "backend/src/main/java/com/scoutly/api/UserSavedDataController.java": {
+    "mtime": 1795562437.8154066,
+    "seen": 1796139814.514369,
+    "ast_hash": "73eeb9b7ec7650fd60926c0f3b0ee21c",
+    "semantic_hash": "73eeb9b7ec7650fd60926c0f3b0ee21c"
+  },
+  "backend/src/main/java/com/scoutly/api/VisaController.java": {
+    "mtime": 1796138209.1442232,
+    "seen": 1796139814.5143695,
+    "ast_hash": "457533bce1ea19c74ed76fbf825fd65c",
+    "semantic_hash": "457533bce1ea19c74ed76fbf825fd65c"
+  },
+  "backend/src/main/java/com/scoutly/api/WebConfig.java": {
+    "mtime": 1795562437.8154066,
+    "seen": 1796139814.5143702,
+    "ast_hash": "d6b9fc7aa8d79d8c95aa4bbdbabac349",
+    "semantic_hash": "d6b9fc7aa8d79d8c95aa4bbdbabac349"
+  },
+  "backend/src/main/java/com/scoutly/api/ZenTravelTools.java": {
+    "mtime": 1796138209.1444726,
+    "seen": 1796139814.5143712,
+    "ast_hash": "52b5f028867fc17db1f908fc287e6716",
+    "semantic_hash": "52b5f028867fc17db1f908fc287e6716"
+  },
+  "backend/src/main/resources/migrations/20261101_global_airport_directory.sql": {
+    "mtime": 1795560500.2463791,
+    "seen": 1796139814.5143719,
+    "ast_hash": "d8704d6cee2f28b6fad8c2d8db47a8b0",
+    "semantic_hash": "d8704d6cee2f28b6fad8c2d8db47a8b0"
+  },
+  "backend/src/main/resources/migrations/20261101_role_access_rls.sql": {
+    "mtime": 1795560500.2463992,
+    "seen": 1796139814.5143726,
+    "ast_hash": "31820e380bc168f47f883017d99ec5b5",
+    "semantic_hash": "31820e380bc168f47f883017d99ec5b5"
+  },
+  "backend/src/main/resources/migrations/20261101_schema_migrations.sql": {
+    "mtime": 1795560500.2463992,
+    "seen": 1796139814.514373,
+    "ast_hash": "61443bf5e8261a298a5ed2b13ab44771",
+    "semantic_hash": "61443bf5e8261a298a5ed2b13ab44771"
+  },
+  "backend/src/main/resources/migrations/20261102_landmark_catalog.sql": {
+    "mtime": 1795560500.2463992,
+    "seen": 1796139814.5143738,
+    "ast_hash": "0179001d0e0eb4653c8d8af840a018b4",
+    "semantic_hash": "0179001d0e0eb4653c8d8af840a018b4"
+  },
+  "backend/src/main/resources/migrations/20261103_hotel_destination_catalog.sql": {
+    "mtime": 1795560500.2463992,
+    "seen": 1796139814.5143747,
+    "ast_hash": "b0ce386305bf8fe7ecdc971c0cf9db94",
+    "semantic_hash": "b0ce386305bf8fe7ecdc971c0cf9db94"
+  },
+  "backend/src/main/resources/migrations/20261104_core_data_rls.sql": {
+    "mtime": 1795560500.2463992,
+    "seen": 1796139814.5143754,
+    "ast_hash": "e8d3488fe18cf27ec8f19b47665ee045",
+    "semantic_hash": "e8d3488fe18cf27ec8f19b47665ee045"
+  },
+  "backend/src/main/resources/migrations/20261104_payment_attempts.sql": {
+    "mtime": 1795560500.2463992,
+    "seen": 1796139814.5143762,
+    "ast_hash": "c8b53f593880a96c08fead8bb79fa39e",
+    "semantic_hash": "c8b53f593880a96c08fead8bb79fa39e"
+  },
+  "backend/src/main/resources/migrations/20261105_user_push_tokens.sql": {
+    "mtime": 1795560500.2463992,
+    "seen": 1796139814.5143766,
+    "ast_hash": "c9052e854169d383c15dd5104ad2ad39",
+    "semantic_hash": "c9052e854169d383c15dd5104ad2ad39"
+  },
+  "backend/src/main/resources/migrations/20261107_offer_flight_link.sql": {
+    "mtime": 1795560500.2463992,
+    "seen": 1796139814.5143774,
+    "ast_hash": "77b4dad149a943ff1bedfec8195d7936",
+    "semantic_hash": "77b4dad149a943ff1bedfec8195d7936"
+  },
+  "backend/src/main/resources/migrations/20261107_user_notifications.sql": {
+    "mtime": 1795560500.2463992,
+    "seen": 1796139814.5143783,
+    "ast_hash": "708579f8cd99e98cda0c6178629c085d",
+    "semantic_hash": "708579f8cd99e98cda0c6178629c085d"
+  },
+  "backend/src/main/resources/migrations/20261115_user_saved_data.sql": {
+    "mtime": 1795560500.2463992,
+    "seen": 1796139814.514379,
+    "ast_hash": "ceda39b1a8c2a628fb21a9a9395d27e6",
+    "semantic_hash": "ceda39b1a8c2a628fb21a9a9395d27e6"
+  },
+  "backend/src/main/resources/migrations/20261122_app_settings.sql": {
+    "mtime": 1795560500.2463992,
+    "seen": 1796139814.51438,
+    "ast_hash": "b8148d2da381c55f6ef62956edcb6153",
+    "semantic_hash": "b8148d2da381c55f6ef62956edcb6153"
+  },
+  "backend/src/main/resources/migrations/20261124_offer_itinerary.sql": {
+    "mtime": 1795560500.2463992,
+    "seen": 1796139814.5143807,
+    "ast_hash": "c2c8c1a56079cf7e59efb2f7458f1ff7",
+    "semantic_hash": "c2c8c1a56079cf7e59efb2f7458f1ff7"
+  },
+  "backend/src/main/resources/migrations/20261130_visa_applications.sql": {
+    "mtime": 1796138209.1451,
+    "seen": 1796139814.5143814,
+    "ast_hash": "a9037abf3fe952e20bdc0021435533fe",
+    "semantic_hash": "a9037abf3fe952e20bdc0021435533fe"
+  },
+  "backend/src/main/resources/migrations/20261201_ai_chat_message_payload.sql": {
+    "mtime": 1796138209.1452267,
+    "seen": 1796139814.5143821,
+    "ast_hash": "7bf2b914128f790fd4b8a0108a0e0c89",
+    "semantic_hash": "7bf2b914128f790fd4b8a0108a0e0c89"
+  },
+  "backend/src/main/resources/migrations/landmark_duplicate_audit.sql": {
+    "mtime": 1795560500.2463992,
+    "seen": 1796139814.514383,
+    "ast_hash": "979181ec31b93c9e4cf08d075bb491d4",
+    "semantic_hash": "979181ec31b93c9e4cf08d075bb491d4"
+  },
+  "backend/src/main/resources/schema.sql": {
+    "mtime": 1795560500.2463992,
+    "seen": 1796139814.5143836,
+    "ast_hash": "dee90b9b9a3a58d972ff2f366e9027bb",
+    "semantic_hash": "dee90b9b9a3a58d972ff2f366e9027bb"
+  },
+  "backend/src/test/java/com/scoutly/api/AdminControllerTest.java": {
+    "mtime": 1795562437.8200347,
+    "seen": 1796139814.5143843,
+    "ast_hash": "3b2669afb62467bc6ec4aa1909c3da2b",
+    "semantic_hash": "3b2669afb62467bc6ec4aa1909c3da2b"
+  },
+  "backend/src/test/java/com/scoutly/api/AdminRoleBootstrapTest.java": {
+    "mtime": 1795562437.8202367,
+    "seen": 1796139814.5143852,
+    "ast_hash": "8cc0c3f9293c3ce17289aa59c8929523",
+    "semantic_hash": "8cc0c3f9293c3ce17289aa59c8929523"
+  },
+  "backend/src/test/java/com/scoutly/api/AiChatControllerTest.java": {
+    "mtime": 1796138209.14542,
+    "seen": 1796139814.5143857,
+    "ast_hash": "bb6b0e688a292c79137b9e3c6abdfaf4",
+    "semantic_hash": "bb6b0e688a292c79137b9e3c6abdfaf4"
+  },
+  "backend/src/test/java/com/scoutly/api/AircraftCatalogTest.java": {
+    "mtime": 1796138209.1456718,
+    "seen": 1796139814.5143862,
+    "ast_hash": "64bf7e9421b4ed45852f099519a6545a",
+    "semantic_hash": "64bf7e9421b4ed45852f099519a6545a"
+  },
+  "backend/src/test/java/com/scoutly/api/AirportDirectoryServiceTest.java": {
+    "mtime": 1796053904.7137034,
+    "seen": 1796139814.514387,
+    "ast_hash": "61d9e11ef673016dce14c7f074517eb6",
+    "semantic_hash": "61d9e11ef673016dce14c7f074517eb6"
+  },
+  "backend/src/test/java/com/scoutly/api/ApiControllerTest.java": {
+    "mtime": 1795562437.8202367,
+    "seen": 1796139814.5143876,
+    "ast_hash": "1efbb09601c70c24da2d65238e4149fd",
+    "semantic_hash": "1efbb09601c70c24da2d65238e4149fd"
+  },
+  "backend/src/test/java/com/scoutly/api/AppSettingsServiceTest.java": {
+    "mtime": 1795562437.8202367,
+    "seen": 1796139814.5143886,
+    "ast_hash": "808af5bf59fe72513a3afe4349456b49",
+    "semantic_hash": "808af5bf59fe72513a3afe4349456b49"
+  },
+  "backend/src/test/java/com/scoutly/api/ExchangeRateServiceTest.java": {
+    "mtime": 1795562437.8202367,
+    "seen": 1796139814.5143893,
+    "ast_hash": "dd7e69fe2cf0e9df1e44f06b42f61d82",
+    "semantic_hash": "dd7e69fe2cf0e9df1e44f06b42f61d82"
+  },
+  "backend/src/test/java/com/scoutly/api/FlightSeatConfigurationTest.java": {
+    "mtime": 1796138209.1458364,
+    "seen": 1796139814.51439,
+    "ast_hash": "9f4d1ca62e131171149c57acc3499f4a",
+    "semantic_hash": "9f4d1ca62e131171149c57acc3499f4a"
+  },
+  "backend/src/test/java/com/scoutly/api/GoogleGeminiChatServiceTest.java": {
+    "mtime": 1796138209.1459858,
+    "seen": 1796139814.5143907,
+    "ast_hash": "30a7a7aebcd7e0136119ec487e1f069c",
+    "semantic_hash": "30a7a7aebcd7e0136119ec487e1f069c"
+  },
+  "backend/src/test/java/com/scoutly/api/GooglePlacesRatingSyncTest.java": {
+    "mtime": 1795562437.8202367,
+    "seen": 1796139814.5143917,
+    "ast_hash": "95b8a79a0a150190bd7c38769c52bb92",
+    "semantic_hash": "95b8a79a0a150190bd7c38769c52bb92"
+  },
+  "backend/src/test/java/com/scoutly/api/HotelDestinationCatalogServiceTest.java": {
+    "mtime": 1796053904.7137034,
+    "seen": 1796139814.5143924,
+    "ast_hash": "3db7c0d0d1db5782200a0ca86f11676a",
+    "semantic_hash": "3db7c0d0d1db5782200a0ca86f11676a"
+  },
+  "backend/src/test/java/com/scoutly/api/HotelListingTest.java": {
+    "mtime": 1795562437.8202367,
+    "seen": 1796139814.514394,
+    "ast_hash": "d967cf88f59a51f1d62f767d0432bdd5",
+    "semantic_hash": "d967cf88f59a51f1d62f767d0432bdd5"
+  },
+  "backend/src/test/java/com/scoutly/api/LandmarkCatalogServiceTest.java": {
+    "mtime": 1795562437.8202367,
+    "seen": 1796139814.514395,
+    "ast_hash": "0371ed6c0823e00c69f8d9b4c48bd489",
+    "semantic_hash": "0371ed6c0823e00c69f8d9b4c48bd489"
+  },
+  "backend/src/test/java/com/scoutly/api/LibyaScopeTest.java": {
+    "mtime": 1796138209.1461763,
+    "seen": 1796139814.5143957,
+    "ast_hash": "2391135074da63c5ac978db7f57c4160",
+    "semantic_hash": "2391135074da63c5ac978db7f57c4160"
+  },
+  "backend/src/test/java/com/scoutly/api/OpenTripMapAttractionServiceTest.java": {
+    "mtime": 1795562437.8202367,
+    "seen": 1796139814.5143964,
+    "ast_hash": "2769eaaca40e0f93e0cd5c99e1f1d3b2",
+    "semantic_hash": "2769eaaca40e0f93e0cd5c99e1f1d3b2"
+  },
+  "backend/src/test/java/com/scoutly/api/PackageControllerTest.java": {
+    "mtime": 1796138209.1463165,
+    "seen": 1796139814.5143971,
+    "ast_hash": "c93e05d4e82b93f3775079408a4fc485",
+    "semantic_hash": "c93e05d4e82b93f3775079408a4fc485"
+  },
+  "backend/src/test/java/com/scoutly/api/PartnerBookingPriceTest.java": {
+    "mtime": 1795562437.8202367,
+    "seen": 1796139814.5143976,
+    "ast_hash": "441f65e27724564d6a069b8ce0b65e20",
+    "semantic_hash": "441f65e27724564d6a069b8ce0b65e20"
+  },
+  "backend/src/test/java/com/scoutly/api/PartnerControllerTest.java": {
+    "mtime": 1796138209.1466324,
+    "seen": 1796139814.5143986,
+    "ast_hash": "22c75fa78a0875248accf851837c9f20",
+    "semantic_hash": "22c75fa78a0875248accf851837c9f20"
+  },
+  "backend/src/test/java/com/scoutly/api/PasswordResetServiceTest.java": {
+    "mtime": 1795562437.8202367,
+    "seen": 1796139814.5143993,
+    "ast_hash": "28520e5f44b1f65ae2d5252c8ef6e82d",
+    "semantic_hash": "28520e5f44b1f65ae2d5252c8ef6e82d"
+  },
+  "backend/src/test/java/com/scoutly/api/PostgresMigrationIntegrationTest.java": {
+    "mtime": 1796138209.1470385,
+    "seen": 1796139814.5143998,
+    "ast_hash": "0173465f6eabb426a3ac4806634b08e8",
+    "semantic_hash": "0173465f6eabb426a3ac4806634b08e8"
+  },
+  "backend/src/test/java/com/scoutly/api/ProfilePhotoStorageTest.java": {
+    "mtime": 1795562437.8202367,
+    "seen": 1796139814.5144007,
+    "ast_hash": "260d1d3efe24da7c2942d39760322e11",
+    "semantic_hash": "260d1d3efe24da7c2942d39760322e11"
+  },
+  "backend/src/test/java/com/scoutly/api/RlsContextFilterTest.java": {
+    "mtime": 1795562437.8202367,
+    "seen": 1796139814.5144014,
+    "ast_hash": "64bd2c3841d627c0206b477498f00b9b",
+    "semantic_hash": "64bd2c3841d627c0206b477498f00b9b"
+  },
+  "backend/src/test/java/com/scoutly/api/RoadRouteServiceTest.java": {
+    "mtime": 1796138209.1476042,
+    "seen": 1796139814.5144022,
+    "ast_hash": "e37f398b88f45448663808a4850669a9",
+    "semantic_hash": "e37f398b88f45448663808a4850669a9"
+  },
+  "backend/src/test/java/com/scoutly/api/SecurityConfigIntegrationTest.java": {
+    "mtime": 1796138209.1479206,
+    "seen": 1796139814.5144026,
+    "ast_hash": "2b4cf6bfbfaf3729fb84d56bc87c99e6",
+    "semantic_hash": "2b4cf6bfbfaf3729fb84d56bc87c99e6"
+  },
+  "backend/src/test/java/com/scoutly/api/TravelPreferencesControllerTest.java": {
+    "mtime": 1795562437.8202367,
+    "seen": 1796139814.5144033,
+    "ast_hash": "62c3b5f8926706a4ccb6e3b19a749238",
+    "semantic_hash": "62c3b5f8926706a4ccb6e3b19a749238"
+  },
+  "backend/src/test/java/com/scoutly/api/UnifiedInventoryServiceTest.java": {
+    "mtime": 1796138209.1483457,
+    "seen": 1796139814.514404,
+    "ast_hash": "e14e0b8e246d73ea27c003794bdcb207",
+    "semantic_hash": "e14e0b8e246d73ea27c003794bdcb207"
+  },
+  "backend/src/test/java/com/scoutly/api/UserSavedDataControllerTest.java": {
+    "mtime": 1795562437.8202367,
+    "seen": 1796139814.5144048,
+    "ast_hash": "3cc39cd246d3c21a4d1045e58c1736b3",
+    "semantic_hash": "3cc39cd246d3c21a4d1045e58c1736b3"
+  },
+  "backend/src/test/java/com/scoutly/api/VisaControllerTest.java": {
+    "mtime": 1796138209.1483457,
+    "seen": 1796139814.5144055,
+    "ast_hash": "bab00ad08505480984c44e2787056560",
+    "semantic_hash": "bab00ad08505480984c44e2787056560"
+  },
+  "backend/src/test/java/com/scoutly/api/WebConfigTest.java": {
+    "mtime": 1795562437.8202367,
+    "seen": 1796139814.5144062,
+    "ast_hash": "e0760fed509a8ba79c274d5aef6f8f1c",
+    "semantic_hash": "e0760fed509a8ba79c274d5aef6f8f1c"
+  },
+  "backend/src/test/java/com/scoutly/api/ZenTravelToolsTest.java": {
+    "mtime": 1796138209.1489835,
+    "seen": 1796139814.514407,
+    "ast_hash": "4c90a253103242c29571a27ef4b00547",
+    "semantic_hash": "4c90a253103242c29571a27ef4b00547"
+  },
+  "devtools_options.yaml": {
+    "mtime": 1795560500.24704,
+    "seen": 1796139814.5144076,
+    "ast_hash": "d1ff5187b1b67653e7357395895e8449",
+    "semantic_hash": "d1ff5187b1b67653e7357395895e8449"
+  },
+  "ios/Flutter/flutter_export_environment.sh": {
+    "mtime": 1795561691.8953624,
+    "seen": 1796139814.5144112,
+    "ast_hash": "437fe1fe36e292b456c1e860238ca77e",
+    "semantic_hash": "437fe1fe36e292b456c1e860238ca77e"
+  },
+  "ios/Runner/AppDelegate.swift": {
+    "mtime": 1795560500.2488713,
+    "seen": 1796139814.514412,
+    "ast_hash": "2bd8469f2a4b701ff582f6574e58b13c",
+    "semantic_hash": "2bd8469f2a4b701ff582f6574e58b13c"
+  },
+  "ios/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json": {
+    "mtime": 1795560500.248911,
+    "seen": 1796139814.5144126,
+    "ast_hash": "c3cdf9688b604d14f2e76a8287e16167",
+    "semantic_hash": "c3cdf9688b604d14f2e76a8287e16167"
+  },
+  "ios/Runner/Assets.xcassets/LaunchImage.imageset/Contents.json": {
+    "mtime": 1795560500.2489364,
+    "seen": 1796139814.5144134,
+    "ast_hash": "770f4f65e02ca2fc57f46f4f4148d15d",
+    "semantic_hash": "770f4f65e02ca2fc57f46f4f4148d15d"
+  },
+  "ios/Runner/GeneratedPluginRegistrant.h": {
+    "mtime": 1795560500.2491503,
+    "seen": 1796139814.5144143,
+    "ast_hash": "decb9041b5e91a07e66f4664e5dac408",
+    "semantic_hash": "decb9041b5e91a07e66f4664e5dac408"
+  },
+  "ios/Runner/GeneratedPluginRegistrant.m": {
+    "mtime": 1795560500.2491503,
+    "seen": 1796139814.514415,
+    "ast_hash": "2c67cbd8f2f1e2f425d239eb398c963d",
+    "semantic_hash": "2c67cbd8f2f1e2f425d239eb398c963d"
+  },
+  "ios/Runner/Runner-Bridging-Header.h": {
+    "mtime": 1795560500.2491503,
+    "seen": 1796139814.514416,
+    "ast_hash": "e07862ac930ed4d8479185d52c6cc66d",
+    "semantic_hash": "e07862ac930ed4d8479185d52c6cc66d"
+  },
+  "ios/Runner/SceneDelegate.swift": {
+    "mtime": 1795560500.2491503,
+    "seen": 1796139814.5144165,
+    "ast_hash": "748d701e783e68faf618c00464257a19",
+    "semantic_hash": "748d701e783e68faf618c00464257a19"
+  },
+  "ios/RunnerTests/RunnerTests.swift": {
+    "mtime": 1795560500.2491503,
+    "seen": 1796139814.5144174,
+    "ast_hash": "a225a382d14d7b16b6f602a5c1d49331",
+    "semantic_hash": "a225a382d14d7b16b6f602a5c1d49331"
+  },
+  "l10n.yaml": {
+    "mtime": 1795560500.2491503,
+    "seen": 1796139814.514418,
+    "ast_hash": "0e504419c6dfe46e7a8dd35650c15787",
+    "semantic_hash": "0e504419c6dfe46e7a8dd35650c15787"
+  },
+  "lib/core/constants/app_colors.dart": {
+    "mtime": 1796138209.149316,
+    "seen": 1796139814.5144186,
+    "ast_hash": "3f3d8d023fc932594dfe9db5f5d16aa1",
+    "semantic_hash": "3f3d8d023fc932594dfe9db5f5d16aa1"
+  },
+  "lib/core/constants/app_theme.dart": {
+    "mtime": 1795560500.2493148,
+    "seen": 1796139814.5144193,
+    "ast_hash": "e1ea484ef5f0feb921163f9340e3ecfc",
+    "semantic_hash": "e1ea484ef5f0feb921163f9340e3ecfc"
+  },
+  "lib/core/constants/country_codes.dart": {
+    "mtime": 1795560500.2493148,
+    "seen": 1796139814.5144203,
+    "ast_hash": "d8377b20c1649e49d425e07622e42837",
+    "semantic_hash": "d8377b20c1649e49d425e07622e42837"
+  },
+  "lib/core/constants/currency_rates.dart": {
+    "mtime": 1795560500.2493148,
+    "seen": 1796139814.514421,
+    "ast_hash": "2891c2240d77c224b505672fd16130bc",
+    "semantic_hash": "2891c2240d77c224b505672fd16130bc"
+  },
+  "lib/core/constants/libya_scope.dart": {
+    "mtime": 1796138209.1495097,
+    "seen": 1796139814.5144217,
+    "ast_hash": "156f51c5c11d35e54745e07f2e9f2810",
+    "semantic_hash": "156f51c5c11d35e54745e07f2e9f2810"
+  },
+  "lib/core/constants/media_urls.dart": {
+    "mtime": 1795560500.2493148,
+    "seen": 1796139814.5144224,
+    "ast_hash": "9402c27bc6e14d1cef0e89202b6837ec",
+    "semantic_hash": "9402c27bc6e14d1cef0e89202b6837ec"
+  },
+  "lib/core/services/api_result.dart": {
+    "mtime": 1795560500.2493148,
+    "seen": 1796139814.5144234,
+    "ast_hash": "c978de311640aac67a384a9fce7c8467",
+    "semantic_hash": "c978de311640aac67a384a9fce7c8467"
+  },
+  "lib/core/services/api_service.dart": {
+    "mtime": 1796138209.1500077,
+    "seen": 1796139814.5144238,
+    "ast_hash": "0d4834d962332221a80cd95cc256e37e",
+    "semantic_hash": "0d4834d962332221a80cd95cc256e37e"
+  },
+  "lib/core/services/connectivity_service.dart": {
+    "mtime": 1795560500.2494485,
+    "seen": 1796139814.5144246,
+    "ast_hash": "1ddc510caa59fa6433e6b7daa6a85ff3",
+    "semantic_hash": "1ddc510caa59fa6433e6b7daa6a85ff3"
+  },
+  "lib/core/services/currency_service.dart": {
+    "mtime": 1795560500.2494485,
+    "seen": 1796139814.5144253,
+    "ast_hash": "9b1c69c3ae133b419da3390ee0ba7f6f",
+    "semantic_hash": "9b1c69c3ae133b419da3390ee0ba7f6f"
+  },
+  "lib/core/services/current_location_service.dart": {
+    "mtime": 1795560500.2494485,
+    "seen": 1796139814.514426,
+    "ast_hash": "e234ed279927c3b950a101828f16c5b1",
+    "semantic_hash": "e234ed279927c3b950a101828f16c5b1"
+  },
+  "lib/core/services/location_settings_service.dart": {
+    "mtime": 1795560500.2494485,
+    "seen": 1796139814.514427,
+    "ast_hash": "9059a720cea2261ea78e1a63e1526dcf",
+    "semantic_hash": "9059a720cea2261ea78e1a63e1526dcf"
+  },
+  "lib/core/services/price_comparison.dart": {
+    "mtime": 1795560500.2494485,
+    "seen": 1796139814.514428,
+    "ast_hash": "b44e6803d926e2bc41816aac22593569",
+    "semantic_hash": "b44e6803d926e2bc41816aac22593569"
+  },
+  "lib/core/services/push_notification_service.dart": {
+    "mtime": 1795562437.8259397,
+    "seen": 1796139814.5144284,
+    "ast_hash": "cd8cddae332cc47ccc71175b563b1ed2",
+    "semantic_hash": "cd8cddae332cc47ccc71175b563b1ed2"
+  },
+  "lib/core/services/social_auth_service.dart": {
+    "mtime": 1795560500.2494485,
+    "seen": 1796139814.514429,
+    "ast_hash": "b118b4450abb3546060772dbb4c33be5",
+    "semantic_hash": "b118b4450abb3546060772dbb4c33be5"
+  },
+  "lib/core/services/user_settings_sync.dart": {
+    "mtime": 1795560500.2494485,
+    "seen": 1796139814.51443,
+    "ast_hash": "ee88416492a1f5dc72906dbeb51f123c",
+    "semantic_hash": "ee88416492a1f5dc72906dbeb51f123c"
+  },
+  "lib/core/utils/auth_fonts.dart": {
+    "mtime": 1795560500.2494485,
+    "seen": 1796139814.5144305,
+    "ast_hash": "85df8e25a0756c12d0debadde125c23b",
+    "semantic_hash": "85df8e25a0756c12d0debadde125c23b"
+  },
+  "lib/core/utils/car_geo.dart": {
+    "mtime": 1795560500.2499244,
+    "seen": 1796139814.5144312,
+    "ast_hash": "d13c2778fd1fd03157cd3bd0301a473b",
+    "semantic_hash": "d13c2778fd1fd03157cd3bd0301a473b"
+  },
+  "lib/core/utils/date_time_utils.dart": {
+    "mtime": 1795560500.2499244,
+    "seen": 1796139814.514432,
+    "ast_hash": "5bfedc5ec3a78a83c3135b698c47991c",
+    "semantic_hash": "5bfedc5ec3a78a83c3135b698c47991c"
+  },
+  "lib/core/utils/hotel_geo.dart": {
+    "mtime": 1795560500.2499244,
+    "seen": 1796139814.5144327,
+    "ast_hash": "f37589b65ea005a14967ba9e38385bf3",
+    "semantic_hash": "f37589b65ea005a14967ba9e38385bf3"
+  },
+  "lib/core/utils/money_format.dart": {
+    "mtime": 1795560500.2499244,
+    "seen": 1796139814.5144334,
+    "ast_hash": "f4e71293aeabc7538304dc30af2e3539",
+    "semantic_hash": "f4e71293aeabc7538304dc30af2e3539"
+  },
+  "lib/core/utils/price_format.dart": {
+    "mtime": 1795560500.2499244,
+    "seen": 1796139814.514434,
+    "ast_hash": "02c0e41ec57d01aeed2c7a85b05f8f55",
+    "semantic_hash": "02c0e41ec57d01aeed2c7a85b05f8f55"
+  },
+  "lib/core/utils/validators.dart": {
+    "mtime": 1795560500.2499244,
+    "seen": 1796139814.5144348,
+    "ast_hash": "6adf4e1177d83b86990064e8a3d7bb1d",
+    "semantic_hash": "6adf4e1177d83b86990064e8a3d7bb1d"
+  },
+  "lib/features/admin/logic/hotel_location_parser.dart": {
+    "mtime": 1795560500.250026,
+    "seen": 1796139814.5144353,
+    "ast_hash": "bc695aa338210b818ab0ce4b60876a88",
+    "semantic_hash": "bc695aa338210b818ab0ce4b60876a88"
+  },
+  "lib/features/admin/presentation/screens/admin_catalog_management.dart": {
+    "mtime": 1795560500.2500756,
+    "seen": 1796139814.514436,
+    "ast_hash": "d53aa074d270069955ae51fba3991a50",
+    "semantic_hash": "d53aa074d270069955ae51fba3991a50"
+  },
+  "lib/features/admin/presentation/screens/admin_dashboard_screen.dart": {
+    "mtime": 1796138209.1510565,
+    "seen": 1796139814.514437,
+    "ast_hash": "1179ab372c8df164b47fcb2cc91e7ccf",
+    "semantic_hash": "1179ab372c8df164b47fcb2cc91e7ccf"
+  },
+  "lib/features/admin/presentation/screens/admin_legacy_attraction_review_dialog.dart": {
+    "mtime": 1795560500.2501824,
+    "seen": 1796139814.5144374,
+    "ast_hash": "ef7d7cfa8330bc19b6e478c6f15779f0",
+    "semantic_hash": "ef7d7cfa8330bc19b6e478c6f15779f0"
+  },
+  "lib/features/admin/presentation/screens/admin_lyd_rate_panel.dart": {
+    "mtime": 1795560500.2501824,
+    "seen": 1796139814.5144382,
+    "ast_hash": "f57bb332d3489acc90c3a4582afb675a",
+    "semantic_hash": "f57bb332d3489acc90c3a4582afb675a"
+  },
+  "lib/features/admin/presentation/screens/admin_offer_stops_editor.dart": {
+    "mtime": 1795560500.2501824,
+    "seen": 1796139814.5144386,
+    "ast_hash": "2772322ef5e93bf990d5027d897effa8",
+    "semantic_hash": "2772322ef5e93bf990d5027d897effa8"
+  },
+  "lib/features/admin/presentation/screens/admin_partners_management.dart": {
+    "mtime": 1795560500.2501824,
+    "seen": 1796139814.5144393,
+    "ast_hash": "bcfcb91c2ad1450410c2a8e739f33d9f",
+    "semantic_hash": "bcfcb91c2ad1450410c2a8e739f33d9f"
+  },
+  "lib/features/admin/presentation/screens/car_pickup_point_picker.dart": {
+    "mtime": 1795562437.8259397,
+    "seen": 1796139814.5144403,
+    "ast_hash": "87caea0c5b19f72a76afa8530d62cda6",
+    "semantic_hash": "87caea0c5b19f72a76afa8530d62cda6"
+  },
+  "lib/features/admin/presentation/screens/partner_dashboard_screen.dart": {
+    "mtime": 1796138209.1516614,
+    "seen": 1796139814.514441,
+    "ast_hash": "fae00334b309b386ee356a5f119a2870",
+    "semantic_hash": "fae00334b309b386ee356a5f119a2870"
+  },
+  "lib/features/aircraft/airbus_a320.dart": {
+    "mtime": 1795560500.2501824,
+    "seen": 1796139814.5144417,
+    "ast_hash": "8910ae9f2d2f0ebea422f532693f6c62",
+    "semantic_hash": "8910ae9f2d2f0ebea422f532693f6c62"
+  },
+  "lib/features/aircraft/aircraft.dart": {
+    "mtime": 1795560500.2509146,
+    "seen": 1796139814.5144424,
+    "ast_hash": "609bbf90dcbce409fefe3b08878cf31b",
+    "semantic_hash": "609bbf90dcbce409fefe3b08878cf31b"
+  },
+  "lib/features/aircraft/aircraft_catalog.dart": {
+    "mtime": 1796138209.1526456,
+    "seen": 1796139814.5144432,
+    "ast_hash": "d54b0305283f3635a53c818b75bc9e8c",
+    "semantic_hash": "d54b0305283f3635a53c818b75bc9e8c"
+  },
+  "lib/features/aircraft/atr72.dart": {
+    "mtime": 1795560500.2509146,
+    "seen": 1796139814.514444,
+    "ast_hash": "a344375d1cf9014e4ed68871d57b6dca",
+    "semantic_hash": "a344375d1cf9014e4ed68871d57b6dca"
+  },
+  "lib/features/attractions/logic/attractions_controller.dart": {
+    "mtime": 1795560500.2509477,
+    "seen": 1796139814.5144448,
+    "ast_hash": "d5a7bb9970ecea1321a29e9c05391646",
+    "semantic_hash": "d5a7bb9970ecea1321a29e9c05391646"
+  },
+  "lib/features/attractions/presentation/attraction_category.dart": {
+    "mtime": 1795560500.2509477,
+    "seen": 1796139814.5144455,
+    "ast_hash": "c93fd4b30ae7103430669cb1bdf7eb27",
+    "semantic_hash": "c93fd4b30ae7103430669cb1bdf7eb27"
+  },
+  "lib/features/attractions/presentation/screens/attraction_detail_screen.dart": {
+    "mtime": 1796138209.153061,
+    "seen": 1796139814.5144463,
+    "ast_hash": "27383a537a5c94d1e09b0a720ac0434a",
+    "semantic_hash": "27383a537a5c94d1e09b0a720ac0434a"
+  },
+  "lib/features/attractions/presentation/screens/attractions_screen.dart": {
+    "mtime": 1795560500.2510984,
+    "seen": 1796139814.5144467,
+    "ast_hash": "6a00a82b6363cfb3551b3692890022bb",
+    "semantic_hash": "6a00a82b6363cfb3551b3692890022bb"
+  },
+  "lib/features/auth/logic/auth_controller.dart": {
+    "mtime": 1795560500.2512171,
+    "seen": 1796139814.5144477,
+    "ast_hash": "c665dabb00873f0a396726506d6b09f0",
+    "semantic_hash": "c665dabb00873f0a396726506d6b09f0"
+  },
+  "lib/features/auth/presentation/models/country_phone_option.dart": {
+    "mtime": 1795560500.2512748,
+    "seen": 1796139814.5144484,
+    "ast_hash": "e1baaa02b1171629e7834f0509781b8a",
+    "semantic_hash": "e1baaa02b1171629e7834f0509781b8a"
+  },
+  "lib/features/auth/presentation/screens/auth_shared.dart": {
+    "mtime": 1795560500.2512748,
+    "seen": 1796139814.5144491,
+    "ast_hash": "51c571659236a1220f7f5a279a73e1da",
+    "semantic_hash": "51c571659236a1220f7f5a279a73e1da"
+  },
+  "lib/features/auth/presentation/screens/forgot_password_screen.dart": {
+    "mtime": 1795560500.2513635,
+    "seen": 1796139814.5144496,
+    "ast_hash": "614eaffe16f3a2f65b47091c5e7f6303",
+    "semantic_hash": "614eaffe16f3a2f65b47091c5e7f6303"
+  },
+  "lib/features/auth/presentation/screens/login_screen.dart": {
+    "mtime": 1795560500.2513635,
+    "seen": 1796139814.5144506,
+    "ast_hash": "d280678dbb1045c0bbdaa5ec6e4a35c1",
+    "semantic_hash": "d280678dbb1045c0bbdaa5ec6e4a35c1"
+  },
+  "lib/features/auth/presentation/screens/register_screen.dart": {
+    "mtime": 1795560500.2513635,
+    "seen": 1796139814.5144513,
+    "ast_hash": "68a374111c28507f59390881a9b09773",
+    "semantic_hash": "68a374111c28507f59390881a9b09773"
+  },
+  "lib/features/auth/presentation/screens/reset_password_screen.dart": {
+    "mtime": 1795560500.2513635,
+    "seen": 1796139814.514452,
+    "ast_hash": "e0f2c97a5bee60b2b228df6aa6648ac0",
+    "semantic_hash": "e0f2c97a5bee60b2b228df6aa6648ac0"
+  },
+  "lib/features/auth/presentation/screens/verify_screen.dart": {
+    "mtime": 1795560500.2513635,
+    "seen": 1796139814.5144525,
+    "ast_hash": "68a8df85b5ada0b0b264b5fdab55e391",
+    "semantic_hash": "68a8df85b5ada0b0b264b5fdab55e391"
+  },
+  "lib/features/auth/presentation/widgets/auth_text_field.dart": {
+    "mtime": 1795560500.2513635,
+    "seen": 1796139814.5144532,
+    "ast_hash": "ba111c8827c14329164fb66e047f46d8",
+    "semantic_hash": "ba111c8827c14329164fb66e047f46d8"
+  },
+  "lib/features/auth/presentation/widgets/photo_picker_avatar.dart": {
+    "mtime": 1795560500.2515876,
+    "seen": 1796139814.5144541,
+    "ast_hash": "86bddfcc51d524b86075da039a6ea58b",
+    "semantic_hash": "86bddfcc51d524b86075da039a6ea58b"
+  },
+  "lib/features/car_rental/logic/car_controller.dart": {
+    "mtime": 1795560500.251644,
+    "seen": 1796139814.5144548,
+    "ast_hash": "5b54065debee80f51668d73f0d14fb47",
+    "semantic_hash": "5b54065debee80f51668d73f0d14fb47"
+  },
+  "lib/features/car_rental/presentation/car_labels.dart": {
+    "mtime": 1795560500.251644,
+    "seen": 1796139814.5144556,
+    "ast_hash": "4596d90770f2a72089add6caff4b4599",
+    "semantic_hash": "4596d90770f2a72089add6caff4b4599"
+  },
+  "lib/features/car_rental/presentation/screens/car_booking_confirmed_screen.dart": {
+    "mtime": 1795560500.2517414,
+    "seen": 1796139814.514456,
+    "ast_hash": "00c8387c036eacd69ee2ab4b65a50b3b",
+    "semantic_hash": "00c8387c036eacd69ee2ab4b65a50b3b"
+  },
+  "lib/features/car_rental/presentation/screens/car_booking_screen.dart": {
+    "mtime": 1795560500.2517633,
+    "seen": 1796139814.5144567,
+    "ast_hash": "0db7e5ae14b4650c2ebee2a0cc9fcc55",
+    "semantic_hash": "0db7e5ae14b4650c2ebee2a0cc9fcc55"
+  },
+  "lib/features/car_rental/presentation/screens/car_detail_screen.dart": {
+    "mtime": 1795560500.2517633,
+    "seen": 1796139814.5144577,
+    "ast_hash": "ebc5354c5de5f989c3ab1777ec7896c2",
+    "semantic_hash": "ebc5354c5de5f989c3ab1777ec7896c2"
+  },
+  "lib/features/car_rental/presentation/screens/car_rental_screen.dart": {
+    "mtime": 1796138209.153061,
+    "seen": 1796139814.5144594,
+    "ast_hash": "8a105ef254874d79415070f65197fd60",
+    "semantic_hash": "8a105ef254874d79415070f65197fd60"
+  },
+  "lib/features/car_rental/presentation/screens/car_search_screen.dart": {
+    "mtime": 1795560500.2517633,
+    "seen": 1796139814.5144603,
+    "ast_hash": "e58375a9c00fa734c052135cf1f717d1",
+    "semantic_hash": "e58375a9c00fa734c052135cf1f717d1"
+  },
+  "lib/features/car_rental/presentation/widgets/car_widgets.dart": {
+    "mtime": 1795560500.2517633,
+    "seen": 1796139814.514461,
+    "ast_hash": "3ce60e0c2e3b21b0cb83ade86c4f88c4",
+    "semantic_hash": "3ce60e0c2e3b21b0cb83ade86c4f88c4"
+  },
+  "lib/features/chatbot/logic/chatbot_controller.dart": {
+    "mtime": 1796138209.1535714,
+    "seen": 1796139814.5144618,
+    "ast_hash": "52a4b9af10cd3998b80860eaccd9b106",
+    "semantic_hash": "52a4b9af10cd3998b80860eaccd9b106"
+  },
+  "lib/features/chatbot/presentation/screens/chat_history_screen.dart": {
+    "mtime": 1795560500.2523723,
+    "seen": 1796139814.5144622,
+    "ast_hash": "2c958a1c73b8b6561027c671fe0c1bce",
+    "semantic_hash": "2c958a1c73b8b6561027c671fe0c1bce"
+  },
+  "lib/features/chatbot/presentation/screens/chatbot_screen.dart": {
+    "mtime": 1796138209.1535714,
+    "seen": 1796139814.514463,
+    "ast_hash": "3f77477c95bd492449d52dea2addd5ce",
+    "semantic_hash": "3f77477c95bd492449d52dea2addd5ce"
+  },
+  "lib/features/chatbot/presentation/screens/package_checkout_screen.dart": {
+    "mtime": 1796138209.154078,
+    "seen": 1796139814.5144637,
+    "ast_hash": "0e09350df42d3a4dd7dd42a2ecf29ee5",
+    "semantic_hash": "0e09350df42d3a4dd7dd42a2ecf29ee5"
+  },
+  "lib/features/chatbot/presentation/screens/package_confirmed_screen.dart": {
+    "mtime": 1796138209.1542578,
+    "seen": 1796139814.5144646,
+    "ast_hash": "9b8a6e2ef25e6a67449be393f318b620",
+    "semantic_hash": "9b8a6e2ef25e6a67449be393f318b620"
+  },
+  "lib/features/chatbot/presentation/widgets/itinerary_card.dart": {
+    "mtime": 1795560500.252411,
+    "seen": 1796139814.514465,
+    "ast_hash": "409a0132993287f9340edd32028993f6",
+    "semantic_hash": "409a0132993287f9340edd32028993f6"
+  },
+  "lib/features/chatbot/presentation/widgets/package_card.dart": {
+    "mtime": 1796138209.1544344,
+    "seen": 1796139814.5144658,
+    "ast_hash": "3aa3f34941b33ef14e3b9caabf3f6f78",
+    "semantic_hash": "3aa3f34941b33ef14e3b9caabf3f6f78"
+  },
+  "lib/features/favorites/logic/favorites_controller.dart": {
+    "mtime": 1795560500.2525146,
+    "seen": 1796139814.5144665,
+    "ast_hash": "2cd7e8983a4032c8c870245cfd113e78",
+    "semantic_hash": "2cd7e8983a4032c8c870245cfd113e78"
+  },
+  "lib/features/favorites/presentation/screens/favorites_screen.dart": {
+    "mtime": 1795560500.2525628,
+    "seen": 1796139814.514467,
+    "ast_hash": "b71370f8324ac2368794ffe66e3c8113",
+    "semantic_hash": "b71370f8324ac2368794ffe66e3c8113"
+  },
+  "lib/features/flight_booking/logic/flexible_flight_selection.dart": {
+    "mtime": 1795560500.252605,
+    "seen": 1796139814.514468,
+    "ast_hash": "c9cd1363f6b99ba676822df9031d249d",
+    "semantic_hash": "c9cd1363f6b99ba676822df9031d249d"
+  },
+  "lib/features/flight_booking/logic/flight_checkout_passenger.dart": {
+    "mtime": 1795560500.2526205,
+    "seen": 1796139814.5144687,
+    "ast_hash": "112c11600912d437ca214051a41d98a6",
+    "semantic_hash": "112c11600912d437ca214051a41d98a6"
+  },
+  "lib/features/flight_booking/logic/flight_controller.dart": {
+    "mtime": 1796138209.1546311,
+    "seen": 1796139814.5144694,
+    "ast_hash": "fb445519125dfa061f33a4ee56d3dd61",
+    "semantic_hash": "fb445519125dfa061f33a4ee56d3dd61"
+  },
+  "lib/features/flight_booking/logic/tickets_pdf.dart": {
+    "mtime": 1795562437.8259397,
+    "seen": 1796139814.5144699,
+    "ast_hash": "c69ba6ff2b50a0f48e7e90c08f8a79a8",
+    "semantic_hash": "c69ba6ff2b50a0f48e7e90c08f8a79a8"
+  },
+  "lib/features/flight_booking/presentation/screens/booking_confirmed_screen.dart": {
+    "mtime": 1796138209.1549778,
+    "seen": 1796139814.5144706,
+    "ast_hash": "8e57572f16c84bd8762369e38556a719",
+    "semantic_hash": "8e57572f16c84bd8762369e38556a719"
+  },
+  "lib/features/flight_booking/presentation/screens/flight_checkout_shared_components.dart": {
+    "mtime": 1795560500.2530348,
+    "seen": 1796139814.5144715,
+    "ast_hash": "350de268afbc166882448b17069d7c3b",
+    "semantic_hash": "350de268afbc166882448b17069d7c3b"
+  },
+  "lib/features/flight_booking/presentation/screens/flight_review_pay_screen.dart": {
+    "mtime": 1795560500.2530348,
+    "seen": 1796139814.5144722,
+    "ast_hash": "f0b34579c0b42d1ffed650ea35c859fd",
+    "semantic_hash": "f0b34579c0b42d1ffed650ea35c859fd"
+  },
+  "lib/features/flight_booking/presentation/screens/flight_search_screen.dart": {
+    "mtime": 1795560500.2530348,
+    "seen": 1796139814.5144727,
+    "ast_hash": "406fd8ccc1d4c18f71c7899a8266124d",
+    "semantic_hash": "406fd8ccc1d4c18f71c7899a8266124d"
+  },
+  "lib/features/flight_booking/presentation/screens/flight_seat_map_view.dart": {
+    "mtime": 1796138209.1553528,
+    "seen": 1796139814.5144734,
+    "ast_hash": "76be5d4047d0ebc48169a1cc50839f23",
+    "semantic_hash": "76be5d4047d0ebc48169a1cc50839f23"
+  },
+  "lib/features/flight_booking/presentation/screens/flight_seat_widgets.dart": {
+    "mtime": 1795560500.2530348,
+    "seen": 1796139814.5144742,
+    "ast_hash": "88f8b71d81e205ffb5ac2f7a34c62a8b",
+    "semantic_hash": "88f8b71d81e205ffb5ac2f7a34c62a8b"
+  },
+  "lib/features/flight_booking/presentation/screens/flight_trip_details_screen.dart": {
+    "mtime": 1796138209.1557524,
+    "seen": 1796139814.514475,
+    "ast_hash": "8e604976e87e1cabac6d615008443b85",
+    "semantic_hash": "8e604976e87e1cabac6d615008443b85"
+  },
+  "lib/features/flight_booking/presentation/screens/search_flight_screen.dart": {
+    "mtime": 1796138209.156306,
+    "seen": 1796139814.5144756,
+    "ast_hash": "c4c2408092c18da9f9edb9ed1f34e468",
+    "semantic_hash": "c4c2408092c18da9f9edb9ed1f34e468"
+  },
+  "lib/features/flight_booking/presentation/widgets/flexible_flight_dates_button.dart": {
+    "mtime": 1795560500.2530348,
+    "seen": 1796139814.5144763,
+    "ast_hash": "5dd0547042f71154f778907f6fc6b3c5",
+    "semantic_hash": "5dd0547042f71154f778907f6fc6b3c5"
+  },
+  "lib/features/home/presentation/screens/home_screen.dart": {
+    "mtime": 1796138209.1567369,
+    "seen": 1796139814.514477,
+    "ast_hash": "6c43bf871e33f39d09d3960d4a7a3418",
+    "semantic_hash": "6c43bf871e33f39d09d3960d4a7a3418"
+  },
+  "lib/features/home/presentation/screens/packages_list_screen.dart": {
+    "mtime": 1795560500.2536912,
+    "seen": 1796139814.5144775,
+    "ast_hash": "c8b9ded427da228081ab7b23e08aab88",
+    "semantic_hash": "c8b9ded427da228081ab7b23e08aab88"
+  },
+  "lib/features/hotel_booking/logic/hotel_controller.dart": {
+    "mtime": 1795560500.2537558,
+    "seen": 1796139814.5144784,
+    "ast_hash": "954c60127e6724c8dacd7bb09885c9f8",
+    "semantic_hash": "954c60127e6724c8dacd7bb09885c9f8"
+  },
+  "lib/features/hotel_booking/presentation/hotel_labels.dart": {
+    "mtime": 1795560500.2537558,
+    "seen": 1796139814.5144792,
+    "ast_hash": "cf80ccdf36d049f6dbd0e1c556f48fba",
+    "semantic_hash": "cf80ccdf36d049f6dbd0e1c556f48fba"
+  },
+  "lib/features/hotel_booking/presentation/screens/hotel_booking_screen.dart": {
+    "mtime": 1795560500.253847,
+    "seen": 1796139814.5144799,
+    "ast_hash": "88f4bbae3ef545b1a3bf8135d09d63ac",
+    "semantic_hash": "88f4bbae3ef545b1a3bf8135d09d63ac"
+  },
+  "lib/features/hotel_booking/presentation/screens/hotel_detail_screen.dart": {
+    "mtime": 1795560500.2538629,
+    "seen": 1796139814.5144806,
+    "ast_hash": "afa2def3f88d62e2122a48929d26ee38",
+    "semantic_hash": "afa2def3f88d62e2122a48929d26ee38"
+  },
+  "lib/features/hotel_booking/presentation/screens/hotel_results_screen.dart": {
+    "mtime": 1795560500.2538629,
+    "seen": 1796139814.514481,
+    "ast_hash": "eb386e35bc405a8a00bd35cb3be974fc",
+    "semantic_hash": "eb386e35bc405a8a00bd35cb3be974fc"
+  },
+  "lib/features/hotel_booking/presentation/screens/hotel_search_screen.dart": {
+    "mtime": 1796138209.1572285,
+    "seen": 1796139814.514482,
+    "ast_hash": "640ce54526016bed16f295cf2ee9e0c5",
+    "semantic_hash": "640ce54526016bed16f295cf2ee9e0c5"
+  },
+  "lib/features/hotel_booking/presentation/widgets/hotel_widgets.dart": {
+    "mtime": 1795560500.2538629,
+    "seen": 1796139814.5144827,
+    "ast_hash": "988e0875b790570f20d5338964e5bc9d",
+    "semantic_hash": "988e0875b790570f20d5338964e5bc9d"
+  },
+  "lib/features/nearby/logic/nearby_controller.dart": {
+    "mtime": 1795560500.2540658,
+    "seen": 1796139814.5144832,
+    "ast_hash": "008c30a665157560405992cb2cb6303b",
+    "semantic_hash": "008c30a665157560405992cb2cb6303b"
+  },
+  "lib/features/nearby/presentation/screens/nearby_screen.dart": {
+    "mtime": 1795560500.2541072,
+    "seen": 1796139814.514484,
+    "ast_hash": "5dfdd3f51a0fc69a35b04e14c33d95dd",
+    "semantic_hash": "5dfdd3f51a0fc69a35b04e14c33d95dd"
+  },
+  "lib/features/nearby/presentation/screens/places_map_screen.dart": {
+    "mtime": 1795562437.8259397,
+    "seen": 1796139814.5144846,
+    "ast_hash": "75055cbaf23cb537d162493ce14dad33",
+    "semantic_hash": "75055cbaf23cb537d162493ce14dad33"
+  },
+  "lib/features/notifications/logic/notifications_store.dart": {
+    "mtime": 1795560500.2542095,
+    "seen": 1796139814.5144854,
+    "ast_hash": "2f3857d3a3b819985119b7893fb6687b",
+    "semantic_hash": "2f3857d3a3b819985119b7893fb6687b"
+  },
+  "lib/features/notifications/presentation/screens/notifications_screen.dart": {
+    "mtime": 1795560500.2542708,
+    "seen": 1796139814.514486,
+    "ast_hash": "bac1119f097b96936447fd8e78da3aed",
+    "semantic_hash": "bac1119f097b96936447fd8e78da3aed"
+  },
+  "lib/features/onboarding/presentation/screens/onboarding_screen.dart": {
+    "mtime": 1795560500.2543223,
+    "seen": 1796139814.5144866,
+    "ast_hash": "9d03d5ed9d2fa8c023e2d1a31762057a",
+    "semantic_hash": "9d03d5ed9d2fa8c023e2d1a31762057a"
+  },
+  "lib/features/price_alerts/logic/price_alerts_store.dart": {
+    "mtime": 1795560500.254383,
+    "seen": 1796139814.5144873,
+    "ast_hash": "4fcb0266613aa7278f7feb0433a846e5",
+    "semantic_hash": "4fcb0266613aa7278f7feb0433a846e5"
+  },
+  "lib/features/profile/logic/profile_controller.dart": {
+    "mtime": 1795560500.254431,
+    "seen": 1796139814.514488,
+    "ast_hash": "3c3d3014162ae8d2a0e7a293ee41f251",
+    "semantic_hash": "3c3d3014162ae8d2a0e7a293ee41f251"
+  },
+  "lib/features/profile/presentation/screens/appearance_screen.dart": {
+    "mtime": 1795560500.2544825,
+    "seen": 1796139814.5144885,
+    "ast_hash": "dbdd0b3bfef0fbe74f9a2c883cbe941d",
+    "semantic_hash": "dbdd0b3bfef0fbe74f9a2c883cbe941d"
+  },
+  "lib/features/profile/presentation/screens/change_password_screen.dart": {
+    "mtime": 1795560500.2545066,
+    "seen": 1796139814.5144894,
+    "ast_hash": "fa1bf9bfcc00bd960e8b2d7f471a6b92",
+    "semantic_hash": "fa1bf9bfcc00bd960e8b2d7f471a6b92"
+  },
+  "lib/features/profile/presentation/screens/currency_screen.dart": {
+    "mtime": 1795560500.2545066,
+    "seen": 1796139814.5144901,
+    "ast_hash": "5ffed49a3a7902a0376d86a426e88f83",
+    "semantic_hash": "5ffed49a3a7902a0376d86a426e88f83"
+  },
+  "lib/features/profile/presentation/screens/edit_profile_screen.dart": {
+    "mtime": 1795560500.2545066,
+    "seen": 1796139814.5144906,
+    "ast_hash": "c44cd7f6951fbfd27330151213dd9781",
+    "semantic_hash": "c44cd7f6951fbfd27330151213dd9781"
+  },
+  "lib/features/profile/presentation/screens/language_screen.dart": {
+    "mtime": 1795560500.2545066,
+    "seen": 1796139814.5144913,
+    "ast_hash": "edbfa992710101ea384ee230e161e123",
+    "semantic_hash": "edbfa992710101ea384ee230e161e123"
+  },
+  "lib/features/profile/presentation/screens/notification_settings_screen.dart": {
+    "mtime": 1795560500.2545066,
+    "seen": 1796139814.5144918,
+    "ast_hash": "3d3beae53d64977e0f61645e4d6bc1bf",
+    "semantic_hash": "3d3beae53d64977e0f61645e4d6bc1bf"
+  },
+  "lib/features/profile/presentation/screens/profile_screen.dart": {
+    "mtime": 1795560500.2545066,
+    "seen": 1796139814.514493,
+    "ast_hash": "dcc71d1eb9555af2293369c0cb393cd3",
+    "semantic_hash": "dcc71d1eb9555af2293369c0cb393cd3"
+  },
+  "lib/features/profile/presentation/screens/terms_screen.dart": {
+    "mtime": 1795562437.8274066,
+    "seen": 1796139814.5144935,
+    "ast_hash": "d43217f8c0132e01cffb79d8f0c22a59",
+    "semantic_hash": "d43217f8c0132e01cffb79d8f0c22a59"
+  },
+  "lib/features/profile/presentation/screens/travel_preferences_screen.dart": {
+    "mtime": 1795560500.2545066,
+    "seen": 1796139814.5144942,
+    "ast_hash": "535f96ef5996b4e29fde384af127f339",
+    "semantic_hash": "535f96ef5996b4e29fde384af127f339"
+  },
+  "lib/features/splash/presentation/screen/splash_screen.dart": {
+    "mtime": 1795560500.2548125,
+    "seen": 1796139814.5144947,
+    "ast_hash": "b94511d6183b1685ca6c114c85f3e6de",
+    "semantic_hash": "b94511d6183b1685ca6c114c85f3e6de"
+  },
+  "lib/features/transfers/logic/transfers_controller.dart": {
+    "mtime": 1795560500.254875,
+    "seen": 1796139814.5144954,
+    "ast_hash": "3ad03c97f878d1ab471120475af23ed6",
+    "semantic_hash": "3ad03c97f878d1ab471120475af23ed6"
+  },
+  "lib/features/transfers/presentation/screens/transfers_screen.dart": {
+    "mtime": 1796138209.1575665,
+    "seen": 1796139814.5144963,
+    "ast_hash": "47f4245b97a17d2f1f0606d8ddb267ab",
+    "semantic_hash": "47f4245b97a17d2f1f0606d8ddb267ab"
+  },
+  "lib/features/transfers/presentation/widgets/taxi_ride_status_card.dart": {
+    "mtime": 1795560500.254904,
+    "seen": 1796139814.514497,
+    "ast_hash": "b4d7d4e2d4612abcbeea1553b6ab67be",
+    "semantic_hash": "b4d7d4e2d4612abcbeea1553b6ab67be"
+  },
+  "lib/features/trips/logic/trips_controller.dart": {
+    "mtime": 1796138209.1580133,
+    "seen": 1796139814.5144978,
+    "ast_hash": "42f72fee8cae812f507f81b8d0e3e229",
+    "semantic_hash": "42f72fee8cae812f507f81b8d0e3e229"
+  },
+  "lib/features/trips/presentation/screens/itinerary_screen.dart": {
+    "mtime": 1796138209.158203,
+    "seen": 1796139814.5144982,
+    "ast_hash": "d2114e4f6c8ab6f949c4b34e1ac2d60f",
+    "semantic_hash": "d2114e4f6c8ab6f949c4b34e1ac2d60f"
+  },
+  "lib/features/trips/presentation/screens/my_trips_screen.dart": {
+    "mtime": 1795560500.2552154,
+    "seen": 1796139814.5144992,
+    "ast_hash": "7344548a950397ce9fbff8a053351775",
+    "semantic_hash": "7344548a950397ce9fbff8a053351775"
+  },
+  "lib/features/trips/presentation/screens/offer_day_plan_view.dart": {
+    "mtime": 1796138209.1584709,
+    "seen": 1796139814.5145,
+    "ast_hash": "3f80e123a91613150f6e7c6bf614d454",
+    "semantic_hash": "3f80e123a91613150f6e7c6bf614d454"
+  },
+  "lib/features/trips/presentation/screens/package_detail_screen.dart": {
+    "mtime": 1795560500.2552154,
+    "seen": 1796139814.5145006,
+    "ast_hash": "ee59845ff6eaf316023c797b9679ef15",
+    "semantic_hash": "ee59845ff6eaf316023c797b9679ef15"
+  },
+  "lib/features/trips/presentation/screens/search_flights_screen.dart": {
+    "mtime": 1795560500.2552154,
+    "seen": 1796139814.514501,
+    "ast_hash": "b21b95fc8f42cdb21ab4437ff853af95",
+    "semantic_hash": "b21b95fc8f42cdb21ab4437ff853af95"
+  },
+  "lib/features/trips/presentation/screens/search_hotels_screen.dart": {
+    "mtime": 1795560500.2552154,
+    "seen": 1796139814.5145018,
+    "ast_hash": "513cfd721611e44f39c83111ca2b068e",
+    "semantic_hash": "513cfd721611e44f39c83111ca2b068e"
+  },
+  "lib/features/trips/presentation/screens/trip_details_screen.dart": {
+    "mtime": 1795560500.2552154,
+    "seen": 1796139814.5145028,
+    "ast_hash": "8fe3c2f9265c349710735c64538ac562",
+    "semantic_hash": "8fe3c2f9265c349710735c64538ac562"
+  },
+  "lib/features/trips/presentation/screens/trip_item_card.dart": {
+    "mtime": 1795560500.2552154,
+    "seen": 1796139814.5145035,
+    "ast_hash": "6409eed3ef7b4098c19734bb8d8ec9b9",
+    "semantic_hash": "6409eed3ef7b4098c19734bb8d8ec9b9"
+  },
+  "lib/features/visa/presentation/screens/admin_visa_screen.dart": {
+    "mtime": 1796138209.1586342,
+    "seen": 1796139814.514504,
+    "ast_hash": "b4b34bf72615824b66fe6a7a0350556b",
+    "semantic_hash": "b4b34bf72615824b66fe6a7a0350556b"
+  },
+  "lib/features/visa/presentation/screens/visa_apply_screen.dart": {
+    "mtime": 1796138209.158807,
+    "seen": 1796139814.514505,
+    "ast_hash": "94bbfb3a8135a2485031d8486187bf05",
+    "semantic_hash": "94bbfb3a8135a2485031d8486187bf05"
+  },
+  "lib/features/visa/presentation/screens/visa_screen.dart": {
+    "mtime": 1796138209.158807,
+    "seen": 1796139814.5145054,
+    "ast_hash": "ed8d92b80e38a866d97ccd001e099f21",
+    "semantic_hash": "ed8d92b80e38a866d97ccd001e099f21"
+  },
+  "lib/global_widgets/app_logo.dart": {
+    "mtime": 1795562437.8274066,
+    "seen": 1796139814.514506,
+    "ast_hash": "748d0f84dec129bd0fe48fd3db3e9a6f",
+    "semantic_hash": "748d0f84dec129bd0fe48fd3db3e9a6f"
+  },
+  "lib/global_widgets/app_network_image.dart": {
+    "mtime": 1795560500.255643,
+    "seen": 1796139814.5145068,
+    "ast_hash": "fd06757270a7b36e48e40a729eb279cf",
+    "semantic_hash": "fd06757270a7b36e48e40a729eb279cf"
+  },
+  "lib/global_widgets/app_shell.dart": {
+    "mtime": 1796138209.158807,
+    "seen": 1796139814.5145073,
+    "ast_hash": "67b2ce3894110898479a60f01b1942d8",
+    "semantic_hash": "67b2ce3894110898479a60f01b1942d8"
+  },
+  "lib/global_widgets/app_snackbar.dart": {
+    "mtime": 1795560500.255643,
+    "seen": 1796139814.514508,
+    "ast_hash": "73504234c92bceaedae3a75f7898ba30",
+    "semantic_hash": "73504234c92bceaedae3a75f7898ba30"
+  },
+  "lib/global_widgets/boarding_pass_card.dart": {
+    "mtime": 1795560500.255643,
+    "seen": 1796139814.5145087,
+    "ast_hash": "09682207829db4dfdbb42bf0a6ed30a2",
+    "semantic_hash": "09682207829db4dfdbb42bf0a6ed30a2"
+  },
+  "lib/global_widgets/booking_confirmation_screen.dart": {
+    "mtime": 1795560500.255643,
+    "seen": 1796139814.5145097,
+    "ast_hash": "feaf7d6ecd2bcdd6ce1273d1af4b6d4e",
+    "semantic_hash": "feaf7d6ecd2bcdd6ce1273d1af4b6d4e"
+  },
+  "lib/global_widgets/booking_confirmed_view.dart": {
+    "mtime": 1796138209.158807,
+    "seen": 1796139814.5145104,
+    "ast_hash": "9772d3eacd03c824636712e62b5f3921",
+    "semantic_hash": "9772d3eacd03c824636712e62b5f3921"
+  },
+  "lib/global_widgets/booking_load_error.dart": {
+    "mtime": 1795560500.255643,
+    "seen": 1796139814.5145109,
+    "ast_hash": "0959a543f84caba4bbba97f6dfad50c4",
+    "semantic_hash": "0959a543f84caba4bbba97f6dfad50c4"
+  },
+  "lib/global_widgets/booking_loading_overlay.dart": {
+    "mtime": 1795560500.255643,
+    "seen": 1796139814.5145116,
+    "ast_hash": "909d3de0e97fca618d78cec16cfc6e26",
+    "semantic_hash": "909d3de0e97fca618d78cec16cfc6e26"
+  },
+  "lib/global_widgets/confirm_dialog.dart": {
+    "mtime": 1795560500.255643,
+    "seen": 1796139814.5145123,
+    "ast_hash": "ff0df5008697a770ecdb2b9113f63644",
+    "semantic_hash": "ff0df5008697a770ecdb2b9113f63644"
+  },
+  "lib/global_widgets/currency_amount_text.dart": {
+    "mtime": 1795560500.255643,
+    "seen": 1796139814.5145133,
+    "ast_hash": "1ef16c043ece408d38078245874b5180",
+    "semantic_hash": "1ef16c043ece408d38078245874b5180"
+  },
+  "lib/global_widgets/locale_controller.dart": {
+    "mtime": 1795560500.255643,
+    "seen": 1796139814.514514,
+    "ast_hash": "8a165270cffc3a23b43e722295ffc494",
+    "semantic_hash": "8a165270cffc3a23b43e722295ffc494"
+  },
+  "lib/global_widgets/offline_banner.dart": {
+    "mtime": 1795560500.255643,
+    "seen": 1796139814.5145147,
+    "ast_hash": "ea6d62dc59cc724f2ad5b31747dacb9d",
+    "semantic_hash": "ea6d62dc59cc724f2ad5b31747dacb9d"
+  },
+  "lib/global_widgets/payment_checkout_screen.dart": {
+    "mtime": 1795560500.255643,
+    "seen": 1796139814.5145152,
+    "ast_hash": "a69efc2845c5c68cb1acf55f10d0c977",
+    "semantic_hash": "a69efc2845c5c68cb1acf55f10d0c977"
+  },
+  "lib/global_widgets/payment_method_screen.dart": {
+    "mtime": 1795560500.255643,
+    "seen": 1796139814.5145159,
+    "ast_hash": "c766e6fbfac8489c41b377d187a39ebb",
+    "semantic_hash": "c766e6fbfac8489c41b377d187a39ebb"
+  },
+  "lib/global_widgets/payment_methods_card.dart": {
+    "mtime": 1795560500.255643,
+    "seen": 1796139814.5145168,
+    "ast_hash": "98cf3d2fa1eefb206c1e218620438379",
+    "semantic_hash": "98cf3d2fa1eefb206c1e218620438379"
+  },
+  "lib/global_widgets/phone_field.dart": {
+    "mtime": 1795560500.255643,
+    "seen": 1796139814.5145173,
+    "ast_hash": "fb64225cdb1356b439338ff818435dcc",
+    "semantic_hash": "fb64225cdb1356b439338ff818435dcc"
+  },
+  "lib/global_widgets/price_comparison_controls.dart": {
+    "mtime": 1795560500.255643,
+    "seen": 1796139814.514518,
+    "ast_hash": "2009fa61b84b39b00693082b1e8ece31",
+    "semantic_hash": "2009fa61b84b39b00693082b1e8ece31"
+  },
+  "lib/global_widgets/review_form_sheet.dart": {
+    "mtime": 1795560500.255643,
+    "seen": 1796139814.5145187,
+    "ast_hash": "57df1dadc4cb7e7c3b936111638bdaef",
+    "semantic_hash": "57df1dadc4cb7e7c3b936111638bdaef"
+  },
+  "lib/global_widgets/theme_controller.dart": {
+    "mtime": 1795560500.255643,
+    "seen": 1796139814.5145195,
+    "ast_hash": "51523feba129dd128c7f85f83eb35466",
+    "semantic_hash": "51523feba129dd128c7f85f83eb35466"
+  },
+  "lib/global_widgets/ticket_qr_screen.dart": {
+    "mtime": 1795560500.255643,
+    "seen": 1796139814.5145204,
+    "ast_hash": "b7bed5ebb391c281c27e7b14134f9c69",
+    "semantic_hash": "b7bed5ebb391c281c27e7b14134f9c69"
+  },
+  "lib/global_widgets/ui/app_badges.dart": {
+    "mtime": 1795560500.255643,
+    "seen": 1796139814.514521,
+    "ast_hash": "1579511199414af69e63bd40ec8d8c90",
+    "semantic_hash": "1579511199414af69e63bd40ec8d8c90"
+  },
+  "lib/global_widgets/ui/app_button.dart": {
+    "mtime": 1795560500.2562945,
+    "seen": 1796139814.5145216,
+    "ast_hash": "e69fbc2084661b1fe22d3a62fbf9f4f5",
+    "semantic_hash": "e69fbc2084661b1fe22d3a62fbf9f4f5"
+  },
+  "lib/global_widgets/ui/app_card.dart": {
+    "mtime": 1795560500.2562945,
+    "seen": 1796139814.5145223,
+    "ast_hash": "e06270edffdbdbc5408f26b65e6e32c2",
+    "semantic_hash": "e06270edffdbdbc5408f26b65e6e32c2"
+  },
+  "lib/global_widgets/ui/app_chip.dart": {
+    "mtime": 1795560500.2562945,
+    "seen": 1796139814.5145228,
+    "ast_hash": "9f3c2faf2bad983bf04f5f7443835943",
+    "semantic_hash": "9f3c2faf2bad983bf04f5f7443835943"
+  },
+  "lib/global_widgets/ui/app_counter.dart": {
+    "mtime": 1795560500.2562945,
+    "seen": 1796139814.5145237,
+    "ast_hash": "ff81e3cde2472a35af26c1492e253eb5",
+    "semantic_hash": "ff81e3cde2472a35af26c1492e253eb5"
+  },
+  "lib/global_widgets/ui/app_feature_tile.dart": {
+    "mtime": 1795560500.2562945,
+    "seen": 1796139814.5145245,
+    "ast_hash": "d72500ce9660877098a232682eaf7fd8",
+    "semantic_hash": "d72500ce9660877098a232682eaf7fd8"
+  },
+  "lib/global_widgets/ui/app_icon_button.dart": {
+    "mtime": 1795560500.2562945,
+    "seen": 1796139814.5145252,
+    "ast_hash": "324150938e19cf6b045e3208f3292dbd",
+    "semantic_hash": "324150938e19cf6b045e3208f3292dbd"
+  },
+  "lib/global_widgets/ui/app_place_map.dart": {
+    "mtime": 1795562437.8274066,
+    "seen": 1796139814.5145257,
+    "ast_hash": "b2198474f42bdc1b2a88591f8bd5a880",
+    "semantic_hash": "b2198474f42bdc1b2a88591f8bd5a880"
+  },
+  "lib/global_widgets/ui/app_section_title.dart": {
+    "mtime": 1795560500.2562945,
+    "seen": 1796139814.5145264,
+    "ast_hash": "368e1928762294db6ccd1c896586728f",
+    "semantic_hash": "368e1928762294db6ccd1c896586728f"
+  },
+  "lib/global_widgets/ui/road_route_layer.dart": {
+    "mtime": 1796138209.158807,
+    "seen": 1796139814.514527,
+    "ast_hash": "f780b24699d0dae7e5b1d904e6ea8dd2",
+    "semantic_hash": "f780b24699d0dae7e5b1d904e6ea8dd2"
+  },
+  "lib/global_widgets/ui/ui.dart": {
+    "mtime": 1795560500.2562945,
+    "seen": 1796139814.5145278,
+    "ast_hash": "acff50539b03120000a6de496ca7ae66",
+    "semantic_hash": "acff50539b03120000a6de496ca7ae66"
+  },
+  "lib/global_widgets/ui/ui_colors.dart": {
+    "mtime": 1795560500.2562945,
+    "seen": 1796139814.5145285,
+    "ast_hash": "36ffa22d8f62c2051bd8338c1d3f8b0b",
+    "semantic_hash": "36ffa22d8f62c2051bd8338c1d3f8b0b"
+  },
+  "lib/l10n/app_localizations.dart": {
+    "mtime": 1796138209.1595275,
+    "seen": 1796139814.514529,
+    "ast_hash": "29becb8b267ccf0d84f68958d7ef4b34",
+    "semantic_hash": "29becb8b267ccf0d84f68958d7ef4b34"
+  },
+  "lib/l10n/app_localizations_ar.dart": {
+    "mtime": 1796138209.1624503,
+    "seen": 1796139814.5145297,
+    "ast_hash": "afd808ed67e7cd9c0ea51ca78ee3807d",
+    "semantic_hash": "afd808ed67e7cd9c0ea51ca78ee3807d"
+  },
+  "lib/l10n/app_localizations_en.dart": {
+    "mtime": 1796138209.163327,
+    "seen": 1796139814.5145304,
+    "ast_hash": "45777a797e33623331bfaaa3ee07a333",
+    "semantic_hash": "45777a797e33623331bfaaa3ee07a333"
+  },
+  "lib/main.dart": {
+    "mtime": 1796138209.163327,
+    "seen": 1796139814.5145311,
+    "ast_hash": "ac59b7e6bd64183d334016bcff80a727",
+    "semantic_hash": "ac59b7e6bd64183d334016bcff80a727"
+  },
+  "lib/models/admin_dashboard_model.dart": {
+    "mtime": 1795560500.25679,
+    "seen": 1796139814.5145319,
+    "ast_hash": "0adf375cf27a7ee96edd22e13e6bce77",
+    "semantic_hash": "0adf375cf27a7ee96edd22e13e6bce77"
+  },
+  "lib/models/attraction_map_viewport.dart": {
+    "mtime": 1795560500.2579968,
+    "seen": 1796139814.5145323,
+    "ast_hash": "62efbeaa8bce42d12fc278fcc68d499a",
+    "semantic_hash": "62efbeaa8bce42d12fc278fcc68d499a"
+  },
+  "lib/models/attraction_model.dart": {
+    "mtime": 1795560500.2579968,
+    "seen": 1796139814.5145333,
+    "ast_hash": "333c3e381232feebb0ee1cfd251fe76c",
+    "semantic_hash": "333c3e381232feebb0ee1cfd251fe76c"
+  },
+  "lib/models/attraction_place_suggestion.dart": {
+    "mtime": 1795560500.2579968,
+    "seen": 1796139814.5145342,
+    "ast_hash": "a7202cea6adcd80f72b69a991f3cd12e",
+    "semantic_hash": "a7202cea6adcd80f72b69a991f3cd12e"
+  },
+  "lib/models/attraction_recent_destination.dart": {
+    "mtime": 1795560500.2579968,
+    "seen": 1796139814.514535,
+    "ast_hash": "adceaa6260e189868e6e3daf8c4a29ba",
+    "semantic_hash": "adceaa6260e189868e6e3daf8c4a29ba"
+  },
+  "lib/models/attraction_search_page.dart": {
+    "mtime": 1795560500.2579968,
+    "seen": 1796139814.5145357,
+    "ast_hash": "ba900cfd9780fe5f5e9d4eae3448c320",
+    "semantic_hash": "ba900cfd9780fe5f5e9d4eae3448c320"
+  },
+  "lib/models/booking_model.dart": {
+    "mtime": 1796138209.163327,
+    "seen": 1796139814.5145361,
+    "ast_hash": "eb3eda13dcac86f54593d99c5177ce13",
+    "semantic_hash": "eb3eda13dcac86f54593d99c5177ce13"
+  },
+  "lib/models/car_model.dart": {
+    "mtime": 1795560500.2579968,
+    "seen": 1796139814.5145373,
+    "ast_hash": "1e30d10a4145e75fc0833eb584362e8f",
+    "semantic_hash": "1e30d10a4145e75fc0833eb584362e8f"
+  },
+  "lib/models/destination_info_model.dart": {
+    "mtime": 1795560500.2579968,
+    "seen": 1796139814.514538,
+    "ast_hash": "fbbfd8e4f1136ce9bf72fc0d349b1f88",
+    "semantic_hash": "fbbfd8e4f1136ce9bf72fc0d349b1f88"
+  },
+  "lib/models/exchange_rates.dart": {
+    "mtime": 1795560500.2579968,
+    "seen": 1796139814.5145388,
+    "ast_hash": "1af52cfc5ad6144a3a68fcdf5c78543a",
+    "semantic_hash": "1af52cfc5ad6144a3a68fcdf5c78543a"
+  },
+  "lib/models/flight_booking_model.dart": {
+    "mtime": 1795560500.2579968,
+    "seen": 1796139814.5145397,
+    "ast_hash": "b1edbe9750a3ecb1e1eef2ae482c1e0e",
+    "semantic_hash": "b1edbe9750a3ecb1e1eef2ae482c1e0e"
+  },
+  "lib/models/flight_model.dart": {
+    "mtime": 1796138209.163327,
+    "seen": 1796139814.5145404,
+    "ast_hash": "27b1e8f23a8e2cfdb0fa31fc470e4366",
+    "semantic_hash": "27b1e8f23a8e2cfdb0fa31fc470e4366"
+  },
+  "lib/models/flight_price_breakdown.dart": {
+    "mtime": 1796138209.163327,
+    "seen": 1796139814.5145414,
+    "ast_hash": "8f7f5a76ec95c3e58f0e98a8f9b3d1fe",
+    "semantic_hash": "8f7f5a76ec95c3e58f0e98a8f9b3d1fe"
+  },
+  "lib/models/flight_seat_map.dart": {
+    "mtime": 1796138209.163327,
+    "seen": 1796139814.5145419,
+    "ast_hash": "271caef50271491797c62195cab4e167",
+    "semantic_hash": "271caef50271491797c62195cab4e167"
+  },
+  "lib/models/hotel_destination_suggestion.dart": {
+    "mtime": 1796053904.7137034,
+    "seen": 1796139814.5145426,
+    "ast_hash": "31f33070771c9169f680ad1685ecc59b",
+    "semantic_hash": "31f33070771c9169f680ad1685ecc59b"
+  },
+  "lib/models/hotel_model.dart": {
+    "mtime": 1796138209.163327,
+    "seen": 1796139814.5145433,
+    "ast_hash": "36cdc7a0b1170d36740e5ef6724f27c3",
+    "semantic_hash": "36cdc7a0b1170d36740e5ef6724f27c3"
+  },
+  "lib/models/legacy_attraction_review_model.dart": {
+    "mtime": 1795560500.2579968,
+    "seen": 1796139814.5145438,
+    "ast_hash": "0547963050a786d75e9d870e6f2584b8",
+    "semantic_hash": "0547963050a786d75e9d870e6f2584b8"
+  },
+  "lib/models/map_search_result.dart": {
+    "mtime": 1795560500.2579968,
+    "seen": 1796139814.5145447,
+    "ast_hash": "0b26208dec1dba4f12bb3b0c3c6f2a56",
+    "semantic_hash": "0b26208dec1dba4f12bb3b0c3c6f2a56"
+  },
+  "lib/models/mock_data_service.dart": {
+    "mtime": 1795560500.2579968,
+    "seen": 1796139814.5145454,
+    "ast_hash": "31f7935258e5d0b51106ad9123c7c9b8",
+    "semantic_hash": "31f7935258e5d0b51106ad9123c7c9b8"
+  },
+  "lib/models/offer_stop.dart": {
+    "mtime": 1795560500.2579968,
+    "seen": 1796139814.5145462,
+    "ast_hash": "bb0dd77254519f02bcb6f1abdee47193",
+    "semantic_hash": "bb0dd77254519f02bcb6f1abdee47193"
+  },
+  "lib/models/partner_dashboard_model.dart": {
+    "mtime": 1795560500.2579968,
+    "seen": 1796139814.5145469,
+    "ast_hash": "7d93fea27e1e9c6c70d008ebac936c4c",
+    "semantic_hash": "7d93fea27e1e9c6c70d008ebac936c4c"
+  },
+  "lib/models/payment_attempt_receipt.dart": {
+    "mtime": 1795560500.2579968,
+    "seen": 1796139814.5145473,
+    "ast_hash": "f305bebb79233cc6e6b11b28125118a4",
+    "semantic_hash": "f305bebb79233cc6e6b11b28125118a4"
+  },
+  "lib/models/payment_method_option.dart": {
+    "mtime": 1795560500.2579968,
+    "seen": 1796139814.5145483,
+    "ast_hash": "63330cf1c90bd549047305ff4e02a1f9",
+    "semantic_hash": "63330cf1c90bd549047305ff4e02a1f9"
+  },
+  "lib/models/payment_session.dart": {
+    "mtime": 1795560500.2579968,
+    "seen": 1796139814.5145488,
+    "ast_hash": "bdd9741499ba9255511e88790a54432a",
+    "semantic_hash": "bdd9741499ba9255511e88790a54432a"
+  },
+  "lib/models/price_alert_model.dart": {
+    "mtime": 1795560500.2579968,
+    "seen": 1796139814.5145495,
+    "ast_hash": "2b9d4ea6eba11fa551f35b70a102dc73",
+    "semantic_hash": "2b9d4ea6eba11fa551f35b70a102dc73"
+  },
+  "lib/models/review_model.dart": {
+    "mtime": 1795560500.2579968,
+    "seen": 1796139814.5145502,
+    "ast_hash": "bee0b553bce02a3c9ed3ff6d3775c5ce",
+    "semantic_hash": "bee0b553bce02a3c9ed3ff6d3775c5ce"
+  },
+  "lib/models/transfer_model.dart": {
+    "mtime": 1795560500.2579968,
+    "seen": 1796139814.5145507,
+    "ast_hash": "ba9e7a32519b3d389432ba49033433de",
+    "semantic_hash": "ba9e7a32519b3d389432ba49033433de"
+  },
+  "lib/models/travel_package_model.dart": {
+    "mtime": 1795560500.2579968,
+    "seen": 1796139814.5145516,
+    "ast_hash": "27b52a98d0d9f330181c669d62b38dca",
+    "semantic_hash": "27b52a98d0d9f330181c669d62b38dca"
+  },
+  "lib/models/travel_package_proposal.dart": {
+    "mtime": 1796138209.163327,
+    "seen": 1796139814.514552,
+    "ast_hash": "ef0895d28875eef2abe0ba29e14075f6",
+    "semantic_hash": "ef0895d28875eef2abe0ba29e14075f6"
+  },
+  "lib/models/travel_preferences.dart": {
+    "mtime": 1795560500.2579968,
+    "seen": 1796139814.5145528,
+    "ast_hash": "daa123a0a87445ef3081deeb9501173d",
+    "semantic_hash": "daa123a0a87445ef3081deeb9501173d"
+  },
+  "lib/models/trip_model.dart": {
+    "mtime": 1796138209.1635275,
+    "seen": 1796139814.5145535,
+    "ast_hash": "bdeef70cd7c9f2bc8e1ffed4c97b32a5",
+    "semantic_hash": "bdeef70cd7c9f2bc8e1ffed4c97b32a5"
+  },
+  "lib/models/user_model.dart": {
+    "mtime": 1795560500.2579968,
+    "seen": 1796139814.5145543,
+    "ast_hash": "4d5d9978f04d803e5eacb3d67135c742",
+    "semantic_hash": "4d5d9978f04d803e5eacb3d67135c742"
+  },
+  "lib/models/visa_application.dart": {
+    "mtime": 1796138209.1635275,
+    "seen": 1796139814.514555,
+    "ast_hash": "11b6779e62d346862b566de1fe6334d8",
+    "semantic_hash": "11b6779e62d346862b566de1fe6334d8"
+  },
+  "lib/routes/app_routes.dart": {
+    "mtime": 1796138209.1635275,
+    "seen": 1796139814.5145557,
+    "ast_hash": "b824a58d81dff941058a98279330affc",
+    "semantic_hash": "b824a58d81dff941058a98279330affc"
+  },
+  "linux/flutter/generated_plugin_registrant.cc": {
+    "mtime": 1795560500.25898,
+    "seen": 1796139814.5145562,
+    "ast_hash": "e0d838f330450a0fa7bd7d9cfd6df141",
+    "semantic_hash": "e0d838f330450a0fa7bd7d9cfd6df141"
+  },
+  "linux/flutter/generated_plugin_registrant.h": {
+    "mtime": 1795560500.25898,
+    "seen": 1796139814.514557,
+    "ast_hash": "d295462c9da9f7fef22dc86c34492318",
+    "semantic_hash": "d295462c9da9f7fef22dc86c34492318"
+  },
+  "linux/runner/main.cc": {
+    "mtime": 1795560500.2590384,
+    "seen": 1796139814.5145576,
+    "ast_hash": "0643b8609698e96b3abd63c210361a87",
+    "semantic_hash": "0643b8609698e96b3abd63c210361a87"
+  },
+  "linux/runner/my_application.cc": {
+    "mtime": 1795560500.2590384,
+    "seen": 1796139814.5145583,
+    "ast_hash": "78dd3e8226701d7d1cab6760f5154ab7",
+    "semantic_hash": "78dd3e8226701d7d1cab6760f5154ab7"
+  },
+  "linux/runner/my_application.h": {
+    "mtime": 1795560500.2590384,
+    "seen": 1796139814.514559,
+    "ast_hash": "326a85d68857137fdfe8698a0c071baf",
+    "semantic_hash": "326a85d68857137fdfe8698a0c071baf"
+  },
+  "macos/Flutter/GeneratedPluginRegistrant.swift": {
+    "mtime": 1795560500.2591052,
+    "seen": 1796139814.5145597,
+    "ast_hash": "6494d07573de41f5d40b096a635fef71",
+    "semantic_hash": "6494d07573de41f5d40b096a635fef71"
+  },
+  "macos/Runner/AppDelegate.swift": {
+    "mtime": 1795560500.2592208,
+    "seen": 1796139814.5145605,
+    "ast_hash": "2a7411ae3e7c6715525b94b6f8d2e80b",
+    "semantic_hash": "2a7411ae3e7c6715525b94b6f8d2e80b"
+  },
+  "macos/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json": {
+    "mtime": 1795560500.2592587,
+    "seen": 1796139814.5145612,
+    "ast_hash": "5bd47c3ef1d1a261037c87fb3ddb9cfd",
+    "semantic_hash": "5bd47c3ef1d1a261037c87fb3ddb9cfd"
+  },
+  "macos/Runner/MainFlutterWindow.swift": {
+    "mtime": 1795560500.2601461,
+    "seen": 1796139814.5145621,
+    "ast_hash": "4a747b1f256d62a2bbb79bd976891eb5",
+    "semantic_hash": "4a747b1f256d62a2bbb79bd976891eb5"
+  },
+  "macos/RunnerTests/RunnerTests.swift": {
+    "mtime": 1795560500.2601461,
+    "seen": 1796139814.5145628,
+    "ast_hash": "97d3a20fd20a063c192e886d1822b4a8",
+    "semantic_hash": "97d3a20fd20a063c192e886d1822b4a8"
+  },
+  "package.json": {
+    "mtime": 1795562437.8395944,
+    "seen": 1796139814.5145636,
+    "ast_hash": "6b04871264992f9226a253cf3190bd5f",
+    "semantic_hash": "6b04871264992f9226a253cf3190bd5f"
+  },
+  "pubspec.yaml": {
+    "mtime": 1795562437.8395944,
+    "seen": 1796139814.514564,
+    "ast_hash": "c27663453c3d4ed4d09888df0f861e31",
+    "semantic_hash": "c27663453c3d4ed4d09888df0f861e31"
+  },
+  "scripts/audit-landmark-duplicates.sh": {
+    "mtime": 1795560500.26027,
+    "seen": 1796139814.5145648,
+    "ast_hash": "c92dd7322dc269f717ccca92dae402a0",
+    "semantic_hash": "c92dd7322dc269f717ccca92dae402a0"
+  },
+  "scripts/build-db-migration-report-ar.cjs": {
+    "mtime": 1795562437.8395944,
+    "seen": 1796139814.5145657,
+    "ast_hash": "7ae833f0c6b9eb622daba42320350a94",
+    "semantic_hash": "7ae833f0c6b9eb622daba42320350a94"
+  },
+  "scripts/build-replit.sh": {
+    "mtime": 1795560500.261234,
+    "seen": 1796139814.5145664,
+    "ast_hash": "9ea581cc1f8605323021a3f94405e62b",
+    "semantic_hash": "9ea581cc1f8605323021a3f94405e62b"
+  },
+  "scripts/build-scoutly-activity-diagram.py": {
+    "mtime": 1795562437.8395944,
+    "seen": 1796139814.514567,
+    "ast_hash": "94e4b0cbce8ef583faac81c6c5168224",
+    "semantic_hash": "94e4b0cbce8ef583faac81c6c5168224"
+  },
+  "scripts/build-scoutly-activity-docx.cjs": {
+    "mtime": 1795562437.8395944,
+    "seen": 1796139814.5145676,
+    "ast_hash": "cb1b3da9e019d66b3558217939604e11",
+    "semantic_hash": "cb1b3da9e019d66b3558217939604e11"
+  },
+  "scripts/build-scoutly-complete-erd.py": {
+    "mtime": 1795562437.8395944,
+    "seen": 1796139814.5145683,
+    "ast_hash": "b2823fa21d30db908ee9d0fed0cfe5b6",
+    "semantic_hash": "b2823fa21d30db908ee9d0fed0cfe5b6"
+  },
+  "scripts/build-scoutly-crowfoot-erd.py": {
+    "mtime": 1795562437.8395944,
+    "seen": 1796139814.5145693,
+    "ast_hash": "a4eb1c076b27b517df22691b30f45318",
+    "semantic_hash": "a4eb1c076b27b517df22691b30f45318"
+  },
+  "scripts/build-scoutly-system-architecture.py": {
+    "mtime": 1795562437.8395944,
+    "seen": 1796139814.51457,
+    "ast_hash": "42901855d3a2e62de6166458c6a63874",
+    "semantic_hash": "42901855d3a2e62de6166458c6a63874"
+  },
+  "scripts/build-supabase-schema-docx.cjs": {
+    "mtime": 1795562437.8450825,
+    "seen": 1796139814.5145707,
+    "ast_hash": "895f6dedb5c9e5390f029fce33043721",
+    "semantic_hash": "895f6dedb5c9e5390f029fce33043721"
+  },
+  "scripts/run-replit.py": {
+    "mtime": 1795562437.8458073,
+    "seen": 1796139814.5145714,
+    "ast_hash": "bba8ef7c551b534256cd9c5e39273ca8",
+    "semantic_hash": "bba8ef7c551b534256cd9c5e39273ca8"
+  },
+  "scripts/scoutly_activity_diagram_model.py": {
+    "mtime": 1795562437.8459532,
+    "seen": 1796139814.5145724,
+    "ast_hash": "b8e594438882af4130627746941a96f3",
+    "semantic_hash": "b8e594438882af4130627746941a96f3"
+  },
+  "scripts/setup-toolchains.sh": {
+    "mtime": 1795560500.261234,
+    "seen": 1796139814.5145729,
+    "ast_hash": "92a424ec6b632cd72c9535ed95925924",
+    "semantic_hash": "92a424ec6b632cd72c9535ed95925924"
+  },
+  "scripts/start-replit.sh": {
+    "mtime": 1795562437.8459532,
+    "seen": 1796139814.5145736,
+    "ast_hash": "b00cc754ce8200fbc0d441a6d14c9991",
+    "semantic_hash": "b00cc754ce8200fbc0d441a6d14c9991"
+  },
+  "scripts/sync-airports.py": {
+    "mtime": 1795562437.8459532,
+    "seen": 1796139814.514574,
+    "ast_hash": "07e48c392937807bd159049e0db5701d",
+    "semantic_hash": "07e48c392937807bd159049e0db5701d"
+  },
+  "scripts/test-backend.sh": {
+    "mtime": 1795560500.261234,
+    "seen": 1796139814.5145748,
+    "ast_hash": "795625c51ee5932ce16d2ab34251bde3",
+    "semantic_hash": "795625c51ee5932ce16d2ab34251bde3"
+  },
+  "scripts/test-postgres.sh": {
+    "mtime": 1796138209.1635275,
+    "seen": 1796139814.5145752,
+    "ast_hash": "bf8c82f65e2e9e7fa70324192eed8026",
+    "semantic_hash": "bf8c82f65e2e9e7fa70324192eed8026"
+  },
+  "scripts/test_client_contract.py": {
+    "mtime": 1796138209.1635275,
+    "seen": 1796139814.5145762,
+    "ast_hash": "383cebc734e1d72d63d645309f4a2c74",
+    "semantic_hash": "383cebc734e1d72d63d645309f4a2c74"
+  },
+  "scripts/test_run_replit.py": {
+    "mtime": 1795562437.8481028,
+    "seen": 1796139814.514577,
+    "ast_hash": "41345db67af2fe2ec163cbf2923ba6e0",
+    "semantic_hash": "41345db67af2fe2ec163cbf2923ba6e0"
+  },
+  "test/admin_catalog_models_test.dart": {
+    "mtime": 1795562437.8481028,
+    "seen": 1796139814.5145776,
+    "ast_hash": "4b5d448d408add1848d134603d90e9c7",
+    "semantic_hash": "4b5d448d408add1848d134603d90e9c7"
+  },
+  "test/admin_dashboard_model_test.dart": {
+    "mtime": 1795562437.8481028,
+    "seen": 1796139814.5145783,
+    "ast_hash": "ee39b038cec3a91a9f4481f40b12449b",
+    "semantic_hash": "ee39b038cec3a91a9f4481f40b12449b"
+  },
+  "test/admin_partner_model_test.dart": {
+    "mtime": 1795562437.849551,
+    "seen": 1796139814.5145793,
+    "ast_hash": "72c6f572bf7391a499e5df7f73797c55",
+    "semantic_hash": "72c6f572bf7391a499e5df7f73797c55"
+  },
+  "test/aircraft_catalog_test.dart": {
+    "mtime": 1796138209.1635275,
+    "seen": 1796139814.5145826,
+    "ast_hash": "21084799b49069b48ad1413a96e37d5a",
+    "semantic_hash": "21084799b49069b48ad1413a96e37d5a"
+  },
+  "test/aircraft_test.dart": {
+    "mtime": 1795562437.849551,
+    "seen": 1796139814.5145833,
+    "ast_hash": "6e79dd9c8484afd6ff3f89b8f9dd4427",
+    "semantic_hash": "6e79dd9c8484afd6ff3f89b8f9dd4427"
+  },
+  "test/airport_registry_test.dart": {
+    "mtime": 1796053904.7137034,
+    "seen": 1796139814.5145838,
+    "ast_hash": "63f1c97d4b5c202133b9a53544b9ac07",
+    "semantic_hash": "63f1c97d4b5c202133b9a53544b9ac07"
+  },
+  "test/app_role_route_guard_test.dart": {
+    "mtime": 1795562437.8507104,
+    "seen": 1796139814.5145845,
+    "ast_hash": "2befcb1b1bec559c1fe7ae61dfd56f43",
+    "semantic_hash": "2befcb1b1bec559c1fe7ae61dfd56f43"
+  },
+  "test/arabic_data_display_test.dart": {
+    "mtime": 1795562437.8507104,
+    "seen": 1796139814.5145853,
+    "ast_hash": "3c89c29158f25c6388aa46b7f1dd7edb",
+    "semantic_hash": "3c89c29158f25c6388aa46b7f1dd7edb"
+  },
+  "test/attraction_map_viewport_test.dart": {
+    "mtime": 1795562437.8512776,
+    "seen": 1796139814.514586,
+    "ast_hash": "3f99dd0b7db866f5abbf2b94b5e9cfa9",
+    "semantic_hash": "3f99dd0b7db866f5abbf2b94b5e9cfa9"
+  },
+  "test/attraction_visit_ranking_test.dart": {
+    "mtime": 1795562437.8512776,
+    "seen": 1796139814.5145867,
+    "ast_hash": "784c6a03214d85810b9594215b4373ed",
+    "semantic_hash": "784c6a03214d85810b9594215b4373ed"
+  },
+  "test/attractions_controller_test.dart": {
+    "mtime": 1795562437.8512776,
+    "seen": 1796139814.5145872,
+    "ast_hash": "a77eb0e3f7194c7d9d4ec5a67a5b8167",
+    "semantic_hash": "a77eb0e3f7194c7d9d4ec5a67a5b8167"
+  },
+  "test/auth_arabic_localization_test.dart": {
+    "mtime": 1795562437.8512776,
+    "seen": 1796139814.5145879,
+    "ast_hash": "65c51f1eda21ff3265eccc23becffaf4",
+    "semantic_hash": "65c51f1eda21ff3265eccc23becffaf4"
+  },
+  "test/auth_password_reset_flow_test.dart": {
+    "mtime": 1795562437.8512776,
+    "seen": 1796139814.5145886,
+    "ast_hash": "45fb0112cfc0783ad3259ef0e0358bde",
+    "semantic_hash": "45fb0112cfc0783ad3259ef0e0358bde"
+  },
+  "test/auth_screen_layout_test.dart": {
+    "mtime": 1795562437.8512776,
+    "seen": 1796139814.514589,
+    "ast_hash": "956ef2c16047fbb6610ed85f7f5664ea",
+    "semantic_hash": "956ef2c16047fbb6610ed85f7f5664ea"
+  },
+  "test/booking_confirmed_view_test.dart": {
+    "mtime": 1795562437.8512776,
+    "seen": 1796139814.51459,
+    "ast_hash": "67612e294a989124403076a79888f40e",
+    "semantic_hash": "67612e294a989124403076a79888f40e"
+  },
+  "test/car_geo_test.dart": {
+    "mtime": 1795562437.8512776,
+    "seen": 1796139814.5145905,
+    "ast_hash": "9bc3ae44328321961326125a13de5e5d",
+    "semantic_hash": "9bc3ae44328321961326125a13de5e5d"
+  },
+  "test/car_model_test.dart": {
+    "mtime": 1795562437.8514066,
+    "seen": 1796139814.5145912,
+    "ast_hash": "6e4af014f2785b8ada5e24d3cc3eda2d",
+    "semantic_hash": "6e4af014f2785b8ada5e24d3cc3eda2d"
+  },
+  "test/car_pickup_point_picker_test.dart": {
+    "mtime": 1795562437.8514066,
+    "seen": 1796139814.5145917,
+    "ast_hash": "da4e12c85957a6fddb29daa3cf53d3af",
+    "semantic_hash": "da4e12c85957a6fddb29daa3cf53d3af"
+  },
+  "test/car_rental_redesign_test.dart": {
+    "mtime": 1795562437.8514066,
+    "seen": 1796139814.5145924,
+    "ast_hash": "60ff74e0334a5e2fbf2abc88f416bcc8",
+    "semantic_hash": "60ff74e0334a5e2fbf2abc88f416bcc8"
+  },
+  "test/chatbot_itinerary_test.dart": {
+    "mtime": 1795562437.8514066,
+    "seen": 1796139814.5145931,
+    "ast_hash": "6630e3a3d7d1590b605b6bb76761970d",
+    "semantic_hash": "6630e3a3d7d1590b605b6bb76761970d"
+  },
+  "test/chatbot_label_localization_test.dart": {
+    "mtime": 1795562437.8514066,
+    "seen": 1796139814.5145938,
+    "ast_hash": "5e01a68dbda60c86f00b3c04fa03aa14",
+    "semantic_hash": "5e01a68dbda60c86f00b3c04fa03aa14"
+  },
+  "test/device_locale_and_phone_test.dart": {
+    "mtime": 1795562437.8514066,
+    "seen": 1796139814.5145946,
+    "ast_hash": "0dfbe0b27fd6e0475c34ebbd287c567c",
+    "semantic_hash": "0dfbe0b27fd6e0475c34ebbd287c567c"
+  },
+  "test/flexible_flight_dates_test.dart": {
+    "mtime": 1795562437.8569317,
+    "seen": 1796139814.5145953,
+    "ast_hash": "28e171b34b2f84aee91d98d597fa9c96",
+    "semantic_hash": "28e171b34b2f84aee91d98d597fa9c96"
+  },
+  "test/flight_booking_currency_test.dart": {
+    "mtime": 1795562437.8569317,
+    "seen": 1796139814.5145957,
+    "ast_hash": "b7e5300e9ec9c6ef52f7717e422b63b0",
+    "semantic_hash": "b7e5300e9ec9c6ef52f7717e422b63b0"
+  },
+  "test/flight_date_selector_test.dart": {
+    "mtime": 1795562437.8569317,
+    "seen": 1796139814.5145967,
+    "ast_hash": "5d85d2923086d3766f6a582bf9709a2b",
+    "semantic_hash": "5d85d2923086d3766f6a582bf9709a2b"
+  },
+  "test/flight_model_test.dart": {
+    "mtime": 1795562437.8569317,
+    "seen": 1796139814.5145974,
+    "ast_hash": "24b712ba08fe71e0d886e3f09925d7d2",
+    "semantic_hash": "24b712ba08fe71e0d886e3f09925d7d2"
+  },
+  "test/flight_seat_map_test.dart": {
+    "mtime": 1795562437.8569317,
+    "seen": 1796139814.5145981,
+    "ast_hash": "45be68b78c1ad5312478d55f2062f28c",
+    "semantic_hash": "45be68b78c1ad5312478d55f2062f28c"
+  },
+  "test/flight_seat_map_view_test.dart": {
+    "mtime": 1796138209.1635275,
+    "seen": 1796139814.5145986,
+    "ast_hash": "a8aa3af9d3f695202478c2c8feade9fe",
+    "semantic_hash": "a8aa3af9d3f695202478c2c8feade9fe"
+  },
+  "test/flight_seat_visual_test.dart": {
+    "mtime": 1795562437.8582938,
+    "seen": 1796139814.5145993,
+    "ast_hash": "9d8df73854d9efcdc4c30f3d9c570c09",
+    "semantic_hash": "9d8df73854d9efcdc4c30f3d9c570c09"
+  },
+  "test/flight_ticket_card_test.dart": {
+    "mtime": 1795562437.8582938,
+    "seen": 1796139814.5146,
+    "ast_hash": "d5ffe395dd01550c86a77e9c5afa435e",
+    "semantic_hash": "d5ffe395dd01550c86a77e9c5afa435e"
+  },
+  "test/flight_traveler_count_test.dart": {
+    "mtime": 1796138209.1635275,
+    "seen": 1796139814.5146008,
+    "ast_hash": "bd513edbedb04358eb41d4c258cad8cf",
+    "semantic_hash": "bd513edbedb04358eb41d4c258cad8cf"
+  },
+  "test/flight_trip_details_screen_test.dart": {
+    "mtime": 1796138209.1635275,
+    "seen": 1796139814.5146015,
+    "ast_hash": "084e13d94bcbe42f075419567a88391f",
+    "semantic_hash": "084e13d94bcbe42f075419567a88391f"
+  },
+  "test/home_screen_layout_test.dart": {
+    "mtime": 1795562437.8582938,
+    "seen": 1796139814.5146022,
+    "ast_hash": "e57dae7efaaf0fe09a9cf5be1e125f05",
+    "semantic_hash": "e57dae7efaaf0fe09a9cf5be1e125f05"
+  },
+  "test/hotel_booking_screen_test.dart": {
+    "mtime": 1795562437.8582938,
+    "seen": 1796139814.514603,
+    "ast_hash": "986f171e856fcb1bad7b37bc7eb554dd",
+    "semantic_hash": "986f171e856fcb1bad7b37bc7eb554dd"
+  },
+  "test/hotel_destination_suggestion_test.dart": {
+    "mtime": 1795562437.8582938,
+    "seen": 1796139814.5146036,
+    "ast_hash": "b570f0643a880e4e6f01d417a9f804e8",
+    "semantic_hash": "b570f0643a880e4e6f01d417a9f804e8"
+  },
+  "test/hotel_detail_screen_test.dart": {
+    "mtime": 1796138209.1635275,
+    "seen": 1796139814.5146043,
+    "ast_hash": "914242126132fcbc6c7453374bdf287f",
+    "semantic_hash": "914242126132fcbc6c7453374bdf287f"
+  },
+  "test/hotel_geo_test.dart": {
+    "mtime": 1795562437.8599694,
+    "seen": 1796139814.5146048,
+    "ast_hash": "a20033049af3b6aa0b84616646b7e82e",
+    "semantic_hash": "a20033049af3b6aa0b84616646b7e82e"
+  },
+  "test/hotel_location_parser_test.dart": {
+    "mtime": 1795562437.8599694,
+    "seen": 1796139814.5146055,
+    "ast_hash": "21fc32d690cef017d0dd69ecb084f646",
+    "semantic_hash": "21fc32d690cef017d0dd69ecb084f646"
+  },
+  "test/hotel_model_test.dart": {
+    "mtime": 1796138209.1635275,
+    "seen": 1796139814.5146062,
+    "ast_hash": "17a373476aa0509ca7a6fd343e934efa",
+    "semantic_hash": "17a373476aa0509ca7a6fd343e934efa"
+  },
+  "test/hotel_search_destination_test.dart": {
+    "mtime": 1796053904.7137034,
+    "seen": 1796139814.5146072,
+    "ast_hash": "b33cd8701eb6413f45714b7fdef7bf98",
+    "semantic_hash": "b33cd8701eb6413f45714b7fdef7bf98"
+  },
+  "test/location_search_defaults_test.dart": {
+    "mtime": 1795562437.8599694,
+    "seen": 1796139814.5146077,
+    "ast_hash": "92d4337ee42a524645fd4bcf25dc5dca",
+    "semantic_hash": "92d4337ee42a524645fd4bcf25dc5dca"
+  },
+  "test/location_settings_service_test.dart": {
+    "mtime": 1795562437.8599694,
+    "seen": 1796139814.5146084,
+    "ast_hash": "615abe23b00866c192d5b23f37c7ba0e",
+    "semantic_hash": "615abe23b00866c192d5b23f37c7ba0e"
+  },
+  "test/login_screen_position_test.dart": {
+    "mtime": 1795562437.8599694,
+    "seen": 1796139814.514609,
+    "ast_hash": "f63c683693027dffb5d4aede26126668",
+    "semantic_hash": "f63c683693027dffb5d4aede26126668"
+  },
+  "test/my_trips_transfer_widget_test.dart": {
+    "mtime": 1795562437.8599694,
+    "seen": 1796139814.5146096,
+    "ast_hash": "a0a5f7929361aa12431a7c4c9631bb2d",
+    "semantic_hash": "a0a5f7929361aa12431a7c4c9631bb2d"
+  },
+  "test/notifications_center_test.dart": {
+    "mtime": 1795562437.8599694,
+    "seen": 1796139814.5146105,
+    "ast_hash": "32b25bc25f5b659977c243441892c9a7",
+    "semantic_hash": "32b25bc25f5b659977c243441892c9a7"
+  },
+  "test/offer_day_plan_test.dart": {
+    "mtime": 1795562437.8599694,
+    "seen": 1796139814.5146112,
+    "ast_hash": "c5f2f9c1a693fba36af62e6f68b2c0e7",
+    "semantic_hash": "c5f2f9c1a693fba36af62e6f68b2c0e7"
+  },
+  "test/partner_listing_image_test.dart": {
+    "mtime": 1795562437.8599694,
+    "seen": 1796139814.514612,
+    "ast_hash": "0b5d2d326fb489da2fb88cfbcd6e4368",
+    "semantic_hash": "0b5d2d326fb489da2fb88cfbcd6e4368"
+  },
+  "test/payment_method_screen_test.dart": {
+    "mtime": 1795562437.8599694,
+    "seen": 1796139814.5146127,
+    "ast_hash": "d28702a79c34e9a76e21caede3092c57",
+    "semantic_hash": "d28702a79c34e9a76e21caede3092c57"
+  },
+  "test/persistent_dock_test.dart": {
+    "mtime": 1796138209.1635275,
+    "seen": 1796139814.5146132,
+    "ast_hash": "36784f76cc38b88aee9fd04c6a898572",
+    "semantic_hash": "36784f76cc38b88aee9fd04c6a898572"
+  },
+  "test/photo_picker_avatar_test.dart": {
+    "mtime": 1795562437.8599694,
+    "seen": 1796139814.514614,
+    "ast_hash": "dbb171838f7a2aed032736e952b9179a",
+    "semantic_hash": "dbb171838f7a2aed032736e952b9179a"
+  },
+  "test/places_map_viewport_test.dart": {
+    "mtime": 1795562437.8599694,
+    "seen": 1796139814.5146148,
+    "ast_hash": "f85d70cdc4398a9ffb1259e4c69b42ad",
+    "semantic_hash": "f85d70cdc4398a9ffb1259e4c69b42ad"
+  },
+  "test/price_comparison_test.dart": {
+    "mtime": 1796138209.1635275,
+    "seen": 1796139814.5146153,
+    "ast_hash": "3f06212358f851c7f9bd229c9cc5a43b",
+    "semantic_hash": "3f06212358f851c7f9bd229c9cc5a43b"
+  },
+  "test/price_comparison_ui_test.dart": {
+    "mtime": 1796138209.1635275,
+    "seen": 1796139814.514616,
+    "ast_hash": "9f0acebfd3ccd0adb94ad1a63bf57d7d",
+    "semantic_hash": "9f0acebfd3ccd0adb94ad1a63bf57d7d"
+  },
+  "test/register_phone_input_test.dart": {
+    "mtime": 1795562437.8643937,
+    "seen": 1796139814.5146165,
+    "ast_hash": "503f198d27fdd23c88c301d0b570f393",
+    "semantic_hash": "503f198d27fdd23c88c301d0b570f393"
+  },
+  "test/road_route_layer_test.dart": {
+    "mtime": 1796138209.1635275,
+    "seen": 1796139814.5146174,
+    "ast_hash": "26d106299f0a94e1fbab9d7be4de0db0",
+    "semantic_hash": "26d106299f0a94e1fbab9d7be4de0db0"
+  },
+  "test/saved_data_sync_test.dart": {
+    "mtime": 1795562437.8643937,
+    "seen": 1796139814.514618,
+    "ast_hash": "65d5f37fadbdeb4d36dc96d658cfc543",
+    "semantic_hash": "65d5f37fadbdeb4d36dc96d658cfc543"
+  },
+  "test/search_flight_screen_test.dart": {
+    "mtime": 1795562437.8643937,
+    "seen": 1796139814.5146186,
+    "ast_hash": "61e44e19a24958f76e24b1924237e5c9",
+    "semantic_hash": "61e44e19a24958f76e24b1924237e5c9"
+  },
+  "test/splash_screen_startup_test.dart": {
+    "mtime": 1795562437.8643937,
+    "seen": 1796139814.514619,
+    "ast_hash": "dacb1017856c509c39e2db58e7a9e519",
+    "semantic_hash": "dacb1017856c509c39e2db58e7a9e519"
+  },
+  "test/support/trip_details_harness.dart": {
+    "mtime": 1795562437.8643937,
+    "seen": 1796139814.5146198,
+    "ast_hash": "92ffb7cf24b03f7a848e57a22e0f0cec",
+    "semantic_hash": "92ffb7cf24b03f7a848e57a22e0f0cec"
+  },
+  "test/taxi_ride_status_card_test.dart": {
+    "mtime": 1795562437.8643937,
+    "seen": 1796139814.5146208,
+    "ast_hash": "aedbcfc2919ab02418c182846d16d7ea",
+    "semantic_hash": "aedbcfc2919ab02418c182846d16d7ea"
+  },
+  "test/taxi_route_screen_test.dart": {
+    "mtime": 1795562437.8643937,
+    "seen": 1796139814.5146215,
+    "ast_hash": "dfac52ea86a1ffd9168648a34ad13e2a",
+    "semantic_hash": "dfac52ea86a1ffd9168648a34ad13e2a"
+  },
+  "test/tickets_pdf_test.dart": {
+    "mtime": 1795562437.8643937,
+    "seen": 1796139814.5146222,
+    "ast_hash": "a1165a9db5dbc22e8932338873930a9b",
+    "semantic_hash": "a1165a9db5dbc22e8932338873930a9b"
+  },
+  "test/travel_package_test.dart": {
+    "mtime": 1796138209.1683347,
+    "seen": 1796139814.514623,
+    "ast_hash": "573da19af77266fe2f026ffe452a8b57",
+    "semantic_hash": "573da19af77266fe2f026ffe452a8b57"
+  },
+  "test/trips_controller_test.dart": {
+    "mtime": 1795562437.8643937,
+    "seen": 1796139814.5146234,
+    "ast_hash": "80100820a82fb608fcffd4bb77bc03d7",
+    "semantic_hash": "80100820a82fb608fcffd4bb77bc03d7"
+  },
+  "test/visa_screens_test.dart": {
+    "mtime": 1796138209.1683347,
+    "seen": 1796139814.5146244,
+    "ast_hash": "b0e08188df3b7743722b87a8dc7ad75c",
+    "semantic_hash": "b0e08188df3b7743722b87a8dc7ad75c"
+  },
+  "test/widget_test.dart": {
+    "mtime": 1795562437.8643937,
+    "seen": 1796139814.5146475,
+    "ast_hash": "a72068016b036dff2f0d12e9f8ce7d9b",
+    "semantic_hash": "a72068016b036dff2f0d12e9f8ce7d9b"
+  },
+  "web/manifest.json": {
+    "mtime": 1795560500.2638633,
+    "seen": 1796139814.5146494,
+    "ast_hash": "1bef02721e3e18020368748a1ec3e3f4",
+    "semantic_hash": "1bef02721e3e18020368748a1ec3e3f4"
+  },
+  "windows/flutter/generated_plugin_registrant.cc": {
+    "mtime": 1795560500.264122,
+    "seen": 1796139814.5146503,
+    "ast_hash": "ffb84bec04ad3cf3f8231f739794d9c4",
+    "semantic_hash": "ffb84bec04ad3cf3f8231f739794d9c4"
+  },
+  "windows/flutter/generated_plugin_registrant.h": {
+    "mtime": 1795560500.264122,
+    "seen": 1796139814.514651,
+    "ast_hash": "0ea33875f9f8e118f9c2ded03e2e2835",
+    "semantic_hash": "0ea33875f9f8e118f9c2ded03e2e2835"
+  },
+  "windows/runner/flutter_window.cpp": {
+    "mtime": 1795560500.2641633,
+    "seen": 1796139814.5146523,
+    "ast_hash": "9b92b95a9eecce25e3e9d356688d0cb6",
+    "semantic_hash": "9b92b95a9eecce25e3e9d356688d0cb6"
+  },
+  "windows/runner/flutter_window.h": {
+    "mtime": 1795560500.2641633,
+    "seen": 1796139814.5146527,
+    "ast_hash": "79bea736711adda00c49419a39a4a0b4",
+    "semantic_hash": "79bea736711adda00c49419a39a4a0b4"
+  },
+  "windows/runner/main.cpp": {
+    "mtime": 1795560500.2641633,
+    "seen": 1796139814.5146534,
+    "ast_hash": "402728bdfe06d7e80aaded2cf156466e",
+    "semantic_hash": "402728bdfe06d7e80aaded2cf156466e"
+  },
+  "windows/runner/resource.h": {
+    "mtime": 1795560500.2641633,
+    "seen": 1796139814.5146542,
+    "ast_hash": "c8f809a4f8d3f2f625e358fd90f72fee",
+    "semantic_hash": "c8f809a4f8d3f2f625e358fd90f72fee"
+  },
+  "windows/runner/utils.cpp": {
+    "mtime": 1795560500.2641633,
+    "seen": 1796139814.514655,
+    "ast_hash": "9b5697b276c8ad67a02ec12ad2c09851",
+    "semantic_hash": "9b5697b276c8ad67a02ec12ad2c09851"
+  },
+  "windows/runner/utils.h": {
+    "mtime": 1795560500.2641633,
+    "seen": 1796139814.514656,
+    "ast_hash": "c741fb9cddbf3a62f4688b6cca39ddcc",
+    "semantic_hash": "c741fb9cddbf3a62f4688b6cca39ddcc"
+  },
+  "windows/runner/win32_window.cpp": {
+    "mtime": 1795560500.2641633,
+    "seen": 1796139814.5146568,
+    "ast_hash": "928e86a2be27eca688669dce6c9177d9",
+    "semantic_hash": "928e86a2be27eca688669dce6c9177d9"
+  },
+  "windows/runner/win32_window.h": {
+    "mtime": 1795560500.2641633,
+    "seen": 1796139814.5146575,
+    "ast_hash": "5a4cf051798d7e6931ee0405a4523c8f",
+    "semantic_hash": "5a4cf051798d7e6931ee0405a4523c8f"
+  },
+  ".agents/memory/MEMORY.md": {
+    "mtime": 1796138209.1305976,
+    "seen": 1796139814.514658,
+    "ast_hash": "081decf67c1dd9dc4e47874452703426",
+    "semantic_hash": "081decf67c1dd9dc4e47874452703426"
+  },
+  ".agents/memory/ai-travel-packages.md": {
+    "mtime": 1796138209.1309052,
+    "seen": 1796139814.514659,
+    "ast_hash": "08c1dcf585ffe0fe91251b2699dee4a9",
+    "semantic_hash": "08c1dcf585ffe0fe91251b2699dee4a9"
+  },
+  ".agents/memory/anonymous-visit-abuse-limits.md": {
+    "mtime": 1795560500.230724,
+    "seen": 1796139814.5146596,
+    "ast_hash": "bf2f434bb1188afa9ef2b8c5e8638f46",
+    "semantic_hash": "bf2f434bb1188afa9ef2b8c5e8638f46"
+  },
+  ".agents/memory/backend-java-toolchain.md": {
+    "mtime": 1795560500.230724,
+    "seen": 1796139814.5146601,
+    "ast_hash": "361c0d4b6d15cc4c3c3f621ef339e566",
+    "semantic_hash": "361c0d4b6d15cc4c3c3f621ef339e566"
+  },
+  ".agents/memory/backend-test-database-isolation.md": {
+    "mtime": 1795560500.230724,
+    "seen": 1796139814.5146608,
+    "ast_hash": "3fd829d5c022ab9b8cb99b69da1ea276",
+    "semantic_hash": "3fd829d5c022ab9b8cb99b69da1ea276"
+  },
+  ".agents/memory/currency-comparison-scope.md": {
+    "mtime": 1795560500.230724,
+    "seen": 1796139814.5146616,
+    "ast_hash": "5e47da5b7225d33ee1ecb88d7731021e",
+    "semantic_hash": "5e47da5b7225d33ee1ecb88d7731021e"
+  },
+  ".agents/memory/flight-checkout-data-boundary.md": {
+    "mtime": 1795560500.230724,
+    "seen": 1796139814.5146627,
+    "ast_hash": "cdd442aa4930159f99bc9a2ff1a92c10",
+    "semantic_hash": "cdd442aa4930159f99bc9a2ff1a92c10"
+  },
+  ".agents/memory/flutter-cache-restoration.md": {
+    "mtime": 1795560500.230724,
+    "seen": 1796139814.5146632,
+    "ast_hash": "97e803723c5b1d8b83cfd60d1999d198",
+    "semantic_hash": "97e803723c5b1d8b83cfd60d1999d198"
+  },
+  ".agents/memory/geocoding-ambiguity.md": {
+    "mtime": 1795560500.230724,
+    "seen": 1796139814.5146642,
+    "ast_hash": "9b057f9bbf9543dc6b3bb5e7a40ef66b",
+    "semantic_hash": "9b057f9bbf9543dc6b3bb5e7a40ef66b"
+  },
+  ".agents/memory/imported-database-safety.md": {
+    "mtime": 1795560500.230724,
+    "seen": 1796139814.5146646,
+    "ast_hash": "04d852fe4767c53f73728c417ac41d28",
+    "semantic_hash": "04d852fe4767c53f73728c417ac41d28"
+  },
+  ".agents/memory/notification-persistence.md": {
+    "mtime": 1795560500.230724,
+    "seen": 1796139814.5146654,
+    "ast_hash": "e9f5a6223b192c7868b2eaf4cfe1877f",
+    "semantic_hash": "e9f5a6223b192c7868b2eaf4cfe1877f"
+  },
+  ".agents/memory/offer-catalog-rls.md": {
+    "mtime": 1795560500.230724,
+    "seen": 1796139814.5146663,
+    "ast_hash": "8cea65462c16bf25fc2816f0809effa6",
+    "semantic_hash": "8cea65462c16bf25fc2816f0809effa6"
+  },
+  ".agents/memory/opentripmap-landmarks.md": {
+    "mtime": 1795560500.230724,
+    "seen": 1796139814.514667,
+    "ast_hash": "d04bbcd5603a32cc0070c96d781ed570",
+    "semantic_hash": "d04bbcd5603a32cc0070c96d781ed570"
+  },
+  ".agents/memory/packaged-runtime-verification.md": {
+    "mtime": 1795560500.230724,
+    "seen": 1796139814.5146675,
+    "ast_hash": "dee2fdcb6da52aace083bc871b417ecb",
+    "semantic_hash": "dee2fdcb6da52aace083bc871b417ecb"
+  },
+  ".agents/memory/postgresql-verification.md": {
+    "mtime": 1795560500.230724,
+    "seen": 1796139814.5146682,
+    "ast_hash": "e87d7d6962e158eff9f95af3df8ad2af",
+    "semantic_hash": "e87d7d6962e158eff9f95af3df8ad2af"
+  },
+  ".agents/memory/replit-preview-framing.md": {
+    "mtime": 1795560500.230724,
+    "seen": 1796139814.514669,
+    "ast_hash": "2b4f25e51a99543e540813cb6e8a22ac",
+    "semantic_hash": "2b4f25e51a99543e540813cb6e8a22ac"
+  },
+  ".agents/memory/restclient-mock-isolation.md": {
+    "mtime": 1795560500.230724,
+    "seen": 1796139814.51467,
+    "ast_hash": "60a7156784566b9eac163a5db44ff21f",
+    "semantic_hash": "60a7156784566b9eac163a5db44ff21f"
+  },
+  ".agents/memory/seat-inventory-fidelity.md": {
+    "mtime": 1795560500.230724,
+    "seen": 1796139814.5146706,
+    "ast_hash": "e20c2cb7c097600137f8c5f925a9c016",
+    "semantic_hash": "e20c2cb7c097600137f8c5f925a9c016"
+  },
+  ".agents/memory/startup-initialization.md": {
+    "mtime": 1795560500.230724,
+    "seen": 1796139814.514671,
+    "ast_hash": "c3dedce70d05c537ba76207475140c73",
+    "semantic_hash": "c3dedce70d05c537ba76207475140c73"
+  },
+  ".agents/memory/supabase-rls-runtime.md": {
+    "mtime": 1795562437.8034067,
+    "seen": 1796139814.5146718,
+    "ast_hash": "cecba96edb28cac454d9c8313c932b98",
+    "semantic_hash": "cecba96edb28cac454d9c8313c932b98"
+  },
+  ".agents/memory/ui-styling-preservation.md": {
+    "mtime": 1795562437.8034067,
+    "seen": 1796139814.5146728,
+    "ast_hash": "b3d200b2417b07eab883531c79166436",
+    "semantic_hash": "b3d200b2417b07eab883531c79166436"
+  },
+  ".agents/memory/wikidata-sparql-uri-encoding.md": {
+    "mtime": 1795560500.230724,
+    "seen": 1796139814.5146735,
+    "ast_hash": "3ff6cf8c0b34eadaae0991c5204b0cd3",
+    "semantic_hash": "3ff6cf8c0b34eadaae0991c5204b0cd3"
+  },
+  ".agents/memory/word-diagram-text.md": {
+    "mtime": 1795560500.230724,
+    "seen": 1796139814.5146742,
+    "ast_hash": "0df6729799413c45000904ffab7615e3",
+    "semantic_hash": "0df6729799413c45000904ffab7615e3"
+  },
+  "README.md": {
+    "mtime": 1796138209.1312892,
+    "seen": 1796139814.514675,
+    "ast_hash": "4c0d258d29e60595bbe5e81b583d44d6",
+    "semantic_hash": "4c0d258d29e60595bbe5e81b583d44d6"
+  },
+  "backend/docs/audit-changelog.md": {
+    "mtime": 1795562437.808942,
+    "seen": 1796139814.5146754,
+    "ast_hash": "a92feff62f8879be2b09dc63fb3d4a9d",
+    "semantic_hash": "a92feff62f8879be2b09dc63fb3d4a9d"
+  },
+  "backend/docs/flight-seat-map.md": {
+    "mtime": 1795560500.243473,
+    "seen": 1796139814.5146763,
+    "ast_hash": "2a562d28f665690907e9b7c932e60e59",
+    "semantic_hash": "2a562d28f665690907e9b7c932e60e59"
+  },
+  "backend/docs/role-access-control-audit.md": {
+    "mtime": 1795562437.808942,
+    "seen": 1796139814.514677,
+    "ast_hash": "734fd4f5a8d9e66e061ad7aef17164d3",
+    "semantic_hash": "734fd4f5a8d9e66e061ad7aef17164d3"
+  },
+  "docs/APP_ANALYSIS.md": {
+    "mtime": 1795562437.8202367,
+    "seen": 1796139814.5146775,
+    "ast_hash": "f7c493af7a82ca45bb57316ecd48d71f",
+    "semantic_hash": "f7c493af7a82ca45bb57316ecd48d71f"
+  },
+  "docs/DATABASE_VERIFICATION.md": {
+    "mtime": 1795562437.8202367,
+    "seen": 1796139814.5146782,
+    "ast_hash": "52f7b6a9e67b74ff98d8fe11122aad16",
+    "semantic_hash": "52f7b6a9e67b74ff98d8fe11122aad16"
+  },
+  "docs/UX_WIRING_AUDIT.md": {
+    "mtime": 1795562437.8234067,
+    "seen": 1796139814.514679,
+    "ast_hash": "183d64758f216f0d1e6ccf2132733187",
+    "semantic_hash": "183d64758f216f0d1e6ccf2132733187"
+  },
+  "docs/airport-and-landmark-search.md": {
+    "mtime": 1795562437.8259397,
+    "seen": 1796139814.51468,
+    "ast_hash": "c56678d380769c33618c5597fdd20a2b",
+    "semantic_hash": "c56678d380769c33618c5597fdd20a2b"
+  },
+  "replit.md": {
+    "mtime": 1796138209.1635275,
+    "seen": 1796139814.5146806,
+    "ast_hash": "6d4d2d7a7bd8401d47c13cf45c25f07d",
+    "semantic_hash": "6d4d2d7a7bd8401d47c13cf45c25f07d"
+  },
+  "scripts/scoutly_activity_diagram_README.md": {
+    "mtime": 1795562437.8459532,
+    "seen": 1796139814.5146813,
+    "ast_hash": "fe5cab4cdd3e6a84bcf682c195d23315",
+    "semantic_hash": "fe5cab4cdd3e6a84bcf682c195d23315"
+  },
+  "web/index.html": {
+    "mtime": 1795560500.2638633,
+    "seen": 1796139814.514682,
+    "ast_hash": "4f9ac860a5366f30260b144e61df0c64",
+    "semantic_hash": "4f9ac860a5366f30260b144e61df0c64"
+  }
+}

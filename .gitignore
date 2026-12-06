@@ -52,3 +52,8 @@ backend/.phpunit.result.cache
 # Uploaded credential files must never enter repository history
 /attached_assets/*.env
 backend/uploads/
+
+# graphify: keep the graph and report, skip the local cache and machine paths
+graphify-out/cache/
+graphify-out/.graphify_python
+graphify-out/.graphify_root
