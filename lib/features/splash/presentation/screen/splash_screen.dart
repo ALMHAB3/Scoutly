@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' show PathMetric;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 
@@ -27,13 +26,13 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with TickerProviderStateMixin {
-  /// Road drawn in, bus across it, words in: about two seconds.
+  /// Oasis grows in, palms sway, camels walk, words in: about three seconds.
   late final AnimationController _intro = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 2000),
+    duration: const Duration(milliseconds: 3200),
   );
 
-  /// Words and road fade out before the next screen fades in.
+  /// The scene fades out before the next screen fades in.
   late final AnimationController _outro = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 300),
@@ -91,7 +90,7 @@ class _SplashScreenState extends State<SplashScreen>
       }
     }
 
-    // الشاشة تبقى حتى تنتهي الحركة (ثانيتان تقريباً) أو حتى يكتمل
+    // الشاشة تبقى حتى تنتهي الحركة (ثلاث ثوانٍ تقريباً) أو حتى يكتمل
     // التحميل، أيهما أطول.
     final results = await Future.wait<Object>([
       _introDone.future.then((_) => true),
@@ -187,8 +186,8 @@ class _SplashScreenState extends State<SplashScreen>
   }
 }
 
-/// Sand background, the Scoutly name, and a winding road the yellow bus
-/// drives along: the same road and bus as the sign-in scene that follows.
+/// Sand background, the Scoutly name, and a desert oasis: a pool ringed by
+/// palms whose fronds sway in the wind, and a camel herd walking past.
 class _SplashScene extends StatelessWidget {
   final double progress;
 
@@ -199,8 +198,8 @@ class _SplashScene extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final words = _part(progress, 0.10, 0.45, Curves.easeOutCubic);
-    final tagline = _part(progress, 0.22, 0.55, Curves.easeOutCubic);
+    final words = _part(progress, 0.06, 0.28, Curves.easeOutCubic);
+    final tagline = _part(progress, 0.14, 0.34, Curves.easeOutCubic);
     return SafeArea(
       child: Column(
         children: [
@@ -233,13 +232,13 @@ class _SplashScene extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 20),
           Flexible(
             flex: 8,
             child: FittedBox(
               child: SizedBox.fromSize(
-                size: _SplashRoad.box,
-                child: ClipRect(child: _SplashRoad(progress: progress)),
+                size: _Oasis.box,
+                child: ClipRect(child: _Oasis(progress: progress)),
               ),
             ),
           ),
@@ -250,129 +249,99 @@ class _SplashScene extends StatelessWidget {
   }
 }
 
-class _SplashRoad extends StatelessWidget {
+class _Oasis extends StatelessWidget {
   final double progress;
 
-  const _SplashRoad({required this.progress});
+  const _Oasis({required this.progress});
 
-  static const Size box = Size(390, 350);
-
-  /// S-shaped road from beyond the top right corner to beyond the left edge,
-  /// in the same direction the bus faces in the artwork.
-  static final Path path = Path()
-    ..moveTo(480, 40)
-    ..cubicTo(380, 30, 330, 50, 290, 100)
-    ..cubicTo(250, 150, 240, 170, 195, 180)
-    ..cubicTo(140, 192, 100, 160, 60, 200)
-    ..cubicTo(30, 230, 0, 270, -90, 280);
-  static final PathMetric metric = path.computeMetrics().first;
-
-  // Bus image as cut from the sign-in scene (assets/images/auth_bus.png).
-  static const Size busSize = Size(89, 76.67);
-  static const Offset busAnchor = Offset(44.67, 46.97); // wheels on the road
-  static const double busBaseAngle = 156.755 * math.pi / 180;
-  static const double busSteer = 0.45;
+  static const Size box = Size(390, 340);
+  static const double seconds = 3.2; // length of the intro
 
   @override
   Widget build(BuildContext context) {
-    final road = _SplashScene._part(progress, 0.0, 0.55, Curves.easeOutCubic);
-    final drive = _SplashScene._part(progress, 0.18, 1.0, Curves.easeInOutSine);
-    final tangent = metric.getTangentForOffset(metric.length * drive)!;
-    final heading = math.atan2(tangent.vector.dy, tangent.vector.dx);
-    // Wrap to (-pi, pi] so a heading just past "due left" doesn't spin the
-    // bus the long way round.
-    var diff = heading - busBaseAngle;
-    while (diff > math.pi) {
-      diff -= 2 * math.pi;
-    }
-    while (diff <= -math.pi) {
-      diff += 2 * math.pi;
-    }
-    final turn = diff * busSteer;
-    final p = tangent.position;
-    final grow = _SplashScene._part(progress, 0.12, 0.6, Curves.easeOutBack);
-    final herdIn = _SplashScene._part(progress, 0.25, 0.6, Curves.easeOut);
+    final t = progress * seconds;
+    final pool = _SplashScene._part(progress, 0.0, 0.3, Curves.easeOutCubic);
+    final grow = _SplashScene._part(progress, 0.06, 0.42, Curves.easeOutBack);
+    final herdIn = _SplashScene._part(progress, 0.1, 0.3, Curves.easeOut);
     final scenery = <({double y, Widget w})>[
       for (var i = 0; i < _palms.length; i++)
-        _palm(_palms[i], _stagger(grow, i, _palms.length)),
-      for (var i = 0; i < _herd.length; i++) _camel(_herd[i], i, herdIn),
+        (
+          y: _palms[i].base.dy,
+          w: Positioned.fill(
+            child: CustomPaint(
+              painter: _PalmPainter(
+                base: _palms[i].base,
+                scale: _palms[i].scale,
+                grow: _stagger(grow, i, _palms.length),
+                seconds: t,
+                phase: i * 1.3,
+              ),
+            ),
+          ),
+        ),
+      for (var i = 0; i < _herd.length; i++) _camel(_herd[i], i, herdIn, t),
     ]..sort((a, b) => a.y.compareTo(b.y));
     return Stack(
       clipBehavior: Clip.none,
       children: [
         Positioned.fill(
-          child: CustomPaint(painter: _RoadPainter(road)),
+          child: CustomPaint(painter: _OasisGroundPainter(pool, t)),
         ),
         for (final item in scenery) item.w,
-        if (drive > 0 && drive < 1)
-          Positioned(
-            left: p.dx - busAnchor.dx,
-            top: p.dy - busAnchor.dy,
-            width: busSize.width,
-            height: busSize.height,
-            child: Transform(
-              transform: Matrix4.identity()
-                ..translateByDouble(busAnchor.dx, busAnchor.dy, 0, 1)
-                ..rotateZ(turn)
-                ..translateByDouble(-busAnchor.dx, -busAnchor.dy, 0, 1),
-              child: const Image(
-                image: AssetImage('assets/images/auth_bus.png'),
-                fit: BoxFit.fill,
-              ),
-            ),
-          ),
       ],
     );
   }
 }
 
-/// Palm trees along the road: base point (foot of the trunk) and size.
+/// Palm trees around the pool: foot of the trunk and size.
 const List<({Offset base, double scale})> _palms = [
-  (base: Offset(42, 150), scale: 1.45),
-  (base: Offset(96, 122), scale: 1.15),
-  (base: Offset(150, 100), scale: 1.55),
-  (base: Offset(232, 82), scale: 1.1),
-  (base: Offset(318, 176), scale: 1.4),
-  (base: Offset(368, 200), scale: 1.15),
+  (base: Offset(96, 126), scale: 1.25),
+  (base: Offset(152, 110), scale: 1.55),
+  (base: Offset(232, 108), scale: 1.4),
+  (base: Offset(302, 124), scale: 1.2),
+  (base: Offset(58, 168), scale: 1.5),
+  (base: Offset(342, 162), scale: 1.55),
+  (base: Offset(98, 222), scale: 1.3),
+  (base: Offset(306, 226), scale: 1.15),
 ];
 
-/// Camel herd below the road, walking down and to the right: the camel
-/// images from the sign-in scene and where each one's feet are.
+/// Camel herd in front of the oasis, walking down and to the right: the
+/// camel images from the sign-in scene and where each one's feet start.
 const List<({String asset, Size size, Offset feet})> _herd = [
   (
     asset: 'assets/images/auth_camel_0.png',
     size: Size(29.33, 37.33),
-    feet: Offset(165, 269)
+    feet: Offset(70, 262),
   ),
   (
     asset: 'assets/images/auth_camel_1.png',
     size: Size(31.67, 40.33),
-    feet: Offset(217, 282)
+    feet: Offset(116, 270),
   ),
   (
     asset: 'assets/images/auth_camel_3.png',
     size: Size(29.33, 37.33),
-    feet: Offset(129, 299)
+    feet: Offset(36, 290),
   ),
   (
     asset: 'assets/images/auth_camel_2.png',
     size: Size(29.33, 37.33),
-    feet: Offset(269, 296)
+    feet: Offset(160, 284),
   ),
   (
     asset: 'assets/images/auth_camel_5.png',
     size: Size(18.33, 23.33),
-    feet: Offset(199, 319)
+    feet: Offset(92, 300),
   ),
   (
     asset: 'assets/images/auth_camel_6.png',
     size: Size(29.33, 37.33),
-    feet: Offset(241, 336)
+    feet: Offset(130, 318),
   ),
   (
     asset: 'assets/images/auth_camel_4.png',
     size: Size(30.33, 38.67),
-    feet: Offset(321, 324)
+    feet: Offset(200, 306),
   ),
 ];
 
@@ -383,47 +352,18 @@ double _stagger(double t, int i, int count) =>
 /// The herd is drawn a little larger than in the sign-in scene.
 const double _camelScale = 1.3;
 
-// Palm image from the sign-in scene (assets/images/auth_palm.png).
-const Size _palmSize = Size(26.33, 39.67);
-const Offset _palmFoot = Offset(14.8, 34.3);
-
-({double y, Widget w}) _palm(({Offset base, double scale}) p, double grow) {
-  final size = _palmSize * p.scale;
-  final foot = _palmFoot * p.scale;
-  return (
-    y: p.base.dy,
-    w: Positioned(
-      left: p.base.dx - foot.dx,
-      top: p.base.dy - foot.dy,
-      width: size.width,
-      height: size.height,
-      child: Opacity(
-        opacity: grow.clamp(0.0, 1.0),
-        child: Transform.scale(
-          scale: 0.4 + 0.6 * grow,
-          alignment: Alignment(
-            foot.dx / size.width * 2 - 1,
-            foot.dy / size.height * 2 - 1,
-          ),
-          child: const Image(
-            image: AssetImage('assets/images/auth_palm.png'),
-            fit: BoxFit.fill,
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
 ({double y, Widget w}) _camel(
   ({String asset, Size size, Offset feet}) c,
   int i,
   double shown,
+  double seconds,
 ) {
-  // The herd walks a short way down the slope while the splash plays.
+  // Walking pace in scene units per second, down the slope.
   const step = Offset(0.887, 0.461);
-  final walked = step * (22 * shown - 22);
-  final bob = -0.8 * math.sin(shown * 18 + i * 1.7).abs();
+  const pace = 13.0;
+  final walked = step * (pace * seconds);
+  // Rocking gait: each camel on its own beat.
+  final bob = -1.1 * math.sin(seconds * 6 + i * 1.7).abs();
   final feet = c.feet + walked;
   final size = c.size * _camelScale;
   return (
@@ -441,48 +381,154 @@ const Offset _palmFoot = Offset(14.8, 34.3);
   );
 }
 
-class _RoadPainter extends CustomPainter {
-  /// Share of the road drawn so far, from the top right end.
-  final double drawn;
+/// Dunes behind the oasis, the grass ring, and the pool with slow ripples.
+class _OasisGroundPainter extends CustomPainter {
+  final double shown;
+  final double seconds;
 
-  _RoadPainter(this.drawn);
+  _OasisGroundPainter(this.shown, this.seconds);
 
-  // Road colours from the sign-in scene.
-  static const _verge = Color(0xFFDEC896);
-  static const _shadow = Color(0xFF2E3038);
-  static const _asphalt = Color(0xFF454851);
-  static const _edge = Color(0xFF6B6E78);
-  static const _dash = Color(0xFFF6E6BC);
+  static const _duneFar = Color(0xFFE6D3A2);
+  static const _duneNear = Color(0xFFDFC892);
+  static const _grassOuter = Color(0xFFB9D08C);
+  static const _grass = Color(0xFFA2C47F);
+  static const _bank = Color(0xFFE2CE9A);
+  static const _waterDeep = Color(0xFF62AEBC);
+  static const _water = Color(0xFF86CBD0);
+  static const _foam = Color(0xFFF8F4E8);
+
+  static const Offset centre = Offset(198, 176);
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (drawn <= 0) return;
-    final metric = _SplashRoad.metric;
-    final shown = metric.extractPath(0, metric.length * drawn);
-    Paint stroke(Color c, double w) => Paint()
-      ..color = c
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w
-      ..strokeCap = StrokeCap.butt;
-    canvas.drawPath(shown, stroke(_verge, 58));
+    final fill = Paint()..style = PaintingStyle.fill;
+
+    // Dunes on the horizon.
+    final far = Path()
+      ..moveTo(-10, 96)
+      ..quadraticBezierTo(70, 40, 150, 78)
+      ..quadraticBezierTo(240, 30, 320, 66)
+      ..quadraticBezierTo(370, 44, 400, 58)
+      ..lineTo(400, 112)
+      ..quadraticBezierTo(200, 124, -10, 112)
+      ..close();
+    canvas.drawPath(far, fill..color = _duneFar);
+    final near = Path()
+      ..moveTo(-10, 112)
+      ..quadraticBezierTo(60, 76, 130, 100)
+      ..quadraticBezierTo(170, 112, 220, 104)
+      ..quadraticBezierTo(300, 80, 400, 104)
+      ..lineTo(400, 124)
+      ..quadraticBezierTo(200, 134, -10, 124)
+      ..close();
+    canvas.drawPath(near, fill..color = _duneNear);
+
+    if (shown <= 0) return;
     canvas.save();
-    canvas.translate(0, 4);
-    canvas.drawPath(shown, stroke(_shadow, 46));
-    canvas.restore();
-    canvas.drawPath(shown, stroke(_edge, 46));
-    canvas.drawPath(shown, stroke(_asphalt, 43));
-    const dash = 11.0, gap = 9.0;
-    final end = metric.length * drawn;
-    final dashes = Paint()
-      ..color = _dash
+    canvas.translate(centre.dx, centre.dy);
+    canvas.scale(0.6 + 0.4 * shown);
+    Rect oval(double rx, double ry, [double dy = 0]) =>
+        Rect.fromCenter(center: Offset(0, dy), width: rx * 2, height: ry * 2);
+    final a = (shown * 255).round();
+    canvas.drawOval(oval(162, 70, 2), fill..color = _grassOuter.withAlpha(a));
+    canvas.drawOval(oval(146, 62), fill..color = _grass.withAlpha(a));
+    canvas.drawOval(oval(118, 47), fill..color = _bank.withAlpha(a));
+    canvas.drawOval(oval(110, 42), fill..color = _waterDeep.withAlpha(a));
+    canvas.drawOval(oval(104, 37, 3), fill..color = _water.withAlpha(a));
+
+    // Ripples drifting outwards from the middle of the pool.
+    final ripple = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.6
+      ..strokeWidth = 1.4
       ..strokeCap = StrokeCap.round;
-    for (var d = 4.0; d < end; d += dash + gap) {
-      canvas.drawPath(metric.extractPath(d, math.min(d + dash, end)), dashes);
+    for (var k = 0; k < 3; k++) {
+      final f = ((seconds / 2.4) + k / 3) % 1.0;
+      ripple.color = _foam.withAlpha((a * 0.7 * (1 - f)).round());
+      canvas.drawArc(oval(22 + 70 * f, 8 + 26 * f, 4), math.pi * 1.1,
+          math.pi * 0.8, false, ripple);
     }
+    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_RoadPainter old) => old.drawn != drawn;
+  bool shouldRepaint(_OasisGroundPainter old) =>
+      old.shown != shown || old.seconds != seconds;
+}
+
+/// A date palm, in the sign-in scene's style, with fronds that sway.
+class _PalmPainter extends CustomPainter {
+  final Offset base;
+  final double scale;
+  final double grow;
+  final double seconds;
+  final double phase;
+
+  _PalmPainter({
+    required this.base,
+    required this.scale,
+    required this.grow,
+    required this.seconds,
+    required this.phase,
+  });
+
+  static const _shadow = Color(0x388A6A2E);
+  static const _trunk = Color(0xFF8A6A3E);
+  static const _leafDark = Color(0xFF3B7D52);
+  static const _leafLight = Color(0xFF4E9360);
+  static const _crown = Color(0xFF7A5A30);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (grow <= 0) return;
+    canvas.save();
+    canvas.translate(base.dx, base.dy);
+    final s = scale * (0.4 + 0.6 * grow);
+    canvas.scale(s);
+    final alpha = (grow.clamp(0.0, 1.0) * 255).round();
+
+    // Wind: a slow lean of the whole crown plus quicker flutter per frond.
+    final gust = math.sin(seconds * 2.1 + phase);
+    final lean = 2.2 * gust;
+
+    canvas.drawOval(
+      Rect.fromCenter(center: const Offset(5, 1), width: 26, height: 9),
+      Paint()..color = _shadow.withAlpha((0x38 * grow).round()),
+    );
+
+    final crown = Offset(5 + lean, -36);
+    final trunk = Path()
+      ..moveTo(0, 0)
+      ..quadraticBezierTo(-2, -20, crown.dx, crown.dy);
+    canvas.drawPath(
+      trunk,
+      Paint()
+        ..color = _trunk.withAlpha(alpha)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.4
+        ..strokeCap = StrokeCap.round,
+    );
+
+    const count = 7;
+    for (var k = 0; k < count; k++) {
+      final baseAngle = (9.5 + k * 28.3) * math.pi / 180;
+      final flutter =
+          0.16 * math.sin(seconds * 4.3 + phase + k * 0.9) + 0.08 * gust;
+      final angle = baseAngle + flutter;
+      final centre = crown + Offset(math.cos(angle) * 7, math.sin(angle) * 4);
+      canvas.save();
+      canvas.translate(centre.dx, centre.dy);
+      canvas.rotate(angle);
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset.zero, width: 25, height: 7),
+        Paint()..color = (k.isEven ? _leafDark : _leafLight).withAlpha(alpha),
+      );
+      canvas.restore();
+    }
+    canvas.drawCircle(crown, 2.5, Paint()..color = _crown.withAlpha(alpha));
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_PalmPainter old) =>
+      old.grow != grow || old.seconds != seconds;
 }
