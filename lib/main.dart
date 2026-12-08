@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:toastification/toastification.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/constants/app_theme.dart';
@@ -81,34 +82,37 @@ class ScoutlyApp extends StatelessWidget {
         LocaleController.instance,
       ]),
       builder: (context, _) {
-        return MaterialApp(
-          navigatorKey: navigatorKey,
-          onGenerateTitle: (ctx) => AppLocalizations.of(ctx).appName,
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.lightTheme(
-            isArabic: LocaleController.instance.locale.languageCode == 'ar',
-          ),
-          darkTheme: AppTheme.darkTheme(
-            isArabic: LocaleController.instance.locale.languageCode == 'ar',
-          ),
-          themeMode: ThemeController.instance.themeMode,
-          initialRoute: AppRoutes.splash,
-          onGenerateRoute: AppRoutes.onGenerateRoute,
-          navigatorObservers: [DockRouteObserver.instance],
-          builder: (context, child) => CurrencyScope(
-            child: PersistentDockScope(
-              navigatorKey: navigatorKey,
-              child: child ?? const SizedBox.shrink(),
+        // ToastificationWrapper holds the app's toast messages (AppSnackbar).
+        return ToastificationWrapper(
+          child: MaterialApp(
+            navigatorKey: navigatorKey,
+            onGenerateTitle: (ctx) => AppLocalizations.of(ctx).appName,
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.lightTheme(
+              isArabic: LocaleController.instance.locale.languageCode == 'ar',
             ),
+            darkTheme: AppTheme.darkTheme(
+              isArabic: LocaleController.instance.locale.languageCode == 'ar',
+            ),
+            themeMode: ThemeController.instance.themeMode,
+            initialRoute: AppRoutes.splash,
+            onGenerateRoute: AppRoutes.onGenerateRoute,
+            navigatorObservers: [DockRouteObserver.instance],
+            builder: (context, child) => CurrencyScope(
+              child: PersistentDockScope(
+                navigatorKey: navigatorKey,
+                child: child ?? const SizedBox.shrink(),
+              ),
+            ),
+            locale: LocaleController.instance.locale,
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
           ),
-          locale: LocaleController.instance.locale,
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: const [
-            AppLocalizations.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
         );
       },
     );

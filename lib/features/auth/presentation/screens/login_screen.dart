@@ -9,6 +9,7 @@ import '../../logic/auth_controller.dart';
 import 'auth_shared.dart' show AuthScaffold, GoogleG;
 import '../../../../core/constants/app_colors.dart';
 import '../../../../global_widgets/ui/ui.dart';
+import '../../../../global_widgets/app_snackbar.dart';
 
 // ───────────────────────── Colors ─────────────────────────
 
@@ -84,9 +85,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppSnackbar.error(context, message);
   }
 
   @override

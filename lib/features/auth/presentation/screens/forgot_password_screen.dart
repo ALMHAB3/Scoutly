@@ -5,6 +5,7 @@ import '../../../../routes/app_routes.dart';
 import '../../logic/auth_controller.dart';
 import 'auth_shared.dart';
 import '../../../../global_widgets/ui/ui.dart';
+import '../../../../global_widgets/app_snackbar.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   final AuthController? authController;
@@ -56,9 +57,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       setState(() => _loading = false);
       final message = _auth.errorMessage;
       if (message != null && message.isNotEmpty) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(message)));
+        AppSnackbar.error(context, message);
       }
       return;
     }

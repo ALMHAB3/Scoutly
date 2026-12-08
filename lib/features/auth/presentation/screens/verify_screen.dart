@@ -10,6 +10,7 @@ import '../../logic/auth_controller.dart';
 import 'auth_shared.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../global_widgets/ui/ui.dart';
+import '../../../../global_widgets/app_snackbar.dart';
 
 class VerifyScreen extends StatefulWidget {
   final String email;
@@ -150,9 +151,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
 
   void _showError(String? message) {
     if (message == null || message.isEmpty) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppSnackbar.error(context, message);
   }
 
   @override

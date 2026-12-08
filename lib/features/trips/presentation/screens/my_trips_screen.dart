@@ -8,6 +8,7 @@ import 'trip_details_screen.dart';
 import 'trip_item_card.dart';
 import 'itinerary_screen.dart';
 import '../../../../global_widgets/ui/ui.dart';
+import '../../../../global_widgets/app_snackbar.dart';
 
 class MyTripsScreen extends StatefulWidget {
   final TripsController? controller;
@@ -39,11 +40,7 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
     _loadErrorShown = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).bookingLoadError),
-        ),
-      );
+      AppSnackbar.error(context, AppLocalizations.of(context).bookingLoadError);
     });
   }
 

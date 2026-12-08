@@ -13,6 +13,7 @@ import 'auth_shared.dart';
 import '../widgets/photo_picker_avatar.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../global_widgets/ui/ui.dart';
+import '../../../../global_widgets/app_snackbar.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -117,9 +118,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     final message = _auth.errorMessage;
     if (message != null && message.isNotEmpty) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
+      AppSnackbar.error(context, message);
     }
   }
 
@@ -142,9 +141,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     final message = _auth.errorMessage;
     if (message != null && message.isNotEmpty) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
+      AppSnackbar.error(context, message);
     }
   }
 

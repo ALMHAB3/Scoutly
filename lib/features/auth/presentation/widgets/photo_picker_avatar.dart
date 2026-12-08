@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../global_widgets/app_snackbar.dart';
 
 class PhotoPickerAvatar extends StatefulWidget {
   final XFile? initialFile;
@@ -143,9 +144,7 @@ class _PhotoPickerAvatarState extends State<PhotoPickerAvatar> {
   }
 
   void _showPhotoError(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppSnackbar.error(context, message);
   }
 
   @override

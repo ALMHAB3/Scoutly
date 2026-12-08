@@ -455,14 +455,22 @@ const List<Offset> _roadPath = [
   Offset(-34.1, 394.8),
 ];
 
-const _busSprite = _Sprite('assets/images/auth_bus.png', Rect.fromLTRB(170.33, 82.33, 259.33, 159.00));
+const _busSprite = _Sprite(
+    'assets/images/auth_bus.png', Rect.fromLTRB(170.33, 82.33, 259.33, 159.00));
 
 const List<_Sprite> _camelSprites = [
-  _Sprite('assets/images/auth_camel_0.png', Rect.fromLTRB(89.33, 318.67, 118.67, 356.00)),
-  _Sprite('assets/images/auth_camel_1.png', Rect.fromLTRB(125.00, 330.67, 156.67, 371.00)),
-  _Sprite('assets/images/auth_camel_2.png', Rect.fromLTRB(163.67, 346.67, 193.00, 384.00)),
-  _Sprite('assets/images/auth_camel_3.png', Rect.fromLTRB(67.00, 349.67, 96.33, 387.00)),
-  _Sprite('assets/images/auth_camel_4.png', Rect.fromLTRB(201.00, 359.67, 231.33, 398.33)),
-  _Sprite('assets/images/auth_camel_5.png', Rect.fromLTRB(111.67, 375.00, 130.00, 398.33)),
-  _Sprite('assets/images/auth_camel_6.png', Rect.fromLTRB(145.33, 373.33, 174.67, 410.67)),
+  _Sprite('assets/images/auth_camel_0.png',
+      Rect.fromLTRB(89.33, 318.67, 118.67, 356.00)),
+  _Sprite('assets/images/auth_camel_1.png',
+      Rect.fromLTRB(125.00, 330.67, 156.67, 371.00)),
+  _Sprite('assets/images/auth_camel_2.png',
+      Rect.fromLTRB(163.67, 346.67, 193.00, 384.00)),
+  _Sprite('assets/images/auth_camel_3.png',
+      Rect.fromLTRB(67.00, 349.67, 96.33, 387.00)),
+  _Sprite('assets/images/auth_camel_4.png',
+      Rect.fromLTRB(201.00, 359.67, 231.33, 398.33)),
+  _Sprite('assets/images/auth_camel_5.png',
+      Rect.fromLTRB(111.67, 375.00, 130.00, 398.33)),
+  _Sprite('assets/images/auth_camel_6.png',
+      Rect.fromLTRB(145.33, 373.33, 174.67, 410.67)),
 ];
