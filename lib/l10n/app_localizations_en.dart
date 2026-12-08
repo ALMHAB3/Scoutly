@@ -4231,4 +4231,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get paymentNotCompleted =>
       'The payment wasn\'t completed, so your booking wasn\'t confirmed.';
+
+  @override
+  String get payMethodNotActivated => 'Not activated yet';
 }

@@ -7821,6 +7821,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'لم تكتمل عملية الدفع ولم يُخصم شيء من حجزك.'**
   String get paymentNotCompleted;
+
+  /// No description provided for @payMethodNotActivated.
+  ///
+  /// In ar, this message translates to:
+  /// **'غير مفعّل بعد'**
+  String get payMethodNotActivated;
 }
 
 class _AppLocalizationsDelegate

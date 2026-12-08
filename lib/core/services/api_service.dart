@@ -804,7 +804,6 @@ class ApiService {
           .map((m) =>
               PaymentMethodOption.fromJson(Map<String, dynamic>.from(m as Map)))
           .whereType<PaymentMethodOption>()
-          .where((m) => m.supportedOnThisDevice)
           .toList();
     } catch (error) {
       debugPrint('Payment methods unavailable: $error');

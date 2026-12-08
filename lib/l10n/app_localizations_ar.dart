@@ -4204,4 +4204,7 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get paymentNotCompleted =>
       'لم تكتمل عملية الدفع ولم يُخصم شيء من حجزك.';
+
+  @override
+  String get payMethodNotActivated => 'غير مفعّل بعد';
 }

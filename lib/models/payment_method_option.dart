@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 /// Section a payment method is listed under on "How would you like to pay?".
@@ -17,11 +16,16 @@ class PaymentMethodOption {
   /// Digits of the SMS code for an "otp" method.
   final int? otpLength;
 
+  /// False while the method's payment gateway isn't connected on the
+  /// server yet: the tile is shown but can't be chosen.
+  final bool available;
+
   const PaymentMethodOption({
     required this.id,
     required this.group,
     this.flow,
     this.otpLength,
+    this.available = true,
   });
 
   static PaymentMethodOption? fromJson(Map<String, dynamic> json) {
@@ -40,6 +44,7 @@ class PaymentMethodOption {
       flow: flow == 'otp' || flow == 'redirect' ? flow as String : null,
       otpLength:
           otpLength is num ? otpLength.toInt() : int.tryParse('$otpLength'),
+      available: json['available'] != false,
     );
   }
 
@@ -49,23 +54,14 @@ class PaymentMethodOption {
   /// Sadad also asks for the account holder's birth year.
   bool get needsBirthYear => id == 'sadad';
 
-  /// Apple Pay / Google Pay only work on their own platform's app.
-  bool get supportedOnThisDevice => switch (id) {
-        'apple_pay' => !kIsWeb &&
-            (defaultTargetPlatform == TargetPlatform.iOS ||
-                defaultTargetPlatform == TargetPlatform.macOS),
-        'google_pay' =>
-          !kIsWeb && defaultTargetPlatform == TargetPlatform.android,
-        _ => true,
-      };
-
   IconData get icon => switch (id) {
         'card' => Icons.credit_card_rounded,
         'tadawul' => Icons.account_balance_rounded,
-        'apple_pay' => Icons.apple,
-        'google_pay' => Icons.g_mobiledata_rounded,
-        'paypal' => Icons.paypal,
-        _ => Icons.phone_iphone_rounded,
+        'sadad' => Icons.phone_iphone_rounded,
+        'edfaali' => Icons.phone_android_rounded,
+        'yusr_pay' => Icons.account_balance_wallet_rounded,
+        'masrafi_pay' => Icons.account_balance_rounded,
+        _ => Icons.payments_rounded,
       };
 
   String name(bool arabic) => _names[id]!.$1.pick(arabic);
@@ -80,23 +76,18 @@ class PaymentMethodOption {
       ('Libyan bank card', 'بطاقة مصرفية محلية'),
       ('Tadawul and local bank cards', 'تداول والبطاقات المحلية')
     ),
-    'apple_pay': (
-      ('Apple Pay', 'Apple Pay'),
-      ('Confirm with Face ID', 'التأكيد ببصمة الوجه')
-    ),
-    'google_pay': (
-      ('Google Pay', 'Google Pay'),
-      ('Pay with your Google account', 'الدفع بحساب Google')
-    ),
-    'paypal': (
-      ('PayPal', 'PayPal'),
-      ('Pay with your PayPal account', 'الدفع بحساب PayPal')
-    ),
     'sadad': (('Sadad', 'سداد'), ('Libyana mobile wallet', 'محفظة ليبيانا')),
-    'mobicash': (('MobiCash', 'موبي كاش'), ('Mobile wallet', 'محفظة الهاتف')),
     'edfaali': (
       ('Edfaali', 'ادفع لي'),
       ('Almadar mobile wallet', 'محفظة المدار')
+    ),
+    'yusr_pay': (
+      ('Yusr Pay', 'يسر باي'),
+      ('National Commercial Bank', 'المصرف التجاري الوطني')
+    ),
+    'masrafi_pay': (
+      ('Masrafi Pay', 'مصرفي باي'),
+      ('Jumhouria Bank', 'مصرف الجمهورية')
     ),
   };
 }

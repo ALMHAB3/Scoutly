@@ -1698,5 +1698,6 @@
   "paymentOpenPageAgain": "فتح صفحة الدفع مرة أخرى",
   "paymentNotConfirmedYet": "لم يصلنا تأكيد الدفع بعد",
   "paymentCheckAgain": "تحقّق من الدفع",
-  "paymentNotCompleted": "لم تكتمل عملية الدفع ولم يُخصم شيء من حجزك."
+  "paymentNotCompleted": "لم تكتمل عملية الدفع ولم يُخصم شيء من حجزك.",
+  "payMethodNotActivated": "غير مفعّل بعد"
 }
