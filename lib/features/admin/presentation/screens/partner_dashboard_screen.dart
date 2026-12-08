@@ -1181,6 +1181,10 @@ class _PartnerListingDialog extends StatefulWidget {
 }
 
 class _PartnerListingDialogState extends State<_PartnerListingDialog> {
+  /// Hotel photos are shown full width at most; a phone camera original
+  /// (4000px and several MB) is shrunk before upload.
+  static const double _hotelPhotoMaxSide = 1920;
+
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _title;
   late final TextEditingController _city;
@@ -1990,6 +1994,8 @@ class _PartnerListingDialogState extends State<_PartnerListingDialog> {
   Future<void> _pickHotelMainImage() async {
     final selectedImage = await ImagePicker().pickImage(
       source: ImageSource.gallery,
+      maxWidth: _hotelPhotoMaxSide,
+      maxHeight: _hotelPhotoMaxSide,
       imageQuality: 85,
     );
     if (selectedImage != null && mounted) {
@@ -2002,7 +2008,11 @@ class _PartnerListingDialogState extends State<_PartnerListingDialog> {
   }
 
   Future<void> _pickHotelGalleryImages() async {
-    final selectedImages = await ImagePicker().pickMultiImage(imageQuality: 85);
+    final selectedImages = await ImagePicker().pickMultiImage(
+      maxWidth: _hotelPhotoMaxSide,
+      maxHeight: _hotelPhotoMaxSide,
+      imageQuality: 85,
+    );
     if (selectedImages.isNotEmpty && mounted) {
       final images = await Future.wait(
         selectedImages.map(
