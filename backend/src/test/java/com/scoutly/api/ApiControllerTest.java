@@ -85,9 +85,37 @@ class ApiControllerTest {
                         Map.of("amount", 10, "currency", "LYD", "payment_method", "sadad"),
                         authenticatedRequest()));
         assertEquals(422, error.getStatusCode().value());
-        assertEquals("card", controller.checkout(
+        assertEquals("card", ((Map<?, ?>) controller.checkout(
                 Map.of("amount", 10, "currency", "LYD", "payment_method", "card"),
-                authenticatedRequest()).get("payment_method"));
+                authenticatedRequest()).getBody()).get("payment_method"));
+    }
+
+    @Test
+    void plutuListsOnlyMethodsItCanReallyComplete() {
+        controller.setPlutuClient(new PlutuClient("", "key", "token", ""));
+        controller.setPaymentMethods("");
+        // Without the secret key and a public https URL a hosted card page's
+        // return cannot be trusted: only the OTP wallets are offered.
+        Map<String, Object> methods = controller.paymentMethods(authenticatedRequest());
+        assertEquals(true, methods.get("live"));
+        assertEquals(List.of("sadad", "edfaali"), ((List<?>) methods.get("methods")).stream()
+                .map(method -> ((Map<?, ?>) method).get("id")).toList());
+
+        controller.setPlutuClient(new PlutuClient("", "key", "token", "secret"));
+        controller.setPublicApiUrl("https://api.example.test/api/");
+        controller.setPaymentMethods("card,paypal,sadad");
+        assertEquals(List.of("card", "sadad"), controller.livePaymentMethods());
+
+        controller.setPlutuClient(new PlutuClient("", "", "", ""));
+        assertEquals(false, controller.paymentMethods(authenticatedRequest()).get("live"));
+    }
+
+    @Test
+    void libyanMobileNumbersAreNormalizedForPlutu() {
+        assertEquals("0913632323", ApiController.libyanMobile("+218 91 363 2323"));
+        assertEquals("0923632323", ApiController.libyanMobile("00218-92-3632323"));
+        assertEquals("0913632323", ApiController.libyanMobile("913632323"));
+        assertEquals("0913632323", ApiController.libyanMobile("0913632323"));
     }
 
     @Test
