@@ -474,7 +474,14 @@ class _StrengthBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const labels = ['Too weak', 'Weak', 'Fair', 'Good', 'Strong'];
+    final l10n = AppLocalizations.of(context);
+    final labels = [
+      l10n.passwordStrengthTooWeak,
+      l10n.passwordStrengthWeak,
+      l10n.passwordStrengthFair,
+      l10n.passwordStrengthGood,
+      l10n.passwordStrengthStrong,
+    ];
     const colors = [
       AppColors.strengthWeak,
       AppColors.strengthWeak,

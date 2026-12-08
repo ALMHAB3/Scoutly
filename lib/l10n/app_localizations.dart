@@ -6010,6 +6010,36 @@ abstract class AppLocalizations {
   /// **'أدخل كلمة المرور'**
   String get authPasswordHint;
 
+  /// No description provided for @passwordStrengthTooWeak.
+  ///
+  /// In ar, this message translates to:
+  /// **'ضعيفة جدًا'**
+  String get passwordStrengthTooWeak;
+
+  /// No description provided for @passwordStrengthWeak.
+  ///
+  /// In ar, this message translates to:
+  /// **'ضعيفة'**
+  String get passwordStrengthWeak;
+
+  /// No description provided for @passwordStrengthFair.
+  ///
+  /// In ar, this message translates to:
+  /// **'مقبولة'**
+  String get passwordStrengthFair;
+
+  /// No description provided for @passwordStrengthGood.
+  ///
+  /// In ar, this message translates to:
+  /// **'جيدة'**
+  String get passwordStrengthGood;
+
+  /// No description provided for @passwordStrengthStrong.
+  ///
+  /// In ar, this message translates to:
+  /// **'قوية'**
+  String get passwordStrengthStrong;
+
   /// No description provided for @loginTitleLine1.
   ///
   /// In ar, this message translates to:

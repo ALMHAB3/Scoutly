@@ -3208,6 +3208,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get authPasswordHint => 'أدخل كلمة المرور';
 
   @override
+  String get passwordStrengthTooWeak => 'ضعيفة جدًا';
+
+  @override
+  String get passwordStrengthWeak => 'ضعيفة';
+
+  @override
+  String get passwordStrengthFair => 'مقبولة';
+
+  @override
+  String get passwordStrengthGood => 'جيدة';
+
+  @override
+  String get passwordStrengthStrong => 'قوية';
+
+  @override
   String get loginTitleLine1 => 'سجّل دخولك';
 
   @override

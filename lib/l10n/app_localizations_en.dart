@@ -3219,6 +3219,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authPasswordHint => 'Enter your password';
 
   @override
+  String get passwordStrengthTooWeak => 'Too weak';
+
+  @override
+  String get passwordStrengthWeak => 'Weak';
+
+  @override
+  String get passwordStrengthFair => 'Fair';
+
+  @override
+  String get passwordStrengthGood => 'Good';
+
+  @override
+  String get passwordStrengthStrong => 'Strong';
+
+  @override
   String get loginTitleLine1 => 'Login to';
 
   @override
