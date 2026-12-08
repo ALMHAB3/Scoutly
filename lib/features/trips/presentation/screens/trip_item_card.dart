@@ -1,3 +1,4 @@
+import 'package:scoutly/core/utils/city_names.dart';
 import 'package:flutter/material.dart';
 import '../../../transfers/presentation/widgets/taxi_ride_status_card.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -150,7 +151,7 @@ class TripItemCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(item.title,
+                    Text(tripDisplayTitle(item, l10n),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -302,7 +303,7 @@ Future<bool?> showBookingDetailsSheet(BuildContext context, TripItem item) {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(item.title,
+                  Text(tripDisplayTitle(item, l10n),
                       style: const TextStyle(
                           fontSize: 18, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 6),
@@ -445,4 +446,14 @@ class _DetailLine extends StatelessWidget {
           ),
         ]),
       );
+}
+
+/// A flight's route in the app's language; other trips keep their own title.
+String tripDisplayTitle(TripItem item, AppLocalizations l10n) {
+  final flight = item.flight;
+  if (item.kind != TripKind.flight || flight == null) return item.title;
+  return l10n.flightRouteTitle(
+    localizedCityName(flight.originCity, l10n),
+    localizedCityName(flight.destinationCity, l10n),
+  );
 }

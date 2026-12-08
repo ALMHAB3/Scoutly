@@ -3541,6 +3541,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cityKhoms => 'الخمس';
 
   @override
+  String get cityGhat => 'غات';
+
+  @override
+  String get cityKufra => 'الكفرة';
+
+  @override
+  String flightRouteTitle(String origin, String destination) {
+    return 'من $origin إلى $destination';
+  }
+
+  @override
   String get countryLibya => 'ليبيا';
 
   @override

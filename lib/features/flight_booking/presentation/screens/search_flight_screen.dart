@@ -1,3 +1,4 @@
+import 'package:scoutly/core/utils/city_names.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -546,7 +547,7 @@ class _RouteEndpoint extends StatelessWidget {
           ),
         ),
         Text(
-          city,
+          localizedCityName(city, AppLocalizations.of(context)),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
@@ -1143,7 +1144,7 @@ class _AirportTime extends StatelessWidget {
           ),
         ),
         Text(
-          city,
+          localizedCityName(city, AppLocalizations.of(context)),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(

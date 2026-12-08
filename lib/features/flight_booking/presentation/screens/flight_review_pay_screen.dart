@@ -1,3 +1,4 @@
+import 'package:scoutly/core/utils/city_names.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -427,7 +428,7 @@ class _AirportTime extends StatelessWidget {
                   color: AppColors.textPrimary,
                   fontSize: 11,
                   fontWeight: FontWeight.w700)),
-          Text(city,
+          Text(localizedCityName(city, AppLocalizations.of(context)),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style:

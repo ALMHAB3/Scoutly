@@ -1385,6 +1385,19 @@
   "cityTobruk": "Tobruk",
   "citySirte": "Sirte",
   "cityKhoms": "Khoms",
+  "cityGhat": "Ghat",
+  "cityKufra": "Kufra",
+  "flightRouteTitle": "{origin} to {destination}",
+  "@flightRouteTitle": {
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      },
+      "destination": {
+        "type": "String"
+      }
+    }
+  },
   "countryLibya": "Libya",
   "countryEgypt": "Egypt",
   "countrySaudiArabia": "Saudi Arabia",

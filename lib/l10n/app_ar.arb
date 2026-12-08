@@ -1320,6 +1320,19 @@
   "cityTobruk": "طبرق",
   "citySirte": "سرت",
   "cityKhoms": "الخمس",
+  "cityGhat": "غات",
+  "cityKufra": "الكفرة",
+  "flightRouteTitle": "من {origin} إلى {destination}",
+  "@flightRouteTitle": {
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      },
+      "destination": {
+        "type": "String"
+      }
+    }
+  },
   "countryLibya": "ليبيا",
   "countryEgypt": "مصر",
   "countrySaudiArabia": "السعودية",

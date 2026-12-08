@@ -1,3 +1,4 @@
+import 'package:scoutly/core/utils/city_names.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -151,8 +152,12 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
       });
       unawaited(NotificationsStore.instance.refreshAfterBooking(
         title: AppLocalizations.of(context).notifBookingConfirmedTitle,
-        subtitle:
-            '${widget.draft.flight.originCity} → ${widget.draft.flight.destinationCity}',
+        subtitle: AppLocalizations.of(context).flightRouteTitle(
+          localizedCityName(
+              widget.draft.flight.originCity, AppLocalizations.of(context)),
+          localizedCityName(widget.draft.flight.destinationCity,
+              AppLocalizations.of(context)),
+        ),
         bookingRef: result.data!.reference,
       ));
     } catch (error, stackTrace) {
@@ -272,7 +277,10 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            '${flight.originCity} to ${flight.destinationCity}',
+            l10n.flightRouteTitle(
+              localizedCityName(flight.originCity, l10n),
+              localizedCityName(flight.destinationCity, l10n),
+            ),
             style: const TextStyle(
               color: AppColors.white,
               fontSize: 24,
@@ -871,7 +879,7 @@ class _TicketRoutePoint extends StatelessWidget {
             ),
           ),
           Text(
-            city,
+            localizedCityName(city, AppLocalizations.of(context)),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(

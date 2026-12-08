@@ -1,3 +1,4 @@
+import 'package:scoutly/core/utils/city_names.dart';
 import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -232,25 +233,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   String _localizedCityName(String city, AppLocalizations l10n) =>
-      switch (city.trim().toLowerCase()) {
-        'tripoli' => l10n.cityTripoli,
-        'misrata' => l10n.cityMisrata,
-        'benghazi' => l10n.cityBenghazi,
-        'sebha' || 'sabha' => l10n.citySebha,
-        'cairo' => l10n.cityCairo,
-        'dubai' => l10n.cityDubai,
-        'istanbul' => l10n.cityIstanbul,
-        'jeddah' => l10n.cityJeddah,
-        'bali' => l10n.cityBali,
-        'male' || 'malé' => l10n.cityMale,
-        'tunis' => l10n.cityTunis,
-        'jakarta' => l10n.cityJakarta,
-        'al bayda' || 'bayda' => l10n.cityAlBayda,
-        'tobruk' => l10n.cityTobruk,
-        'sirte' => l10n.citySirte,
-        'khoms' => l10n.cityKhoms,
-        _ => city,
-      };
+      localizedCityName(city, l10n);
 
   Future<void> _chooseAirport({required bool origin}) async {
     final selected = await showModalBottomSheet<AirportOption>(
@@ -1569,17 +1552,7 @@ class _AirportPickerSheetState extends State<_AirportPickerSheet> {
             '${distance == null ? '' : ' · ${distance.toStringAsFixed(0)} km'}';
     final subtitle = <String>[
       _localizedLandmarkCategory(landmark.category, l10n),
-      '${landmark.cityAr?.trim().isNotEmpty == true ? landmark.cityAr!.trim() : languageCode == 'ar' ? switch (landmark.city.toLowerCase()) {
-          'tripoli' => l10n.cityTripoli,
-          'misrata' => l10n.cityMisrata,
-          'benghazi' => l10n.cityBenghazi,
-          'sebha' || 'sabha' => l10n.citySebha,
-          'cairo' => l10n.cityCairo,
-          'istanbul' => l10n.cityIstanbul,
-          'jeddah' => l10n.cityJeddah,
-          'dubai' => l10n.cityDubai,
-          _ => landmark.city,
-        } : landmark.city}، ${landmark.countryAr?.trim().isNotEmpty == true ? landmark.countryAr!.trim() : languageCode == 'ar' && landmark.country.toLowerCase() == 'libya' ? l10n.countryLibya : landmark.country}',
+      '${landmark.cityAr?.trim().isNotEmpty == true ? landmark.cityAr!.trim() : languageCode == 'ar' ? localizedCityName(landmark.city, l10n) : landmark.city}، ${landmark.countryAr?.trim().isNotEmpty == true ? landmark.countryAr!.trim() : languageCode == 'ar' && landmark.country.toLowerCase() == 'libya' ? l10n.countryLibya : landmark.country}',
       nearestLabel,
       if (landmark.sourceAttribution.isNotEmpty) landmark.sourceAttribution,
       if (landmark.imageSource?.isNotEmpty == true) landmark.imageSource!,

@@ -1,3 +1,4 @@
+import 'package:scoutly/core/utils/city_names.dart';
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -345,7 +346,7 @@ class _RoutePoint extends StatelessWidget {
         SizedBox(
           width: 88,
           child: Text(
-            city,
+            localizedCityName(city, AppLocalizations.of(context)),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: alignEnd ? TextAlign.end : TextAlign.start,

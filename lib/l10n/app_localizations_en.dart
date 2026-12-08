@@ -3559,6 +3559,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cityKhoms => 'Khoms';
 
   @override
+  String get cityGhat => 'Ghat';
+
+  @override
+  String get cityKufra => 'Kufra';
+
+  @override
+  String flightRouteTitle(String origin, String destination) {
+    return '$origin to $destination';
+  }
+
+  @override
   String get countryLibya => 'Libya';
 
   @override

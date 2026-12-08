@@ -1,3 +1,4 @@
+import 'package:scoutly/core/utils/city_names.dart';
 import '../l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import '../core/constants/app_colors.dart';
@@ -44,7 +45,9 @@ class BoardingPassCard extends StatelessWidget {
                               fontWeight: FontWeight.w800,
                               color: AppColors.white,
                               letterSpacing: 1)),
-                      Text(trip.originCity,
+                      Text(
+                          localizedCityName(
+                              trip.originCity, AppLocalizations.of(context)),
                           style: TextStyle(
                               fontSize: 12,
                               color: AppColors.white.withValues(alpha: 0.7))),
@@ -52,7 +55,8 @@ class BoardingPassCard extends StatelessWidget {
                   ),
                   Column(
                     children: [
-                      const Icon(Icons.flight, color: AppColors.white, size: 22),
+                      const Icon(Icons.flight,
+                          color: AppColors.white, size: 22),
                       const SizedBox(height: 4),
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -62,7 +66,9 @@ class BoardingPassCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          trip.isDirect ? AppLocalizations.of(context).boardingDirect : AppLocalizations.of(context).boardingOneStop,
+                          trip.isDirect
+                              ? AppLocalizations.of(context).boardingDirect
+                              : AppLocalizations.of(context).boardingOneStop,
                           style: const TextStyle(
                               fontSize: 10,
                               color: AppColors.white,
@@ -80,7 +86,9 @@ class BoardingPassCard extends StatelessWidget {
                               fontWeight: FontWeight.w800,
                               color: AppColors.white,
                               letterSpacing: 1)),
-                      Text(trip.destinationCity,
+                      Text(
+                          localizedCityName(trip.destinationCity,
+                              AppLocalizations.of(context)),
                           style: TextStyle(
                               fontSize: 12,
                               color: AppColors.white.withValues(alpha: 0.7))),
@@ -101,11 +109,16 @@ class BoardingPassCard extends StatelessWidget {
                       label: AppLocalizations.of(context).boardingDate,
                       value: DateTimeUtils.formatShortDate(trip.departureDate,
                           locale: 'en')),
-                  _InfoChip(label: AppLocalizations.of(context).boardingFlight, value: trip.flightNumber),
-                  _InfoChip(label: AppLocalizations.of(context).boardingClass, value: trip.seatClass ?? 'Economy'),
+                  _InfoChip(
+                      label: AppLocalizations.of(context).boardingFlight,
+                      value: trip.flightNumber),
+                  _InfoChip(
+                      label: AppLocalizations.of(context).boardingClass,
+                      value: trip.seatClass ?? 'Economy'),
                   if (trip.bookingRef != null)
                     _InfoChip(
-                        label: AppLocalizations.of(context).boardingRef, value: trip.bookingRef!.split('-').last),
+                        label: AppLocalizations.of(context).boardingRef,
+                        value: trip.bookingRef!.split('-').last),
                 ],
               ),
             ),

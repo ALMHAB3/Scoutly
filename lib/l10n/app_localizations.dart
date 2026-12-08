@@ -6622,6 +6622,24 @@ abstract class AppLocalizations {
   /// **'الخمس'**
   String get cityKhoms;
 
+  /// No description provided for @cityGhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'غات'**
+  String get cityGhat;
+
+  /// No description provided for @cityKufra.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكفرة'**
+  String get cityKufra;
+
+  /// No description provided for @flightRouteTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'من {origin} إلى {destination}'**
+  String flightRouteTitle(String origin, String destination);
+
   /// No description provided for @countryLibya.
   ///
   /// In ar, this message translates to:
