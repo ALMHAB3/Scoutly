@@ -1033,6 +1033,24 @@ class PostgresMigrationIntegrationTest {
     }
 
     @Test
+    void hotelBookingChargesThePartnersOwnTaxAndFeesRate() throws Exception {
+        // 100 a night x 2 nights x 2 rooms = 400 before the partner's rate.
+        long dearer = listing("hotel", "{}");
+        jdbc.update("UPDATE partner_listings SET tax_and_fees_percentage = 20 WHERE id = ?", dearer);
+        Map<String, Object> underpaid = new java.util.HashMap<>(booking("hotel", dearer));
+        underpaid.put("payment_attempt_id", paidSimulatedAttempt(448)); // 400 + 12%, not + 20%
+        postJson("/api/bookings", underpaid, 402);
+
+        long cheaper = listing("hotel", "{}");
+        jdbc.update("UPDATE partner_listings SET tax_and_fees_percentage = 5 WHERE id = ?", cheaper);
+        Map<String, Object> paid = new java.util.HashMap<>(booking("hotel", cheaper));
+        paid.put("payment_attempt_id", paidSimulatedAttempt(420)); // 400 + 5%, as the app shows
+        long id = postJson("/api/bookings", paid, 201).path("booking").path("id").asLong();
+        assertEquals(0, new java.math.BigDecimal("420.00").compareTo(jdbc.queryForObject(
+                "SELECT price FROM bookings WHERE id = ?", java.math.BigDecimal.class, id)));
+    }
+
+    @Test
     void soldOutBookingDoesNotCreateReservationOrNegativeInventory() throws Exception {
         long listing = listing("hotel", "{}");
         jdbc.update("UPDATE partner_listings SET available_rooms = 1 WHERE id = ?", listing);

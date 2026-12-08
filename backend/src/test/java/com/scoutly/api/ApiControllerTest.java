@@ -1149,6 +1149,26 @@ class ApiControllerTest {
     }
 
     @Test
+    void hotelQuotesUseThePartnersTaxAndFeesRateOrTheColumnDefault() {
+        java.time.OffsetDateTime checkIn = java.time.OffsetDateTime.parse("2026-11-10T14:00:00Z");
+        java.time.OffsetDateTime checkOut = java.time.OffsetDateTime.parse("2026-11-12T12:00:00Z");
+        when(jdbc.queryForList(contains("FROM partner_listings l"), eq(42L)))
+                .thenReturn(List.of(Map.of(
+                        "id", 42L, "partner_id", 9L, "type", "hotel", "active", true,
+                        "price", 100, "tax_and_fees_percentage", new BigDecimal("5.00"))));
+        when(jdbc.queryForList(contains("FROM partner_listings l"), eq(43L)))
+                .thenReturn(List.of(Map.of(
+                        "id", 43L, "partner_id", 9L, "type", "hotel", "active", true,
+                        "price", 100)));
+
+        // 100 a night x 2 nights, plus the partner's 5%; 12% when it has none.
+        assertEquals(new BigDecimal("210.00"),
+                controller.quotePartnerListing(42L, "hotel", checkIn, checkOut));
+        assertEquals(new BigDecimal("224.00"),
+                controller.quotePartnerListing(43L, "hotel", checkIn, checkOut));
+    }
+
+    @Test
     void rejectsDuplicateAttractionTicketForSameCustomerAndDay() {
         when(jdbc.queryForList(contains("FOR UPDATE"), eq(7L)))
                 .thenReturn(List.of(Map.of("id", 7L)));

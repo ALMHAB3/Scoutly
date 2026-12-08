@@ -162,6 +162,8 @@ public class ApiController {
     private static final BigDecimal PAYMENT_TOLERANCE = new BigDecimal("0.01");
     /** The app offers 1 to 10 rooms per hotel booking. */
     private static final int MAX_HOTEL_ROOMS = 10;
+    /** partner_listings.tax_and_fees_percentage's default, used when it is missing. */
+    private static final BigDecimal DEFAULT_HOTEL_TAX_AND_FEES = BigDecimal.valueOf(12);
 
     private MyPayClient mypay;
     private AppSettingsService appSettings;
@@ -3453,7 +3455,7 @@ public class ApiController {
     private PartnerListingAttribution partnerListingAttribution(
             Object rawListingId, String requestedType) {
         if (rawListingId == null || text(rawListingId).isBlank()) {
-            return new PartnerListingAttribution(null, null, null);
+            return new PartnerListingAttribution(null, null, null, null);
         }
 
         long listingId;
@@ -3464,7 +3466,8 @@ public class ApiController {
                     HttpStatus.UNPROCESSABLE_ENTITY, "Invalid partner listing");
         }
         List<Map<String, Object>> listings = jdbc.queryForList("""
-                SELECT l.id, l.partner_id, l.type, l.active, l.price
+                SELECT l.id, l.partner_id, l.type, l.active, l.price,
+                       l.tax_and_fees_percentage
                 FROM partner_listings l
                 JOIN partners p ON p.id = l.partner_id AND p.status = 'active'
                 WHERE l.id = ?
@@ -3491,10 +3494,12 @@ public class ApiController {
                     HttpStatus.UNPROCESSABLE_ENTITY,
                     "Partner listing does not match the reservation type");
         }
+        Object taxAndFees = listing.get("tax_and_fees_percentage");
         return new PartnerListingAttribution(
                 number(listing.get("partner_id")),
                 number(listing.get("id")),
-                decimal(listing.get("price")));
+                decimal(listing.get("price")),
+                taxAndFees == null ? DEFAULT_HOTEL_TAX_AND_FEES : decimal(taxAndFees));
     }
 
     private BigDecimal partnerBookingPrice(
@@ -3518,10 +3523,12 @@ public class ApiController {
         long days = Math.max(1, java.time.temporal.ChronoUnit.DAYS.between(
                 start.toLocalDate(), end.toLocalDate()));
         BigDecimal price = switch (type) {
+            // The partner's own tax and fees rate, as the app shows it.
             case "hotel" -> attribution.price()
                     .multiply(BigDecimal.valueOf(days))
                     .multiply(BigDecimal.valueOf(rooms))
-                    .multiply(new BigDecimal("1.12"));
+                    .multiply(BigDecimal.ONE.add(
+                            attribution.taxAndFeesPercentage().movePointLeft(2)));
             case "car" -> {
                 Map<String, Object> fees = jdbc.queryForMap("""
                         SELECT COALESCE(attributes ->> 'insurance_fee', '4') AS insurance_fee,
@@ -3603,7 +3610,8 @@ public class ApiController {
     }
 
     private record PartnerListingAttribution(
-            Long partnerId, Long listingId, BigDecimal price) {}
+            Long partnerId, Long listingId, BigDecimal price,
+            BigDecimal taxAndFeesPercentage) {}
 
     private void reserveHotelRooms(Long listingId, int roomCount) {
         if (!adjustListingInventory(listingId, "hotel_rooms", roomCount, false)) {
