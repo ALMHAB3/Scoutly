@@ -4,12 +4,15 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../../../../core/motion/device_tilt.dart';
+
 /// Isometric Tripoli scene on the auth screens, with the bus driving along
 /// the road and the camel herd walking along its trail.
 ///
 /// The static picture (sea, road, houses, palace) is one image. The bus and
 /// each camel are separate images placed on top, in the scene's own
 /// 390 x 440 coordinate space, so they line up with the road and the trail.
+/// Tilting the phone leans the whole scene slightly (accelerometer).
 /// With reduced motion turned on, everything stays where the artwork has it.
 class AuthHeroScene extends StatefulWidget {
   final Alignment alignment;
@@ -58,31 +61,44 @@ class _AuthHeroSceneState extends State<AuthHeroScene>
   Widget build(BuildContext context) {
     return ExcludeSemantics(
       child: ClipRect(
-        child: FittedBox(
-          fit: BoxFit.cover,
-          alignment: widget.alignment,
-          child: SizedBox.fromSize(
-            size: AuthHeroScene.sceneSize,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                const Positioned.fill(
-                  child: Image(
-                    image: AssetImage('assets/images/auth_scene.png'),
-                    fit: BoxFit.fill,
+        // Tilting the phone leans the scene a little, like a diorama; it is
+        // scaled up slightly so the leaned edges never show.
+        child: TiltBuilder(
+          builder: (context, tilt, child) => Transform(
+            alignment: Alignment.center,
+            transform: Matrix4.identity()
+              ..setEntry(3, 2, 0.0012)
+              ..rotateX(tilt.dy * 0.06)
+              ..rotateY(tilt.dx * 0.08)
+              ..scaleByDouble(1.06, 1.06, 1, 1),
+            child: child,
+          ),
+          child: FittedBox(
+            fit: BoxFit.cover,
+            alignment: widget.alignment,
+            child: SizedBox.fromSize(
+              size: AuthHeroScene.sceneSize,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  const Positioned.fill(
+                    child: Image(
+                      image: AssetImage('assets/images/auth_scene.png'),
+                      fit: BoxFit.fill,
+                    ),
                   ),
-                ),
-                ValueListenableBuilder<double>(
-                  valueListenable: _seconds,
-                  builder: (context, t, _) => Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      _bus(t),
-                      ..._camels(t),
-                    ],
+                  ValueListenableBuilder<double>(
+                    valueListenable: _seconds,
+                    builder: (context, t, _) => Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        _bus(t),
+                        ..._camels(t),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

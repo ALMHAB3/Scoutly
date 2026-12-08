@@ -16,6 +16,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../routes/app_routes.dart';
 import '../../../../core/services/user_settings_sync.dart';
 import '../../../onboarding/presentation/screens/onboarding_screen.dart';
+import '../../../../core/motion/device_tilt.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -218,79 +219,95 @@ class _SplashScene extends StatelessWidget {
     final pool = _part(progress, 0.0, 0.3, Curves.easeOutCubic);
     final grow = _part(progress, 0.04, 0.4, Curves.easeOutBack);
 
-    return LayoutBuilder(builder: (context, box) {
-      final view = _View(box.biggest);
-      final camels = [
-        for (var i = 0; i < _herd.length; i++) _camel(view, _herd[i], i, t),
-      ]..sort((a, b) => a.y.compareTo(b.y));
-      return Stack(
-        children: [
-          Positioned.fill(
-            child: CustomPaint(
-              painter: _LandscapePainter(view, pool, grow, t, near: false),
-            ),
-          ),
-          for (final c in camels) c.w,
-          Positioned.fill(
-            child: CustomPaint(
-              painter: _LandscapePainter(view, pool, grow, t, near: true),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: box.maxHeight * 0.15,
-            child: Column(
-              children: [
-                Opacity(
-                  opacity: words,
-                  child: Transform.translate(
-                    offset: Offset(0, 14 * (1 - words)),
-                    child: Text(
-                      'Scoutly',
-                      style: GoogleFonts.plusJakartaSans(
-                        color: AppColors.primary,
-                        fontSize: 40,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -1,
-                      ),
+    return TiltBuilder(
+        builder: (context, tilt, _) => LayoutBuilder(builder: (context, box) {
+              final view = _View(box.biggest, tilt);
+              final camels = [
+                for (var i = 0; i < _herd.length; i++)
+                  _camel(view, _herd[i], i, t),
+              ]..sort((a, b) => a.y.compareTo(b.y));
+              return Stack(
+                children: [
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter:
+                          _LandscapePainter(view, pool, grow, t, near: false),
                     ),
                   ),
-                ),
-                const SizedBox(height: 6),
-                Opacity(
-                  opacity: tagline,
-                  child: Text(
-                    AppLocalizations.of(context).splashTagline,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
+                  for (final c in camels) c.w,
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter:
+                          _LandscapePainter(view, pool, grow, t, near: true),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      );
-    });
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: box.maxHeight * 0.15,
+                    child: Column(
+                      children: [
+                        Opacity(
+                          opacity: words,
+                          child: Transform.translate(
+                            offset: Offset(0, 14 * (1 - words)),
+                            child: Text(
+                              'Scoutly',
+                              style: GoogleFonts.plusJakartaSans(
+                                color: AppColors.primary,
+                                fontSize: 40,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -1,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Opacity(
+                          opacity: tagline,
+                          child: Text(
+                            AppLocalizations.of(context).splashTagline,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            }));
   }
 }
 
 /// Scene units are 390 wide; y is measured down from the horizon, which
 /// sits a little below the middle of the screen.
+///
+/// [tilt] (from the accelerometer) shifts things by depth: the far dunes
+/// barely move, the near palms move most, so tilting the phone gives a
+/// gentle sense of looking around the oasis.
 class _View {
   final Size size;
+  final Offset tilt;
   final double s;
   final double horizon;
 
-  _View(this.size)
+  _View(this.size, [this.tilt = Offset.zero])
       : s = size.width / 390,
         horizon = size.height * 0.46;
 
-  Offset p(double x, double y) => Offset(x * s, horizon + y * s);
+  /// Largest parallax shift, for the nearest things, in scene units.
+  static const double _reach = 16;
+
+  Offset p(double x, double y) {
+    final depth = y <= 0 ? 0.12 : (y / 300).clamp(0.2, 1.15);
+    final shift = tilt * (-_reach * depth);
+    return Offset((x + shift.dx) * s, horizon + (y + shift.dy * 0.5) * s);
+  }
 }
 
 /// Palm trees, from the far side of the pool to the viewer's shoulders.
@@ -717,7 +734,8 @@ class _LandscapePainter extends CustomPainter {
       old.seconds != seconds ||
       old.pool != pool ||
       old.grow != grow ||
-      old.v.size != v.size;
+      old.v.size != v.size ||
+      old.v.tilt != v.tilt;
 }
 
 /// Each palm springs up a little after the one before it.
