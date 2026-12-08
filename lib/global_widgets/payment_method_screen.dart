@@ -64,7 +64,9 @@ class PaymentMethodScreen extends StatefulWidget {
 
 class _PaymentMethodScreenState extends State<PaymentMethodScreen>
     with NoScreenshotMixin {
-  late PaymentMethodOption _selected = widget.methods.first;
+  /// The first method that can be paid with; null when none can yet.
+  late PaymentMethodOption? _selected =
+      widget.methods.where((m) => m.available).firstOrNull;
 
   @override
   Widget build(BuildContext context) {
@@ -75,11 +77,6 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
       widget.currencyCode,
       locale: Localizations.localeOf(context).languageCode,
     );
-    final groups = <(PaymentMethodGroup, String)>[
-      (PaymentMethodGroup.cards, l10n.payGroupCards),
-      (PaymentMethodGroup.wallets, l10n.payGroupWallets),
-      (PaymentMethodGroup.other, l10n.payGroupOther),
-    ];
     return Scaffold(
       backgroundColor: context.uiPageBackground,
       body: SafeArea(
@@ -145,30 +142,32 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                           ],
                         ),
                       ),
-                  for (final (group, title) in groups)
-                    if (widget.methods.any((m) => m.group == group)) ...[
-                      Padding(
-                        padding:
-                            const EdgeInsetsDirectional.fromSTEB(4, 22, 4, 10),
-                        child: Text(
-                          title,
-                          style: TextStyle(
-                            fontSize: 12,
-                            letterSpacing: ar ? 0 : 1,
-                            fontWeight: FontWeight.w700,
-                            color: context.uiMuted,
-                          ),
-                        ),
-                      ),
-                      for (final method
-                          in widget.methods.where((m) => m.group == group))
+                  const SizedBox(height: 20),
+                  GridView(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    // Fixed height: the boxes keep their content on narrow phones.
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
+                      mainAxisExtent: 158,
+                    ),
+                    children: [
+                      for (final method in widget.methods)
                         _MethodTile(
+                          key: ValueKey('payment-method-${method.id}'),
                           method: method,
                           arabic: ar,
-                          selected: method.id == _selected.id,
-                          onTap: () => setState(() => _selected = method),
+                          selected: method.id == _selected?.id,
+                          notActivatedLabel: l10n.payMethodNotActivated,
+                          onTap: method.available
+                              ? () => setState(() => _selected = method)
+                              : null,
                         ),
                     ],
+                  ),
                 ],
               ),
             ),
@@ -177,7 +176,9 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
               method: _selected,
               arabic: ar,
               continueLabel: l10n.payContinue,
-              onContinue: () => Navigator.pop(context, _selected),
+              onContinue: _selected == null
+                  ? null
+                  : () => Navigator.pop(context, _selected),
             ),
           ],
         ),
@@ -202,59 +203,91 @@ class _MethodLogo extends StatelessWidget {
       );
 }
 
+/// A square payment-method box. Not-yet-activated methods are shown dimmed
+/// with a note and can't be chosen.
 class _MethodTile extends StatelessWidget {
   final PaymentMethodOption method;
   final bool arabic;
   final bool selected;
-  final VoidCallback onTap;
+  final String notActivatedLabel;
+  final VoidCallback? onTap;
 
   const _MethodTile({
+    super.key,
     required this.method,
     required this.arabic,
     required this.selected,
+    required this.notActivatedLabel,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) => Semantics(
         selected: selected,
+        enabled: method.available,
         button: true,
-        child: AppCard(
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          borderColor: selected ? AppColors.primary : null,
-          onTap: onTap,
-          child: Row(
-            children: [
-              _MethodLogo(method),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      method.name(arabic),
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
-                        color: context.uiInk,
+        child: Opacity(
+          opacity: method.available ? 1 : 0.55,
+          child: AppCard(
+            padding: const EdgeInsets.all(12),
+            borderColor: selected ? AppColors.primary : null,
+            onTap: onTap,
+            child: Stack(
+              children: [
+                Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 56,
+                        height: 56,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Icon(method.icon,
+                            color: AppColors.primary, size: 30),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      method.detail(arabic),
-                      style: TextStyle(fontSize: 12, color: context.uiMuted),
-                    ),
-                  ],
+                      const SizedBox(height: 10),
+                      Text(
+                        method.name(arabic),
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                          color: context.uiInk,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        method.available
+                            ? method.detail(arabic)
+                            : notActivatedLabel,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style:
+                            TextStyle(fontSize: 11.5, color: context.uiMuted),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Icon(
-                selected
-                    ? Icons.radio_button_checked_rounded
-                    : Icons.radio_button_off_rounded,
-                color: selected ? AppColors.primary : context.uiBorder,
-              ),
-            ],
+                if (method.available)
+                  PositionedDirectional(
+                    top: 0,
+                    end: 0,
+                    child: Icon(
+                      selected
+                          ? Icons.check_circle_rounded
+                          : Icons.radio_button_off_rounded,
+                      size: 20,
+                      color: selected ? AppColors.primary : context.uiBorder,
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       );
@@ -262,10 +295,10 @@ class _MethodTile extends StatelessWidget {
 
 class _PayBar extends StatelessWidget {
   final String label;
-  final PaymentMethodOption method;
+  final PaymentMethodOption? method;
   final bool arabic;
   final String continueLabel;
-  final VoidCallback onContinue;
+  final VoidCallback? onContinue;
 
   const _PayBar({
     required this.label,
@@ -284,8 +317,10 @@ class _PayBar extends StatelessWidget {
         ),
         child: Row(
           children: [
-            _MethodLogo(method),
-            const SizedBox(width: 12),
+            if (method != null) ...[
+              _MethodLogo(method!),
+              const SizedBox(width: 12),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -294,7 +329,7 @@ class _PayBar extends StatelessWidget {
                   Text(label,
                       style: TextStyle(fontSize: 11.5, color: context.uiMuted)),
                   Text(
-                    method.name(arabic),
+                    method?.name(arabic) ?? '—',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

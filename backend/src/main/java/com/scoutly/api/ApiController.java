@@ -91,21 +91,23 @@ public class ApiController {
     /** Known payment methods and the group the app lists them under. */
     static final Map<String, String> KNOWN_PAYMENT_METHODS = new java.util.LinkedHashMap<>();
     static {
+        // Shown by default, in this order.
+        KNOWN_PAYMENT_METHODS.put("sadad", "wallets");
+        KNOWN_PAYMENT_METHODS.put("edfaali", "wallets");
+        KNOWN_PAYMENT_METHODS.put("yusr_pay", "wallets");
+        KNOWN_PAYMENT_METHODS.put("masrafi_pay", "wallets");
+        // Plutu's hosted card pages: offered only when listed in PAYMENT_METHODS.
         KNOWN_PAYMENT_METHODS.put("card", "cards");
         KNOWN_PAYMENT_METHODS.put("tadawul", "cards");
-        KNOWN_PAYMENT_METHODS.put("apple_pay", "wallets");
-        KNOWN_PAYMENT_METHODS.put("google_pay", "wallets");
-        KNOWN_PAYMENT_METHODS.put("paypal", "wallets");
-        KNOWN_PAYMENT_METHODS.put("sadad", "other");
-        KNOWN_PAYMENT_METHODS.put("mobicash", "other");
-        KNOWN_PAYMENT_METHODS.put("edfaali", "other");
     }
 
+    /** The payment tiles the app shows when PAYMENT_METHODS is empty. */
+    static final List<String> DEFAULT_PAYMENT_METHODS =
+            List.of("sadad", "edfaali", "yusr_pay", "masrafi_pay");
+
     /**
-     * Payment methods the connected payment gateway really offers, from
-     * {@code PAYMENT_METHODS} (comma separated, e.g. "card,sadad,paypal").
-     * Empty until a gateway is configured: the app then skips the
-     * "How would you like to pay?" step.
+     * Payment tiles to show, from {@code PAYMENT_METHODS} (comma separated,
+     * e.g. "sadad,edfaali"). Empty = {@link #DEFAULT_PAYMENT_METHODS}.
      */
     private List<String> paymentMethods = List.of();
 
@@ -126,28 +128,33 @@ public class ApiController {
     @GetMapping("/payments/methods")
     public Map<String, Object> paymentMethods(HttpServletRequest request) {
         requireUserId(request);
-        if (!livePayments()) {
-            return Map.of(
-                    "live", false,
-                    "methods", paymentMethods.stream()
-                            .map(id -> Map.of("id", id, "group", KNOWN_PAYMENT_METHODS.get(id)))
-                            .toList());
-        }
-        return Map.of(
-                "live", true,
-                "currency", "LYD",
-                "methods", livePaymentMethods().stream()
-                        .map(id -> {
-                            Map<String, Object> method = new LinkedHashMap<>();
-                            method.put("id", id);
-                            method.put("group", KNOWN_PAYMENT_METHODS.get(id));
-                            method.put("flow", PLUTU_OTP_LENGTH.containsKey(id) ? "otp" : "redirect");
-                            if (PLUTU_OTP_LENGTH.containsKey(id)) {
-                                method.put("otp_length", PLUTU_OTP_LENGTH.get(id));
-                            }
-                            return method;
-                        })
-                        .toList());
+        boolean live = livePayments();
+        List<String> payable = live ? livePaymentMethods() : offeredPaymentMethods();
+        List<Map<String, Object>> methods = offeredPaymentMethods().stream()
+                .map(id -> {
+                    Map<String, Object> method = new LinkedHashMap<>();
+                    method.put("id", id);
+                    method.put("group", KNOWN_PAYMENT_METHODS.get(id));
+                    // A tile whose gateway is not connected yet is shown, not payable.
+                    method.put("available", payable.contains(id));
+                    if (live && payable.contains(id)) {
+                        method.put("flow", PLUTU_OTP_LENGTH.containsKey(id) ? "otp" : "redirect");
+                        if (PLUTU_OTP_LENGTH.containsKey(id)) {
+                            method.put("otp_length", PLUTU_OTP_LENGTH.get(id));
+                        }
+                    }
+                    return method;
+                })
+                .toList();
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("live", live);
+        if (live) body.put("currency", "LYD");
+        body.put("methods", methods);
+        return body;
+    }
+
+    List<String> offeredPaymentMethods() {
+        return paymentMethods.isEmpty() ? DEFAULT_PAYMENT_METHODS : paymentMethods;
     }
 
     // ── Real payments (Plutu) ─────────────────────────────────────────────
@@ -200,16 +207,15 @@ public class ApiController {
     }
 
     /**
-     * Plutu methods offered: all supported ones, or those listed in
-     * PAYMENT_METHODS. Hosted card pages need the secret key (to trust
-     * Plutu's return) and the public API URL (to return to).
+     * Offered methods that Plutu can really take: Sadad and Edfaali, and
+     * the hosted card pages when listed in PAYMENT_METHODS (those need the
+     * secret key to trust Plutu's return and the public API URL to return
+     * to). Yusr Pay and Masrafi Pay are not Plutu services: their tiles stay
+     * unavailable until their own gateway is connected.
      */
     List<String> livePaymentMethods() {
         boolean hostedPages = plutu.canVerifyReturns() && publicApiUrl.startsWith("https://");
-        List<String> source = paymentMethods.isEmpty()
-                ? List.of("card", "tadawul", "sadad", "edfaali")
-                : paymentMethods;
-        return source.stream()
+        return offeredPaymentMethods().stream()
                 .filter(PLUTU_GATEWAYS::containsKey)
                 .filter(id -> hostedPages || PLUTU_OTP_LENGTH.containsKey(id))
                 .toList();
@@ -2950,7 +2956,7 @@ public class ApiController {
         if (livePayments()) {
             return plutuCheckout(userId, amount, currency, method, body, request);
         }
-        if (!method.isEmpty() && !paymentMethods.contains(method)) {
+        if (!method.isEmpty() && !offeredPaymentMethods().contains(method)) {
             throw new ResponseStatusException(
                     HttpStatus.UNPROCESSABLE_ENTITY, "payment_method is not available");
         }
@@ -2958,7 +2964,7 @@ public class ApiController {
                 "session_id", "mock_" + UUID.randomUUID(),
                 "checkout_url", "mock://checkout",
                 "flow", "simulated",
-                "payment_method", method.isEmpty() ? "card" : method));
+                "payment_method", method.isEmpty() ? "sadad" : method));
     }
 
     private ResponseEntity<?> plutuCheckout(

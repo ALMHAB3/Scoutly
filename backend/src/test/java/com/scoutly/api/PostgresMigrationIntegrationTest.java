@@ -735,6 +735,7 @@ class PostgresMigrationIntegrationTest {
         try {
             test.execute();
         } finally {
+            apiController.setPaymentMethods("");
             apiController.setPlutuClient(new PlutuClient("", "", "", ""));
             apiController.setPublicApiUrl("");
         }
@@ -748,7 +749,8 @@ class PostgresMigrationIntegrationTest {
                         .andExpect(status().isOk())
                         .andExpect(jsonPath("$.live").value(true))
                         .andExpect(jsonPath("$.methods[?(@.id == 'sadad')].otp_length").value(6))
-                        .andExpect(jsonPath("$.methods[?(@.id == 'tadawul')].flow").value("redirect"));
+                        .andExpect(jsonPath("$.methods[?(@.id == 'yusr_pay')].available").value(false))
+                        .andExpect(jsonPath("$.methods[?(@.id == 'masrafi_pay')].available").value(false));
 
                 Map<String, Object> attraction = new java.util.HashMap<>(Map.of(
                         "type", "attraction", "title", "Plutu attraction", "subtitle", "Tripoli",
@@ -811,6 +813,7 @@ class PostgresMigrationIntegrationTest {
     void plutuCardReturnIsTrustedOnlyWithPlutusSignature() throws Throwable {
         try (FakePlutu fake = new FakePlutu()) {
             withPlutu(fake, () -> {
+                apiController.setPaymentMethods("sadad,edfaali,tadawul");
                 JsonNode session = postJson("/api/payments/checkout", Map.of(
                         "amount", 10, "currency", "USD", "payment_method", "tadawul"), 200);
                 String sessionId = session.path("session_id").asText();

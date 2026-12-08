@@ -27,24 +27,32 @@ Without Plutu credentials the backend keeps the **payment simulator** (the
 |---|---|---|
 | `PLUTU_API_KEY` | yes | Plutu API key (sent as `X-API-KEY`). |
 | `PLUTU_ACCESS_TOKEN` | yes | Plutu access token (sent as `Authorization: Bearer`). |
-| `PLUTU_SECRET_KEY` | for cards | Signs the hosted card page's return. Without it, card methods are hidden. |
-| `PUBLIC_API_URL` | for cards | Public **https** URL of this API, ending in `/api`, e.g. `https://api.example.ly/api`. Plutu sends the customer back to `{PUBLIC_API_URL}/payments/plutu/return`. Without it, card methods are hidden. |
-| `PAYMENT_METHODS` | no | Limit the methods offered, e.g. `sadad,edfaali`. Empty = every Plutu method the settings above allow. |
+| `PLUTU_SECRET_KEY` | for cards | Signs the hosted card page's return. |
+| `PUBLIC_API_URL` | for cards | Public **https** URL of this API, ending in `/api`, e.g. `https://api.example.ly/api`. Plutu sends the customer back to `{PUBLIC_API_URL}/payments/plutu/return`. Only for the hidden card pages. |
+| `PAYMENT_METHODS` | no | Which boxes to show, e.g. `sadad,edfaali`. Empty = `sadad,edfaali,yusr_pay,masrafi_pay`. |
 | `PLUTU_BASE_URL` | no | Defaults to `https://api.plutus.ly/api/v1`. |
 
 Keep the keys in the hosting provider's secret settings, never in the repository.
 
 ## 3. What the customer sees
 
-| App method | Plutu service | How it is paid |
-|---|---|---|
-| Sadad (`sadad`) | `sadadapi` | Libyana number (091/093) and the account holder's birth year → 6-digit SMS code. |
-| Edfaali (`edfaali`) | `edfali` | Almadar number (091–096) → 4-digit SMS code. |
-| Bank card (`card`) | `mpgs` | Visa / Mastercard on Plutu's hosted page. |
-| Libyan bank card (`tadawul`) | `localbankcards` | Local bank cards on Plutu's hosted page. |
+The checkout shows four payment boxes:
 
-On phones the hosted page opens inside the app; on the web it opens in a new
-tab and the app waits for the server to record the result.
+| Box | Gateway | Status |
+|---|---|---|
+| Sadad / سداد (`sadad`) | Plutu `sadadapi` | Works once the Plutu keys are set. Libyana number (091/093) and the account holder's birth year, then a 6-digit SMS code. |
+| Edfaali / ادفع لي (`edfaali`) | Plutu `edfali` | Works once the Plutu keys are set. Almadar number (091–096), then a 4-digit SMS code. |
+| Yusr Pay / يسر باي (`yusr_pay`) | not Plutu | Shown as "not activated yet". Plutu does not list Yusr Pay; it is offered by other gateways (e.g. MyPay, DPAY). It needs that gateway's API to be integrated. |
+| Masrafi Pay / مصرفي باي (`masrafi_pay`) | not Plutu | Same as Yusr Pay. |
+
+Without any payment keys, all four boxes run the payment simulator so the
+app can be tried end to end.
+
+Plutu's hosted card pages (`card` = Visa/Mastercard, `tadawul` = Libyan bank
+cards) are still supported but hidden; list them in `PAYMENT_METHODS` to show
+them (they also need `PLUTU_SECRET_KEY` and `PUBLIC_API_URL`). On phones the
+hosted page opens inside the app; on the web it opens in a new tab and the
+app waits for the server to record the result.
 
 ## 4. How a payment is trusted
 

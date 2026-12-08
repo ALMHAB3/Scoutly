@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/global_widgets/payment_method_screen.dart';
 import 'package:scoutly/global_widgets/payment_methods_card.dart';
+import 'package:scoutly/global_widgets/ui/ui.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/payment_method_option.dart';
 
@@ -23,51 +24,125 @@ void main() {
     expect(sadad.name(true), 'سداد');
   });
 
-  testWidgets('lists methods by group and returns the chosen one',
+  test('Yusr Pay and Masrafi Pay are known tiles; unknown ids are dropped', () {
+    final yusr = PaymentMethodOption.fromJson(
+        {'id': 'yusr_pay', 'group': 'wallets', 'available': false})!;
+    expect(yusr.name(true), 'يسر باي');
+    expect(yusr.available, isFalse);
+    expect(PaymentMethodOption.fromJson({'id': 'masrafi_pay'})!.name(true),
+        'مصرفي باي');
+    expect(PaymentMethodOption.fromJson({'id': 'paypal'}), isNull);
+    expect(PaymentMethodOption.fromJson({'id': 'sadad'})!.available, isTrue);
+  });
+
+  testWidgets('shows the four wallet tiles; only activated ones can be chosen',
       (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     PaymentMethodOption? chosen;
-    await tester.pumpWidget(_app(Builder(
-      builder: (context) => Scaffold(
-        body: TextButton(
-          onPressed: () async {
-            chosen = await PaymentMethodScreen.choose(
-              context,
-              methods: const [
-                PaymentMethodOption(
-                    id: 'card', group: PaymentMethodGroup.cards),
-                PaymentMethodOption(
-                    id: 'paypal', group: PaymentMethodGroup.wallets),
-                PaymentMethodOption(
-                    id: 'sadad', group: PaymentMethodGroup.other),
-              ],
-              amount: 120,
-              currencyCode: 'LYD',
-              description: 'BMW X5',
-            );
-          },
-          child: const Text('pay'),
+    await tester.pumpWidget(_app(
+      Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () async {
+              chosen = await PaymentMethodScreen.choose(
+                context,
+                methods: const [
+                  PaymentMethodOption(
+                      id: 'sadad', group: PaymentMethodGroup.wallets),
+                  PaymentMethodOption(
+                      id: 'edfaali', group: PaymentMethodGroup.wallets),
+                  PaymentMethodOption(
+                      id: 'yusr_pay',
+                      group: PaymentMethodGroup.wallets,
+                      available: false),
+                  PaymentMethodOption(
+                      id: 'masrafi_pay',
+                      group: PaymentMethodGroup.wallets,
+                      available: false),
+                ],
+                amount: 120,
+                currencyCode: 'LYD',
+                description: 'BMW X5',
+              );
+            },
+            child: const Text('pay'),
+          ),
         ),
       ),
-    )));
+      locale: const Locale('ar'),
+    ));
     await tester.tap(find.text('pay'));
     await tester.pumpAndSettle();
 
-    expect(find.text('How would you like to pay?'), findsOneWidget);
-    expect(find.text('CARDS'), findsOneWidget);
-    expect(find.text('DIGITAL WALLETS'), findsOneWidget);
-    expect(find.text('OTHER'), findsOneWidget);
-    expect(find.text('BMW X5'), findsOneWidget);
+    for (final name in ['سداد', 'ادفع لي', 'يسر باي', 'مصرفي باي']) {
+      expect(
+          find.descendant(of: find.byType(GridView), matching: find.text(name)),
+          findsOneWidget);
+    }
+    expect(find.text('غير مفعّل بعد'), findsNWidgets(2));
 
-    await tester.tap(find.text('Sadad'));
+    // A tile that isn't activated can't be picked.
+    await tester.tap(find.byKey(const ValueKey('payment-method-yusr_pay')));
     await tester.pump();
-    // The pay bar shows the selected method.
-    expect(find.text('Sadad'), findsNWidgets(2));
+    await tester.tap(find.byKey(const ValueKey('payment-method-edfaali')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('payment-method-continue')));
     await tester.pumpAndSettle();
-    expect(chosen?.id, 'sadad');
+    expect(chosen?.id, 'edfaali');
+  });
+
+  for (final locale in ['ar', 'en']) {
+    testWidgets('the tiles fit a 320 px wide phone ($locale)', (tester) async {
+      tester.view.physicalSize = const Size(640, 1136);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_app(
+        const PaymentMethodScreen(
+          methods: [
+            PaymentMethodOption(id: 'sadad', group: PaymentMethodGroup.wallets),
+            PaymentMethodOption(
+                id: 'edfaali', group: PaymentMethodGroup.wallets),
+            PaymentMethodOption(
+                id: 'yusr_pay',
+                group: PaymentMethodGroup.wallets,
+                available: false),
+            PaymentMethodOption(
+                id: 'masrafi_pay',
+                group: PaymentMethodGroup.wallets,
+                available: false),
+          ],
+          amount: 120,
+          currencyCode: 'LYD',
+          description: 'Hotel',
+        ),
+        locale: Locale(locale),
+      ));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('continue stays off while no tile is activated', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app(const PaymentMethodScreen(
+      methods: [
+        PaymentMethodOption(
+            id: 'yusr_pay',
+            group: PaymentMethodGroup.wallets,
+            available: false),
+      ],
+      amount: 10,
+      currencyCode: 'LYD',
+      description: 'Taxi',
+    )));
+    await tester.pumpAndSettle();
+    final button = tester.widget<AppButton>(
+        find.byKey(const ValueKey('payment-method-continue')));
+    expect(button.onPressed, isNull);
   });
 
   testWidgets(
@@ -98,12 +173,13 @@ void main() {
         secureNote: 'Secure',
         loader: () async => const [
           PaymentMethodOption(id: 'card', group: PaymentMethodGroup.cards),
-          PaymentMethodOption(id: 'mobicash', group: PaymentMethodGroup.other),
+          PaymentMethodOption(
+              id: 'masrafi_pay', group: PaymentMethodGroup.wallets),
         ],
       ),
     )));
     await tester.pumpAndSettle();
-    expect(find.text('MobiCash'), findsOneWidget);
+    expect(find.text('Masrafi Pay'), findsOneWidget);
     expect(find.text("You'll choose how to pay on the next step."),
         findsOneWidget);
   });

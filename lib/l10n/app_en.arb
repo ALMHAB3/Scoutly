@@ -1704,5 +1704,6 @@
   "paymentOpenPageAgain": "Open the payment page again",
   "paymentNotConfirmedYet": "We haven't received the payment confirmation yet",
   "paymentCheckAgain": "Check payment",
-  "paymentNotCompleted": "The payment wasn't completed, so your booking wasn't confirmed."
+  "paymentNotCompleted": "The payment wasn't completed, so your booking wasn't confirmed.",
+  "payMethodNotActivated": "Not activated yet"
 }
