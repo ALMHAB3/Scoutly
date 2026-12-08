@@ -17,6 +17,7 @@ import '../../../flight_booking/presentation/screens/flight_seat_map_view.dart';
 import '../../../flight_booking/presentation/screens/flight_seat_widgets.dart';
 import '../widgets/package_card.dart';
 import 'package_confirmed_screen.dart';
+import '../../../../core/security/no_screenshot_mixin.dart';
 
 typedef PackageCall = Future<ApiResult<PackageOutcome>> Function(
     Map<String, dynamic> body);
@@ -33,9 +34,10 @@ typedef PackagePayer = Future<PaymentAttemptReceipt?> Function(
 /// per service. Passport and payment details are never stored by the app.
 class PackageCheckoutScreen extends StatefulWidget {
   final TravelPackageProposal proposal;
-  final Future<ApiResult<FlightSeatMap>> Function(String flightId)? seatMapLoader;
-  final Future<ApiResult<Set<String>>> Function(String flightId, List<String> seats)?
-      seatReserver;
+  final Future<ApiResult<FlightSeatMap>> Function(String flightId)?
+      seatMapLoader;
+  final Future<ApiResult<Set<String>>> Function(
+      String flightId, List<String> seats)? seatReserver;
   final PackageCall? quoter;
   final PackageCall? confirmer;
   final PackagePayer? payer;
@@ -68,7 +70,8 @@ class _Traveler {
   }
 }
 
-class _PackageCheckoutScreenState extends State<PackageCheckoutScreen> {
+class _PackageCheckoutScreenState extends State<PackageCheckoutScreen>
+    with NoScreenshotMixin {
   final _formKey = GlobalKey<FormState>();
   late TravelPackageProposal _proposal = widget.proposal;
   final _contactName = TextEditingController();
@@ -109,7 +112,8 @@ class _PackageCheckoutScreenState extends State<PackageCheckoutScreen> {
     for (var i = 0; i < _travelerCount; i++) {
       _travelers.add(_Traveler());
     }
-    if (user != null && _travelers.isNotEmpty) _travelers.first.name.text = user.name;
+    if (user != null && _travelers.isNotEmpty)
+      _travelers.first.name.text = user.name;
     for (final flight in _flights) {
       _seats[_flightId(flight)] = {};
       _loadSeatMap(_flightId(flight));
@@ -192,8 +196,12 @@ class _PackageCheckoutScreenState extends State<PackageCheckoutScreen> {
           name: _travelers[i].name.text.trim(),
           dateOfBirth: _day(_travelers[i].dateOfBirth!),
           nationality: _travelers[i].nationality.text.trim(),
-          passportNumber:
-              _travelers[i].passport.text.trim().replaceAll(' ', '').toUpperCase(),
+          passportNumber: _travelers[i]
+              .passport
+              .text
+              .trim()
+              .replaceAll(' ', '')
+              .toUpperCase(),
           passportExpiry: _day(_travelers[i].passportExpiry!),
           email: i == 0 ? _contactEmail.text.trim() : '',
           phone: i == 0 ? _contactPhone.text.trim() : '',
@@ -215,8 +223,8 @@ class _PackageCheckoutScreenState extends State<PackageCheckoutScreen> {
     try {
       // 1. Live prices first: never take a payment for an outdated price.
       final quote = await (widget.quoter ??
-              (body) => ApiService.instance
-                  .quotePackage(TravelPackageProposal.tryParse(body['package'])!))(
+              (body) => ApiService.instance.quotePackage(
+                  TravelPackageProposal.tryParse(body['package'])!))(
           {'package': _proposal.toJson()});
       if (!mounted) return;
       if (quote.isFailure || quote.data == null) {
@@ -236,8 +244,8 @@ class _PackageCheckoutScreenState extends State<PackageCheckoutScreen> {
 
       // 2. Hold the chosen seats.
       final reserve = widget.seatReserver ??
-          (id, seats) =>
-              ApiService.instance.reserveFlightSeats(flightId: id, seats: seats);
+          (id, seats) => ApiService.instance
+              .reserveFlightSeats(flightId: id, seats: seats);
       for (final flight in _flights) {
         final id = _flightId(flight);
         final held = await reserve(id, _seats[id]!.toList()..sort());
@@ -266,7 +274,8 @@ class _PackageCheckoutScreenState extends State<PackageCheckoutScreen> {
       if (!mounted) return;
       if (receipt == null || !receipt.paid) {
         await _releaseSeats();
-        if (mounted) AppSnackbar.error(context, l10n.packagePaymentNotCompleted);
+        if (mounted)
+          AppSnackbar.error(context, l10n.packagePaymentNotCompleted);
         return;
       }
 
@@ -357,11 +366,13 @@ class _PackageCheckoutScreenState extends State<PackageCheckoutScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(l10n.packagePriceChangedTitle),
-        content: Text(l10n.packagePriceChangedBody(formatPrice(context, total))),
+        content:
+            Text(l10n.packagePriceChangedBody(formatPrice(context, total))),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(MaterialLocalizations.of(dialogContext).cancelButtonLabel),
+            child:
+                Text(MaterialLocalizations.of(dialogContext).cancelButtonLabel),
           ),
           TextButton(
             key: const ValueKey('package-accept-new-price'),
@@ -454,11 +465,17 @@ class _PackageCheckoutScreenState extends State<PackageCheckoutScreen> {
                       Text(l10n.packageTravelerNumber(index + 1),
                           style: const TextStyle(fontWeight: FontWeight.w800)),
                       const SizedBox(height: 8),
-                      _field(traveler.name, l10n.visaFullName,
-                          Icons.person_outline, required,
+                      _field(
+                          traveler.name,
+                          l10n.visaFullName,
+                          Icons.person_outline,
+                          required,
                           ValueKey('package-traveler-$index-name')),
-                      _field(traveler.nationality, l10n.visaNationality,
-                          Icons.flag_outlined, required,
+                      _field(
+                          traveler.nationality,
+                          l10n.visaNationality,
+                          Icons.flag_outlined,
+                          required,
                           ValueKey('package-traveler-$index-nationality')),
                       _field(traveler.passport, l10n.visaPassportNumber,
                           Icons.badge_outlined, (value) {
@@ -498,8 +515,11 @@ class _PackageCheckoutScreenState extends State<PackageCheckoutScreen> {
               const SizedBox(height: 8),
               _field(_visaName, l10n.visaFullName, Icons.person_outline,
                   required, const ValueKey('package-visa-name')),
-              _field(_visaNationality, l10n.visaNationality,
-                  Icons.flag_outlined, required,
+              _field(
+                  _visaNationality,
+                  l10n.visaNationality,
+                  Icons.flag_outlined,
+                  required,
                   const ValueKey('package-visa-nationality')),
             ],
             const SizedBox(height: 8),
@@ -610,7 +630,8 @@ class _PackageCheckoutScreenState extends State<PackageCheckoutScreen> {
           decoration: InputDecoration(
             labelText: label,
             prefixIcon: const Icon(Icons.calendar_today_outlined),
-            errorText: _submitted && value == null ? l10n.visaFieldRequired : null,
+            errorText:
+                _submitted && value == null ? l10n.visaFieldRequired : null,
           ),
           child: Text(value == null
               ? l10n.visaPickDate

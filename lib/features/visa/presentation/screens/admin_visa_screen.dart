@@ -8,6 +8,7 @@ import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/visa_application.dart';
 import 'visa_screen.dart';
+import '../../../../core/security/no_screenshot_mixin.dart';
 
 typedef VisaReviewer = Future<ApiResult<VisaApplication>> Function(
   int id, {
@@ -27,7 +28,8 @@ class AdminVisaScreen extends StatefulWidget {
   State<AdminVisaScreen> createState() => _AdminVisaScreenState();
 }
 
-class _AdminVisaScreenState extends State<AdminVisaScreen> {
+class _AdminVisaScreenState extends State<AdminVisaScreen>
+    with NoScreenshotMixin {
   List<VisaApplication> _applications = const [];
   bool _loading = true;
   bool _failed = false;
@@ -70,8 +72,8 @@ class _AdminVisaScreenState extends State<AdminVisaScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: Text(
-                MaterialLocalizations.of(dialogContext).cancelButtonLabel),
+            child:
+                Text(MaterialLocalizations.of(dialogContext).cancelButtonLabel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, controller.text),
@@ -179,10 +181,12 @@ class _ReviewDetails extends StatelessWidget {
       children: [
         Text('${l10n.visaNationality}: ${application.nationality}',
             style: muted),
-        Text('${l10n.visaPassportNumber}: ${application.passportNumber}'
+        Text(
+            '${l10n.visaPassportNumber}: ${application.passportNumber}'
             ' · ${visaDate(context, application.passportExpiry)}',
             style: muted),
-        Text('${l10n.visaDateOfBirth}: '
+        Text(
+            '${l10n.visaDateOfBirth}: '
             '${visaDate(context, application.dateOfBirth)}',
             style: muted),
         Text('${application.email} · ${application.phone}', style: muted),

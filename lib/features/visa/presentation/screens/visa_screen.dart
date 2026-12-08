@@ -10,6 +10,7 @@ import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/visa_application.dart';
 import 'visa_apply_screen.dart';
+import '../../../../core/security/no_screenshot_mixin.dart';
 
 typedef VisaApplicationsLoader = Future<ApiResult<List<VisaApplication>>>
     Function();
@@ -26,7 +27,7 @@ class VisaScreen extends StatefulWidget {
   State<VisaScreen> createState() => _VisaScreenState();
 }
 
-class _VisaScreenState extends State<VisaScreen> {
+class _VisaScreenState extends State<VisaScreen> with NoScreenshotMixin {
   List<VisaApplication> _applications = const [];
   bool _loading = true;
   bool _failed = false;
@@ -368,7 +369,8 @@ class _SimCodePanel extends StatelessWidget {
           Text(
             l10n.visaSimHint,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+            style:
+                const TextStyle(color: AppColors.textSecondary, fontSize: 11),
           ),
         ],
       ),

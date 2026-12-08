@@ -6,6 +6,7 @@ import '../../../../global_widgets/app_snackbar.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/visa_application.dart';
+import '../../../../core/security/no_screenshot_mixin.dart';
 
 typedef VisaSubmitter = Future<ApiResult<VisaApplication>> Function(
     VisaApplicationRequest request);
@@ -25,7 +26,8 @@ class VisaApplyScreen extends StatefulWidget {
   State<VisaApplyScreen> createState() => _VisaApplyScreenState();
 }
 
-class _VisaApplyScreenState extends State<VisaApplyScreen> {
+class _VisaApplyScreenState extends State<VisaApplyScreen>
+    with NoScreenshotMixin {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _nationality = TextEditingController();
@@ -222,12 +224,13 @@ class _VisaApplyScreenState extends State<VisaApplyScreen> {
             _field(_stay, l10n.visaStayDays, Icons.event_available_outlined,
                 key: const ValueKey('visa-stay'),
                 keyboard: TextInputType.number,
-                onChanged: (_) => setState(() {}), validator: (value) {
-              final days = int.tryParse((value ?? '').trim());
-              return days == null || days < 1 || days > 90
-                  ? l10n.visaStayRange
-                  : null;
-            }),
+                onChanged: (_) => setState(() {}),
+                validator: (value) {
+                  final days = int.tryParse((value ?? '').trim());
+                  return days == null || days < 1 || days > 90
+                      ? l10n.visaStayRange
+                      : null;
+                }),
             const SizedBox(height: 4),
             Text(l10n.visaPurpose,
                 style: TextStyle(

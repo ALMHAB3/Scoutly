@@ -5,6 +5,7 @@ import '../core/utils/money_format.dart';
 import '../l10n/app_localizations.dart';
 import '../models/payment_method_option.dart';
 import 'ui/ui.dart';
+import '../core/security/no_screenshot_mixin.dart';
 
 /// "How would you like to pay?": lists the payment methods the payment
 /// gateway offers (cards, digital wallets, other) and returns the chosen one.
@@ -61,7 +62,8 @@ class PaymentMethodScreen extends StatefulWidget {
   State<PaymentMethodScreen> createState() => _PaymentMethodScreenState();
 }
 
-class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
+class _PaymentMethodScreenState extends State<PaymentMethodScreen>
+    with NoScreenshotMixin {
   late PaymentMethodOption _selected = widget.methods.first;
 
   @override

@@ -24,6 +24,7 @@ import 'flight_review_pay_screen.dart';
 import 'flight_seat_map_view.dart';
 import 'flight_seat_widgets.dart';
 import '../../../../global_widgets/ui/ui.dart';
+import '../../../../core/security/no_screenshot_mixin.dart';
 
 typedef FlightSeatMapLoader = Future<ApiResult<FlightSeatMap>> Function(String);
 typedef FlightPaymentLauncher = Future<bool> Function(
@@ -62,7 +63,7 @@ class FlightTripDetailsScreen extends StatefulWidget {
 }
 
 class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
-    with WidgetsBindingObserver {
+    with NoScreenshotMixin, WidgetsBindingObserver {
   final _formKey = GlobalKey<FormState>();
   final _seatSectionKey = GlobalKey();
   final List<_TravelerEntry> _travelers = [];

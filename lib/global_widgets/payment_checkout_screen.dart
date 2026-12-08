@@ -8,6 +8,7 @@ import '../models/payment_session.dart';
 import '../models/payment_attempt_receipt.dart';
 import 'payment_method_screen.dart';
 import 'ui/ui.dart';
+import '../core/security/no_screenshot_mixin.dart';
 
 /// بتفتح صفحة دفع (Hosted Checkout) وترجع true/false حسب نجاح الدفع من
 /// عدمه. استخدمها هكذا:
@@ -92,7 +93,8 @@ class PaymentCheckoutScreen extends StatefulWidget {
   State<PaymentCheckoutScreen> createState() => _PaymentCheckoutScreenState();
 }
 
-class _PaymentCheckoutScreenState extends State<PaymentCheckoutScreen> {
+class _PaymentCheckoutScreenState extends State<PaymentCheckoutScreen>
+    with NoScreenshotMixin {
   late final WebViewController _webController;
   bool _isMock = false;
   bool _mockLoading = false;
