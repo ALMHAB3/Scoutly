@@ -308,41 +308,41 @@ abstract class MockDataService {
     ) {
       final coordinates = _hotelDemoCoordinates(destination, id);
       return HotelModel(
-        id: id,
-        name: name,
-        city: destination,
-        country: country,
-        locationName: '$neighborhood, $destination',
-        googleMapsUrl:
-            'https://www.google.com/maps/search/?api=1&query=${coordinates.$1},${coordinates.$2}',
-        googleRating: rating,
-        googleReviewCount: reviewCount,
-        pricePerNight: pricePerNight,
-        taxAndFeesPercentage: 12,
-        availableRooms: 15,
-        imageUrl:
-            'https://images.unsplash.com/$image?w=900&auto=format&fit=crop',
-        amenities: amenities,
-        description:
-            'A welcoming stay in $destination, with thoughtful amenities and convenient access to local highlights.',
-        stars: stars,
-        latitude: coordinates.$1,
-        longitude: coordinates.$2,
-        roomTypes: [
-          {
-            'code': 'standard',
-            'name': 'Standard Room',
-            'price_per_night': pricePerNight,
-            'max_guests': 2,
-            'rooms_available': 10,
-          },
-        ],
-        availabilitySchedule: const [
-          {'available': true},
-        ],
-        status: 'published',
-        isActive: true,
-      );
+          id: id,
+          name: name,
+          city: destination,
+          country: country,
+          locationName: '$neighborhood, $destination',
+          googleMapsUrl:
+              'https://www.google.com/maps/search/?api=1&query=${coordinates.$1},${coordinates.$2}',
+          googleRating: rating,
+          googleReviewCount: reviewCount,
+          pricePerNight: pricePerNight,
+          taxAndFeesPercentage: 12,
+          availableRooms: 15,
+          imageUrl:
+              'https://images.unsplash.com/$image?w=900&auto=format&fit=crop',
+          amenities: amenities,
+          description:
+              'A welcoming stay in $destination, with thoughtful amenities and convenient access to local highlights.',
+          stars: stars,
+          latitude: coordinates.$1,
+          longitude: coordinates.$2,
+          roomTypes: [
+            {
+              'code': 'standard',
+              'name': 'Standard Room',
+              'price_per_night': pricePerNight,
+              'max_guests': 2,
+              'rooms_available': 10,
+            },
+          ],
+          availabilitySchedule: const [
+            {'available': true},
+          ],
+          status: 'published',
+          isActive: true,
+        );
     }
 
     return [
@@ -481,24 +481,24 @@ abstract class MockDataService {
     }) {
       final coordinates = _hotelDemoCoordinates(pickup, id);
       return CarModel(
-        id: id,
-        brand: brand,
-        model: model,
-        category: category,
-        year: year,
-        pricePerDay: pricePerDay,
-        seats: seats,
-        transmission: transmission,
-        fuelType: fuelType,
-        imageUrl: imageUrl,
-        features: features,
-        rating: rating,
-        pickupLocation: pickup,
-        latitude: coordinates.$1,
-        longitude: coordinates.$2,
-        hasAC: true,
-        hasGPS: gps,
-      );
+          id: id,
+          brand: brand,
+          model: model,
+          category: category,
+          year: year,
+          pricePerDay: pricePerDay,
+          seats: seats,
+          transmission: transmission,
+          fuelType: fuelType,
+          imageUrl: imageUrl,
+          features: features,
+          rating: rating,
+          pickupLocation: pickup,
+          latitude: coordinates.$1,
+          longitude: coordinates.$2,
+          hasAC: true,
+          hasGPS: gps,
+        );
     }
 
     return [

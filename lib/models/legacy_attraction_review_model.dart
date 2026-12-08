@@ -90,8 +90,8 @@ class LegacyAttractionListing {
         active: json['active'] == true ||
             json['active'] == 1 ||
             json['active']?.toString().toLowerCase() == 'true',
-        attributes:
-            Map<String, dynamic>.from(json['attributes'] as Map? ?? const {}),
+        attributes: Map<String, dynamic>.from(
+            json['attributes'] as Map? ?? const {}),
         googleRating: _legacyDouble(json['google_rating']),
         googleReviewCount: _legacyInt(json['google_review_count']),
         locationName: json['location_name']?.toString(),

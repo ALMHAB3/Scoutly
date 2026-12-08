@@ -77,10 +77,8 @@ class TravelPackageProposal {
     final map = Map<String, dynamic>.from(json);
     final items = (map['items'] is List ? map['items'] as List : const [])
         .whereType<Map>()
-        .map((item) =>
-            TravelPackageItem.fromJson(Map<String, dynamic>.from(item)))
-        .where((item) =>
-            const {'flight', 'hotel', 'car', 'visa'}.contains(item.type))
+        .map((item) => TravelPackageItem.fromJson(Map<String, dynamic>.from(item)))
+        .where((item) => const {'flight', 'hotel', 'car', 'visa'}.contains(item.type))
         .toList();
     final id = map['package_id']?.toString() ?? '';
     if (id.isEmpty || items.isEmpty) return null;
@@ -104,8 +102,7 @@ class TravelPackageProposal {
         'items': items.map((item) => item.toJson()).toList(),
         'total': total,
         'travelers': travelers,
-        if (expiresAt != null)
-          'expires_at': expiresAt!.toUtc().toIso8601String(),
+        if (expiresAt != null) 'expires_at': expiresAt!.toUtc().toIso8601String(),
       };
 }
 
@@ -144,8 +141,7 @@ class PackageOutcome {
                 type: item.type,
                 ref: item.ref,
                 summary: item.summary,
-                price:
-                    price is num ? price.toDouble() : double.tryParse('$price'),
+                price: price is num ? price.toDouble() : double.tryParse('$price'),
                 details: item.details,
               );
             }
