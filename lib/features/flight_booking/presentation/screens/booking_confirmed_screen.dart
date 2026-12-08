@@ -66,10 +66,7 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
       final bytes = await buildTicketsPdf(
         flight: widget.draft.flight,
         reference: confirmation.reference,
-        seatClassLabel: widget.draft.seatClass.isEmpty
-            ? ''
-            : widget.draft.seatClass[0].toUpperCase() +
-                widget.draft.seatClass.substring(1),
+        seatClassLabel: _seatClassLabel(widget.draft.seatClass, l10n),
         totalText: totalText,
         tickets: tickets,
         rtl: ar,
@@ -583,7 +580,7 @@ class FlightTicketCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(9),
                       ),
                       child: Text(
-                        seatClass.toUpperCase(),
+                        _seatClassLabel(seatClass, l10n).toUpperCase(),
                         style: const TextStyle(
                           color: AppColors.white,
                           fontSize: 10,
@@ -610,7 +607,7 @@ class FlightTicketCard extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: _TicketFlightLine(
-                        duration: _formatDuration(flight.durationMinutes),
+                        duration: _formatDuration(flight.durationMinutes, l10n),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -696,7 +693,7 @@ class FlightTicketCard extends StatelessWidget {
                     Expanded(
                       child: _TicketDetail(
                         label: l10n.flightDuration,
-                        value: _formatDuration(flight.durationMinutes),
+                        value: _formatDuration(flight.durationMinutes, l10n),
                         alignEnd: true,
                       ),
                     ),
@@ -801,13 +798,8 @@ class FlightTicketCard extends StatelessWidget {
     );
   }
 
-  static String _formatDuration(int minutes) {
-    final hours = minutes ~/ 60;
-    final remainingMinutes = minutes % 60;
-    return hours == 0
-        ? '${remainingMinutes}m'
-        : '${hours}h ${remainingMinutes}m';
-  }
+  static String _formatDuration(int minutes, AppLocalizations l10n) =>
+      l10n.flightDurationShort(minutes ~/ 60, minutes % 60);
 
   static Future<void> _showTicketQr(
     BuildContext context,
@@ -1129,3 +1121,11 @@ class _ConfirmationError extends StatelessWidget {
     );
   }
 }
+
+/// Cabin name in the app's language ('economy' | 'business' | 'first').
+String _seatClassLabel(String seatClass, AppLocalizations l10n) =>
+    switch (seatClass.trim().toLowerCase()) {
+      'business' => l10n.business,
+      'first' || 'first_class' => l10n.firstClass,
+      _ => l10n.economy,
+    };
