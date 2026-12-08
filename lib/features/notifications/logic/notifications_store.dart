@@ -149,7 +149,8 @@ class NotificationsStore extends ChangeNotifier {
     _sortNewestFirst();
     notifyListeners();
 
-    if (ApiService.instance.currentUser == null) return;
+    // The server inbox belongs to customers; admins and partners have none.
+    if (!ApiService.instance.canSyncSavedData) return;
     final result = await ApiService.instance.getNotifications();
     if (!result.isSuccess || result.data == null || _key != keyAtLoad) return;
     final localItems =
