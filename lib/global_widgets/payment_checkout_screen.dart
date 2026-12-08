@@ -13,7 +13,6 @@ import '../models/payment_attempt_receipt.dart';
 import '../models/payment_method_option.dart';
 import 'app_snackbar.dart';
 import 'payment_method_screen.dart';
-import 'wallet_payment_screen.dart';
 import 'ui/ui.dart';
 import '../core/security/no_screenshot_mixin.dart';
 
@@ -63,22 +62,6 @@ class PaymentCheckoutScreen extends StatefulWidget {
         summary: methodSummary,
       );
       if (chosen == null || !context.mounted) return null;
-    }
-
-    // Real wallet payment (Sadad, Edfaali): number, SMS code, confirmation.
-    if (chosen != null && chosen.usesOtp) {
-      return Navigator.push<PaymentAttemptReceipt>(
-        context,
-        MaterialPageRoute(
-          builder: (_) => WalletPaymentScreen(
-            method: chosen!,
-            amount: amountUsd,
-            currencyCode: currencyCode.toUpperCase(),
-            description: description,
-            referenceId: referenceId,
-          ),
-        ),
-      );
     }
 
     final sessionResult = await ApiService.instance.createPaymentCheckout(

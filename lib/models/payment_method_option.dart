@@ -9,12 +9,9 @@ class PaymentMethodOption {
   final String id;
   final PaymentMethodGroup group;
 
-  /// Real payments only: "otp" (wallet, code by SMS) or "redirect" (hosted
-  /// card page). Null while the server runs the payment simulator.
+  /// Real payments only: "redirect" (MyPay's hosted payment page). Null
+  /// while the server runs the payment simulator.
   final String? flow;
-
-  /// Digits of the SMS code for an "otp" method.
-  final int? otpLength;
 
   /// False while the method's payment gateway isn't connected on the
   /// server yet: the tile is shown but can't be chosen.
@@ -24,7 +21,6 @@ class PaymentMethodOption {
     required this.id,
     required this.group,
     this.flow,
-    this.otpLength,
     this.available = true,
   });
 
@@ -37,26 +33,13 @@ class PaymentMethodOption {
       _ => PaymentMethodGroup.cards,
     };
     final flow = json['flow'];
-    final otpLength = json['otp_length'];
     return PaymentMethodOption(
       id: id,
       group: group,
-      flow: flow == 'otp' || flow == 'redirect' ? flow as String : null,
-      otpLength:
-          otpLength is num ? otpLength.toInt() : int.tryParse('$otpLength'),
+      flow: flow == 'redirect' ? 'redirect' : null,
       available: json['available'] != false,
     );
   }
-
-  /// Paid with a code sent by SMS to the customer's phone.
-  bool get usesOtp => flow == 'otp';
-
-  /// Sadad also asks for the account holder's birth year.
-  bool get needsBirthYear => id == 'sadad';
-
-  /// Yusr Pay and Masrafi Pay (through DPAY) take the bank card number
-  /// instead of a mobile number; the bank sends the code by SMS.
-  bool get needsCardNumber => id == 'yusr_pay' || id == 'masrafi_pay';
 
   IconData get icon => switch (id) {
         'card' => Icons.credit_card_rounded,

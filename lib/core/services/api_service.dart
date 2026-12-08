@@ -727,9 +727,6 @@ class ApiService {
     required String description,
     required String referenceId,
     String? paymentMethod,
-    String? mobileNumber,
-    int? birthYear,
-    String? cardNumber,
   }) async {
     if (useMockMode) {
       return _request(() async {
@@ -749,9 +746,6 @@ class ApiService {
           'description': description,
           'reference_id': referenceId,
           if (paymentMethod != null) 'payment_method': paymentMethod,
-          if (mobileNumber != null) 'mobile_number': mobileNumber,
-          if (birthYear != null) 'birth_year': birthYear,
-          if (cardNumber != null) 'card_number': cardNumber,
           'lang': LocaleController.instance.locale.languageCode,
         },
       );
@@ -759,27 +753,12 @@ class ApiService {
     });
   }
 
-  /// Confirms a real wallet payment (Sadad, Edfaali) with the SMS code.
-  Future<ApiResult<PaymentAttemptReceipt>> confirmPayment(
-    String sessionId,
-    String code,
-  ) {
-    return _request(() async {
-      final res = await _dio.post(
-        '/payments/confirm/${Uri.encodeComponent(sessionId)}',
-        data: {'code': code},
-      );
-      return PaymentAttemptReceipt.fromJson(
-          Map<String, dynamic>.from(res.data as Map));
-    });
-  }
-
   /// The server's record of a payment session: paid, failed or still
-  /// pending (e.g. while the hosted card page is open).
+  /// pending (e.g. while MyPay's payment page is open).
   Future<ApiResult<PaymentAttemptReceipt>> paymentStatus(String sessionId) {
     return _request(() async {
-      final res = await _dio
-          .get('/payments/verify/${Uri.encodeComponent(sessionId)}');
+      final res =
+          await _dio.get('/payments/verify/${Uri.encodeComponent(sessionId)}');
       final data = Map<String, dynamic>.from(res.data as Map);
       if (data['attempted'] != true) {
         return const PaymentAttemptReceipt(
@@ -963,10 +942,10 @@ class ApiService {
   // ── Libyan visa ──────────────────────────────────────────────────────
 
   Future<ApiResult<List<VisaApplication>>> getVisaApplications() =>
-      _request(() async => _rows(
-              (await _dio.get('/visa/applications')).data, 'applications')
-          .map(VisaApplication.fromJson)
-          .toList());
+      _request(() async =>
+          _rows((await _dio.get('/visa/applications')).data, 'applications')
+              .map(VisaApplication.fromJson)
+              .toList());
 
   Future<ApiResult<VisaApplication>> applyForVisa(
           VisaApplicationRequest request) =>
@@ -980,8 +959,7 @@ class ApiService {
   /// Admin only: every application, pending ones first.
   Future<ApiResult<List<VisaApplication>>> getAdminVisaApplications() =>
       _request(() async => _rows(
-              (await _dio.get('/admin/visa-applications')).data,
-              'applications')
+              (await _dio.get('/admin/visa-applications')).data, 'applications')
           .map(VisaApplication.fromJson)
           .toList());
 
@@ -1094,7 +1072,8 @@ class ApiService {
       );
       final body = res.data;
       if (body == null) {
-        throw const FormatException('Scoutly returned an empty response stream');
+        throw const FormatException(
+            'Scoutly returned an empty response stream');
       }
 
       final reply = StringBuffer();

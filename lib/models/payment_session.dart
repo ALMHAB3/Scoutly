@@ -3,10 +3,7 @@ enum PaymentFlow {
   /// The payment simulator (no real gateway configured on the server).
   simulated,
 
-  /// A wallet payment confirmed with a code sent by SMS (Sadad, Edfaali).
-  otp,
-
-  /// The gateway's hosted card page.
+  /// The gateway's hosted payment page (MyPay).
   redirect,
 }
 
@@ -14,9 +11,6 @@ class PaymentSession {
   final String sessionId;
   final String checkoutUrl;
   final PaymentFlow flow;
-
-  /// Digits of the SMS code, for [PaymentFlow.otp].
-  final int? otpLength;
 
   /// What the gateway charges (real payments are charged in LYD).
   final double? amount;
@@ -26,7 +20,6 @@ class PaymentSession {
     required this.sessionId,
     required this.checkoutUrl,
     this.flow = PaymentFlow.simulated,
-    this.otpLength,
     this.amount,
     this.currencyCode,
   });
@@ -40,22 +33,18 @@ class PaymentSession {
   factory PaymentSession.fromJson(Map<String, dynamic> json) {
     final checkoutUrl = _stringFromDynamic(json['checkout_url']);
     final flow = switch (json['flow']) {
-      'otp' => PaymentFlow.otp,
       'redirect' => PaymentFlow.redirect,
       'simulated' => PaymentFlow.simulated,
       _ => checkoutUrl.startsWith('mock://')
           ? PaymentFlow.simulated
           : PaymentFlow.redirect,
     };
-    final otpLength = json['otp_length'];
     final amount = json['amount'];
     final currency = _stringFromDynamic(json['currency']).trim();
     return PaymentSession(
       sessionId: _stringFromDynamic(json['session_id']),
       checkoutUrl: checkoutUrl,
       flow: flow,
-      otpLength:
-          otpLength is num ? otpLength.toInt() : int.tryParse('$otpLength'),
       amount: amount is num ? amount.toDouble() : double.tryParse('$amount'),
       currencyCode: currency.isEmpty ? null : currency.toUpperCase(),
     );
