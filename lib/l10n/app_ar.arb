@@ -1662,37 +1662,6 @@
   "packageDownloadTickets": "تنزيل التذاكر (PDF)",
   "packageGoToTrips": "الذهاب إلى رحلاتي",
   "packageSimulatedPayment": "دفع تجريبي: لم يتم خصم أي مبلغ حقيقي.",
-  "paymentMobileNumberLabel": "رقم الهاتف",
-  "paymentSadadHint": "أدخل رقم ليبيانا المسجَّل في سداد وسنة ميلاد صاحب الحساب. سيصلك رمز تحقق برسالة نصية.",
-  "paymentEdfaaliHint": "أدخل رقم المدار المسجَّل في ادفع لي. سيصلك رمز تحقق برسالة نصية.",
-  "paymentBirthYearLabel": "سنة الميلاد",
-  "paymentSendCode": "إرسال رمز التحقق",
-  "paymentOtpTitle": "أدخل رمز التحقق",
-  "paymentOtpSent": "أرسلنا رمزًا من {digits} أرقام إلى {phone}.",
-  "@paymentOtpSent": {
-    "placeholders": {
-      "digits": {
-        "type": "int"
-      },
-      "phone": {
-        "type": "String"
-      }
-    }
-  },
-  "paymentConfirmPay": "تأكيد الدفع",
-  "paymentChangeNumber": "تغيير الرقم",
-  "paymentInvalidMobile": "رقم الهاتف غير صحيح لهذه المحفظة",
-  "paymentInvalidBirthYear": "سنة الميلاد غير صحيحة",
-  "paymentInvalidOtp": "أدخل الرمز كاملًا",
-  "paymentOtpRejected": "لم يُقبل الرمز. تحقّق منه وأعد المحاولة.",
-  "paymentChargeAmount": "سيُخصم {amount}",
-  "@paymentChargeAmount": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
   "paymentWaitingTitle": "أكمل الدفع في الصفحة التي فُتحت",
   "paymentWaitingBody": "بعد إتمام الدفع ارجع إلى هنا، وسنؤكد حجزك تلقائيًا.",
   "paymentOpenPageAgain": "فتح صفحة الدفع مرة أخرى",

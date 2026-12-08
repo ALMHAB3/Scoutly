@@ -8,6 +8,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
@@ -101,32 +102,38 @@ class ApiControllerTest {
     }
 
     @Test
-    void withPlutuOnlySadadAndEdfaaliArePayableAndTheOtherTilesWait() {
-        controller.setPlutuClient(new PlutuClient("", "key", "token", ""));
-        controller.setPaymentMethods("");
-        Map<String, Object> methods = controller.paymentMethods(authenticatedRequest());
-        assertEquals(true, methods.get("live"));
-        assertEquals(List.of("sadad", "edfaali", "yusr_pay", "masrafi_pay"), ids(methods, false));
-        assertEquals(List.of("sadad", "edfaali"), ids(methods, true));
-        ResponseStatusException notConnected = assertThrows(ResponseStatusException.class,
-                () -> controller.checkout(
-                        Map.of("amount", 10, "currency", "LYD", "payment_method", "yusr_pay"),
-                        authenticatedRequest()));
-        assertEquals(422, notConnected.getStatusCode().value());
+    void withMyPayEveryWalletOpensMyPaysPage() {
+        controller.setMyPayClient(new MyPayClient("http://127.0.0.1:1", "client", "secret"));
+        try {
+            controller.setPaymentMethods("");
+            // Keys without a public https URL: real money on, but nowhere to return to.
+            Map<String, Object> noUrl = controller.paymentMethods(authenticatedRequest());
+            assertEquals(true, noUrl.get("live"));
+            assertEquals(List.of(), ids(noUrl, true));
 
-        // Hosted card pages only when listed, with the secret key and a public https URL.
-        controller.setPaymentMethods("card,paypal,sadad");
-        assertEquals(List.of("sadad"), controller.livePaymentMethods());
-        controller.setPlutuClient(new PlutuClient("", "key", "token", "secret"));
-        controller.setPublicApiUrl("https://api.example.test/api/");
-        assertEquals(List.of("card", "sadad"), controller.livePaymentMethods());
+            controller.setPublicApiUrl("https://api.example.test/api");
+            Map<String, Object> methods = controller.paymentMethods(authenticatedRequest());
+            assertEquals(List.of("sadad", "edfaali", "yusr_pay", "masrafi_pay"), ids(methods, true));
+            assertTrue(((List<?>) methods.get("methods")).stream()
+                    .allMatch(method -> "redirect".equals(((Map<?, ?>) method).get("flow"))));
+            assertEquals("mypay", controller.gatewayFor("yusr_pay"));
+            assertNull(controller.gatewayFor("card"));
 
-        controller.setPlutuClient(new PlutuClient("", "", "", ""));
-        assertEquals(false, controller.paymentMethods(authenticatedRequest()).get("live"));
+            // A tile left out of PAYMENT_METHODS cannot be paid.
+            controller.setPaymentMethods("sadad");
+            ResponseStatusException notOffered = assertThrows(ResponseStatusException.class,
+                    () -> controller.checkout(
+                            Map.of("amount", 10, "currency", "LYD", "payment_method", "yusr_pay"),
+                            authenticatedRequest()));
+            assertEquals(422, notOffered.getStatusCode().value());
+        } finally {
+            controller.setMyPayClient(new MyPayClient("", "", ""));
+            controller.setPublicApiUrl("");
+        }
     }
 
     @Test
-    void libyanMobileNumbersAreNormalizedForPlutu() {
+    void libyanMobileNumbersAreNormalizedForMyPay() {
         assertEquals("0913632323", ApiController.libyanMobile("+218 91 363 2323"));
         assertEquals("0923632323", ApiController.libyanMobile("00218-92-3632323"));
         assertEquals("0913632323", ApiController.libyanMobile("913632323"));

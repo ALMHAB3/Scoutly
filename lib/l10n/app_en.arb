@@ -1668,37 +1668,6 @@
   "packageDownloadTickets": "Download tickets (PDF)",
   "packageGoToTrips": "Go to My Trips",
   "packageSimulatedPayment": "Simulated payment: no real money was charged.",
-  "paymentMobileNumberLabel": "Mobile number",
-  "paymentSadadHint": "Enter the Libyana number registered with Sadad and the account holder's birth year. You'll get a verification code by SMS.",
-  "paymentEdfaaliHint": "Enter the Almadar number registered with Edfaali. You'll get a verification code by SMS.",
-  "paymentBirthYearLabel": "Birth year",
-  "paymentSendCode": "Send verification code",
-  "paymentOtpTitle": "Enter the verification code",
-  "paymentOtpSent": "We sent a {digits}-digit code to {phone}.",
-  "@paymentOtpSent": {
-    "placeholders": {
-      "digits": {
-        "type": "int"
-      },
-      "phone": {
-        "type": "String"
-      }
-    }
-  },
-  "paymentConfirmPay": "Confirm payment",
-  "paymentChangeNumber": "Change number",
-  "paymentInvalidMobile": "This mobile number isn't valid for this wallet",
-  "paymentInvalidBirthYear": "Enter a valid birth year",
-  "paymentInvalidOtp": "Enter the full code",
-  "paymentOtpRejected": "The code wasn't accepted. Check it and try again.",
-  "paymentChargeAmount": "You'll be charged {amount}",
-  "@paymentChargeAmount": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
   "paymentWaitingTitle": "Finish paying on the page that opened",
   "paymentWaitingBody": "Come back here once you've paid and we'll confirm your booking.",
   "paymentOpenPageAgain": "Open the payment page again",

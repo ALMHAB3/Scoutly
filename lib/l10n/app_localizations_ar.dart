@@ -4138,54 +4138,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get packageSimulatedPayment => 'دفع تجريبي: لم يتم خصم أي مبلغ حقيقي.';
 
   @override
-  String get paymentMobileNumberLabel => 'رقم الهاتف';
-
-  @override
-  String get paymentSadadHint =>
-      'أدخل رقم ليبيانا المسجَّل في سداد وسنة ميلاد صاحب الحساب. سيصلك رمز تحقق برسالة نصية.';
-
-  @override
-  String get paymentEdfaaliHint =>
-      'أدخل رقم المدار المسجَّل في ادفع لي. سيصلك رمز تحقق برسالة نصية.';
-
-  @override
-  String get paymentBirthYearLabel => 'سنة الميلاد';
-
-  @override
-  String get paymentSendCode => 'إرسال رمز التحقق';
-
-  @override
-  String get paymentOtpTitle => 'أدخل رمز التحقق';
-
-  @override
-  String paymentOtpSent(int digits, String phone) {
-    return 'أرسلنا رمزًا من $digits أرقام إلى $phone.';
-  }
-
-  @override
-  String get paymentConfirmPay => 'تأكيد الدفع';
-
-  @override
-  String get paymentChangeNumber => 'تغيير الرقم';
-
-  @override
-  String get paymentInvalidMobile => 'رقم الهاتف غير صحيح لهذه المحفظة';
-
-  @override
-  String get paymentInvalidBirthYear => 'سنة الميلاد غير صحيحة';
-
-  @override
-  String get paymentInvalidOtp => 'أدخل الرمز كاملًا';
-
-  @override
-  String get paymentOtpRejected => 'لم يُقبل الرمز. تحقّق منه وأعد المحاولة.';
-
-  @override
-  String paymentChargeAmount(String amount) {
-    return 'سيُخصم $amount';
-  }
-
-  @override
   String get paymentWaitingTitle => 'أكمل الدفع في الصفحة التي فُتحت';
 
   @override
