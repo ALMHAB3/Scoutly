@@ -999,6 +999,39 @@ class PostgresMigrationIntegrationTest {
                 "SELECT COUNT(*) FROM trips WHERE partner_listing_id = ?", Integer.class, listing));
     }
 
+    long paidSimulatedAttempt(int amountUsd) throws Exception {
+        String sessionId = postJson("/api/payments/checkout",
+                Map.of("amount", amountUsd, "currency", "USD"), 200).path("session_id").asText();
+        return postJson("/api/payments/verify/" + sessionId,
+                Map.of("paid", true, "amount", amountUsd, "currency", "USD"), 201)
+                .path("attempt_id").asLong();
+    }
+
+    @Test
+    void hotelBookingChargesEveryReservedRoom() throws Exception {
+        long listing = listing("hotel", "{}");
+        // 100 a night x 2 nights x 2 rooms + 12% = 448.00; one room is 224.00.
+        Map<String, Object> underpaid = new java.util.HashMap<>(booking("hotel", listing));
+        underpaid.put("payment_attempt_id", paidSimulatedAttempt(224));
+        postJson("/api/bookings", underpaid, 402);
+        assertEquals(10, jdbc.queryForObject(
+                "SELECT available_rooms FROM partner_listings WHERE id = ?", Integer.class, listing));
+
+        Map<String, Object> tooManyRooms = new java.util.HashMap<>(booking("hotel", listing));
+        tooManyRooms.put("rooms", 11);
+        postJson("/api/bookings", tooManyRooms, 422);
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM bookings WHERE partner_listing_id = ?", Integer.class, listing));
+
+        Map<String, Object> paid = new java.util.HashMap<>(booking("hotel", listing));
+        paid.put("payment_attempt_id", paidSimulatedAttempt(448));
+        long id = postJson("/api/bookings", paid, 201).path("booking").path("id").asLong();
+        assertEquals(0, new java.math.BigDecimal("448.00").compareTo(jdbc.queryForObject(
+                "SELECT price FROM bookings WHERE id = ?", java.math.BigDecimal.class, id)));
+        assertEquals(8, jdbc.queryForObject(
+                "SELECT available_rooms FROM partner_listings WHERE id = ?", Integer.class, listing));
+    }
+
     @Test
     void soldOutBookingDoesNotCreateReservationOrNegativeInventory() throws Exception {
         long listing = listing("hotel", "{}");

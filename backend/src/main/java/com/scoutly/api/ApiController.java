@@ -160,6 +160,8 @@ public class ApiController {
             "masrafi_pay", "masrafi-pay");
     /** A converted amount may differ from the USD price by rounding only. */
     private static final BigDecimal PAYMENT_TOLERANCE = new BigDecimal("0.01");
+    /** The app offers 1 to 10 rooms per hotel booking. */
+    private static final int MAX_HOTEL_ROOMS = 10;
 
     private MyPayClient mypay;
     private AppSettingsService appSettings;
@@ -2507,14 +2509,18 @@ public class ApiController {
             if (attribution.listingId() != null) {
                 requireExistingRecord("partner_listings", "id", attribution.listingId(), "Partner listing");
             }
-            price = partnerBookingPrice(attribution, type, start, end, price);
-            PaidDisplay paidDisplay = paidDisplay(body);
             int hotelRoomCount = type.equals("hotel")
                     ? integer(body.get("rooms"), 1) : 0;
-            if (type.equals("hotel") && hotelRoomCount < 1) {
+            if (type.equals("hotel")
+                    && (hotelRoomCount < 1 || hotelRoomCount > MAX_HOTEL_ROOMS)) {
                 throw new ResponseStatusException(
-                        HttpStatus.UNPROCESSABLE_ENTITY, "rooms must be at least one");
+                        HttpStatus.UNPROCESSABLE_ENTITY,
+                        "rooms must be between 1 and " + MAX_HOTEL_ROOMS);
             }
+            // Every reserved room is charged, not only the first one.
+            price = partnerBookingPrice(
+                    attribution, type, start, end, price, Math.max(1, hotelRoomCount));
+            PaidDisplay paidDisplay = paidDisplay(body);
             jdbc.queryForList("SELECT id FROM users WHERE id = ? FOR UPDATE", userId);
             if (hasBookingScheduleConflict(userId, type, title, start, end)) {
                 return ResponseEntity.status(HttpStatus.CONFLICT)
@@ -3497,12 +3503,24 @@ public class ApiController {
             OffsetDateTime start,
             OffsetDateTime end,
             BigDecimal clientPrice) {
+        return partnerBookingPrice(attribution, type, start, end, clientPrice, 1);
+    }
+
+    /** {@code rooms} multiplies a hotel stay; it is ignored for other types. */
+    private BigDecimal partnerBookingPrice(
+            PartnerListingAttribution attribution,
+            String type,
+            OffsetDateTime start,
+            OffsetDateTime end,
+            BigDecimal clientPrice,
+            int rooms) {
         if (attribution.listingId() == null) return clientPrice;
         long days = Math.max(1, java.time.temporal.ChronoUnit.DAYS.between(
                 start.toLocalDate(), end.toLocalDate()));
         BigDecimal price = switch (type) {
             case "hotel" -> attribution.price()
                     .multiply(BigDecimal.valueOf(days))
+                    .multiply(BigDecimal.valueOf(rooms))
                     .multiply(new BigDecimal("1.12"));
             case "car" -> {
                 Map<String, Object> fees = jdbc.queryForMap("""
