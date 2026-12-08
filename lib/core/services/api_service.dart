@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'secure_token_store.dart';
+
 import '../../models/payment_method_option.dart';
 import '../../models/payment_session.dart';
 import '../../models/payment_attempt_receipt.dart';
@@ -140,8 +142,6 @@ class ApiService {
     if (kIsWeb) return '/api';
     return 'http://127.0.0.1:8080/api';
   }
-
-  static const String _tokenKey = 'auth_token';
 
   // ── Mock Mode ───────────────────────────────────────────────────────────
   static const bool useMockMode = false;
@@ -2609,20 +2609,14 @@ class ApiService {
 
   // ── Token helpers ────────────────────────────────────────────────────────
 
-  Future<void> _saveToken(String token) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_tokenKey, token);
-  }
+  // التوكن محفوظ مشفّراً (Keychain / Keystore) وليس في SharedPreferences.
+  final SecureTokenStore _tokens = SecureTokenStore();
 
-  Future<void> _clearToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_tokenKey);
-  }
+  Future<void> _saveToken(String token) => _tokens.write(token);
 
-  Future<String?> _getToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_tokenKey);
-  }
+  Future<void> _clearToken() => _tokens.clear();
+
+  Future<String?> _getToken() => _tokens.read();
 
   // ── User persistence (لوضع Mock فقط) ──────────────────────────────────
   // بيانات المستخدم نفسه (مش التوكن) — عشان restoreSession يرجّع نفس

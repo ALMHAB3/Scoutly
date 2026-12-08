@@ -61,6 +61,12 @@ dependencies:
   pdf: ^3.13.1
   printing: ^5.15.1
   url_launcher: ^6.3.3
+  flutter_secure_storage: ^10.3.4
+  no_screenshot: ^2.0.1
+  showcaseview: ^5.1.0
+  toastification: ^3.2.2
+  sensors_plus: ^7.1.1
+  live_activities: ^2.6.1
 
 dev_dependencies:
   flutter_test:
