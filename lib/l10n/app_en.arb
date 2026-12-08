@@ -556,6 +556,7 @@
   "attractionBookTicket": "Book a Ticket — {price}",
   "attractionOpenOnMap": "Open on Map",
   "chatOnlineStatus": "Connected",
+  "chatUnavailableStatus": "Unavailable right now",
   "chatHistoryTooltip": "Chat history",
   "chatDeleteTitle": "Delete Conversation",
   "chatDeleteMessage": "Do you want to permanently delete this conversation?",

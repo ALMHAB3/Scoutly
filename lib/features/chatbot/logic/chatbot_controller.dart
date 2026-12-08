@@ -108,6 +108,11 @@ class ChatbotController extends ChangeNotifier {
   final List<ChatMessage> messages = [];
   bool isLoading = false;
   String? errorMessage;
+
+  /// The last message Scoutly AI could not answer, kept for "Try again".
+  String? _failedText;
+  bool get canRetry =>
+      errorMessage != null && _failedText != null && !isLoading;
   String _sessionId = DateTime.now().microsecondsSinceEpoch.toString();
   int _requestGeneration = 0;
   CancelToken? _activeCancelToken;
@@ -248,6 +253,7 @@ class ChatbotController extends ChangeNotifier {
     messages.add(userMessage);
     isLoading = true;
     errorMessage = null;
+    _failedText = null;
     notifyListeners();
 
     Map<String, dynamic>? travelPackage;
@@ -291,6 +297,7 @@ class ChatbotController extends ChangeNotifier {
         if (generation != _requestGeneration) return;
         if (result.isFailure || result.data == null) {
           errorMessage = result.errorMessage ?? _connectionErrorText;
+          _failedText = messageText;
           return;
         }
         reply = result.data!;
@@ -299,13 +306,13 @@ class ChatbotController extends ChangeNotifier {
       if (generation != _requestGeneration) return;
 
       // A structured package replaces text-based itinerary detection.
-      final itineraryData = travelPackage == null &&
-              _itineraryIntent.hasMatch(messageText)
-          ? parseItineraryResponse(
-              reply,
-              requestedDestination: messageText,
-            )
-          : null;
+      final itineraryData =
+          travelPackage == null && _itineraryIntent.hasMatch(messageText)
+              ? parseItineraryResponse(
+                  reply,
+                  requestedDestination: messageText,
+                )
+              : null;
       final streamedMessage = _streamingAssistantMessage;
       final completedMessage = ChatMessage(
         text: reply,
@@ -330,6 +337,7 @@ class ChatbotController extends ChangeNotifier {
         errorMessage = _connectionErrorText.isNotEmpty
             ? _connectionErrorText
             : 'تعذّر الاتصال بالمساعد الذكي';
+        _failedText = messageText;
       }
     } finally {
       if (generation == _requestGeneration) {
@@ -399,6 +407,7 @@ class ChatbotController extends ChangeNotifier {
     _activeRequestId = null;
     isLoading = false;
     errorMessage = null;
+    _failedText = null;
     final streamedMessage = _streamingAssistantMessage;
     if (streamedMessage != null) messages.remove(streamedMessage);
     _streamingAssistantMessage = null;
@@ -413,6 +422,16 @@ class ChatbotController extends ChangeNotifier {
         requestId: requestId,
       ));
     }
+  }
+
+  /// Sends the unanswered message again, without repeating its bubble.
+  Future<void> retryLastMessage() async {
+    final text = _failedText;
+    if (text == null || isLoading) return;
+    final index = messages.lastIndexWhere((m) => m.isUser && m.text == text);
+    if (index >= 0) messages.removeAt(index);
+    _failedText = null;
+    await sendMessage(text);
   }
 
   /// "Change" on a package card: Scoutly AI continues the conversation.

@@ -1507,6 +1507,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatOnlineStatus => 'Connected';
 
   @override
+  String get chatUnavailableStatus => 'Unavailable right now';
+
+  @override
   String get chatHistoryTooltip => 'Chat history';
 
   @override

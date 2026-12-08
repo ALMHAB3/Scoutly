@@ -1501,6 +1501,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chatOnlineStatus => 'متصل';
 
   @override
+  String get chatUnavailableStatus => 'غير متاح حاليًا';
+
+  @override
   String get chatHistoryTooltip => 'سجل المحادثات';
 
   @override

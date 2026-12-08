@@ -43,9 +43,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     if (!mounted) {
       return;
     }
-    if (_chatCtrl.errorMessage != null) {
-      AppSnackbar.error(context, _chatCtrl.errorMessage!);
-    }
+    // A failed reply stays in the conversation with "Try again" below it.
   }
 
   void _sendQuickPrompt(String prompt) {
@@ -117,19 +115,29 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                 Text(l10n.chatbotTitle,
                     style: const TextStyle(
                         fontSize: 15, fontWeight: FontWeight.w700)),
-                Row(
-                  children: [
-                    Container(
-                      width: 7,
-                      height: 7,
-                      decoration: const BoxDecoration(
-                          color: AppColors.accentGreen, shape: BoxShape.circle),
-                    ),
-                    const SizedBox(width: 5),
-                    Text(l10n.chatOnlineStatus,
-                        style: const TextStyle(
-                            fontSize: 11, color: AppColors.accentGreen)),
-                  ],
+                ListenableBuilder(
+                  listenable: _chatCtrl,
+                  builder: (_, __) {
+                    final down = _chatCtrl.errorMessage != null;
+                    final color =
+                        down ? AppColors.accentRed : AppColors.accentGreen;
+                    return Row(
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                              color: color, shape: BoxShape.circle),
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                            down
+                                ? l10n.chatUnavailableStatus
+                                : l10n.chatOnlineStatus,
+                            style: TextStyle(fontSize: 11, color: color)),
+                      ],
+                    );
+                  },
                 ),
               ],
             ),
@@ -164,6 +172,8 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
               builder: (_, __) {
                 final showTyping =
                     _chatCtrl.isLoading && !_chatCtrl.hasStreamedReply;
+                final showError =
+                    !_chatCtrl.isLoading && _chatCtrl.errorMessage != null;
                 final shouldFollowReply = !_scrollCtrl.hasClients ||
                     _scrollCtrl.position.extentAfter < 80;
                 if (_chatCtrl.isLoading && shouldFollowReply) {
@@ -176,10 +186,23 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                 return ListView.builder(
                   controller: _scrollCtrl,
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  itemCount: _chatCtrl.messages.length + (showTyping ? 1 : 0),
+                  itemCount: _chatCtrl.messages.length +
+                      (showTyping || showError ? 1 : 0),
                   itemBuilder: (ctx, i) {
                     if (showTyping && i == _chatCtrl.messages.length) {
                       return _TypingIndicator();
+                    }
+                    if (showError && i == _chatCtrl.messages.length) {
+                      return _ReplyFailedNotice(
+                        message: _chatCtrl.errorMessage!,
+                        retryLabel: l10n.tryAgain,
+                        onRetry: _chatCtrl.canRetry
+                            ? () async {
+                                await _chatCtrl.retryLastMessage();
+                                _scrollToBottom();
+                              }
+                            : null,
+                      );
                     }
                     final msg = _chatCtrl.messages[i];
                     final travelPackage = msg.travelPackage;
@@ -334,7 +357,8 @@ class _MessageBubble extends StatelessWidget {
           BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.72),
       decoration: BoxDecoration(
         gradient: isUser ? AppColors.primaryGradient : null,
-        color: isUser ? null : (isDark ? AppColors.darkSurface : AppColors.white),
+        color:
+            isUser ? null : (isDark ? AppColors.darkSurface : AppColors.white),
         borderRadius: BorderRadius.only(
           topLeft: const Radius.circular(18),
           topRight: const Radius.circular(18),
@@ -528,4 +552,48 @@ class _ChatInputBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Shown under the user's message when Scoutly AI could not answer it.
+class _ReplyFailedNotice extends StatelessWidget {
+  final String message;
+  final String retryLabel;
+  final VoidCallback? onRetry;
+
+  const _ReplyFailedNotice({
+    required this.message,
+    required this.retryLabel,
+    required this.onRetry,
+  });
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Container(
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 8, 10),
+          decoration: BoxDecoration(
+            color: AppColors.accentRed.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(14),
+            border:
+                Border.all(color: AppColors.accentRed.withValues(alpha: 0.35)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.error_outline_rounded,
+                  color: AppColors.accentRed, size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(message,
+                    style: const TextStyle(fontSize: 13, height: 1.35)),
+              ),
+              if (onRetry != null)
+                TextButton.icon(
+                  onPressed: onRetry,
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: Text(retryLabel),
+                ),
+            ],
+          ),
+        ),
+      );
 }

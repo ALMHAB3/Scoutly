@@ -2901,6 +2901,12 @@ abstract class AppLocalizations {
   /// **'متصل'**
   String get chatOnlineStatus;
 
+  /// No description provided for @chatUnavailableStatus.
+  ///
+  /// In ar, this message translates to:
+  /// **'غير متاح حاليًا'**
+  String get chatUnavailableStatus;
+
   /// No description provided for @chatHistoryTooltip.
   ///
   /// In ar, this message translates to:

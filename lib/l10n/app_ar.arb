@@ -526,6 +526,7 @@
   "attractionBookTicket": "احجز تذكرة — {price}",
   "attractionOpenOnMap": "افتح على الخريطة",
   "chatOnlineStatus": "متصل",
+  "chatUnavailableStatus": "غير متاح حاليًا",
   "chatHistoryTooltip": "سجل المحادثات",
   "chatDeleteTitle": "حذف المحادثة",
   "chatDeleteMessage": "هل تريد حذف هذه المحادثة نهائياً؟",
