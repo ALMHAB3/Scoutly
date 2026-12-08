@@ -982,22 +982,21 @@ class PostgresMigrationIntegrationTest {
     }
 
     @Test
-    void flightBookingReservesPassengerInventoryAndReturnsGeneratedId() throws Exception {
+    void tripsEndpointRefusesPartnerFlightsAndLeavesTheirSeatsUnsold() throws Exception {
+        // It used to charge one economy seat and reserve passenger_count
+        // seats in any cabin; partner seats are sold at /bookings/confirm.
         long listing = listing("flight", "{\"seats_available\":5}");
-        JsonNode response = postJson("/api/trips", Map.of(
+        postJson("/api/trips", Map.of(
                 "origin_code", "MRA", "origin_city", "Misrata",
                 "destination_code", "MJI", "destination_city", "Tripoli",
                 "departure_date", "2035-11-10T10:00:00+02:00",
                 "arrival_date", "2035-11-10T11:00:00+02:00",
-                "flight_number", "ZT51", "partner_listing_id", listing, "passenger_count", 2), 201);
-        long id = response.path("trip").path("id").asLong();
-        assertTrue(id > 0);
-        assertEquals("3", jdbc.queryForObject(
-                "SELECT attributes ->> 'seats_available' FROM partner_listings WHERE id = ?", String.class, listing));
-        http.perform(delete("/api/trips/" + id).header("Authorization", "Bearer " + token))
-                .andExpect(status().isOk());
+                "flight_number", "ZT51", "seat_class", "First",
+                "partner_listing_id", listing, "passenger_count", 5), 422);
         assertEquals("5", jdbc.queryForObject(
                 "SELECT attributes ->> 'seats_available' FROM partner_listings WHERE id = ?", String.class, listing));
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM trips WHERE partner_listing_id = ?", Integer.class, listing));
     }
 
     @Test

@@ -1553,10 +1553,16 @@ public class ApiController {
                     HttpStatus.UNPROCESSABLE_ENTITY, "passenger_count must be at least 1");
         }
         String flightNumber = required(body, "flight_number");
-        PartnerListingAttribution attribution =
-                partnerListingAttribution(body.get("partner_listing_id"), "flight");
-        BigDecimal price = partnerBookingPrice(
-                attribution, "flight", departure, arrival, decimal(body.get("price")));
+        // A partner flight is sold seat by seat, priced for every traveller
+        // and cabin, only through POST /bookings/confirm. This endpoint used
+        // to price one economy seat yet reserve passenger_count seats in any
+        // seat_class, so it now records the customer's own flights only.
+        if (!text(body.get("partner_listing_id")).isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "Partner flights are booked with seat selection at /bookings/confirm");
+        }
+        BigDecimal price = decimal(body.get("price"));
         Map<String, Object> providerDetails = new java.util.HashMap<>();
         String bookingCurrency = value(body, "booking_currency", "USD")
                 .trim().toUpperCase(Locale.ROOT);
@@ -1581,13 +1587,12 @@ public class ApiController {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("message", "FLIGHT_SCHEDULE_CONFLICT"));
         }
-        reserveFlightSeats(attribution.listingId(), passengerCount);
         long id = insert("""
-                INSERT INTO trips (user_id, partner_id, partner_listing_id, title, destination, origin_code, origin_city, destination_code,
+                INSERT INTO trips (user_id, title, destination, origin_code, origin_city, destination_code,
                 destination_city, departure_date, return_date, flight_number, airline, airline_logo_url,
                 is_direct, seat_class, price, booking_ref, status, details, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, jsonb_build_object('arrival_date', ?, 'passenger_count', ?) || ?::jsonb, NOW(), NOW())
-                """, userId, attribution.partnerId(), attribution.listingId(),
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, jsonb_build_object('arrival_date', ?, 'passenger_count', ?) || ?::jsonb, NOW(), NOW())
+                """, userId,
                 originCity + " to " + destinationCity, destinationCity, originCode, originCity,
                 destinationCode, destinationCity, departure,
                 returnDate,
@@ -3496,9 +3501,6 @@ public class ApiController {
         long days = Math.max(1, java.time.temporal.ChronoUnit.DAYS.between(
                 start.toLocalDate(), end.toLocalDate()));
         BigDecimal price = switch (type) {
-            case "flight" -> attribution.price()
-                    .multiply(new BigDecimal("1.12"))
-                    .add(new BigDecimal("12"));
             case "hotel" -> attribution.price()
                     .multiply(BigDecimal.valueOf(days))
                     .multiply(new BigDecimal("1.12"));
