@@ -102,57 +102,7 @@ class ApiControllerTest {
     }
 
     @Test
-    void withPlutuOnlySadadAndEdfaaliArePayableAndTheOtherTilesWait() {
-        controller.setPlutuClient(new PlutuClient("", "key", "token", ""));
-        controller.setPaymentMethods("");
-        Map<String, Object> methods = controller.paymentMethods(authenticatedRequest());
-        assertEquals(true, methods.get("live"));
-        assertEquals(List.of("sadad", "edfaali", "yusr_pay", "masrafi_pay"), ids(methods, false));
-        assertEquals(List.of("sadad", "edfaali"), ids(methods, true));
-        ResponseStatusException notConnected = assertThrows(ResponseStatusException.class,
-                () -> controller.checkout(
-                        Map.of("amount", 10, "currency", "LYD", "payment_method", "yusr_pay"),
-                        authenticatedRequest()));
-        assertEquals(422, notConnected.getStatusCode().value());
-
-        // Hosted card pages only when listed, with the secret key and a public https URL.
-        controller.setPaymentMethods("card,paypal,sadad");
-        assertEquals(List.of("sadad"), controller.livePaymentMethods());
-        controller.setPlutuClient(new PlutuClient("", "key", "token", "secret"));
-        controller.setPublicApiUrl("https://api.example.test/api/");
-        assertEquals(List.of("card", "sadad"), controller.livePaymentMethods());
-
-        controller.setPlutuClient(new PlutuClient("", "", "", ""));
-        assertEquals(false, controller.paymentMethods(authenticatedRequest()).get("live"));
-    }
-
-    @Test
-    void withDpayYusrPayAndMasrafiPayArePayableAndNeedAValidBankCard() {
-        controller.setDPayClient(new DPayClient("http://127.0.0.1:1", "sb_tk_test"));
-        try {
-            controller.setPaymentMethods("");
-            Map<String, Object> methods = controller.paymentMethods(authenticatedRequest());
-            assertEquals(true, methods.get("live"));
-            assertEquals(List.of("yusr_pay", "masrafi_pay"), ids(methods, true));
-
-            // A Jumhouria (11) card cannot pay through Yusr Pay (NCB, 33).
-            ResponseEntity<?> wrongBank = controller.checkout(Map.of(
-                    "amount", 10, "currency", "LYD", "payment_method", "yusr_pay",
-                    "card_number", "111234567"), authenticatedRequest());
-            assertEquals(422, wrongBank.getStatusCode().value());
-            assertTrue(String.valueOf(wrongBank.getBody()).contains("INVALID_CARD_NUMBER"));
-
-            controller.setPlutuClient(new PlutuClient("", "key", "token", ""));
-            assertEquals(List.of("sadad", "edfaali", "yusr_pay", "masrafi_pay"),
-                    ids(controller.paymentMethods(authenticatedRequest()), true));
-        } finally {
-            controller.setDPayClient(new DPayClient("", ""));
-            controller.setPlutuClient(new PlutuClient("", "", "", ""));
-        }
-    }
-
-    @Test
-    void withOnlyMyPayEveryWalletOpensMyPaysPageAndCodeGatewaysComeFirst() {
+    void withMyPayEveryWalletOpensMyPaysPage() {
         controller.setMyPayClient(new MyPayClient("http://127.0.0.1:1", "client", "secret"));
         try {
             controller.setPaymentMethods("");
@@ -167,22 +117,23 @@ class ApiControllerTest {
             assertTrue(((List<?>) methods.get("methods")).stream()
                     .allMatch(method -> "redirect".equals(((Map<?, ?>) method).get("flow"))));
             assertEquals("mypay", controller.gatewayFor("yusr_pay"));
-
-            controller.setPlutuClient(new PlutuClient("", "key", "token", ""));
-            controller.setDPayClient(new DPayClient("http://127.0.0.1:1", "sb_tk_test"));
-            assertEquals("plutu", controller.gatewayFor("sadad"));
-            assertEquals("dpay", controller.gatewayFor("masrafi_pay"));
             assertNull(controller.gatewayFor("card"));
+
+            // A tile left out of PAYMENT_METHODS cannot be paid.
+            controller.setPaymentMethods("sadad");
+            ResponseStatusException notOffered = assertThrows(ResponseStatusException.class,
+                    () -> controller.checkout(
+                            Map.of("amount", 10, "currency", "LYD", "payment_method", "yusr_pay"),
+                            authenticatedRequest()));
+            assertEquals(422, notOffered.getStatusCode().value());
         } finally {
             controller.setMyPayClient(new MyPayClient("", "", ""));
-            controller.setDPayClient(new DPayClient("", ""));
-            controller.setPlutuClient(new PlutuClient("", "", "", ""));
             controller.setPublicApiUrl("");
         }
     }
 
     @Test
-    void libyanMobileNumbersAreNormalizedForPlutu() {
+    void libyanMobileNumbersAreNormalizedForMyPay() {
         assertEquals("0913632323", ApiController.libyanMobile("+218 91 363 2323"));
         assertEquals("0923632323", ApiController.libyanMobile("00218-92-3632323"));
         assertEquals("0913632323", ApiController.libyanMobile("913632323"));

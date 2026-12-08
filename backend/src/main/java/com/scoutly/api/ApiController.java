@@ -96,9 +96,6 @@ public class ApiController {
         KNOWN_PAYMENT_METHODS.put("edfaali", "wallets");
         KNOWN_PAYMENT_METHODS.put("yusr_pay", "wallets");
         KNOWN_PAYMENT_METHODS.put("masrafi_pay", "wallets");
-        // Plutu's hosted card pages: offered only when listed in PAYMENT_METHODS.
-        KNOWN_PAYMENT_METHODS.put("card", "cards");
-        KNOWN_PAYMENT_METHODS.put("tadawul", "cards");
     }
 
     /** The payment tiles the app shows when PAYMENT_METHODS is empty. */
@@ -137,11 +134,8 @@ public class ApiController {
                     method.put("group", KNOWN_PAYMENT_METHODS.get(id));
                     // A tile whose gateway is not connected yet is shown, not payable.
                     method.put("available", payable.contains(id));
-                    if (live && payable.contains(id)) {
-                        boolean otp = usesOtp(id);
-                        method.put("flow", otp ? "otp" : "redirect");
-                        if (otp) method.put("otp_length", OTP_LENGTH.get(id));
-                    }
+                    // Real payments open MyPay's hosted page.
+                    if (live && payable.contains(id)) method.put("flow", "redirect");
                     return method;
                 })
                 .toList();
@@ -156,50 +150,21 @@ public class ApiController {
         return paymentMethods.isEmpty() ? DEFAULT_PAYMENT_METHODS : paymentMethods;
     }
 
-    // ── Real payments (Plutu) ─────────────────────────────────────────────
+    // ── Real payments (MyPay) ─────────────────────────────────────────────
 
-    /** App payment method → Plutu gateway. */
-    static final Map<String, String> PLUTU_GATEWAYS = Map.of(
-            "sadad", "sadadapi",
-            "edfaali", "edfali",
-            "card", "mpgs",
-            "tadawul", "localbankcards");
-    /** App payment method → DPAY method (MITF bank wallets Plutu does not offer). */
-    static final Map<String, String> DPAY_GATEWAYS = Map.of(
-            "yusr_pay", "yousrpay",
-            "masrafi_pay", "masrefypay");
-    /** App payment method → MyPay hosted-page alias (any of these when only MyPay is set). */
+    /** App payment method → MyPay hosted-page alias. */
     static final Map<String, String> MYPAY_GATEWAYS = Map.of(
             "sadad", "sadad",
             "edfaali", "edfali",
             "yusr_pay", "yasr-pay",
             "masrafi_pay", "masrafi-pay");
-    /** Digits of the SMS code of each wallet (the bank wallets' 6 is DPAY's hint). */
-    static final Map<String, Integer> OTP_LENGTH = Map.of(
-            "sadad", 6, "edfaali", 4, "yusr_pay", 6, "masrafi_pay", 6);
-    private static final java.util.regex.Pattern SADAD_MOBILE =
-            java.util.regex.Pattern.compile("^09[13][0-9]{7}$");
-    private static final java.util.regex.Pattern EDFALI_MOBILE =
-            java.util.regex.Pattern.compile("^09[1-6][0-9]{7}$");
     /** A converted amount may differ from the USD price by rounding only. */
     private static final BigDecimal PAYMENT_TOLERANCE = new BigDecimal("0.01");
 
-    private PlutuClient plutu;
-    private DPayClient dpay;
     private MyPayClient mypay;
     private AppSettingsService appSettings;
     private ExchangeRateService exchangeRates;
     private String publicApiUrl = "";
-
-    @Autowired(required = false)
-    public void setPlutuClient(PlutuClient plutu) {
-        this.plutu = plutu;
-    }
-
-    @Autowired(required = false)
-    public void setDPayClient(DPayClient dpay) {
-        this.dpay = dpay;
-    }
 
     @Autowired(required = false)
     public void setMyPayClient(MyPayClient mypay) {
@@ -216,66 +181,33 @@ public class ApiController {
         this.exchangeRates = exchangeRates;
     }
 
-    /** Public URL of this API (ending in /api), used for Plutu's return_url. */
-    @Value("${scoutly.plutu.public-api-url:}")
+    /** Public URL of this API (ending in /api), where MyPay returns the customer. */
+    @Value("${scoutly.payments.public-api-url:}")
     public void setPublicApiUrl(String url) {
         String value = url == null ? "" : url.trim();
         while (value.endsWith("/")) value = value.substring(0, value.length() - 1);
         this.publicApiUrl = value;
     }
 
-    /**
-     * Real money: Plutu, DPAY or MyPay credentials are configured. The
-     * simulator is then off for every method.
-     */
+    /** Real money: MyPay's keys are set. The simulator is then off for every method. */
     boolean livePayments() {
-        return plutuLive() || dpayLive() || (mypay != null && mypay.configured());
+        return mypay != null && mypay.configured();
     }
 
     /** MyPay can take payments: keys set and a public https URL to return to. */
     private boolean mypayLive() {
-        return mypay != null && mypay.configured() && publicApiUrl.startsWith("https://");
+        return livePayments() && publicApiUrl.startsWith("https://");
     }
 
-    /**
-     * Which gateway takes a method: the in-app code flows first (Plutu for
-     * Sadad / Edfaali, DPAY for Yusr Pay / Masrafi Pay), then MyPay's hosted
-     * page, then Plutu's hosted card pages. Null: no gateway can.
-     */
+    /** "mypay" when MyPay can take this offered method, otherwise null. */
     String gatewayFor(String method) {
-        if (!offeredPaymentMethods().contains(method)) return null;
-        if (plutuLive() && OTP_LENGTH.containsKey(method) && PLUTU_GATEWAYS.containsKey(method)) {
-            return "plutu";
-        }
-        if (dpayLive() && DPAY_GATEWAYS.containsKey(method)) return "dpay";
-        if (mypayLive() && MYPAY_GATEWAYS.containsKey(method)) return "mypay";
-        if (plutuLive() && PLUTU_GATEWAYS.containsKey(method)
-                && plutu.canVerifyReturns() && publicApiUrl.startsWith("https://")) {
-            return "plutu";
-        }
-        return null;
-    }
-
-    private boolean usesOtp(String method) {
-        String gateway = gatewayFor(method);
-        return OTP_LENGTH.containsKey(method) && ("plutu".equals(gateway) || "dpay".equals(gateway));
-    }
-
-    private boolean plutuLive() {
-        return plutu != null && plutu.configured();
-    }
-
-    private boolean dpayLive() {
-        return dpay != null && dpay.configured();
+        return offeredPaymentMethods().contains(method) && mypayLive()
+                && MYPAY_GATEWAYS.containsKey(method) ? "mypay" : null;
     }
 
     /**
-     * Offered methods a configured gateway can really take. Plutu: Sadad and
-     * Edfaali, and the hosted card pages when listed in PAYMENT_METHODS
-     * (those need the secret key to trust Plutu's return and the public API
-     * URL to return to). DPAY: Yusr Pay and Masrafi Pay. MyPay: any of the
-     * four wallets on its hosted page. A method whose gateway has no keys
-     * keeps its tile, unavailable.
+     * Offered methods MyPay can really take. A tile stays visible but
+     * unavailable while MyPay has no keys or no public URL to return to.
      */
     List<String> livePaymentMethods() {
         return offeredPaymentMethods().stream()
@@ -3021,11 +2953,7 @@ public class ApiController {
                 throw new ResponseStatusException(
                         HttpStatus.UNPROCESSABLE_ENTITY, "payment_method is not available");
             }
-            return switch (gateway) {
-                case "dpay" -> dpayCheckout(userId, amount, currency, method, body);
-                case "mypay" -> mypayCheckout(userId, amount, currency, method, body);
-                default -> plutuCheckout(userId, amount, currency, method, body, request);
-            };
+            return mypayCheckout(userId, amount, currency, method, body);
         }
         if (!method.isEmpty() && !offeredPaymentMethods().contains(method)) {
             throw new ResponseStatusException(
@@ -3036,145 +2964,6 @@ public class ApiController {
                 "checkout_url", "mock://checkout",
                 "flow", "simulated",
                 "payment_method", method.isEmpty() ? "sadad" : method));
-    }
-
-    private ResponseEntity<?> plutuCheckout(
-            long userId, BigDecimal amount, String currency, String method,
-            Map<String, Object> body, HttpServletRequest request) {
-        if (!livePaymentMethods().contains(method)) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNPROCESSABLE_ENTITY, "payment_method is not available");
-        }
-        BigDecimal amountLyd = toLyd(amount, currency);
-        if (amountLyd.signum() <= 0) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNPROCESSABLE_ENTITY, "amount must be positive");
-        }
-        String gateway = PLUTU_GATEWAYS.get(method);
-        String mobile = "";
-        int birthYear = 0;
-        if ("sadad".equals(method) || "edfaali".equals(method)) {
-            mobile = libyanMobile(value(body, "mobile_number", ""));
-            java.util.regex.Pattern pattern = "sadad".equals(method) ? SADAD_MOBILE : EDFALI_MOBILE;
-            if (!pattern.matcher(mobile).matches()) {
-                return ResponseEntity.unprocessableEntity().body(validationError(
-                        "mobile_number", "INVALID_MOBILE_NUMBER"));
-            }
-        }
-        if ("sadad".equals(method)) {
-            birthYear = integer(body.get("birth_year"), 0);
-            int latest = LocalDate.now(ZoneOffset.UTC).getYear() - 12;
-            if (birthYear < 1940 || birthYear > latest) {
-                return ResponseEntity.unprocessableEntity().body(validationError(
-                        "birth_year", "INVALID_BIRTH_YEAR"));
-            }
-        }
-
-        String sessionId = "pl_" + UUID.randomUUID().toString().replace("-", "");
-        long attemptId = insert("""
-                INSERT INTO payment_attempts
-                    (session_id, user_id, amount, currency, status, is_simulation,
-                     provider, payment_method, gateway)
-                VALUES (?, ?, ?, 'LYD', 'pending', FALSE, 'plutu', ?, ?)
-                """, sessionId, userId, amountLyd, method, gateway);
-
-        PlutuClient.Response answer = switch (method) {
-            case "sadad" -> plutu.sadadVerify(mobile, birthYear, amountLyd);
-            case "edfaali" -> plutu.edfaliVerify(mobile, amountLyd);
-            default -> plutu.hostedPage(
-                    gateway, amountLyd, sessionId, publicApiUrl + "/payments/plutu/return",
-                    "ar".equals(value(body, "lang", "ar")) ? "ar" : "en",
-                    customerIp(request));
-        };
-        boolean otp = OTP_LENGTH.containsKey(method);
-        boolean usable = answer.ok() && (otp
-                ? answer.processId() != null
-                : answer.redirectUrl() != null && answer.redirectUrl().startsWith("https://"));
-        if (!usable) {
-            String code = answer.errorCode() == null ? "INVALID_RESPONSE" : answer.errorCode();
-            jdbc.update("""
-                    UPDATE payment_attempts
-                    SET status = 'failed', failure_code = ?, updated_at = NOW()
-                    WHERE id = ? AND user_id = ?
-                    """, truncate(code, 64), attemptId, userId);
-            return paymentGatewayError(answer, code);
-        }
-        jdbc.update("""
-                UPDATE payment_attempts SET process_id = ?, updated_at = NOW()
-                WHERE id = ? AND user_id = ?
-                """, answer.processId() == null ? null : truncate(answer.processId(), 64),
-                attemptId, userId);
-
-        Map<String, Object> session = new LinkedHashMap<>();
-        session.put("session_id", sessionId);
-        session.put("payment_method", method);
-        session.put("flow", otp ? "otp" : "redirect");
-        session.put("amount", amountLyd);
-        session.put("currency", "LYD");
-        if (otp) {
-            session.put("otp_length", OTP_LENGTH.get(method));
-            session.put("checkout_url", "");
-        } else {
-            session.put("checkout_url", answer.redirectUrl());
-        }
-        return ResponseEntity.ok(session);
-    }
-
-    /**
-     * Yusr Pay / Masrafi Pay through DPAY: opens a session with the
-     * customer's bank card number; the bank sends a code by SMS.
-     */
-    private ResponseEntity<?> dpayCheckout(
-            long userId, BigDecimal amount, String currency, String method,
-            Map<String, Object> body) {
-        if (!livePaymentMethods().contains(method)) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNPROCESSABLE_ENTITY, "payment_method is not available");
-        }
-        BigDecimal amountLyd = toLyd(amount, currency);
-        if (amountLyd.signum() <= 0) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNPROCESSABLE_ENTITY, "amount must be positive");
-        }
-        String gateway = DPAY_GATEWAYS.get(method);
-        String card = value(body, "card_number", "").replaceAll("[\\s\\-]", "");
-        if (!DPayClient.validMitfCard(gateway, card)) {
-            return ResponseEntity.unprocessableEntity().body(validationError(
-                    "card_number", "INVALID_CARD_NUMBER"));
-        }
-        // Also the Idempotency-Key: a retried open returns the same session.
-        String sessionId = "dp_" + UUID.randomUUID().toString().replace("-", "");
-        long attemptId = insert("""
-                INSERT INTO payment_attempts
-                    (session_id, user_id, amount, currency, status, is_simulation,
-                     provider, payment_method, gateway)
-                VALUES (?, ?, ?, 'LYD', 'pending', FALSE, 'dpay', ?, ?)
-                """, sessionId, userId, amountLyd, method, gateway);
-        DPayClient.Response answer = dpay.openMitf(
-                gateway, amountLyd, card, value(body, "description", ""), sessionId);
-        if (!answer.ok() || answer.sessionId() == null || !"pending".equals(answer.status())) {
-            String code = dpayFailureCode(answer);
-            jdbc.update("""
-                    UPDATE payment_attempts
-                    SET status = 'failed', failure_code = ?, updated_at = NOW()
-                    WHERE id = ? AND user_id = ?
-                    """, code, attemptId, userId);
-            return dpayError(answer, code);
-        }
-        jdbc.update("""
-                UPDATE payment_attempts SET process_id = ?, updated_at = NOW()
-                WHERE id = ? AND user_id = ?
-                """, Long.toString(answer.sessionId()), attemptId, userId);
-        Map<String, Object> session = new LinkedHashMap<>();
-        session.put("session_id", sessionId);
-        session.put("payment_method", method);
-        session.put("flow", "otp");
-        // DPAY adds its fee: the customer is debited the rounded total.
-        session.put("amount", answer.charge() == null ? amountLyd : answer.charge());
-        session.put("currency", "LYD");
-        session.put("otp_length", OTP_LENGTH.get(method));
-        session.put("checkout_url", "");
-        return ResponseEntity.ok(session);
     }
 
     /**
@@ -3309,188 +3098,6 @@ public class ApiController {
                 .build();
     }
 
-    private ResponseEntity<?> dpayConfirm(
-            long userId, long attemptId, String sessionId, long dpaySession,
-            String code, BigDecimal amountLyd) {
-        DPayClient.Response answer = dpay.verify(dpaySession, code);
-        if (!answer.ok() && (answer.httpStatus() == 0 || answer.httpStatus() >= 500)) {
-            // No clear answer: DPAY's own record of the session decides.
-            DPayClient.Response read = dpay.session(dpaySession);
-            if (read.ok()) answer = read;
-        }
-        String state = answer.ok() ? answer.status() : null;
-        if ("paid".equals(state) && answer.amount() != null
-                && answer.amount().compareTo(amountLyd) >= 0) {
-            jdbc.update("""
-                    UPDATE payment_attempts
-                    SET status = 'success', transaction_id = ?, failure_code = NULL, updated_at = NOW()
-                    WHERE id = ? AND user_id = ? AND status = 'pending'
-                    """, answer.txId() == null ? null : truncate(answer.txId(), 64),
-                    attemptId, userId);
-            return ResponseEntity.ok(paymentReceipt(attemptId, sessionId, "success"));
-        }
-        boolean over = "paid".equals(state) // paid less than asked
-                || "failed".equals(state) || "expired".equals(state)
-                || (answer.message() != null && answer.message().contains("locked"))
-                || (answer.message() != null && answer.message().contains("not pending"))
-                || (answer.message() != null && answer.message().contains("expired"));
-        String failure = "paid".equals(state) ? "AMOUNT_MISMATCH" : dpayFailureCode(answer);
-        jdbc.update("""
-                UPDATE payment_attempts
-                SET status = CASE WHEN ? THEN 'failed' ELSE status END,
-                    failure_code = ?, updated_at = NOW()
-                WHERE id = ? AND user_id = ? AND status = 'pending'
-                """, over, failure, attemptId, userId);
-        // A wrong code leaves the session pending: it can be typed again.
-        return dpayError(answer, over ? "PAYMENT_FAILED" : failure);
-    }
-
-    private static String dpayFailureCode(DPayClient.Response answer) {
-        return answer.httpStatus() == 0 ? "GATEWAY_UNREACHABLE" : "DPAY_" + answer.httpStatus();
-    }
-
-    private static ResponseEntity<?> dpayError(DPayClient.Response answer, String code) {
-        Map<String, Object> error = new LinkedHashMap<>();
-        error.put("message", answer.message() == null || answer.message().isBlank()
-                ? "PAYMENT_GATEWAY_ERROR" : answer.message());
-        error.put("code", code);
-        HttpStatus status = answer.httpStatus() == 0 || answer.httpStatus() >= 500
-                ? HttpStatus.BAD_GATEWAY : HttpStatus.UNPROCESSABLE_ENTITY;
-        return ResponseEntity.status(status).body(error);
-    }
-
-    /** Confirms a Sadad or Edfali payment with the OTP Plutu sent the customer. */
-    @PostMapping("/payments/confirm/{sessionId}")
-    public ResponseEntity<?> confirmPayment(
-            @PathVariable String sessionId,
-            @RequestBody Map<String, Object> body,
-            HttpServletRequest request) {
-        long userId = requireUserId(request);
-        if (!livePayments()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Real payments are not enabled");
-        }
-        List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT id, status, amount, gateway, payment_method, process_id, provider
-                FROM payment_attempts
-                WHERE session_id = ? AND user_id = ? AND provider IN ('plutu', 'dpay')
-                FOR UPDATE
-                """, sessionId, userId);
-        if (rows.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment session not found");
-        }
-        Map<String, Object> attempt = rows.getFirst();
-        long attemptId = number(attempt.get("id"));
-        String status = text(attempt.get("status"));
-        if ("success".equals(status)) {
-            return ResponseEntity.ok(paymentReceipt(attemptId, sessionId, "success"));
-        }
-        String method = text(attempt.get("payment_method"));
-        Integer otpLength = OTP_LENGTH.get(method);
-        if (!"pending".equals(status) || otpLength == null || attempt.get("process_id") == null) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Payment session cannot be confirmed");
-        }
-        String code = value(body, "code", "").trim();
-        boolean viaDpay = "dpay".equals(text(attempt.get("provider")));
-        // DPAY's bank wallets have no fixed code length (6 is only a hint).
-        if (!code.matches(viaDpay ? "[0-9]{4,8}" : "[0-9]{" + otpLength + "}")) {
-            return ResponseEntity.unprocessableEntity().body(validationError("code", "INVALID_OTP"));
-        }
-        BigDecimal amountLyd = new BigDecimal(text(attempt.get("amount")));
-        String processId = text(attempt.get("process_id"));
-        if (viaDpay) {
-            if (!dpayLive()) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "DPAY is not enabled");
-            }
-            return dpayConfirm(userId, attemptId, sessionId, Long.parseLong(processId), code, amountLyd);
-        }
-        if (!plutuLive()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Plutu is not enabled");
-        }
-        PlutuClient.Response answer = "sadad".equals(method)
-                ? plutu.sadadConfirm(processId, code, amountLyd, sessionId, customerIp(request))
-                : plutu.edfaliConfirm(processId, code, amountLyd, sessionId, customerIp(request));
-        if (!answer.ok()) {
-            // Stays pending: a mistyped code can be entered again.
-            String failure = answer.errorCode() == null ? "INVALID_RESPONSE" : answer.errorCode();
-            jdbc.update("""
-                    UPDATE payment_attempts SET failure_code = ?, updated_at = NOW()
-                    WHERE id = ? AND user_id = ?
-                    """, truncate(failure, 64), attemptId, userId);
-            return paymentGatewayError(answer, failure);
-        }
-        jdbc.update("""
-                UPDATE payment_attempts
-                SET status = 'success', transaction_id = ?, failure_code = NULL, updated_at = NOW()
-                WHERE id = ? AND user_id = ? AND status = 'pending'
-                """, answer.transactionId() == null ? null : truncate(answer.transactionId(), 64),
-                attemptId, userId);
-        return ResponseEntity.ok(paymentReceipt(attemptId, sessionId, "success"));
-    }
-
-    /**
-     * Where Plutu's hosted card page sends the customer's browser back. The
-     * outcome is trusted only when Plutu's HMAC signature checks out; the
-     * browser is then sent on to /payments/success or /payments/cancel,
-     * which the app's checkout view watches for.
-     */
-    @GetMapping("/payments/plutu/return")
-    public ResponseEntity<?> plutuReturn(HttpServletRequest request) {
-        if (!plutuLive()) {
-            return paymentPage(HttpStatus.NOT_FOUND, false);
-        }
-        List<Map.Entry<String, String>> parameters = queryParameters(request.getQueryString());
-        Map<String, String> byName = new LinkedHashMap<>();
-        for (Map.Entry<String, String> parameter : parameters) {
-            byName.putIfAbsent(parameter.getKey(), parameter.getValue());
-        }
-        String gateway = byName.getOrDefault("gateway", "");
-        String sessionId = byName.getOrDefault("invoice_no", "");
-        if (!sessionId.matches("pl_[0-9a-f]{32}")
-                || !plutu.validReturnSignature(gateway, parameters)) {
-            LOG.warn("Rejected Plutu return with an invalid signature");
-            return paymentPage(HttpStatus.BAD_REQUEST, false);
-        }
-        setLocalRlsSetting("app.payment_session", sessionId);
-        List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT id, status, amount, gateway FROM payment_attempts
-                WHERE session_id = ? AND provider = 'plutu'
-                """, sessionId);
-        if (rows.isEmpty()) return paymentPage(HttpStatus.NOT_FOUND, false);
-        Map<String, Object> attempt = rows.getFirst();
-        String status = text(attempt.get("status"));
-        if ("pending".equals(status)) {
-            boolean approved = "1".equals(byName.get("approved"));
-            BigDecimal charged = parseAmount(byName.get("amount"));
-            BigDecimal expected = new BigDecimal(text(attempt.get("amount")));
-            boolean paidInFull = approved && gateway.equals(text(attempt.get("gateway")))
-                    && charged != null && charged.compareTo(expected) >= 0;
-            String failure = paidInFull ? null
-                    : "1".equals(byName.get("canceled")) ? "CANCELED"
-                    : approved ? "AMOUNT_MISMATCH" : "DECLINED";
-            String outcome = paidInFull ? "success" : "failed";
-            String transactionId = byName.get("transaction_id");
-            // Settles only a still pending attempt, so concurrent or replayed
-            // returns cannot change an outcome already recorded.
-            int settled = jdbc.update("""
-                    UPDATE payment_attempts
-                    SET status = ?, transaction_id = ?, failure_code = ?, updated_at = NOW()
-                    WHERE id = ? AND status = 'pending'
-                    """, outcome,
-                    paidInFull && transactionId != null && !transactionId.isBlank()
-                            ? truncate(transactionId, 64) : null,
-                    failure, number(attempt.get("id")));
-            status = settled == 1 ? outcome : text(jdbc.queryForObject(
-                    "SELECT status FROM payment_attempts WHERE id = ?",
-                    String.class, number(attempt.get("id"))));
-        }
-        boolean paid = "success".equals(status);
-        if (publicApiUrl.isEmpty()) return paymentPage(HttpStatus.OK, paid);
-        return ResponseEntity.status(HttpStatus.FOUND)
-                .location(java.net.URI.create(publicApiUrl + "/payments/"
-                        + (paid ? "success" : "cancel") + "?session_id=" + sessionId))
-                .build();
-    }
-
     @GetMapping("/payments/success")
     public ResponseEntity<String> paymentSucceededPage() {
         return paymentPage(HttpStatus.OK, true);
@@ -3518,24 +3125,6 @@ public class ApiController {
                 .body(html);
     }
 
-    private static ResponseEntity<?> paymentGatewayError(PlutuClient.Response answer, String code) {
-        Map<String, Object> error = new LinkedHashMap<>();
-        error.put("message", answer.errorMessage() == null || answer.errorMessage().isBlank()
-                ? "PAYMENT_GATEWAY_ERROR" : answer.errorMessage());
-        error.put("code", code);
-        HttpStatus status = answer.httpStatus() == 0 ? HttpStatus.BAD_GATEWAY : HttpStatus.UNPROCESSABLE_ENTITY;
-        return ResponseEntity.status(status).body(error);
-    }
-
-    private static Map<String, Object> paymentReceipt(long attemptId, String sessionId, String status) {
-        return Map.of(
-                "attempt_id", attemptId,
-                "status", status,
-                "paid", "success".equals(status),
-                "is_simulation", false,
-                "session_id", sessionId);
-    }
-
     /** "+218 91-234 5678", "00218912345678", "218912345678" → "0912345678". */
     static String libyanMobile(String raw) {
         String digits = raw == null ? "" : raw.replaceAll("[\\s\\-()]", "");
@@ -3544,41 +3133,6 @@ public class ApiController {
         if (digits.startsWith("218")) digits = "0" + digits.substring(3);
         if (digits.length() == 9 && digits.startsWith("9")) digits = "0" + digits;
         return digits;
-    }
-
-    static List<Map.Entry<String, String>> queryParameters(String query) {
-        List<Map.Entry<String, String>> parameters = new ArrayList<>();
-        if (query == null || query.isBlank()) return parameters;
-        for (String pair : query.split("&")) {
-            if (pair.isEmpty()) continue;
-            int equals = pair.indexOf('=');
-            String key = equals < 0 ? pair : pair.substring(0, equals);
-            String value = equals < 0 ? "" : pair.substring(equals + 1);
-            try {
-                parameters.add(Map.entry(
-                        java.net.URLDecoder.decode(key, StandardCharsets.UTF_8),
-                        java.net.URLDecoder.decode(value, StandardCharsets.UTF_8)));
-            } catch (IllegalArgumentException ignored) {
-                // A malformed pair cannot be part of a valid signature.
-            }
-        }
-        return parameters;
-    }
-
-    private static BigDecimal parseAmount(String raw) {
-        if (raw == null || raw.isBlank()) return null;
-        try {
-            return new BigDecimal(raw.trim());
-        } catch (NumberFormatException exception) {
-            return null;
-        }
-    }
-
-    private static String customerIp(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        String ip = forwarded != null && !forwarded.isBlank()
-                ? forwarded.split(",")[0].trim() : request.getRemoteAddr();
-        return ip == null || ip.length() > 45 ? null : ip;
     }
 
     private static String truncate(String value, int max) {

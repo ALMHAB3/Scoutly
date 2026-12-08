@@ -3,9 +3,10 @@
 -- keeps MyPay's payment token; the outcome comes only from MyPay's status
 -- enquiry, made by the server.
 --
--- MyPay sends the browser back without the app's API token. Like Plutu's
--- return, that request may read and settle exactly the one attempt whose
--- random session id the server put in app.payment_session.
+-- MyPay sends the browser back without the app's API token. That request
+-- may read and settle exactly the one attempt whose random session id the
+-- server put in app.payment_session (Plutu's return no longer exists). The
+-- provider list keeps 'plutu' so earlier ledger rows stay valid.
 BEGIN;
 
 DO $$
@@ -23,23 +24,23 @@ ALTER TABLE public.payment_attempts
     DROP CONSTRAINT IF EXISTS payment_attempts_provider_check;
 ALTER TABLE public.payment_attempts
     ADD CONSTRAINT payment_attempts_provider_check
-        CHECK (provider IN ('simulator', 'plutu', 'dpay', 'mypay'));
+        CHECK (provider IN ('simulator', 'plutu', 'mypay'));
 
 DROP POLICY IF EXISTS zentrip_payment_attempts_signed_session_read
     ON public.payment_attempts;
 CREATE POLICY zentrip_payment_attempts_signed_session_read
     ON public.payment_attempts FOR SELECT TO zentrip_api_runtime
-    USING (provider IN ('plutu', 'mypay')
+    USING (provider = 'mypay'
            AND session_id = public.zentrip_rls_payment_session());
 
 DROP POLICY IF EXISTS zentrip_payment_attempts_signed_session_settle
     ON public.payment_attempts;
 CREATE POLICY zentrip_payment_attempts_signed_session_settle
     ON public.payment_attempts FOR UPDATE TO zentrip_api_runtime
-    USING (provider IN ('plutu', 'mypay')
+    USING (provider = 'mypay'
            AND status = 'pending'
            AND session_id = public.zentrip_rls_payment_session())
-    WITH CHECK (provider IN ('plutu', 'mypay')
+    WITH CHECK (provider = 'mypay'
                 AND session_id = public.zentrip_rls_payment_session()
                 AND num_nonnulls(booking_id, trip_id, transfer_id) = 0);
 
