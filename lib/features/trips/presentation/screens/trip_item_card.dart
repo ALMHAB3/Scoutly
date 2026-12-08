@@ -223,26 +223,25 @@ class TripItemCard extends StatelessWidget {
                       else
                         const Spacer(),
                       if (item.price != null)
-                        Text(
-                            // Paid in another currency (LYD, EUR...): show it
-                            // as paid, never relabelled as dollars.
-                            item.priceCurrencyCode.toUpperCase() == 'LYD' ||
-                                    (!item.isSimulated &&
-                                        item.priceCurrencyCode.toUpperCase() !=
-                                            'USD')
-                                ? formatProviderMoney(
-                                    item.price!,
-                                    item.priceCurrencyCode,
-                                    locale: Localizations.localeOf(context)
-                                        .languageCode,
-                                  )
-                                : item.isSimulated
-                                    ? '${item.priceCurrencyCode} ${item.price!.toStringAsFixed(2)}'
-                                    : '\$${item.price!.toStringAsFixed(0)}',
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 16,
-                                color: AppColors.primary)),
+                        if (item.priceCurrencyCode.toUpperCase() == 'LYD' ||
+                            item.priceCurrencyCode.toUpperCase() != 'USD')
+                          // Paid in another currency (LYD, EUR...): show it
+                          // as paid, never relabelled as dollars.
+                          Text(
+                              formatProviderMoney(
+                                item.price!,
+                                item.priceCurrencyCode,
+                                locale: Localizations.localeOf(context)
+                                    .languageCode,
+                              ),
+                              style: _tripPriceStyle)
+                        else
+                          // Same amount and currency as the ticket shows.
+                          CurrencyAmountText(
+                            amount: item.price!,
+                            decimalDigits: 2,
+                            style: _tripPriceStyle,
+                          ),
                     ]),
                   ],
                 ),
@@ -352,7 +351,7 @@ Future<bool?> showBookingDetailsSheet(BuildContext context, TripItem item) {
                       '',
                       trailing: CurrencyAmountText(
                         amount: (booking?.price ?? transfer?.price)!,
-                        decimalDigits: 0,
+                        decimalDigits: 2,
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ),
@@ -457,3 +456,6 @@ String tripDisplayTitle(TripItem item, AppLocalizations l10n) {
     localizedCityName(flight.destinationCity, l10n),
   );
 }
+
+const _tripPriceStyle = TextStyle(
+    fontWeight: FontWeight.w800, fontSize: 16, color: AppColors.primary);
