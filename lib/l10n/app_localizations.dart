@@ -7701,6 +7701,126 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'دفع تجريبي: لم يتم خصم أي مبلغ حقيقي.'**
   String get packageSimulatedPayment;
+
+  /// No description provided for @paymentMobileNumberLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم الهاتف'**
+  String get paymentMobileNumberLabel;
+
+  /// No description provided for @paymentSadadHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'أدخل رقم ليبيانا المسجَّل في سداد وسنة ميلاد صاحب الحساب. سيصلك رمز تحقق برسالة نصية.'**
+  String get paymentSadadHint;
+
+  /// No description provided for @paymentEdfaaliHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'أدخل رقم المدار المسجَّل في ادفع لي. سيصلك رمز تحقق برسالة نصية.'**
+  String get paymentEdfaaliHint;
+
+  /// No description provided for @paymentBirthYearLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'سنة الميلاد'**
+  String get paymentBirthYearLabel;
+
+  /// No description provided for @paymentSendCode.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال رمز التحقق'**
+  String get paymentSendCode;
+
+  /// No description provided for @paymentOtpTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'أدخل رمز التحقق'**
+  String get paymentOtpTitle;
+
+  /// No description provided for @paymentOtpSent.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرسلنا رمزًا من {digits} أرقام إلى {phone}.'**
+  String paymentOtpSent(int digits, String phone);
+
+  /// No description provided for @paymentConfirmPay.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد الدفع'**
+  String get paymentConfirmPay;
+
+  /// No description provided for @paymentChangeNumber.
+  ///
+  /// In ar, this message translates to:
+  /// **'تغيير الرقم'**
+  String get paymentChangeNumber;
+
+  /// No description provided for @paymentInvalidMobile.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم الهاتف غير صحيح لهذه المحفظة'**
+  String get paymentInvalidMobile;
+
+  /// No description provided for @paymentInvalidBirthYear.
+  ///
+  /// In ar, this message translates to:
+  /// **'سنة الميلاد غير صحيحة'**
+  String get paymentInvalidBirthYear;
+
+  /// No description provided for @paymentInvalidOtp.
+  ///
+  /// In ar, this message translates to:
+  /// **'أدخل الرمز كاملًا'**
+  String get paymentInvalidOtp;
+
+  /// No description provided for @paymentOtpRejected.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يُقبل الرمز. تحقّق منه وأعد المحاولة.'**
+  String get paymentOtpRejected;
+
+  /// No description provided for @paymentChargeAmount.
+  ///
+  /// In ar, this message translates to:
+  /// **'سيُخصم {amount}'**
+  String paymentChargeAmount(String amount);
+
+  /// No description provided for @paymentWaitingTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'أكمل الدفع في الصفحة التي فُتحت'**
+  String get paymentWaitingTitle;
+
+  /// No description provided for @paymentWaitingBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'بعد إتمام الدفع ارجع إلى هنا، وسنؤكد حجزك تلقائيًا.'**
+  String get paymentWaitingBody;
+
+  /// No description provided for @paymentOpenPageAgain.
+  ///
+  /// In ar, this message translates to:
+  /// **'فتح صفحة الدفع مرة أخرى'**
+  String get paymentOpenPageAgain;
+
+  /// No description provided for @paymentNotConfirmedYet.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يصلنا تأكيد الدفع بعد'**
+  String get paymentNotConfirmedYet;
+
+  /// No description provided for @paymentCheckAgain.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحقّق من الدفع'**
+  String get paymentCheckAgain;
+
+  /// No description provided for @paymentNotCompleted.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تكتمل عملية الدفع ولم يُخصم شيء من حجزك.'**
+  String get paymentNotCompleted;
 }
 
 class _AppLocalizationsDelegate

@@ -4160,4 +4160,75 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get packageSimulatedPayment =>
       'Simulated payment: no real money was charged.';
+
+  @override
+  String get paymentMobileNumberLabel => 'Mobile number';
+
+  @override
+  String get paymentSadadHint =>
+      'Enter the Libyana number registered with Sadad and the account holder\'s birth year. You\'ll get a verification code by SMS.';
+
+  @override
+  String get paymentEdfaaliHint =>
+      'Enter the Almadar number registered with Edfaali. You\'ll get a verification code by SMS.';
+
+  @override
+  String get paymentBirthYearLabel => 'Birth year';
+
+  @override
+  String get paymentSendCode => 'Send verification code';
+
+  @override
+  String get paymentOtpTitle => 'Enter the verification code';
+
+  @override
+  String paymentOtpSent(int digits, String phone) {
+    return 'We sent a $digits-digit code to $phone.';
+  }
+
+  @override
+  String get paymentConfirmPay => 'Confirm payment';
+
+  @override
+  String get paymentChangeNumber => 'Change number';
+
+  @override
+  String get paymentInvalidMobile =>
+      'This mobile number isn\'t valid for this wallet';
+
+  @override
+  String get paymentInvalidBirthYear => 'Enter a valid birth year';
+
+  @override
+  String get paymentInvalidOtp => 'Enter the full code';
+
+  @override
+  String get paymentOtpRejected =>
+      'The code wasn\'t accepted. Check it and try again.';
+
+  @override
+  String paymentChargeAmount(String amount) {
+    return 'You\'ll be charged $amount';
+  }
+
+  @override
+  String get paymentWaitingTitle => 'Finish paying on the page that opened';
+
+  @override
+  String get paymentWaitingBody =>
+      'Come back here once you\'ve paid and we\'ll confirm your booking.';
+
+  @override
+  String get paymentOpenPageAgain => 'Open the payment page again';
+
+  @override
+  String get paymentNotConfirmedYet =>
+      'We haven\'t received the payment confirmation yet';
+
+  @override
+  String get paymentCheckAgain => 'Check payment';
+
+  @override
+  String get paymentNotCompleted =>
+      'The payment wasn\'t completed, so your booking wasn\'t confirmed.';
 }

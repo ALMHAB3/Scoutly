@@ -1,4 +1,8 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../core/constants/app_colors.dart';
 import '../core/services/api_service.dart';
@@ -6,7 +10,10 @@ import '../core/utils/money_format.dart';
 import '../l10n/app_localizations.dart';
 import '../models/payment_session.dart';
 import '../models/payment_attempt_receipt.dart';
+import '../models/payment_method_option.dart';
+import 'app_snackbar.dart';
 import 'payment_method_screen.dart';
+import 'wallet_payment_screen.dart';
 import 'ui/ui.dart';
 import '../core/security/no_screenshot_mixin.dart';
 
@@ -42,11 +49,11 @@ class PaymentCheckoutScreen extends StatefulWidget {
     // When the gateway offers real payment methods, the customer first picks
     // one on "How would you like to pay?"; otherwise the hosted card page
     // opens directly.
-    String? method;
+    PaymentMethodOption? chosen;
     final methods = await ApiService.instance.getPaymentMethods();
     if (!context.mounted) return null;
     if (methods.isNotEmpty) {
-      final chosen = await PaymentMethodScreen.choose(
+      chosen = await PaymentMethodScreen.choose(
         context,
         methods: methods,
         amount: amountUsd,
@@ -56,7 +63,22 @@ class PaymentCheckoutScreen extends StatefulWidget {
         summary: methodSummary,
       );
       if (chosen == null || !context.mounted) return null;
-      method = chosen.id;
+    }
+
+    // Real wallet payment (Sadad, Edfaali): number, SMS code, confirmation.
+    if (chosen != null && chosen.usesOtp) {
+      return Navigator.push<PaymentAttemptReceipt>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => WalletPaymentScreen(
+            method: chosen!,
+            amount: amountUsd,
+            currencyCode: currencyCode.toUpperCase(),
+            description: description,
+            referenceId: referenceId,
+          ),
+        ),
+      );
     }
 
     final sessionResult = await ApiService.instance.createPaymentCheckout(
@@ -64,15 +86,46 @@ class PaymentCheckoutScreen extends StatefulWidget {
       currencyCode: currencyCode,
       description: description,
       referenceId: referenceId,
-      paymentMethod: method,
+      paymentMethod: chosen?.id,
     );
-    if (sessionResult.data == null || !context.mounted) return null;
+    if (!context.mounted) return null;
+    final session = sessionResult.data;
+    if (session == null) {
+      if (sessionResult.errorMessage != null) {
+        AppSnackbar.error(context, sessionResult.errorMessage!);
+      }
+      return null;
+    }
+
+    // Real card payment on the gateway's hosted page. Only the server's
+    // record (settled from the gateway's signed answer) counts as paid.
+    if (session.flow == PaymentFlow.redirect) {
+      await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => kIsWeb
+              ? HostedPaymentWaitScreen(session: session)
+              : PaymentCheckoutScreen(
+                  session: session,
+                  amount: session.amount ?? amountUsd,
+                  currencyCode: session.currencyCode ?? currencyCode,
+                ),
+        ),
+      );
+      if (!context.mounted) return null;
+      final status = await ApiService.instance.paymentStatus(session.sessionId);
+      if (!context.mounted) return null;
+      if (status.data?.paid == true) return status.data;
+      AppSnackbar.error(
+          context, AppLocalizations.of(context).paymentNotCompleted);
+      return null;
+    }
 
     final completedInCheckout = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
           builder: (_) => PaymentCheckoutScreen(
-                session: sessionResult.data!,
+                session: session,
                 amount: amountUsd,
                 currencyCode: currencyCode.toUpperCase(),
               )),
@@ -80,7 +133,7 @@ class PaymentCheckoutScreen extends StatefulWidget {
     if (completedInCheckout == null || !context.mounted) return null;
 
     final attempt = await ApiService.instance.verifyPayment(
-      sessionResult.data!.sessionId,
+      session.sessionId,
       paid: completedInCheckout,
       amount: amountUsd,
       currencyCode: currencyCode,
@@ -102,7 +155,7 @@ class _PaymentCheckoutScreenState extends State<PaymentCheckoutScreen>
   @override
   void initState() {
     super.initState();
-    _isMock = widget.session.checkoutUrl.startsWith('mock://');
+    _isMock = widget.session.flow == PaymentFlow.simulated;
     if (!_isMock) {
       _webController = WebViewController()
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
@@ -205,6 +258,113 @@ class _PaymentCheckoutScreenState extends State<PaymentCheckoutScreen>
     return Scaffold(
       appBar: AppBar(title: Text(l10n.paymentTitle)),
       body: WebViewWidget(controller: _webController),
+    );
+  }
+}
+
+/// On the web the gateway's card page opens in a new browser tab (it can't
+/// be embedded). This screen waits for the server to record the outcome and
+/// pops with true once the payment is confirmed.
+class HostedPaymentWaitScreen extends StatefulWidget {
+  final PaymentSession session;
+
+  /// How often the server is asked for the outcome.
+  final Duration pollEvery;
+
+  const HostedPaymentWaitScreen({
+    super.key,
+    required this.session,
+    this.pollEvery = const Duration(seconds: 3),
+  });
+
+  @override
+  State<HostedPaymentWaitScreen> createState() =>
+      _HostedPaymentWaitScreenState();
+}
+
+class _HostedPaymentWaitScreenState extends State<HostedPaymentWaitScreen> {
+  Timer? _timer;
+  bool _checking = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _openPage();
+    _timer = Timer.periodic(widget.pollEvery, (_) => _check(silent: true));
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _openPage() => launchUrl(
+        Uri.parse(widget.session.checkoutUrl),
+        webOnlyWindowName: '_blank',
+      );
+
+  Future<void> _check({required bool silent}) async {
+    if (_checking) return;
+    _checking = true;
+    final result =
+        await ApiService.instance.paymentStatus(widget.session.sessionId);
+    _checking = false;
+    if (!mounted) return;
+    final receipt = result.data;
+    if (receipt != null && !receipt.pending) {
+      Navigator.pop(context, receipt.paid);
+    } else if (!silent) {
+      AppSnackbar.info(
+          context, AppLocalizations.of(context).paymentNotConfirmedYet);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.paymentTitle)),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CircularProgressIndicator(color: AppColors.primary),
+                const SizedBox(height: 24),
+                Text(l10n.paymentWaitingTitle,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w800, fontSize: 18)),
+                const SizedBox(height: 8),
+                Text(l10n.paymentWaitingBody,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppColors.textSecondary)),
+                const SizedBox(height: 28),
+                SizedBox(
+                  width: double.infinity,
+                  child: AppButton(
+                    onPressed: () => _check(silent: false),
+                    child: Text(l10n.paymentCheckAgain),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: AppButton(
+                    onPressed: _openPage,
+                    variant: AppButtonVariant.secondary,
+                    child: Text(l10n.paymentOpenPageAgain),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

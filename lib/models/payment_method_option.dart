@@ -10,7 +10,19 @@ class PaymentMethodOption {
   final String id;
   final PaymentMethodGroup group;
 
-  const PaymentMethodOption({required this.id, required this.group});
+  /// Real payments only: "otp" (wallet, code by SMS) or "redirect" (hosted
+  /// card page). Null while the server runs the payment simulator.
+  final String? flow;
+
+  /// Digits of the SMS code for an "otp" method.
+  final int? otpLength;
+
+  const PaymentMethodOption({
+    required this.id,
+    required this.group,
+    this.flow,
+    this.otpLength,
+  });
 
   static PaymentMethodOption? fromJson(Map<String, dynamic> json) {
     final id = (json['id'] ?? '').toString().trim().toLowerCase();
@@ -20,8 +32,22 @@ class PaymentMethodOption {
       'other' => PaymentMethodGroup.other,
       _ => PaymentMethodGroup.cards,
     };
-    return PaymentMethodOption(id: id, group: group);
+    final flow = json['flow'];
+    final otpLength = json['otp_length'];
+    return PaymentMethodOption(
+      id: id,
+      group: group,
+      flow: flow == 'otp' || flow == 'redirect' ? flow as String : null,
+      otpLength:
+          otpLength is num ? otpLength.toInt() : int.tryParse('$otpLength'),
+    );
   }
+
+  /// Paid with a code sent by SMS to the customer's phone.
+  bool get usesOtp => flow == 'otp';
+
+  /// Sadad also asks for the account holder's birth year.
+  bool get needsBirthYear => id == 'sadad';
 
   /// Apple Pay / Google Pay only work on their own platform's app.
   bool get supportedOnThisDevice => switch (id) {
@@ -51,8 +77,8 @@ class PaymentMethodOption {
       ('Visa, Mastercard', 'فيزا، ماستركارد')
     ),
     'tadawul': (
-      ('Tadawul card', 'بطاقة تداول'),
-      ('Local bank card', 'بطاقة مصرفية محلية')
+      ('Libyan bank card', 'بطاقة مصرفية محلية'),
+      ('Tadawul and local bank cards', 'تداول والبطاقات المحلية')
     ),
     'apple_pay': (
       ('Apple Pay', 'Apple Pay'),
@@ -68,7 +94,10 @@ class PaymentMethodOption {
     ),
     'sadad': (('Sadad', 'سداد'), ('Libyana mobile wallet', 'محفظة ليبيانا')),
     'mobicash': (('MobiCash', 'موبي كاش'), ('Mobile wallet', 'محفظة الهاتف')),
-    'edfaali': (('Edfaali', 'ادفع لي'), ('Mobile wallet', 'محفظة الهاتف')),
+    'edfaali': (
+      ('Edfaali', 'ادفع لي'),
+      ('Almadar mobile wallet', 'محفظة المدار')
+    ),
   };
 }
 
