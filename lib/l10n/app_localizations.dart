@@ -7762,6 +7762,42 @@ abstract class AppLocalizations {
   /// **'رقم الهاتف غير صحيح لهذه المحفظة'**
   String get paymentInvalidMobile;
 
+  /// No description provided for @paymentYusrPayHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'أدخل رقم بطاقتك من المصرف التجاري الوطني (يسر باي). سيرسل المصرف رمز تحقق برسالة نصية إلى هاتفك المسجَّل.'**
+  String get paymentYusrPayHint;
+
+  /// No description provided for @paymentMasrafiPayHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'أدخل رقم بطاقتك من مصرف الجمهورية (مصرفي باي). سيرسل المصرف رمز تحقق برسالة نصية إلى هاتفك المسجَّل.'**
+  String get paymentMasrafiPayHint;
+
+  /// No description provided for @paymentCardNumberLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم البطاقة المصرفية'**
+  String get paymentCardNumberLabel;
+
+  /// No description provided for @paymentInvalidCardNumber.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم البطاقة غير صحيح لهذا المصرف'**
+  String get paymentInvalidCardNumber;
+
+  /// No description provided for @paymentOtpSentByBank.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرسل المصرف رمز تحقق برسالة نصية إلى الهاتف المسجَّل ببطاقتك.'**
+  String get paymentOtpSentByBank;
+
+  /// No description provided for @paymentChangeCard.
+  ///
+  /// In ar, this message translates to:
+  /// **'تغيير البطاقة'**
+  String get paymentChangeCard;
+
   /// No description provided for @paymentInvalidBirthYear.
   ///
   /// In ar, this message translates to:

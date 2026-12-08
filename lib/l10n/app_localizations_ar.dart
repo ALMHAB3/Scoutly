@@ -4172,6 +4172,27 @@ class AppLocalizationsAr extends AppLocalizations {
   String get paymentInvalidMobile => 'رقم الهاتف غير صحيح لهذه المحفظة';
 
   @override
+  String get paymentYusrPayHint =>
+      'أدخل رقم بطاقتك من المصرف التجاري الوطني (يسر باي). سيرسل المصرف رمز تحقق برسالة نصية إلى هاتفك المسجَّل.';
+
+  @override
+  String get paymentMasrafiPayHint =>
+      'أدخل رقم بطاقتك من مصرف الجمهورية (مصرفي باي). سيرسل المصرف رمز تحقق برسالة نصية إلى هاتفك المسجَّل.';
+
+  @override
+  String get paymentCardNumberLabel => 'رقم البطاقة المصرفية';
+
+  @override
+  String get paymentInvalidCardNumber => 'رقم البطاقة غير صحيح لهذا المصرف';
+
+  @override
+  String get paymentOtpSentByBank =>
+      'أرسل المصرف رمز تحقق برسالة نصية إلى الهاتف المسجَّل ببطاقتك.';
+
+  @override
+  String get paymentChangeCard => 'تغيير البطاقة';
+
+  @override
   String get paymentInvalidBirthYear => 'سنة الميلاد غير صحيحة';
 
   @override

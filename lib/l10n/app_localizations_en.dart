@@ -4197,6 +4197,28 @@ class AppLocalizationsEn extends AppLocalizations {
       'This mobile number isn\'t valid for this wallet';
 
   @override
+  String get paymentYusrPayHint =>
+      'Enter your National Commercial Bank card number (Yusr Pay). The bank will send a verification code by SMS to your registered phone.';
+
+  @override
+  String get paymentMasrafiPayHint =>
+      'Enter your Jumhouria Bank card number (Masrafi Pay). The bank will send a verification code by SMS to your registered phone.';
+
+  @override
+  String get paymentCardNumberLabel => 'Bank card number';
+
+  @override
+  String get paymentInvalidCardNumber =>
+      'This card number isn\'t valid for this bank';
+
+  @override
+  String get paymentOtpSentByBank =>
+      'Your bank sent a verification code by SMS to the phone registered with your card.';
+
+  @override
+  String get paymentChangeCard => 'Change card';
+
+  @override
   String get paymentInvalidBirthYear => 'Enter a valid birth year';
 
   @override

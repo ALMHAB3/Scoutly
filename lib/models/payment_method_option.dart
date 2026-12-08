@@ -54,6 +54,10 @@ class PaymentMethodOption {
   /// Sadad also asks for the account holder's birth year.
   bool get needsBirthYear => id == 'sadad';
 
+  /// Yusr Pay and Masrafi Pay (through DPAY) take the bank card number
+  /// instead of a mobile number; the bank sends the code by SMS.
+  bool get needsCardNumber => id == 'yusr_pay' || id == 'masrafi_pay';
+
   IconData get icon => switch (id) {
         'card' => Icons.credit_card_rounded,
         'tadawul' => Icons.account_balance_rounded,

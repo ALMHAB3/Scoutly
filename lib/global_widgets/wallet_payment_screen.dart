@@ -31,9 +31,26 @@ bool isValidWalletMobile(String methodId, String raw) {
       : RegExp(r'^09[1-6][0-9]{7}$').hasMatch(mobile);
 }
 
+/// Bank card number for Yusr Pay (National Commercial Bank) and Masrafi Pay
+/// (Jumhouria Bank), as DPAY checks it: 7, 9 or 10 digits, and a 9-digit
+/// number starts with the bank's prefix (33 NCB, 11 Jumhouria).
+bool isValidBankWalletCard(String methodId, String raw) {
+  final card = raw.replaceAll(RegExp(r'[\s\-]'), '');
+  final prefix = switch (methodId) {
+    'yusr_pay' => '33',
+    'masrafi_pay' => '11',
+    _ => null,
+  };
+  if (prefix == null || !RegExp(r'^(\d{7}|\d{9}|\d{10})$').hasMatch(card)) {
+    return false;
+  }
+  return card.length != 9 || card.startsWith(prefix);
+}
+
 /// Pays with a Libyan mobile wallet through the payment gateway (Plutu):
 /// the customer enters the wallet's mobile number (and, for Sadad, the
 /// account holder's birth year), receives a code by SMS and confirms it.
+/// Yusr Pay and Masrafi Pay (through DPAY) take the bank card number instead.
 /// Pops with the server's receipt once the payment went through.
 class WalletPaymentScreen extends StatefulWidget {
   final PaymentMethodOption method;
@@ -59,6 +76,7 @@ class _WalletPaymentScreenState extends State<WalletPaymentScreen>
     with NoScreenshotMixin {
   final _formKey = GlobalKey<FormState>();
   final _mobile = TextEditingController();
+  final _card = TextEditingController();
   final _birthYear = TextEditingController();
   final _code = TextEditingController();
   PaymentSession? _session;
@@ -67,6 +85,7 @@ class _WalletPaymentScreenState extends State<WalletPaymentScreen>
   @override
   void dispose() {
     _mobile.dispose();
+    _card.dispose();
     _birthYear.dispose();
     _code.dispose();
     super.dispose();
@@ -77,6 +96,12 @@ class _WalletPaymentScreenState extends State<WalletPaymentScreen>
       widget.method.otpLength ??
       (widget.method.id == 'sadad' ? 6 : 4);
 
+  bool get _byCard => widget.method.needsCardNumber;
+
+  /// Bank wallets have no fixed code length (the length is only a hint).
+  RegExp get _codePattern =>
+      _byCard ? RegExp(r'^[0-9]{4,8}$') : RegExp('^[0-9]{$_otpLength}\$');
+
   Future<void> _sendCode() async {
     if (_busy || !(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _busy = true);
@@ -86,7 +111,8 @@ class _WalletPaymentScreenState extends State<WalletPaymentScreen>
       description: widget.description,
       referenceId: widget.referenceId,
       paymentMethod: widget.method.id,
-      mobileNumber: normalizeLibyanMobile(_mobile.text),
+      mobileNumber: _byCard ? null : normalizeLibyanMobile(_mobile.text),
+      cardNumber: _byCard ? _card.text.replaceAll(RegExp(r'[\s\-]'), '') : null,
       birthYear: widget.method.needsBirthYear
           ? int.tryParse(_birthYear.text.trim())
           : null,
@@ -107,6 +133,7 @@ class _WalletPaymentScreenState extends State<WalletPaymentScreen>
     return switch (message) {
       'INVALID_MOBILE_NUMBER' => l10n.paymentInvalidMobile,
       'INVALID_BIRTH_YEAR' => l10n.paymentInvalidBirthYear,
+      'INVALID_CARD_NUMBER' => l10n.paymentInvalidCardNumber,
       final text? when text.trim().isNotEmpty => text,
       _ => l10n.paymentNotCompleted,
     };
@@ -116,7 +143,7 @@ class _WalletPaymentScreenState extends State<WalletPaymentScreen>
     final session = _session;
     if (_busy || session == null) return;
     final code = _code.text.trim();
-    if (!RegExp('^[0-9]{$_otpLength}\$').hasMatch(code)) {
+    if (!_codePattern.hasMatch(code)) {
       AppSnackbar.error(
           context, AppLocalizations.of(context).paymentInvalidOtp);
       return;
@@ -192,27 +219,53 @@ class _WalletPaymentScreenState extends State<WalletPaymentScreen>
     final latestYear = DateTime.now().year - 12;
     return [
       Text(
-        widget.method.needsBirthYear
-            ? l10n.paymentSadadHint
-            : l10n.paymentEdfaaliHint,
+        switch (widget.method.id) {
+          'sadad' => l10n.paymentSadadHint,
+          'yusr_pay' => l10n.paymentYusrPayHint,
+          'masrafi_pay' => l10n.paymentMasrafiPayHint,
+          _ => l10n.paymentEdfaaliHint,
+        },
         style: const TextStyle(color: AppColors.textSecondary, height: 1.5),
       ),
       const SizedBox(height: 20),
-      TextFormField(
-        key: const Key('wallet-mobile'),
-        controller: _mobile,
-        keyboardType: TextInputType.phone,
-        textDirection: TextDirection.ltr,
-        autofillHints: const [AutofillHints.telephoneNumber],
-        decoration: InputDecoration(
-          labelText: l10n.paymentMobileNumberLabel,
-          hintText: widget.method.id == 'sadad' ? '091XXXXXXX' : '092XXXXXXX',
-          prefixIcon: const Icon(Icons.phone_iphone_rounded),
+      if (_byCard)
+        TextFormField(
+          key: const Key('wallet-card-number'),
+          controller: _card,
+          keyboardType: TextInputType.number,
+          textDirection: TextDirection.ltr,
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(10),
+          ],
+          decoration: InputDecoration(
+            labelText: l10n.paymentCardNumberLabel,
+            hintText:
+                widget.method.id == 'yusr_pay' ? '33XXXXXXX' : '11XXXXXXX',
+            prefixIcon: const Icon(Icons.credit_card_rounded),
+          ),
+          validator: (value) =>
+              isValidBankWalletCard(widget.method.id, value ?? '')
+                  ? null
+                  : l10n.paymentInvalidCardNumber,
+        )
+      else
+        TextFormField(
+          key: const Key('wallet-mobile'),
+          controller: _mobile,
+          keyboardType: TextInputType.phone,
+          textDirection: TextDirection.ltr,
+          autofillHints: const [AutofillHints.telephoneNumber],
+          decoration: InputDecoration(
+            labelText: l10n.paymentMobileNumberLabel,
+            hintText: widget.method.id == 'sadad' ? '091XXXXXXX' : '092XXXXXXX',
+            prefixIcon: const Icon(Icons.phone_iphone_rounded),
+          ),
+          validator: (value) =>
+              isValidWalletMobile(widget.method.id, value ?? '')
+                  ? null
+                  : l10n.paymentInvalidMobile,
         ),
-        validator: (value) => isValidWalletMobile(widget.method.id, value ?? '')
-            ? null
-            : l10n.paymentInvalidMobile,
-      ),
       if (widget.method.needsBirthYear) ...[
         const SizedBox(height: 14),
         TextFormField(
@@ -252,7 +305,10 @@ class _WalletPaymentScreenState extends State<WalletPaymentScreen>
           style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
       const SizedBox(height: 6),
       Text(
-        l10n.paymentOtpSent(_otpLength, normalizeLibyanMobile(_mobile.text)),
+        _byCard
+            ? l10n.paymentOtpSentByBank
+            : l10n.paymentOtpSent(
+                _otpLength, normalizeLibyanMobile(_mobile.text)),
         style: const TextStyle(color: AppColors.textSecondary),
       ),
       const SizedBox(height: 20),
@@ -268,7 +324,7 @@ class _WalletPaymentScreenState extends State<WalletPaymentScreen>
             fontSize: 26, letterSpacing: 10, fontWeight: FontWeight.w700),
         inputFormatters: [
           FilteringTextInputFormatter.digitsOnly,
-          LengthLimitingTextInputFormatter(_otpLength),
+          LengthLimitingTextInputFormatter(_byCard ? 8 : _otpLength),
         ],
         decoration: InputDecoration(hintText: '•' * _otpLength),
         onSubmitted: (_) => _confirm(),
@@ -283,7 +339,8 @@ class _WalletPaymentScreenState extends State<WalletPaymentScreen>
       const SizedBox(height: 8),
       TextButton(
         onPressed: _busy ? null : () => setState(() => _session = null),
-        child: Text(l10n.paymentChangeNumber),
+        child:
+            Text(_byCard ? l10n.paymentChangeCard : l10n.paymentChangeNumber),
       ),
     ];
   }

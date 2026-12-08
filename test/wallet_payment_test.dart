@@ -95,6 +95,94 @@ void main() {
     expect(isValidWalletMobile('edfaali', '0973632323'), isFalse);
   });
 
+  test('bank card numbers are checked like DPAY checks them', () {
+    expect(isValidBankWalletCard('yusr_pay', '331234567'), isTrue);
+    expect(isValidBankWalletCard('yusr_pay', '33 1234 567'), isTrue);
+    expect(isValidBankWalletCard('masrafi_pay', '111234567'), isTrue);
+    expect(isValidBankWalletCard('masrafi_pay', '1234567'), isTrue);
+    expect(isValidBankWalletCard('masrafi_pay', '1234567890'), isTrue);
+    // A 9-digit card carries its bank's prefix: 33 NCB, 11 Jumhouria.
+    expect(isValidBankWalletCard('masrafi_pay', '331234567'), isFalse);
+    expect(isValidBankWalletCard('yusr_pay', '12345678'), isFalse);
+    expect(isValidBankWalletCard('sadad', '1234567'), isFalse);
+    expect(
+        const PaymentMethodOption(
+                id: 'yusr_pay', group: PaymentMethodGroup.other)
+            .needsCardNumber,
+        isTrue);
+  });
+
+  testWidgets('Yusr Pay: bank card number, then the bank code pays',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    ApiService.instance.init();
+    final server = _PlutuServer();
+    ApiService.instance.httpClientAdapterForTesting = server;
+    PaymentAttemptReceipt? receipt;
+
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('en'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () async {
+              receipt = await Navigator.push<PaymentAttemptReceipt>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const WalletPaymentScreen(
+                    method: PaymentMethodOption(
+                      id: 'yusr_pay',
+                      group: PaymentMethodGroup.other,
+                      flow: 'otp',
+                      otpLength: 6,
+                    ),
+                    amount: 25,
+                    currencyCode: 'USD',
+                    description: 'Hotel in Tripoli',
+                    referenceId: 'ZT-2',
+                  ),
+                ),
+              );
+            },
+            child: const Text('Pay'),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('Pay'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('wallet-mobile')), findsNothing);
+
+    // A Jumhouria card is refused before reaching the server.
+    await tester.enterText(
+        find.byKey(const Key('wallet-card-number')), '111234567');
+    await tester.tap(find.byKey(const Key('wallet-send-code')));
+    await tester.pumpAndSettle();
+    expect(server.requests, isEmpty);
+    expect(find.text("This card number isn't valid for this bank"),
+        findsOneWidget);
+
+    await tester.enterText(
+        find.byKey(const Key('wallet-card-number')), '331234567');
+    await tester.tap(find.byKey(const Key('wallet-send-code')));
+    await tester.pumpAndSettle();
+    final checkout = server.requests['/payments/checkout']!;
+    expect(checkout['payment_method'], 'yusr_pay');
+    expect(checkout['card_number'], '331234567');
+    expect(checkout.containsKey('mobile_number'), isFalse);
+    expect(
+        find.text(
+            'Your bank sent a verification code by SMS to the phone registered with your card.'),
+        findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('wallet-otp')), '111111');
+    await tester.tap(find.byKey(const Key('wallet-confirm')));
+    await tester.pumpAndSettle();
+    expect(receipt?.paid, isTrue);
+  });
+
   testWidgets('Sadad: number and birth year, then the SMS code pays',
       (tester) async {
     SharedPreferences.setMockInitialValues({});

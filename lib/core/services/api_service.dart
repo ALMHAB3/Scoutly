@@ -729,6 +729,7 @@ class ApiService {
     String? paymentMethod,
     String? mobileNumber,
     int? birthYear,
+    String? cardNumber,
   }) async {
     if (useMockMode) {
       return _request(() async {
@@ -750,6 +751,7 @@ class ApiService {
           if (paymentMethod != null) 'payment_method': paymentMethod,
           if (mobileNumber != null) 'mobile_number': mobileNumber,
           if (birthYear != null) 'birth_year': birthYear,
+          if (cardNumber != null) 'card_number': cardNumber,
           'lang': LocaleController.instance.locale.languageCode,
         },
       );
