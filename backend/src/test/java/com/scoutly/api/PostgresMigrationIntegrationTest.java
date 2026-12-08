@@ -940,6 +940,150 @@ class PostgresMigrationIntegrationTest {
         }
     }
 
+    /** A stand-in for mypay.ly (sandbox) answering like MyPay's Odoo provider expects. */
+    static final class FakeMyPay implements AutoCloseable {
+        final com.sun.net.httpserver.HttpServer server;
+        final java.util.List<String> requests = new java.util.concurrent.CopyOnWriteArrayList<>();
+        volatile String status = "pending";
+        volatile String paidAmount;
+        volatile String lastAmount = "0";
+        private final java.util.concurrent.atomic.AtomicInteger tokens = new java.util.concurrent.atomic.AtomicInteger();
+
+        FakeMyPay() throws java.io.IOException {
+            server = com.sun.net.httpserver.HttpServer.create(
+                    new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+            server.createContext("/pay/sandbox/api/v1/", exchange -> {
+                String path = exchange.getRequestURI().getPath();
+                String json = new String(exchange.getRequestBody().readAllBytes(),
+                        java.nio.charset.StandardCharsets.UTF_8);
+                String auth = String.valueOf(exchange.getRequestHeaders().getFirst("Authorization"));
+                requests.add(path + "?" + exchange.getRequestURI().getRawQuery() + " " + json);
+                int code = 200;
+                String body;
+                if (path.endsWith("/authentication/token") && json.contains("\"secret_id\":\"test-secret\"")) {
+                    body = "{\"data\":{\"access_token\":\"one-time-" + tokens.incrementAndGet() + "\"}}";
+                } else if (path.endsWith("/payment/create") && auth.startsWith("Bearer one-time-")) {
+                    lastAmount = json.replaceAll(".*\"amount\":\"([0-9.]+)\".*", "$1");
+                    String token = "MP" + tokens.get();
+                    body = "{\"data\":{\"token\":\"" + token + "\",\"payment_url\":"
+                            + "\"https://mypay.ly/pay/sandbox/v1/user/payment/preview/" + token + "\"}}";
+                } else if (path.endsWith("/payment/status") && auth.equals("Basic " + java.util.Base64.getEncoder()
+                        .encodeToString("test-client:test-secret".getBytes(java.nio.charset.StandardCharsets.UTF_8)))) {
+                    body = "{\"data\":{\"status\":\"" + status + "\",\"amount\":\""
+                            + (paidAmount == null ? lastAmount : paidAmount)
+                            + "\",\"currency\":\"LYD\",\"trx_ref\":\"TRX-" + UUID.randomUUID() + "\"}}";
+                } else {
+                    code = 401;
+                    body = "{\"message\":\"Unauthenticated\"}";
+                }
+                byte[] bytes = body.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(code, bytes.length);
+                exchange.getResponseBody().write(bytes);
+                exchange.close();
+            });
+            server.start();
+        }
+
+        MyPayClient client() {
+            return new MyPayClient("http://127.0.0.1:" + server.getAddress().getPort()
+                    + "/pay/sandbox/api/v1", "test-client", "test-secret");
+        }
+
+        @Override
+        public void close() {
+            server.stop(0);
+        }
+    }
+
+    private JsonNode paymentStatus(String sessionId) throws Exception {
+        String body = http.perform(get("/api/payments/verify/" + sessionId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return new com.fasterxml.jackson.databind.ObjectMapper().readTree(body);
+    }
+
+    @Test
+    void myPayHostedPageIsSettledOnlyByMyPaysStatusEnquiry() throws Throwable {
+        try (FakeMyPay fake = new FakeMyPay()) {
+            apiController.setMyPayClient(fake.client());
+            apiController.setPublicApiUrl("https://api.scoutly.test/api");
+            try {
+                http.perform(get("/api/payments/methods").header("Authorization", "Bearer " + token))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.live").value(true))
+                        .andExpect(jsonPath("$.methods[?(@.id == 'sadad')].flow").value("redirect"))
+                        .andExpect(jsonPath("$.methods[?(@.id == 'masrafi_pay')].available").value(true));
+
+                Map<String, Object> attraction = new java.util.HashMap<>(Map.of(
+                        "type", "attraction", "title", "MyPay attraction", "subtitle", "Tripoli",
+                        "date", "2035-11-16T10:00:00Z", "price", 25, "ref_code", "ZT-MYPAY"));
+                postJson("/api/bookings", attraction, 402);
+
+                JsonNode session = postJson("/api/payments/checkout", Map.of(
+                        "amount", 25, "currency", "USD", "payment_method", "yusr_pay"), 200);
+                String sessionId = session.path("session_id").asText();
+                assertTrue(sessionId.startsWith("mp_"));
+                assertEquals("redirect", session.path("flow").asText());
+                assertTrue(session.path("checkout_url").asText().startsWith("https://mypay.ly/"));
+                String create = fake.requests.get(1);
+                assertTrue(create.contains("\"payment_gateway\":\"yasr-pay\""));
+                assertTrue(create.contains("\"custom\":\"" + sessionId + "\""));
+                assertTrue(create.contains("https://api.scoutly.test/api/payments/mypay/return?session_id=" + sessionId));
+                String mypayToken = jdbc.queryForObject(
+                        "SELECT process_id FROM payment_attempts WHERE session_id = ?", String.class, sessionId);
+
+                // The browser comes back while MyPay still says pending: nothing is settled.
+                http.perform(get("/api/payments/mypay/return?session_id=" + sessionId + "&canceled=1"))
+                        .andExpect(status().isFound())
+                        .andExpect(header().string("Location",
+                                "https://api.scoutly.test/api/payments/cancel?session_id=" + sessionId));
+                assertEquals("pending", paymentStatus(sessionId).path("status").asText());
+                assertTrue(fake.requests.getLast().contains("token=" + mypayToken + "&custom=" + sessionId));
+
+                // Cancelled, then MyPay reports a late success: the payment counts.
+                fake.status = "cancelled";
+                assertEquals("failed", paymentStatus(sessionId).path("status").asText());
+                fake.status = "success";
+                JsonNode paid = paymentStatus(sessionId);
+                assertTrue(paid.path("paid").asBoolean());
+                long attemptId = paid.path("attempt_id").asLong();
+                assertTrue(jdbc.queryForObject("SELECT transaction_id FROM payment_attempts WHERE id = ?",
+                        String.class, attemptId).startsWith("TRX-"));
+
+                attraction.put("payment_attempt_id", attemptId);
+                postJson("/api/bookings", attraction, 201);
+
+                // A return without the app's token settles through MyPay's answer only.
+                fake.status = "success";
+                String second = postJson("/api/payments/checkout", Map.of(
+                        "amount", 25, "currency", "USD", "payment_method", "sadad"), 200)
+                        .path("session_id").asText();
+                http.perform(get("/api/payments/mypay/return?session_id=" + second))
+                        .andExpect(status().isFound())
+                        .andExpect(header().string("Location",
+                                "https://api.scoutly.test/api/payments/success?session_id=" + second));
+                assertEquals("success", jdbc.queryForObject(
+                        "SELECT status FROM payment_attempts WHERE session_id = ?", String.class, second));
+                http.perform(get("/api/payments/mypay/return?session_id=mp_" + "0".repeat(32)))
+                        .andExpect(status().isNotFound());
+
+                // Paid less than asked: refused.
+                String third = postJson("/api/payments/checkout", Map.of(
+                        "amount", 25, "currency", "USD", "payment_method", "edfaali"), 200)
+                        .path("session_id").asText();
+                fake.paidAmount = "1.00";
+                assertFalse(paymentStatus(third).path("paid").asBoolean());
+                assertEquals("AMOUNT_MISMATCH", jdbc.queryForObject(
+                        "SELECT failure_code FROM payment_attempts WHERE session_id = ?", String.class, third));
+            } finally {
+                apiController.setPaymentMethods("");
+                apiController.setMyPayClient(new MyPayClient("", "", ""));
+                apiController.setPublicApiUrl("");
+            }
+        }
+    }
+
     @Test
     void plutuCardReturnIsTrustedOnlyWithPlutusSignature() throws Throwable {
         try (FakePlutu fake = new FakePlutu()) {

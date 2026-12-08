@@ -8,6 +8,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
@@ -147,6 +148,36 @@ class ApiControllerTest {
         } finally {
             controller.setDPayClient(new DPayClient("", ""));
             controller.setPlutuClient(new PlutuClient("", "", "", ""));
+        }
+    }
+
+    @Test
+    void withOnlyMyPayEveryWalletOpensMyPaysPageAndCodeGatewaysComeFirst() {
+        controller.setMyPayClient(new MyPayClient("http://127.0.0.1:1", "client", "secret"));
+        try {
+            controller.setPaymentMethods("");
+            // Keys without a public https URL: real money on, but nowhere to return to.
+            Map<String, Object> noUrl = controller.paymentMethods(authenticatedRequest());
+            assertEquals(true, noUrl.get("live"));
+            assertEquals(List.of(), ids(noUrl, true));
+
+            controller.setPublicApiUrl("https://api.example.test/api");
+            Map<String, Object> methods = controller.paymentMethods(authenticatedRequest());
+            assertEquals(List.of("sadad", "edfaali", "yusr_pay", "masrafi_pay"), ids(methods, true));
+            assertTrue(((List<?>) methods.get("methods")).stream()
+                    .allMatch(method -> "redirect".equals(((Map<?, ?>) method).get("flow"))));
+            assertEquals("mypay", controller.gatewayFor("yusr_pay"));
+
+            controller.setPlutuClient(new PlutuClient("", "key", "token", ""));
+            controller.setDPayClient(new DPayClient("http://127.0.0.1:1", "sb_tk_test"));
+            assertEquals("plutu", controller.gatewayFor("sadad"));
+            assertEquals("dpay", controller.gatewayFor("masrafi_pay"));
+            assertNull(controller.gatewayFor("card"));
+        } finally {
+            controller.setMyPayClient(new MyPayClient("", "", ""));
+            controller.setDPayClient(new DPayClient("", ""));
+            controller.setPlutuClient(new PlutuClient("", "", "", ""));
+            controller.setPublicApiUrl("");
         }
     }
 

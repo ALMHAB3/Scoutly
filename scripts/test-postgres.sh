@@ -157,14 +157,20 @@ psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_te
 psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
   -f backend/src/main/resources/migrations/20261209_dpay_payments.sql \
   > "$cluster/dpay-payments-idempotency.log"
+psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
+  -f backend/src/main/resources/migrations/20261210_mypay_payments.sql \
+  > "$cluster/mypay-payments-migration.log"
+psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
+  -f backend/src/main/resources/migrations/20261210_mypay_payments.sql \
+  > "$cluster/mypay-payments-idempotency.log"
 psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test <<'SQL'
 DO $$
 DECLARE
     table_name TEXT;
     role_name TEXT;
 BEGIN
-    IF (SELECT COUNT(*) FROM public.schema_migrations) <> 16 THEN
-        RAISE EXCEPTION 'Expected all 16 SQL migrations to be tracked';
+    IF (SELECT COUNT(*) FROM public.schema_migrations) <> 17 THEN
+        RAISE EXCEPTION 'Expected all 17 SQL migrations to be tracked';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_attribute
                    WHERE attrelid = to_regclass('public.ai_chat_messages')

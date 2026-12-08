@@ -62,6 +62,8 @@ public class SecurityConfig {
                     // Plutu's hosted card page returns the customer's browser here
                     // without the app's token; the signature is checked inside.
                     "/api/payments/plutu/return",
+                    // MyPay's page returns here; the server asks MyPay for the result.
+                    "/api/payments/mypay/return",
                     "/api/payments/success",
                     "/api/payments/cancel",
                     "/uploads/**",
