@@ -60,50 +60,65 @@ class ApiControllerTest {
                 .thenReturn(1);
     }
 
+    private List<Object> ids(Map<String, Object> methods, boolean availableOnly) {
+        return ((List<?>) methods.get("methods")).stream()
+                .map(method -> (Map<?, ?>) method)
+                .filter(method -> !availableOnly || Boolean.TRUE.equals(method.get("available")))
+                .map(method -> (Object) method.get("id"))
+                .toList();
+    }
+
     @Test
-    void paymentMethodsAreEmptyUntilTheGatewayIsConfigured() {
+    void theFourLibyanWalletTilesAreShownByDefault() {
         controller.setPaymentMethods("");
-        assertEquals(List.of(),
-                controller.paymentMethods(authenticatedRequest()).get("methods"));
+        Map<String, Object> methods = controller.paymentMethods(authenticatedRequest());
+        assertEquals(false, methods.get("live"));
+        assertEquals(List.of("sadad", "edfaali", "yusr_pay", "masrafi_pay"), ids(methods, false));
+        // Simulator: every tile can be used to try a booking.
+        assertEquals(ids(methods, false), ids(methods, true));
     }
 
     @Test
     void paymentMethodsListOnlyKnownConfiguredMethodsWithTheirGroup() {
-        controller.setPaymentMethods(" Card, sadad ,bitcoin,card,paypal");
+        controller.setPaymentMethods(" Sadad, masrafi_pay ,bitcoin,sadad,paypal");
         assertEquals(List.of(
-                        Map.of("id", "card", "group", "cards"),
-                        Map.of("id", "sadad", "group", "other"),
-                        Map.of("id", "paypal", "group", "wallets")),
+                        Map.of("id", "sadad", "group", "wallets", "available", true),
+                        Map.of("id", "masrafi_pay", "group", "wallets", "available", true)),
                 controller.paymentMethods(authenticatedRequest()).get("methods"));
     }
 
     @Test
-    void checkoutRejectsAPaymentMethodTheGatewayDoesNotOffer() {
-        controller.setPaymentMethods("card");
+    void checkoutRejectsAPaymentMethodThatIsNotOffered() {
+        controller.setPaymentMethods("sadad");
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
                 () -> controller.checkout(
-                        Map.of("amount", 10, "currency", "LYD", "payment_method", "sadad"),
+                        Map.of("amount", 10, "currency", "LYD", "payment_method", "card"),
                         authenticatedRequest()));
         assertEquals(422, error.getStatusCode().value());
-        assertEquals("card", ((Map<?, ?>) controller.checkout(
-                Map.of("amount", 10, "currency", "LYD", "payment_method", "card"),
+        assertEquals("sadad", ((Map<?, ?>) controller.checkout(
+                Map.of("amount", 10, "currency", "LYD", "payment_method", "sadad"),
                 authenticatedRequest()).getBody()).get("payment_method"));
     }
 
     @Test
-    void plutuListsOnlyMethodsItCanReallyComplete() {
+    void withPlutuOnlySadadAndEdfaaliArePayableAndTheOtherTilesWait() {
         controller.setPlutuClient(new PlutuClient("", "key", "token", ""));
         controller.setPaymentMethods("");
-        // Without the secret key and a public https URL a hosted card page's
-        // return cannot be trusted: only the OTP wallets are offered.
         Map<String, Object> methods = controller.paymentMethods(authenticatedRequest());
         assertEquals(true, methods.get("live"));
-        assertEquals(List.of("sadad", "edfaali"), ((List<?>) methods.get("methods")).stream()
-                .map(method -> ((Map<?, ?>) method).get("id")).toList());
+        assertEquals(List.of("sadad", "edfaali", "yusr_pay", "masrafi_pay"), ids(methods, false));
+        assertEquals(List.of("sadad", "edfaali"), ids(methods, true));
+        ResponseStatusException notConnected = assertThrows(ResponseStatusException.class,
+                () -> controller.checkout(
+                        Map.of("amount", 10, "currency", "LYD", "payment_method", "yusr_pay"),
+                        authenticatedRequest()));
+        assertEquals(422, notConnected.getStatusCode().value());
 
+        // Hosted card pages only when listed, with the secret key and a public https URL.
+        controller.setPaymentMethods("card,paypal,sadad");
+        assertEquals(List.of("sadad"), controller.livePaymentMethods());
         controller.setPlutuClient(new PlutuClient("", "key", "token", "secret"));
         controller.setPublicApiUrl("https://api.example.test/api/");
-        controller.setPaymentMethods("card,paypal,sadad");
         assertEquals(List.of("card", "sadad"), controller.livePaymentMethods());
 
         controller.setPlutuClient(new PlutuClient("", "", "", ""));
