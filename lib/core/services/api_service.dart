@@ -727,6 +727,8 @@ class ApiService {
     required String description,
     required String referenceId,
     String? paymentMethod,
+    String? mobileNumber,
+    int? birthYear,
   }) async {
     if (useMockMode) {
       return _request(() async {
@@ -746,19 +748,58 @@ class ApiService {
           'description': description,
           'reference_id': referenceId,
           if (paymentMethod != null) 'payment_method': paymentMethod,
+          if (mobileNumber != null) 'mobile_number': mobileNumber,
+          if (birthYear != null) 'birth_year': birthYear,
+          'lang': LocaleController.instance.locale.languageCode,
         },
       );
       return PaymentSession.fromJson(res.data as Map<String, dynamic>);
     });
   }
 
+  /// Confirms a real wallet payment (Sadad, Edfaali) with the SMS code.
+  Future<ApiResult<PaymentAttemptReceipt>> confirmPayment(
+    String sessionId,
+    String code,
+  ) {
+    return _request(() async {
+      final res = await _dio.post(
+        '/payments/confirm/${Uri.encodeComponent(sessionId)}',
+        data: {'code': code},
+      );
+      return PaymentAttemptReceipt.fromJson(
+          Map<String, dynamic>.from(res.data as Map));
+    });
+  }
+
+  /// The server's record of a payment session: paid, failed or still
+  /// pending (e.g. while the hosted card page is open).
+  Future<ApiResult<PaymentAttemptReceipt>> paymentStatus(String sessionId) {
+    return _request(() async {
+      final res = await _dio
+          .get('/payments/verify/${Uri.encodeComponent(sessionId)}');
+      final data = Map<String, dynamic>.from(res.data as Map);
+      if (data['attempted'] != true) {
+        return const PaymentAttemptReceipt(
+            attemptId: null, paid: false, status: 'pending');
+      }
+      return PaymentAttemptReceipt.fromJson(data);
+    });
+  }
+
   /// Payment methods the server's payment gateway offers. Empty when no
   /// gateway methods are configured (or the server can't be reached): the
   /// app then opens the hosted card page directly.
+  /// Whether the server takes real payments (true), runs the payment
+  /// simulator (false), or hasn't said yet (null). Updated by
+  /// [getPaymentMethods].
+  final ValueNotifier<bool?> livePayments = ValueNotifier<bool?>(null);
+
   Future<List<PaymentMethodOption>> getPaymentMethods() async {
     if (useMockMode) return const [];
     try {
       final res = await _dio.get('/payments/methods');
+      livePayments.value = (res.data as Map)['live'] == true;
       return ((res.data as Map)['methods'] as List? ?? const [])
           .map((m) =>
               PaymentMethodOption.fromJson(Map<String, dynamic>.from(m as Map)))

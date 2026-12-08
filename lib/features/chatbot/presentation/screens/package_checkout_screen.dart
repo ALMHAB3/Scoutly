@@ -102,6 +102,10 @@ class _PackageCheckoutScreenState extends State<PackageCheckoutScreen>
   @override
   void initState() {
     super.initState();
+    // Learn whether payments are real, for the simulator note.
+    if (ApiService.instance.livePayments.value == null) {
+      ApiService.instance.getPaymentMethods();
+    }
     final user = ApiService.instance.currentUser;
     if (user != null) {
       _contactName.text = user.name;
@@ -523,9 +527,15 @@ class _PackageCheckoutScreenState extends State<PackageCheckoutScreen>
                   const ValueKey('package-visa-nationality')),
             ],
             const SizedBox(height: 8),
-            Text(l10n.packageSimulatedPayment,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: context.uiMuted, fontSize: 11)),
+            // Only while the server runs the payment simulator.
+            ValueListenableBuilder<bool?>(
+              valueListenable: ApiService.instance.livePayments,
+              builder: (context, live, _) => live == false
+                  ? Text(l10n.packageSimulatedPayment,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: context.uiMuted, fontSize: 11))
+                  : const SizedBox.shrink(),
+            ),
             const SizedBox(height: 10),
             AppButton(
               key: const ValueKey('package-pay'),

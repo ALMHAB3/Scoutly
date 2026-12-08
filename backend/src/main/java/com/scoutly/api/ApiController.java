@@ -126,9 +126,93 @@ public class ApiController {
     @GetMapping("/payments/methods")
     public Map<String, Object> paymentMethods(HttpServletRequest request) {
         requireUserId(request);
-        return Map.of("methods", paymentMethods.stream()
-                .map(id -> Map.of("id", id, "group", KNOWN_PAYMENT_METHODS.get(id)))
-                .toList());
+        if (!livePayments()) {
+            return Map.of(
+                    "live", false,
+                    "methods", paymentMethods.stream()
+                            .map(id -> Map.of("id", id, "group", KNOWN_PAYMENT_METHODS.get(id)))
+                            .toList());
+        }
+        return Map.of(
+                "live", true,
+                "currency", "LYD",
+                "methods", livePaymentMethods().stream()
+                        .map(id -> {
+                            Map<String, Object> method = new LinkedHashMap<>();
+                            method.put("id", id);
+                            method.put("group", KNOWN_PAYMENT_METHODS.get(id));
+                            method.put("flow", PLUTU_OTP_LENGTH.containsKey(id) ? "otp" : "redirect");
+                            if (PLUTU_OTP_LENGTH.containsKey(id)) {
+                                method.put("otp_length", PLUTU_OTP_LENGTH.get(id));
+                            }
+                            return method;
+                        })
+                        .toList());
+    }
+
+    // ── Real payments (Plutu) ─────────────────────────────────────────────
+
+    /** App payment method → Plutu gateway. */
+    static final Map<String, String> PLUTU_GATEWAYS = Map.of(
+            "sadad", "sadadapi",
+            "edfaali", "edfali",
+            "card", "mpgs",
+            "tadawul", "localbankcards");
+    static final Map<String, Integer> PLUTU_OTP_LENGTH = Map.of("sadad", 6, "edfaali", 4);
+    private static final java.util.regex.Pattern SADAD_MOBILE =
+            java.util.regex.Pattern.compile("^09[13][0-9]{7}$");
+    private static final java.util.regex.Pattern EDFALI_MOBILE =
+            java.util.regex.Pattern.compile("^09[1-6][0-9]{7}$");
+    /** A converted amount may differ from the USD price by rounding only. */
+    private static final BigDecimal PAYMENT_TOLERANCE = new BigDecimal("0.01");
+
+    private PlutuClient plutu;
+    private AppSettingsService appSettings;
+    private ExchangeRateService exchangeRates;
+    private String publicApiUrl = "";
+
+    @Autowired(required = false)
+    public void setPlutuClient(PlutuClient plutu) {
+        this.plutu = plutu;
+    }
+
+    @Autowired(required = false)
+    public void setAppSettingsService(AppSettingsService appSettings) {
+        this.appSettings = appSettings;
+    }
+
+    @Autowired(required = false)
+    public void setExchangeRateService(ExchangeRateService exchangeRates) {
+        this.exchangeRates = exchangeRates;
+    }
+
+    /** Public URL of this API (ending in /api), used for Plutu's return_url. */
+    @Value("${scoutly.plutu.public-api-url:}")
+    public void setPublicApiUrl(String url) {
+        String value = url == null ? "" : url.trim();
+        while (value.endsWith("/")) value = value.substring(0, value.length() - 1);
+        this.publicApiUrl = value;
+    }
+
+    /** Real money: Plutu credentials are configured. The simulator is then off. */
+    boolean livePayments() {
+        return plutu != null && plutu.configured();
+    }
+
+    /**
+     * Plutu methods offered: all supported ones, or those listed in
+     * PAYMENT_METHODS. Hosted card pages need the secret key (to trust
+     * Plutu's return) and the public API URL (to return to).
+     */
+    List<String> livePaymentMethods() {
+        boolean hostedPages = plutu.canVerifyReturns() && publicApiUrl.startsWith("https://");
+        List<String> source = paymentMethods.isEmpty()
+                ? List.of("card", "tadawul", "sadad", "edfaali")
+                : paymentMethods;
+        return source.stream()
+                .filter(PLUTU_GATEWAYS::containsKey)
+                .filter(id -> hostedPages || PLUTU_OTP_LENGTH.containsKey(id))
+                .toList();
     }
 
     @Autowired
@@ -1510,6 +1594,7 @@ public class ApiController {
                 flightNumber, body.get("airline"), body.get("airline_logo_url"), bool(body.get("is_direct"), true),
                 value(body, "seat_class", "Economy"), price, body.get("booking_ref"),
                 "upcoming", arrival.toString(), passengerCount, providerDetailsJson);
+        requirePaymentCovers(paymentAttemptId, price, true);
         if (paymentAttemptId != null) {
             linkPaymentAttemptToTrip(paymentAttemptId, userId, id);
         }
@@ -1819,6 +1904,7 @@ public class ApiController {
                     reference,
                     packageDetailsJson);
         }
+        requirePaymentCovers(paymentAttemptId, totalPrice, !partOfPackage);
         if (paymentAttemptId != null) {
             linkPaymentAttemptToTrip(paymentAttemptId, userId, tripId);
         }
@@ -2446,6 +2532,7 @@ public class ApiController {
                     start, price, body.get("ref_code"),
                     bookingDetailsJson(end, body.get("image_url"), hotelRoomCount,
                             hotelRoomReserved, carReserved, paidDisplay));
+            requirePaymentCovers(paymentAttemptId, price, !partOfPackage);
             if (paymentAttemptId != null) {
                 linkPaymentAttemptToBooking(paymentAttemptId, userId, id);
             }
@@ -2793,6 +2880,7 @@ public class ApiController {
             jdbc.update(
                     "INSERT INTO transfer_schedules (transfer_id, duration_minutes) VALUES (?, ?)",
                     id, durationMinutes);
+            requirePaymentCovers(paymentAttemptId, price, true);
             if (paymentAttemptId != null) {
                 linkPaymentAttemptToTransfer(paymentAttemptId, userId, id);
             }
@@ -2845,9 +2933,9 @@ public class ApiController {
     }
 
     @PostMapping("/payments/checkout")
-    public Map<String, Object> checkout(
+    public ResponseEntity<?> checkout(
             @RequestBody Map<String, Object> body, HttpServletRequest request) {
-        requireUserId(request);
+        long userId = requireUserId(request);
         BigDecimal amount = decimal(required(body, "amount"));
         if (amount.signum() < 0) {
             throw new ResponseStatusException(
@@ -2859,14 +2947,372 @@ public class ApiController {
                     HttpStatus.UNPROCESSABLE_ENTITY, "currency must be a 3-letter code");
         }
         String method = value(body, "payment_method", "").toLowerCase(Locale.ROOT);
+        if (livePayments()) {
+            return plutuCheckout(userId, amount, currency, method, body, request);
+        }
         if (!method.isEmpty() && !paymentMethods.contains(method)) {
             throw new ResponseStatusException(
                     HttpStatus.UNPROCESSABLE_ENTITY, "payment_method is not available");
         }
-        return Map.of(
+        return ResponseEntity.ok(Map.of(
                 "session_id", "mock_" + UUID.randomUUID(),
                 "checkout_url", "mock://checkout",
-                "payment_method", method.isEmpty() ? "card" : method);
+                "flow", "simulated",
+                "payment_method", method.isEmpty() ? "card" : method));
+    }
+
+    private ResponseEntity<?> plutuCheckout(
+            long userId, BigDecimal amount, String currency, String method,
+            Map<String, Object> body, HttpServletRequest request) {
+        if (!livePaymentMethods().contains(method)) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY, "payment_method is not available");
+        }
+        BigDecimal amountLyd = toLyd(amount, currency);
+        if (amountLyd.signum() <= 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY, "amount must be positive");
+        }
+        String gateway = PLUTU_GATEWAYS.get(method);
+        String mobile = "";
+        int birthYear = 0;
+        if ("sadad".equals(method) || "edfaali".equals(method)) {
+            mobile = libyanMobile(value(body, "mobile_number", ""));
+            java.util.regex.Pattern pattern = "sadad".equals(method) ? SADAD_MOBILE : EDFALI_MOBILE;
+            if (!pattern.matcher(mobile).matches()) {
+                return ResponseEntity.unprocessableEntity().body(validationError(
+                        "mobile_number", "INVALID_MOBILE_NUMBER"));
+            }
+        }
+        if ("sadad".equals(method)) {
+            birthYear = integer(body.get("birth_year"), 0);
+            int latest = LocalDate.now(ZoneOffset.UTC).getYear() - 12;
+            if (birthYear < 1940 || birthYear > latest) {
+                return ResponseEntity.unprocessableEntity().body(validationError(
+                        "birth_year", "INVALID_BIRTH_YEAR"));
+            }
+        }
+
+        String sessionId = "pl_" + UUID.randomUUID().toString().replace("-", "");
+        long attemptId = insert("""
+                INSERT INTO payment_attempts
+                    (session_id, user_id, amount, currency, status, is_simulation,
+                     provider, payment_method, gateway)
+                VALUES (?, ?, ?, 'LYD', 'pending', FALSE, 'plutu', ?, ?)
+                """, sessionId, userId, amountLyd, method, gateway);
+
+        PlutuClient.Response answer = switch (method) {
+            case "sadad" -> plutu.sadadVerify(mobile, birthYear, amountLyd);
+            case "edfaali" -> plutu.edfaliVerify(mobile, amountLyd);
+            default -> plutu.hostedPage(
+                    gateway, amountLyd, sessionId, publicApiUrl + "/payments/plutu/return",
+                    "ar".equals(value(body, "lang", "ar")) ? "ar" : "en",
+                    customerIp(request));
+        };
+        boolean otp = PLUTU_OTP_LENGTH.containsKey(method);
+        boolean usable = answer.ok() && (otp
+                ? answer.processId() != null
+                : answer.redirectUrl() != null && answer.redirectUrl().startsWith("https://"));
+        if (!usable) {
+            String code = answer.errorCode() == null ? "INVALID_RESPONSE" : answer.errorCode();
+            jdbc.update("""
+                    UPDATE payment_attempts
+                    SET status = 'failed', failure_code = ?, updated_at = NOW()
+                    WHERE id = ? AND user_id = ?
+                    """, truncate(code, 64), attemptId, userId);
+            return paymentGatewayError(answer, code);
+        }
+        jdbc.update("""
+                UPDATE payment_attempts SET process_id = ?, updated_at = NOW()
+                WHERE id = ? AND user_id = ?
+                """, answer.processId() == null ? null : truncate(answer.processId(), 64),
+                attemptId, userId);
+
+        Map<String, Object> session = new LinkedHashMap<>();
+        session.put("session_id", sessionId);
+        session.put("payment_method", method);
+        session.put("flow", otp ? "otp" : "redirect");
+        session.put("amount", amountLyd);
+        session.put("currency", "LYD");
+        if (otp) {
+            session.put("otp_length", PLUTU_OTP_LENGTH.get(method));
+            session.put("checkout_url", "");
+        } else {
+            session.put("checkout_url", answer.redirectUrl());
+        }
+        return ResponseEntity.ok(session);
+    }
+
+    /** Confirms a Sadad or Edfali payment with the OTP Plutu sent the customer. */
+    @PostMapping("/payments/confirm/{sessionId}")
+    public ResponseEntity<?> confirmPayment(
+            @PathVariable String sessionId,
+            @RequestBody Map<String, Object> body,
+            HttpServletRequest request) {
+        long userId = requireUserId(request);
+        if (!livePayments()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Real payments are not enabled");
+        }
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                SELECT id, status, amount, gateway, payment_method, process_id
+                FROM payment_attempts
+                WHERE session_id = ? AND user_id = ? AND provider = 'plutu'
+                FOR UPDATE
+                """, sessionId, userId);
+        if (rows.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment session not found");
+        }
+        Map<String, Object> attempt = rows.getFirst();
+        long attemptId = number(attempt.get("id"));
+        String status = text(attempt.get("status"));
+        if ("success".equals(status)) {
+            return ResponseEntity.ok(paymentReceipt(attemptId, sessionId, "success"));
+        }
+        String method = text(attempt.get("payment_method"));
+        Integer otpLength = PLUTU_OTP_LENGTH.get(method);
+        if (!"pending".equals(status) || otpLength == null || attempt.get("process_id") == null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Payment session cannot be confirmed");
+        }
+        String code = value(body, "code", "").trim();
+        if (!code.matches("[0-9]{" + otpLength + "}")) {
+            return ResponseEntity.unprocessableEntity().body(validationError("code", "INVALID_OTP"));
+        }
+        BigDecimal amountLyd = new BigDecimal(text(attempt.get("amount")));
+        String processId = text(attempt.get("process_id"));
+        PlutuClient.Response answer = "sadad".equals(method)
+                ? plutu.sadadConfirm(processId, code, amountLyd, sessionId, customerIp(request))
+                : plutu.edfaliConfirm(processId, code, amountLyd, sessionId, customerIp(request));
+        if (!answer.ok()) {
+            // Stays pending: a mistyped code can be entered again.
+            String failure = answer.errorCode() == null ? "INVALID_RESPONSE" : answer.errorCode();
+            jdbc.update("""
+                    UPDATE payment_attempts SET failure_code = ?, updated_at = NOW()
+                    WHERE id = ? AND user_id = ?
+                    """, truncate(failure, 64), attemptId, userId);
+            return paymentGatewayError(answer, failure);
+        }
+        jdbc.update("""
+                UPDATE payment_attempts
+                SET status = 'success', transaction_id = ?, failure_code = NULL, updated_at = NOW()
+                WHERE id = ? AND user_id = ? AND status = 'pending'
+                """, answer.transactionId() == null ? null : truncate(answer.transactionId(), 64),
+                attemptId, userId);
+        return ResponseEntity.ok(paymentReceipt(attemptId, sessionId, "success"));
+    }
+
+    /**
+     * Where Plutu's hosted card page sends the customer's browser back. The
+     * outcome is trusted only when Plutu's HMAC signature checks out; the
+     * browser is then sent on to /payments/success or /payments/cancel,
+     * which the app's checkout view watches for.
+     */
+    @GetMapping("/payments/plutu/return")
+    public ResponseEntity<?> plutuReturn(HttpServletRequest request) {
+        if (!livePayments()) {
+            return paymentPage(HttpStatus.NOT_FOUND, false);
+        }
+        List<Map.Entry<String, String>> parameters = queryParameters(request.getQueryString());
+        Map<String, String> byName = new LinkedHashMap<>();
+        for (Map.Entry<String, String> parameter : parameters) {
+            byName.putIfAbsent(parameter.getKey(), parameter.getValue());
+        }
+        String gateway = byName.getOrDefault("gateway", "");
+        String sessionId = byName.getOrDefault("invoice_no", "");
+        if (!sessionId.matches("pl_[0-9a-f]{32}")
+                || !plutu.validReturnSignature(gateway, parameters)) {
+            LOG.warn("Rejected Plutu return with an invalid signature");
+            return paymentPage(HttpStatus.BAD_REQUEST, false);
+        }
+        setLocalRlsSetting("app.payment_session", sessionId);
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                SELECT id, status, amount, gateway FROM payment_attempts
+                WHERE session_id = ? AND provider = 'plutu'
+                """, sessionId);
+        if (rows.isEmpty()) return paymentPage(HttpStatus.NOT_FOUND, false);
+        Map<String, Object> attempt = rows.getFirst();
+        String status = text(attempt.get("status"));
+        if ("pending".equals(status)) {
+            boolean approved = "1".equals(byName.get("approved"));
+            BigDecimal charged = parseAmount(byName.get("amount"));
+            BigDecimal expected = new BigDecimal(text(attempt.get("amount")));
+            boolean paidInFull = approved && gateway.equals(text(attempt.get("gateway")))
+                    && charged != null && charged.compareTo(expected) >= 0;
+            String failure = paidInFull ? null
+                    : "1".equals(byName.get("canceled")) ? "CANCELED"
+                    : approved ? "AMOUNT_MISMATCH" : "DECLINED";
+            String outcome = paidInFull ? "success" : "failed";
+            String transactionId = byName.get("transaction_id");
+            // Settles only a still pending attempt, so concurrent or replayed
+            // returns cannot change an outcome already recorded.
+            int settled = jdbc.update("""
+                    UPDATE payment_attempts
+                    SET status = ?, transaction_id = ?, failure_code = ?, updated_at = NOW()
+                    WHERE id = ? AND status = 'pending'
+                    """, outcome,
+                    paidInFull && transactionId != null && !transactionId.isBlank()
+                            ? truncate(transactionId, 64) : null,
+                    failure, number(attempt.get("id")));
+            status = settled == 1 ? outcome : text(jdbc.queryForObject(
+                    "SELECT status FROM payment_attempts WHERE id = ?",
+                    String.class, number(attempt.get("id"))));
+        }
+        boolean paid = "success".equals(status);
+        if (publicApiUrl.isEmpty()) return paymentPage(HttpStatus.OK, paid);
+        return ResponseEntity.status(HttpStatus.FOUND)
+                .location(java.net.URI.create(publicApiUrl + "/payments/"
+                        + (paid ? "success" : "cancel") + "?session_id=" + sessionId))
+                .build();
+    }
+
+    @GetMapping("/payments/success")
+    public ResponseEntity<String> paymentSucceededPage() {
+        return paymentPage(HttpStatus.OK, true);
+    }
+
+    @GetMapping("/payments/cancel")
+    public ResponseEntity<String> paymentCancelledPage() {
+        return paymentPage(HttpStatus.OK, false);
+    }
+
+    private static ResponseEntity<String> paymentPage(HttpStatus status, boolean paid) {
+        String ar = paid ? "تم الدفع بنجاح" : "لم تكتمل عملية الدفع";
+        String en = paid ? "Payment received" : "Payment not completed";
+        String html = """
+                <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+                <meta name="viewport" content="width=device-width,initial-scale=1">
+                <title>Scoutly</title></head>
+                <body style="font-family:system-ui,sans-serif;text-align:center;padding:48px 16px">
+                <h1>%s</h1><p>يمكنك العودة إلى تطبيق Scoutly.</p>
+                <p dir="ltr">%s. You can return to the Scoutly app.</p></body></html>
+                """.formatted(ar, en);
+        return ResponseEntity.status(status)
+                .contentType(new org.springframework.http.MediaType("text", "html", StandardCharsets.UTF_8))
+                .header("Cache-Control", "no-store")
+                .body(html);
+    }
+
+    private static ResponseEntity<?> paymentGatewayError(PlutuClient.Response answer, String code) {
+        Map<String, Object> error = new LinkedHashMap<>();
+        error.put("message", answer.errorMessage() == null || answer.errorMessage().isBlank()
+                ? "PAYMENT_GATEWAY_ERROR" : answer.errorMessage());
+        error.put("code", code);
+        HttpStatus status = answer.httpStatus() == 0 ? HttpStatus.BAD_GATEWAY : HttpStatus.UNPROCESSABLE_ENTITY;
+        return ResponseEntity.status(status).body(error);
+    }
+
+    private static Map<String, Object> paymentReceipt(long attemptId, String sessionId, String status) {
+        return Map.of(
+                "attempt_id", attemptId,
+                "status", status,
+                "paid", "success".equals(status),
+                "is_simulation", false,
+                "session_id", sessionId);
+    }
+
+    /** "+218 91-234 5678", "00218912345678", "218912345678" → "0912345678". */
+    static String libyanMobile(String raw) {
+        String digits = raw == null ? "" : raw.replaceAll("[\\s\\-()]", "");
+        if (digits.startsWith("+")) digits = digits.substring(1);
+        if (digits.startsWith("00")) digits = digits.substring(2);
+        if (digits.startsWith("218")) digits = "0" + digits.substring(3);
+        if (digits.length() == 9 && digits.startsWith("9")) digits = "0" + digits;
+        return digits;
+    }
+
+    static List<Map.Entry<String, String>> queryParameters(String query) {
+        List<Map.Entry<String, String>> parameters = new ArrayList<>();
+        if (query == null || query.isBlank()) return parameters;
+        for (String pair : query.split("&")) {
+            if (pair.isEmpty()) continue;
+            int equals = pair.indexOf('=');
+            String key = equals < 0 ? pair : pair.substring(0, equals);
+            String value = equals < 0 ? "" : pair.substring(equals + 1);
+            try {
+                parameters.add(Map.entry(
+                        java.net.URLDecoder.decode(key, StandardCharsets.UTF_8),
+                        java.net.URLDecoder.decode(value, StandardCharsets.UTF_8)));
+            } catch (IllegalArgumentException ignored) {
+                // A malformed pair cannot be part of a valid signature.
+            }
+        }
+        return parameters;
+    }
+
+    private static BigDecimal parseAmount(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        try {
+            return new BigDecimal(raw.trim());
+        } catch (NumberFormatException exception) {
+            return null;
+        }
+    }
+
+    private static String customerIp(HttpServletRequest request) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        String ip = forwarded != null && !forwarded.isBlank()
+                ? forwarded.split(",")[0].trim() : request.getRemoteAddr();
+        return ip == null || ip.length() > 45 ? null : ip;
+    }
+
+    private static String truncate(String value, int max) {
+        return value.length() <= max ? value : value.substring(0, max);
+    }
+
+    /** Converts an amount to Libyan dinars with the admin-set rate (rounded up). */
+    BigDecimal toLyd(BigDecimal amount, String currency) {
+        if ("LYD".equals(currency)) return amount.setScale(2, RoundingMode.UP);
+        BigDecimal usd = toUsd(amount, currency);
+        BigDecimal perUsd = appSettings == null ? null : appSettings.lydPerUsd();
+        if (usd == null || perUsd == null || perUsd.signum() <= 0) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "The LYD exchange rate is not set");
+        }
+        return usd.multiply(perUsd).setScale(2, RoundingMode.UP);
+    }
+
+    /** Amount in US dollars, or null when no rate is known for the currency. */
+    BigDecimal toUsd(BigDecimal amount, String currency) {
+        String code = currency == null ? "" : currency.trim().toUpperCase(Locale.ROOT);
+        if ("USD".equals(code)) return amount;
+        BigDecimal perUsd = null;
+        if ("LYD".equals(code)) {
+            perUsd = appSettings == null ? null : appSettings.lydPerUsd();
+        } else if (exchangeRates != null) {
+            try {
+                Object rates = exchangeRates.latest().get("rates");
+                Object rate = rates instanceof Map<?, ?> map ? map.get(code) : null;
+                if (rate != null) perUsd = new BigDecimal(rate.toString());
+            } catch (RuntimeException exception) {
+                LOG.warn("Exchange rates unavailable for {}: {}", code, exception.toString());
+            }
+        }
+        if (perUsd == null || perUsd.signum() <= 0) return null;
+        return amount.divide(perUsd, 6, RoundingMode.HALF_UP);
+    }
+
+    /**
+     * A booking may be confirmed only with a payment that covers its price
+     * (the server's price, in USD). With real payments on, a priced booking
+     * outside a package needs a payment at all.
+     */
+    private void requirePaymentCovers(
+            Long attemptId, BigDecimal priceUsd, boolean standalone) {
+        BigDecimal price = priceUsd == null ? BigDecimal.ZERO : priceUsd;
+        if (attemptId == null) {
+            if (standalone && price.signum() > 0 && livePayments()) {
+                throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, "PAYMENT_REQUIRED");
+            }
+            return;
+        }
+        Map<String, Object> attempt = jdbc.queryForMap(
+                "SELECT amount, currency FROM payment_attempts WHERE id = ?", attemptId);
+        BigDecimal paidUsd = toUsd(
+                new BigDecimal(text(attempt.get("amount"))), text(attempt.get("currency")));
+        BigDecimal required = price.multiply(BigDecimal.ONE.subtract(PAYMENT_TOLERANCE));
+        if (paidUsd == null || paidUsd.compareTo(required) < 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.PAYMENT_REQUIRED, "PAYMENT_AMOUNT_TOO_LOW");
+        }
     }
 
     @GetMapping("/payments/verify/{sessionId}")
@@ -2896,6 +3342,7 @@ public class ApiController {
                 "attempt_id", number(row.get("id")),
                 "status", status,
                 "paid", "success".equals(status),
+                "pending", "pending".equals(status),
                 "session_id", sessionId);
     }
 
@@ -2906,6 +3353,10 @@ public class ApiController {
             @RequestBody Map<String, Object> body,
             HttpServletRequest request) {
         long userId = requireUserId(request);
+        if (livePayments()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Simulated payments are disabled");
+        }
         if (sessionId == null || !sessionId.startsWith("mock_")
                 || sessionId.length() > 128) {
             throw new ResponseStatusException(
@@ -3333,7 +3784,7 @@ public class ApiController {
                     HttpStatus.UNPROCESSABLE_ENTITY, "Invalid payment_attempt_id");
         }
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT status, booking_id, trip_id, transfer_id
+                SELECT status, is_simulation, booking_id, trip_id, transfer_id
                 FROM payment_attempts
                 WHERE id = ? AND user_id = ?
                 FOR UPDATE
@@ -3346,6 +3797,10 @@ public class ApiController {
         if (!"success".equals(text(attempt.get("status")))) {
             throw new ResponseStatusException(
                     HttpStatus.PAYMENT_REQUIRED, "PAYMENT_ATTEMPT_FAILED");
+        }
+        if (livePayments() && Boolean.TRUE.equals(attempt.get("is_simulation"))) {
+            throw new ResponseStatusException(
+                    HttpStatus.PAYMENT_REQUIRED, "PAYMENT_ATTEMPT_SIMULATED");
         }
         if (attempt.get("booking_id") != null || attempt.get("trip_id") != null
                 || attempt.get("transfer_id") != null) {

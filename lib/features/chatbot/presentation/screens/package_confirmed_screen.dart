@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/services/api_service.dart';
 import '../../../../core/utils/money_format.dart';
 import '../../../../core/utils/price_format.dart';
 import '../../../../global_widgets/app_shell.dart';
@@ -209,9 +210,15 @@ class _PackageConfirmedScreenState extends State<PackageConfirmedScreen> {
                 );
               }(),
             const SizedBox(height: 8),
-            Text(l10n.packageSimulatedPayment,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: context.uiMuted, fontSize: 11)),
+            // Only while the server runs the payment simulator.
+            ValueListenableBuilder<bool?>(
+              valueListenable: ApiService.instance.livePayments,
+              builder: (context, live, _) => live == false
+                  ? Text(l10n.packageSimulatedPayment,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: context.uiMuted, fontSize: 11))
+                  : const SizedBox.shrink(),
+            ),
             const SizedBox(height: 12),
             AppButton(
               key: const ValueKey('package-go-to-trips'),
