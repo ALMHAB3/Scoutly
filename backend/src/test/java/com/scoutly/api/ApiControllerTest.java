@@ -126,6 +126,31 @@ class ApiControllerTest {
     }
 
     @Test
+    void withDpayYusrPayAndMasrafiPayArePayableAndNeedAValidBankCard() {
+        controller.setDPayClient(new DPayClient("http://127.0.0.1:1", "sb_tk_test"));
+        try {
+            controller.setPaymentMethods("");
+            Map<String, Object> methods = controller.paymentMethods(authenticatedRequest());
+            assertEquals(true, methods.get("live"));
+            assertEquals(List.of("yusr_pay", "masrafi_pay"), ids(methods, true));
+
+            // A Jumhouria (11) card cannot pay through Yusr Pay (NCB, 33).
+            ResponseEntity<?> wrongBank = controller.checkout(Map.of(
+                    "amount", 10, "currency", "LYD", "payment_method", "yusr_pay",
+                    "card_number", "111234567"), authenticatedRequest());
+            assertEquals(422, wrongBank.getStatusCode().value());
+            assertTrue(String.valueOf(wrongBank.getBody()).contains("INVALID_CARD_NUMBER"));
+
+            controller.setPlutuClient(new PlutuClient("", "key", "token", ""));
+            assertEquals(List.of("sadad", "edfaali", "yusr_pay", "masrafi_pay"),
+                    ids(controller.paymentMethods(authenticatedRequest()), true));
+        } finally {
+            controller.setDPayClient(new DPayClient("", ""));
+            controller.setPlutuClient(new PlutuClient("", "", "", ""));
+        }
+    }
+
+    @Test
     void libyanMobileNumbersAreNormalizedForPlutu() {
         assertEquals("0913632323", ApiController.libyanMobile("+218 91 363 2323"));
         assertEquals("0923632323", ApiController.libyanMobile("00218-92-3632323"));

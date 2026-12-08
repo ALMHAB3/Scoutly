@@ -809,6 +809,137 @@ class PostgresMigrationIntegrationTest {
         }
     }
 
+    /** A stand-in for dpay.ly answering like the DPAY SDK's contract fixtures (sandbox paths). */
+    static final class FakeDPay implements AutoCloseable {
+        final com.sun.net.httpserver.HttpServer server;
+        final java.util.List<String> requests = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+        FakeDPay() throws java.io.IOException {
+            server = com.sun.net.httpserver.HttpServer.create(
+                    new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+            server.createContext("/api/sandbox/payment/sessions/", exchange -> {
+                String path = exchange.getRequestURI().getPath();
+                String json = new String(exchange.getRequestBody().readAllBytes(),
+                        java.nio.charset.StandardCharsets.UTF_8);
+                requests.add(path + " " + json + " key=" + exchange.getRequestHeaders().getFirst("Idempotency-Key"));
+                int status = 200;
+                String body;
+                if (!"Bearer sb_tk_test".equals(exchange.getRequestHeaders().getFirst("Authorization"))) {
+                    status = 401;
+                    body = "{\"message\":\"Unauthenticated.\"}";
+                } else if (path.endsWith("/open")) {
+                    String amount = json.replaceAll(".*\"amount\":\"([0-9.]+)\".*", "$1");
+                    BigDecimal total = new BigDecimal(amount).multiply(new BigDecimal("1.01"))
+                            .setScale(3, java.math.RoundingMode.HALF_UP);
+                    body = "{\"message\":\"Payment session created successfully\",\"session_id\":77,"
+                            + "\"status\":\"pending\",\"amount\":" + amount + ",\"currency\":\"LYD\","
+                            + "\"fee\":1,\"total\":" + total + ",\"pay_method\":\"yousrpay\"}";
+                } else if (path.endsWith("/verify") && json.contains("\"otp\":\"111111\"")) {
+                    body = "{\"message\":\"Payment verified successfully\",\"payment\":{\"id\":4,"
+                            + "\"tx_id\":\"DP-TX-1\"},\"payment_id\":4,\"status\":\"paid\","
+                            + "\"amount\":" + lastAmount() + ",\"pay_method\":\"yousrpay\"}";
+                } else if (path.endsWith("/verify")) {
+                    status = 422;
+                    body = "{\"message\":\"OTP verification failed.\"}";
+                } else {
+                    status = 404;
+                    body = "{\"message\":\"Not found\"}";
+                }
+                byte[] bytes = body.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(status, bytes.length);
+                exchange.getResponseBody().write(bytes);
+                exchange.close();
+            });
+            server.start();
+        }
+
+        private String lastAmount() {
+            for (String request : requests.reversed()) {
+                if (request.contains("/open ")) {
+                    return request.replaceAll(".*\"amount\":\"([0-9.]+)\".*", "$1");
+                }
+            }
+            return "0";
+        }
+
+        DPayClient client() {
+            return new DPayClient("http://127.0.0.1:" + server.getAddress().getPort(), "sb_tk_test");
+        }
+
+        @Override
+        public void close() {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void dpayYusrPayNeedsTheBankCodeAndMustCoverTheBookingPrice() throws Throwable {
+        try (FakeDPay fake = new FakeDPay()) {
+            apiController.setDPayClient(fake.client());
+            try {
+                http.perform(get("/api/payments/methods").header("Authorization", "Bearer " + token))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.live").value(true))
+                        .andExpect(jsonPath("$.methods[?(@.id == 'yusr_pay')].available").value(true))
+                        .andExpect(jsonPath("$.methods[?(@.id == 'masrafi_pay')].available").value(true))
+                        .andExpect(jsonPath("$.methods[?(@.id == 'sadad')].available").value(false));
+
+                Map<String, Object> attraction = new java.util.HashMap<>(Map.of(
+                        "type", "attraction", "title", "DPAY attraction", "subtitle", "Tripoli",
+                        "date", "2035-11-14T10:00:00Z", "price", 25, "ref_code", "ZT-DPAY"));
+                postJson("/api/bookings", attraction, 402);
+
+                postJson("/api/payments/checkout", Map.of("amount", 25, "currency", "USD",
+                        "payment_method", "yusr_pay", "card_number", "111234567"), 422);
+                JsonNode session = postJson("/api/payments/checkout", Map.of(
+                        "amount", 25, "currency", "USD", "payment_method", "yusr_pay",
+                        "card_number", "33 1234 567"), 200);
+                String sessionId = session.path("session_id").asText();
+                assertTrue(sessionId.startsWith("dp_"));
+                assertEquals("otp", session.path("flow").asText());
+                BigDecimal lyd = new BigDecimal("25").multiply(appSettings.lydPerUsd())
+                        .setScale(2, java.math.RoundingMode.UP);
+                // The customer is shown what DPAY debits: amount plus its fee.
+                assertTrue(session.path("amount").decimalValue().compareTo(lyd) > 0);
+                String open = fake.requests.getFirst();
+                assertTrue(open.contains("\"card_number\":\"331234567\""));
+                assertTrue(open.contains("\"amount\":\"" + lyd.toPlainString() + "\""));
+                assertTrue(open.endsWith("key=" + sessionId));
+                assertEquals("77", jdbc.queryForObject(
+                        "SELECT process_id FROM payment_attempts WHERE session_id = ?",
+                        String.class, sessionId));
+
+                JsonNode wrongCode = postJson("/api/payments/confirm/" + sessionId,
+                        Map.of("code", "000000"), 422);
+                assertEquals("OTP verification failed.", wrongCode.path("message").asText());
+                assertEquals("pending", jdbc.queryForObject(
+                        "SELECT status FROM payment_attempts WHERE session_id = ?",
+                        String.class, sessionId));
+
+                JsonNode paid = postJson("/api/payments/confirm/" + sessionId,
+                        Map.of("code", "111111"), 200);
+                assertTrue(paid.path("paid").asBoolean());
+                long attemptId = paid.path("attempt_id").asLong();
+                assertTrue(fake.requests.getLast().contains("\"session_id\":77"));
+                assertEquals("DP-TX-1", jdbc.queryForObject(
+                        "SELECT transaction_id FROM payment_attempts WHERE id = ?", String.class, attemptId));
+
+                Map<String, Object> pricier = new java.util.HashMap<>(attraction);
+                pricier.put("price", 40);
+                pricier.put("payment_attempt_id", attemptId);
+                postJson("/api/bookings", pricier, 402);
+
+                attraction.put("payment_attempt_id", attemptId);
+                postJson("/api/bookings", attraction, 201);
+                assertEquals("dpay", jdbc.queryForObject(
+                        "SELECT provider FROM payment_attempts WHERE id = ?", String.class, attemptId));
+            } finally {
+                apiController.setPaymentMethods("");
+                apiController.setDPayClient(new DPayClient("", ""));
+            }
+        }
+    }
+
     @Test
     void plutuCardReturnIsTrustedOnlyWithPlutusSignature() throws Throwable {
         try (FakePlutu fake = new FakePlutu()) {
