@@ -7,6 +7,7 @@ import '../../../core/services/api_service.dart';
 import '../../../models/booking_model.dart';
 import '../../../models/trip_model.dart';
 import '../../../models/transfer_model.dart';
+import '../../../core/live/trip_live_activity.dart';
 
 enum TripTab { upcoming, active, completed, cancelled }
 
@@ -238,6 +239,10 @@ class TripsController extends ChangeNotifier {
       _transfers = transfersResult.isSuccess
           ? transfersResult.data ?? const []
           : const [];
+      if (flightsResult.isSuccess) {
+        // Keep the Lock Screen / Dynamic Island flight card current (iOS).
+        unawaited(TripLiveActivity.sync(_flights));
+      }
       final errors = [
         if (flightsResult.isFailure)
           flightsResult.errorMessage ?? 'Flight trips could not be loaded',
