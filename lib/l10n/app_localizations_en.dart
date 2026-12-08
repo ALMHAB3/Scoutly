@@ -12,6 +12,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appName => 'Scoutly';
 
   @override
+  String get tourSearchTitle => 'Find your flight';
+
+  @override
+  String get tourSearchBody =>
+      'Pick the two cities and a date, then tap here to see the flights available within Libya.';
+
+  @override
+  String get tourVisaTitle => 'Libyan visa';
+
+  @override
+  String get tourVisaBody =>
+      'Apply for your visa and follow its status here. Its number and SIM code appear once it is issued.';
+
+  @override
+  String get tourChatTitle => 'Your Scoutly AI assistant';
+
+  @override
+  String get tourChatBody =>
+      'Ask about any place in Libya and it suggests a full package: flights, hotel and landmarks.';
+
+  @override
+  String get tourNext => 'Next';
+
+  @override
+  String get tourSkip => 'Skip';
+
+  @override
+  String get tourDone => 'Let\'s go';
+
+  @override
   String get splashTagline => 'Explore Libya';
 
   @override

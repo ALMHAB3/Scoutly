@@ -25,6 +25,7 @@ import '../widgets/scoutly_fact_buddy.dart';
 import 'packages_list_screen.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../global_widgets/ui/ui.dart';
+import '../../../../core/tour/app_tour.dart';
 
 class HomeScreen extends StatefulWidget {
   final CurrentLocationService locationService;
@@ -412,142 +413,150 @@ class _HomeScreenState extends State<HomeScreen> {
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         body: Stack(
-      children: [
-        RefreshIndicator(
-          onRefresh: _loadHomeSections,
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(bottom: 24),
-            child: Column(
-              children: [
-                Stack(
+          children: [
+            RefreshIndicator(
+              onRefresh: _loadHomeSections,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.only(bottom: 24),
+                child: Column(
                   children: [
-                    _Header(topPad: topPad),
+                    Stack(
+                      children: [
+                        _Header(topPad: topPad),
+                        Padding(
+                          padding: EdgeInsets.only(top: topPad + 140),
+                          child: _SearchCard(
+                            roundTrip: _roundTrip,
+                            onTripChanged: _setTripType,
+                            fromCode: _fromCode,
+                            fromName: _localizedAirportCity(
+                              _fromCode,
+                              _fromName,
+                              l10n,
+                            ),
+                            toCode: _toCode,
+                            toName: _localizedAirportCity(
+                              _toCode,
+                              _toName,
+                              l10n,
+                            ),
+                            onSwap: _swap,
+                            onPickOrigin: () => _chooseAirport(origin: true),
+                            onPickDestination: () =>
+                                _chooseAirport(origin: false),
+                            departureDate: _departureDate,
+                            returnDate: _returnDate,
+                            flexibleSelection: _flexibleFlightSelection,
+                            onPickDepartureDate: () =>
+                                _chooseDate(departure: true),
+                            onPickReturnDate: () =>
+                                _chooseDate(departure: false),
+                            onFlexibleDatesChanged: _setFlexibleFlightSelection,
+                            isSearching: _isSearchingFlights,
+                            onSearch: _searchFlights,
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    // ---------- NEW: Rent Car / Taxi / Hotels ----------
+                    const SizedBox(height: 16),
                     Padding(
-                      padding: EdgeInsets.only(top: topPad + 140),
-                      child: _SearchCard(
-                        roundTrip: _roundTrip,
-                        onTripChanged: _setTripType,
-                        fromCode: _fromCode,
-                        fromName: _localizedAirportCity(
-                          _fromCode,
-                          _fromName,
-                          l10n,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _ServiceButton(
+                              icon: Icons.directions_car_filled_outlined,
+                              label: l10n.quickActionCars,
+                              onTap: _openCars,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _ServiceButton(
+                              icon: Icons.local_taxi_outlined,
+                              label: l10n.quickActionTransfers,
+                              onTap: _openTaxi,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _ServiceButton(
+                              icon: Icons.hotel_outlined,
+                              label: l10n.quickActionHotels,
+                              onTap: _openHotels,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: TourTarget(
+                              tourKey: AppTour.visa,
+                              title: l10n.tourVisaTitle,
+                              body: l10n.tourVisaBody,
+                              child: _ServiceButton(
+                                icon: Icons.assignment_ind_outlined,
+                                label: l10n.quickActionVisa,
+                                onTap: () => Navigator.pushNamed(
+                                    context, AppRoutes.visa),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // ----------------------------------------------------
+
+                    const SizedBox(height: 24),
+                    _HomeSectionHeader(
+                      title: l10n.homeMonuments,
+                      onViewAll: () =>
+                          Navigator.pushNamed(context, AppRoutes.attractions),
+                    ),
+                    const SizedBox(height: 12),
+                    _HomeMonumentsSection(
+                      monuments: _monuments,
+                      isLoading: _monumentsLoading,
+                      hasError: _monumentsFailed,
+                      onRetry: _loadMonuments,
+                      onTap: (monument) => Navigator.pushNamed(
+                        context,
+                        AppRoutes.attractionDetail,
+                        arguments: monument,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    _HomeSectionHeader(
+                      title: l10n.homeOffers,
+                      onViewAll: () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.packagesList,
+                        arguments: PackagesListArgs(
+                          kind: PackagesListKind.deals,
+                          packages: _offers,
                         ),
-                        toCode: _toCode,
-                        toName: _localizedAirportCity(
-                          _toCode,
-                          _toName,
-                          l10n,
-                        ),
-                        onSwap: _swap,
-                        onPickOrigin: () => _chooseAirport(origin: true),
-                        onPickDestination: () => _chooseAirport(origin: false),
-                        departureDate: _departureDate,
-                        returnDate: _returnDate,
-                        flexibleSelection: _flexibleFlightSelection,
-                        onPickDepartureDate: () => _chooseDate(departure: true),
-                        onPickReturnDate: () => _chooseDate(departure: false),
-                        onFlexibleDatesChanged: _setFlexibleFlightSelection,
-                        isSearching: _isSearchingFlights,
-                        onSearch: _searchFlights,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _HomeOffersSection(
+                      offers: _offers,
+                      isLoading: _offersLoading,
+                      hasError: _offersFailed,
+                      onRetry: _loadOffers,
+                      onTap: (offer) => Navigator.pushNamed(
+                        context,
+                        AppRoutes.packageDetail,
+                        arguments: offer,
                       ),
                     ),
                   ],
                 ),
-
-                // ---------- NEW: Rent Car / Taxi / Hotels ----------
-                const SizedBox(height: 16),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _ServiceButton(
-                          icon: Icons.directions_car_filled_outlined,
-                          label: l10n.quickActionCars,
-                          onTap: _openCars,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _ServiceButton(
-                          icon: Icons.local_taxi_outlined,
-                          label: l10n.quickActionTransfers,
-                          onTap: _openTaxi,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _ServiceButton(
-                          icon: Icons.hotel_outlined,
-                          label: l10n.quickActionHotels,
-                          onTap: _openHotels,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _ServiceButton(
-                          icon: Icons.assignment_ind_outlined,
-                          label: l10n.quickActionVisa,
-                          onTap: () =>
-                              Navigator.pushNamed(context, AppRoutes.visa),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                // ----------------------------------------------------
-
-                const SizedBox(height: 24),
-                _HomeSectionHeader(
-                  title: l10n.homeMonuments,
-                  onViewAll: () =>
-                      Navigator.pushNamed(context, AppRoutes.attractions),
-                ),
-                const SizedBox(height: 12),
-                _HomeMonumentsSection(
-                  monuments: _monuments,
-                  isLoading: _monumentsLoading,
-                  hasError: _monumentsFailed,
-                  onRetry: _loadMonuments,
-                  onTap: (monument) => Navigator.pushNamed(
-                    context,
-                    AppRoutes.attractionDetail,
-                    arguments: monument,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                _HomeSectionHeader(
-                  title: l10n.homeOffers,
-                  onViewAll: () => Navigator.pushNamed(
-                    context,
-                    AppRoutes.packagesList,
-                    arguments: PackagesListArgs(
-                      kind: PackagesListKind.deals,
-                      packages: _offers,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _HomeOffersSection(
-                  offers: _offers,
-                  isLoading: _offersLoading,
-                  hasError: _offersFailed,
-                  onRetry: _loadOffers,
-                  onTap: (offer) => Navigator.pushNamed(
-                    context,
-                    AppRoutes.packageDetail,
-                    arguments: offer,
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
+            const Positioned.fill(child: ScoutlyFactBuddy()),
+          ],
         ),
-        const Positioned.fill(child: ScoutlyFactBuddy()),
-      ],
-    ),
       ),
     );
   }
@@ -1193,32 +1202,38 @@ class _SearchCard extends StatelessWidget {
           const SizedBox(height: 14),
 
           // Search Flight
-          SizedBox(
-            width: double.infinity,
-            height: 50,
-            child: AppButton.icon(
-              onPressed: isSearching ? null : onSearch,
-              icon: isSearching
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.white,
-                      ),
-                    )
-                  : const Icon(Icons.search_rounded, size: 20),
-              label: Text(
-                l10n.searchFlightsBtn,
-                style:
-                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.homePrimary,
-                foregroundColor: AppColors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(26),
+          TourTarget(
+            tourKey: AppTour.search,
+            title: l10n.tourSearchTitle,
+            body: l10n.tourSearchBody,
+            radius: 26,
+            child: SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: AppButton.icon(
+                onPressed: isSearching ? null : onSearch,
+                icon: isSearching
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.white,
+                        ),
+                      )
+                    : const Icon(Icons.search_rounded, size: 20),
+                label: Text(
+                  l10n.searchFlightsBtn,
+                  style: const TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w600),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.homePrimary,
+                  foregroundColor: AppColors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(26),
+                  ),
                 ),
               ),
             ),

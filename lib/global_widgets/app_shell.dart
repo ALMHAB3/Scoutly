@@ -5,6 +5,7 @@ import '../features/chatbot/presentation/screens/chatbot_screen.dart';
 import '../features/nearby/presentation/screens/nearby_screen.dart';
 import '../features/profile/presentation/screens/profile_screen.dart';
 import '../features/trips/presentation/screens/my_trips_screen.dart';
+import '../core/tour/app_tour.dart';
 import '../l10n/app_localizations.dart';
 import 'offline_banner.dart';
 
@@ -53,6 +54,10 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
     _animController = AnimationController(
         vsync: this, duration: const Duration(milliseconds: 250));
     _animController.forward();
+    AppTour.register();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _selectedIndex == 0) AppTour.startIfNew();
+    });
   }
 
   void _onPendingIndexChanged() {
@@ -67,6 +72,7 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
   void dispose() {
     AppShellTabController.pendingIndex.removeListener(_onPendingIndexChanged);
     _animController.dispose();
+    AppTour.unregister();
     super.dispose();
   }
 
@@ -99,6 +105,7 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
       bottomNavigationBar: AppDockBar(
         selectedIndex: _selectedIndex,
         onSelected: _onItemTapped,
+        showTourStop: true,
       ),
     );
   }
@@ -111,10 +118,15 @@ class AppDockBar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelected;
 
+  /// Only the shell's own bar is a tour stop; copies on pushed screens
+  /// would duplicate its key.
+  final bool showTourStop;
+
   const AppDockBar({
     super.key,
     required this.selectedIndex,
     required this.onSelected,
+    this.showTourStop = false,
   });
 
   /// For screens pushed above the shell: closes them and opens [index].
@@ -128,11 +140,23 @@ class AppDockBar extends StatelessWidget {
         (route) => route.settings.name == _homeRouteName || route.isFirst);
   }
 
+  Widget _maybeTour(AppLocalizations l10n, Widget fab) => showTourStop
+      ? TourTarget(
+          tourKey: AppTour.assistant,
+          title: l10n.tourChatTitle,
+          body: l10n.tourChatBody,
+          isLast: true,
+          radius: 28,
+          child: fab,
+        )
+      : fab;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final navBg = isDark ? app_colors.AppColors.darkSurface : app_colors.AppColors.white;
+    final navBg =
+        isDark ? app_colors.AppColors.darkSurface : app_colors.AppColors.white;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -151,8 +175,8 @@ class AppDockBar extends StatelessWidget {
                     borderRadius: BorderRadius.circular(22),
                     boxShadow: [
                       BoxShadow(
-                        color:
-                            app_colors.AppColors.black.withValues(alpha: isDark ? 0.3 : 0.1),
+                        color: app_colors.AppColors.black
+                            .withValues(alpha: isDark ? 0.3 : 0.1),
                         blurRadius: 28,
                         offset: const Offset(0, 8),
                       ),
@@ -198,14 +222,17 @@ class AppDockBar extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    FloatingActionButton(
-                      heroTag: 'app-shell-ai-hub',
-                      tooltip: l10n.navChatbot,
-                      onPressed: () => onSelected(2),
-                      backgroundColor: app_colors.AppColors.primary,
-                      foregroundColor: app_colors.AppColors.white,
-                      elevation: 4,
-                      child: const Icon(Icons.auto_awesome_rounded),
+                    _maybeTour(
+                      l10n,
+                      FloatingActionButton(
+                        heroTag: 'app-shell-ai-hub',
+                        tooltip: l10n.navChatbot,
+                        onPressed: () => onSelected(2),
+                        backgroundColor: app_colors.AppColors.primary,
+                        foregroundColor: app_colors.AppColors.white,
+                        elevation: 4,
+                        child: const Icon(Icons.auto_awesome_rounded),
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(

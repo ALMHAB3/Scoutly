@@ -12,6 +12,36 @@ class AppLocalizationsAr extends AppLocalizations {
   String get appName => 'سكاوتلي';
 
   @override
+  String get tourSearchTitle => 'ابحث عن رحلتك';
+
+  @override
+  String get tourSearchBody =>
+      'اختر مدينتي السفر والتاريخ، ثم اضغط هنا لترى الرحلات المتاحة داخل ليبيا.';
+
+  @override
+  String get tourVisaTitle => 'التأشيرة الليبية';
+
+  @override
+  String get tourVisaBody =>
+      'قدّم طلب التأشيرة وتابع حالته من هنا، وستجد رقمها ورمز الشريحة عند صدورها.';
+
+  @override
+  String get tourChatTitle => 'مساعدك Scoutly AI';
+
+  @override
+  String get tourChatBody =>
+      'اسأله عن أي وجهة في ليبيا، وسيقترح لك باقة كاملة: طيران وفندق ومعالم.';
+
+  @override
+  String get tourNext => 'التالي';
+
+  @override
+  String get tourSkip => 'تخطٍّ';
+
+  @override
+  String get tourDone => 'ابدأ';
+
+  @override
   String get splashTagline => 'استكشف ليبيا';
 
   @override

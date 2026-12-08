@@ -104,6 +104,60 @@ abstract class AppLocalizations {
   /// **'سكاوتلي'**
   String get appName;
 
+  /// No description provided for @tourSearchTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابحث عن رحلتك'**
+  String get tourSearchTitle;
+
+  /// No description provided for @tourSearchBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر مدينتي السفر والتاريخ، ثم اضغط هنا لترى الرحلات المتاحة داخل ليبيا.'**
+  String get tourSearchBody;
+
+  /// No description provided for @tourVisaTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'التأشيرة الليبية'**
+  String get tourVisaTitle;
+
+  /// No description provided for @tourVisaBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'قدّم طلب التأشيرة وتابع حالته من هنا، وستجد رقمها ورمز الشريحة عند صدورها.'**
+  String get tourVisaBody;
+
+  /// No description provided for @tourChatTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مساعدك Scoutly AI'**
+  String get tourChatTitle;
+
+  /// No description provided for @tourChatBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسأله عن أي وجهة في ليبيا، وسيقترح لك باقة كاملة: طيران وفندق ومعالم.'**
+  String get tourChatBody;
+
+  /// No description provided for @tourNext.
+  ///
+  /// In ar, this message translates to:
+  /// **'التالي'**
+  String get tourNext;
+
+  /// No description provided for @tourSkip.
+  ///
+  /// In ar, this message translates to:
+  /// **'تخطٍّ'**
+  String get tourSkip;
+
+  /// No description provided for @tourDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابدأ'**
+  String get tourDone;
+
   /// No description provided for @splashTagline.
   ///
   /// In ar, this message translates to:
