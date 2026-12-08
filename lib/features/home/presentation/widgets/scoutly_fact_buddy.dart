@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -54,6 +56,30 @@ class _ScoutlyFactBuddyState extends State<ScoutlyFactBuddy> {
   int _index = 0;
   bool _showBubble = true;
 
+  /// The first bubble sits over the flight form, so it folds away on its own;
+  /// tapping the bot brings it back for as long as the user wants.
+  static const autoHideAfter = Duration(seconds: 8);
+  Timer? _autoHide;
+
+  @override
+  void initState() {
+    super.initState();
+    _autoHide = Timer(autoHideAfter, () {
+      if (mounted) setState(() => _showBubble = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _autoHide?.cancel();
+    super.dispose();
+  }
+
+  void _setBubble(bool visible) {
+    _autoHide?.cancel();
+    setState(() => _showBubble = visible);
+  }
+
   void _next(int count) => setState(() => _index = (_index + 1) % count);
 
   @override
@@ -83,7 +109,7 @@ class _ScoutlyFactBuddyState extends State<ScoutlyFactBuddy> {
                 if (_showBubble) {
                   _next(facts.length);
                 } else {
-                  setState(() => _showBubble = true);
+                  _setBubble(true);
                 }
               },
               child: Image.asset(
@@ -132,7 +158,7 @@ class _ScoutlyFactBuddyState extends State<ScoutlyFactBuddy> {
                             button: true,
                             label: closeLabel,
                             child: InkResponse(
-                              onTap: () => setState(() => _showBubble = false),
+                              onTap: () => _setBubble(false),
                               radius: 20,
                               child: const SizedBox(
                                 width: 28,
