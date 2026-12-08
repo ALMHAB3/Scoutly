@@ -75,6 +75,10 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  /// Pre-fills the origin with the nearest airport when the device can tell
+  /// where it is. This runs on its own when Home opens, so a refused
+  /// permission, disabled location or a place far from any listed airport
+  /// just keeps the default origin instead of greeting the user with an error.
   Future<void> _loadCurrentAirport() async {
     if (_isLoadingCurrentLocation) return;
     setState(() => _isLoadingCurrentLocation = true);
@@ -84,45 +88,17 @@ class _HomeScreenState extends State<HomeScreen> {
         position.latitude,
         position.longitude,
       );
-      if (!mounted) return;
-      if (airport == null) {
-        AppSnackbar.error(
-          context,
-          AppLocalizations.of(context).nearbyLocationUnableToDetermine,
-        );
-        return;
-      }
-      if (!_originEdited) {
-        setState(() {
-          _fromCode = airport.code;
-          _fromName = airport.city;
-        });
-      }
+      if (!mounted || airport == null || _originEdited) return;
+      setState(() {
+        _fromCode = airport.code;
+        _fromName = airport.city;
+      });
     } on CurrentLocationException catch (error) {
-      if (!mounted) return;
-      AppSnackbar.error(
-        context,
-        _locationErrorMessage(error.reason, AppLocalizations.of(context)),
-      );
+      debugPrint('Home origin left as default: ${error.reason}');
     } finally {
       if (mounted) setState(() => _isLoadingCurrentLocation = false);
     }
   }
-
-  String _locationErrorMessage(
-    CurrentLocationError error,
-    AppLocalizations l10n,
-  ) =>
-      switch (error) {
-        CurrentLocationError.serviceDisabled =>
-          l10n.nearbyLocationServiceDisabled,
-        CurrentLocationError.permissionDenied =>
-          l10n.nearbyLocationPermissionDenied,
-        CurrentLocationError.permissionDeniedForever =>
-          l10n.nearbyLocationPermissionDeniedForever,
-        CurrentLocationError.unableToDetermine =>
-          l10n.nearbyLocationUnableToDetermine,
-      };
 
   Future<void> _loadAirports() async {
     try {

@@ -56,6 +56,23 @@ void main() {
     expect(find.byType(BottomNavigationBar), findsNothing);
   });
 
+  testWidgets('opening home without location access shows no error message',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: HomeScreen(locationService: _UnavailableLocationService()),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final l10n = AppLocalizations.of(tester.element(find.byType(HomeScreen)));
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.text(l10n.nearbyLocationPermissionDenied), findsNothing);
+    expect(find.text('MRA').first, findsOneWidget);
+  });
+
   testWidgets(
       'home flight card edits airports and trip type; no passenger/class fields',
       (tester) async {
