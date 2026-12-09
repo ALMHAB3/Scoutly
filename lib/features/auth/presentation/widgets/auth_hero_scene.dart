@@ -30,12 +30,31 @@ class _AuthHeroSceneState extends State<AuthHeroScene>
   late final Ticker _ticker;
   final ValueNotifier<double> _seconds = ValueNotifier(0);
 
+  /// Bus state, advanced frame by frame so it can brake and pull away.
+  double _lastT = 0;
+  double _busS = _busStart; // distance along the road
+  double _busV = _busCruise; // scene units per second
+  double _herdClearFor = _herdClearDelay; // seconds since the road was clear
+
   @override
   void initState() {
     super.initState();
     _ticker = createTicker((elapsed) {
-      _seconds.value = elapsed.inMicroseconds / Duration.microsecondsPerSecond;
+      final t = elapsed.inMicroseconds / Duration.microsecondsPerSecond;
+      // A long frame (app paused, debugger) must not teleport the bus.
+      final dt = (t - _lastT).clamp(0.0, 0.1);
+      _lastT = t;
+      _driveBus(t, dt);
+      _seconds.value = t;
     });
+  }
+
+  void _resetMotion() {
+    _lastT = 0;
+    _busS = _busStart;
+    _busV = _busCruise;
+    _herdClearFor = _herdClearDelay;
+    _seconds.value = 0;
   }
 
   @override
@@ -44,8 +63,9 @@ class _AuthHeroSceneState extends State<AuthHeroScene>
     final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     if (still) {
       if (_ticker.isActive) _ticker.stop();
-      _seconds.value = 0;
+      _resetMotion();
     } else if (!_ticker.isActive) {
+      _resetMotion();
       _ticker.start();
     }
   }
@@ -92,7 +112,7 @@ class _AuthHeroSceneState extends State<AuthHeroScene>
                     builder: (context, t, _) => Stack(
                       clipBehavior: Clip.none,
                       children: [
-                        _bus(t),
+                        _bus(),
                         ..._camels(t),
                       ],
                     ),
@@ -108,7 +128,10 @@ class _AuthHeroSceneState extends State<AuthHeroScene>
 
   // ── Bus ──────────────────────────────────────────────────────────────
 
-  static const double _busSpeed = 52; // scene units per second
+  static const double _busCruise = 52; // scene units per second
+  static const double _busAccel = 26; // pulling away, units per second²
+  static const double _busBrake = 34; // planned braking, units per second²
+  static const double _busMaxBrake = 60; // hardest the bus ever brakes
   static final _RoadPath _road = _RoadPath(_roadPath);
 
   static const double _busSteer = 0.45;
@@ -118,8 +141,53 @@ class _AuthHeroSceneState extends State<AuthHeroScene>
   static final double _busStart = _road.distanceNearest(_busAnchor);
   static final double _busBaseAngle = _road.angleAt(_busStart);
 
-  Widget _bus(double t) {
-    final s = (_busStart + t * _busSpeed) % _road.length;
+  /// The bus drives left, so its front bumper is this far ahead of the
+  /// wheels anchor along the road.
+  static final double _busFront = _busAnchor.dx - _busSprite.rect.left;
+
+  /// Where the bus waits for the herd: its front a little before the first
+  /// place a camel steps onto the road.
+  static final double? _busStopAt = () {
+    final crossings = [
+      for (final c in _camelCrossings)
+        if (c != null) c.roadS,
+    ];
+    if (crossings.isEmpty) return null;
+    return crossings.reduce(math.min) - _busFront - 6;
+  }();
+
+  /// How long the road must stay clear before the bus pulls away.
+  static const double _herdClearDelay = 0.8;
+
+  void _driveBus(double t, double dt) {
+    final stopAt = _busStopAt;
+    if (_herdOnRoad(t)) {
+      _herdClearFor = 0;
+    } else {
+      _herdClearFor += dt;
+    }
+
+    var target = _busCruise;
+    if (stopAt != null && _herdClearFor < _herdClearDelay) {
+      final toStop = stopAt - _busS;
+      // Only stop if the bus can still do it without slamming the brakes;
+      // once past that point it is committed and drives on through.
+      final needed = _busV * _busV / (2 * _busMaxBrake);
+      if (toStop > -2 && toStop >= needed - 2) {
+        target = math.min(
+            _busCruise, math.sqrt(2 * _busBrake * math.max(0.0, toStop)));
+      }
+    }
+
+    // Ease towards the target speed, so starting and stopping are gradual.
+    final dv = target - _busV;
+    _busV += dv.clamp(-_busMaxBrake * dt, _busAccel * dt);
+    if (_busV < 0.5 && target == 0) _busV = 0;
+    _busS = (_busS + _busV * dt) % _road.length;
+  }
+
+  Widget _bus() {
+    final s = _busS;
     final p = _road.pointAt(s);
     // The bus is drawn in isometric side view, so turning it fully with the
     // road would lay it on its side. Steer it part of the way instead.
@@ -136,7 +204,12 @@ class _AuthHeroSceneState extends State<AuthHeroScene>
           ..translateByDouble(anchor.dx, anchor.dy, 0, 1)
           ..rotateZ(turn)
           ..translateByDouble(-anchor.dx, -anchor.dy, 0, 1),
-        child: Image(image: AssetImage(_busSprite.asset), fit: BoxFit.fill),
+        child: Image(
+          image: AssetImage(_busSprite.asset),
+          fit: BoxFit.fill,
+          // Smoother edges while it moves by fractions of a pixel.
+          filterQuality: FilterQuality.medium,
+        ),
       ),
     );
   }
@@ -161,16 +234,56 @@ class _AuthHeroSceneState extends State<AuthHeroScene>
   static final double _trailFrom = _camelStart.reduce(math.min) - _trailBefore;
   static final double _trailTo = _camelStart.reduce(math.max) + _trailAfter;
 
-  List<Widget> _camels(double t) {
+  /// Position of camel [i] along the trail at time [t].
+  static double _camelAlong(int i, double t) {
     final span = _trailTo - _trailFrom;
+    // Camel 5 is the calf: it trots a little faster to keep up.
+    final speed = _camelSpeed * (i == 5 ? 1.15 : 1.0);
+    return _trailFrom +
+        ((_camelStart[i] - _trailFrom + t * speed) % span + span) % span;
+  }
+
+  /// Where each camel's walk crosses the road: its position along the trail
+  /// and the matching distance along the road. Null if it never crosses.
+  static final List<({double trailU, double roadS})?> _camelCrossings = [
+    for (var i = 0; i < _camelSprites.length; i++)
+      _road.crossing(
+        _camelSprites[i].rect.bottomCenter +
+            _trail * (_trailFrom - _camelStart[i]),
+        _camelSprites[i].rect.bottomCenter +
+            _trail * (_trailTo - _camelStart[i]),
+        _trailFrom,
+        _trailTo,
+      ),
+  ];
+
+  /// A camel counts as on the road from a few seconds before its feet reach
+  /// the edge, so the bus has time to slow down, until it is past the far
+  /// edge with its hind legs.
+  static const double _herdWarn = _camelSpeed * 3 + 10;
+  static const double _herdPast = 12;
+
+  static bool _herdOnRoad(double t) {
+    final span = _trailTo - _trailFrom;
+    for (var i = 0; i < _camelSprites.length; i++) {
+      final c = _camelCrossings[i];
+      if (c == null) continue;
+      // Some camels cross just after they loop back to the start of the
+      // trail, so measure the distance around the loop: a camel about to
+      // reappear there is already "coming".
+      var d = (_camelAlong(i, t) - c.trailU) % span;
+      if (d > span / 2) d -= span;
+      if (d > -_herdWarn && d < _herdPast) return true;
+    }
+    return false;
+  }
+
+  List<Widget> _camels(double t) {
     final placed = <({double y, Widget w})>[];
     for (var i = 0; i < _camelSprites.length; i++) {
       final sprite = _camelSprites[i];
       final rect = sprite.rect;
-      // Camel 5 is the calf: it trots a little faster to keep up.
-      final speed = _camelSpeed * (i == 5 ? 1.15 : 1.0);
-      final u = _trailFrom +
-          ((_camelStart[i] - _trailFrom + t * speed) % span + span) % span;
+      final u = _camelAlong(i, t);
       final shift = _trail * (u - _camelStart[i]);
       final opacity = math.min(
         ((u - _trailFrom) / _fade).clamp(0.0, 1.0),
@@ -188,7 +301,11 @@ class _AuthHeroSceneState extends State<AuthHeroScene>
           height: rect.height,
           child: Opacity(
             opacity: opacity,
-            child: Image(image: AssetImage(sprite.asset), fit: BoxFit.fill),
+            child: Image(
+              image: AssetImage(sprite.asset),
+              fit: BoxFit.fill,
+              filterQuality: FilterQuality.medium,
+            ),
           ),
         ),
       ));
@@ -247,12 +364,41 @@ class _RoadPath {
     );
   }
 
-  /// Heading at distance [s], smoothed over a bus length so it turns softly.
+  /// Heading at distance [s], averaged over about a bus length so the bus
+  /// turns softly instead of following every kink of the polyline.
   double angleAt(double s) {
-    const half = 14.0;
-    final a = pointAt(math.max(0, s - half));
-    final b = pointAt(math.min(length, s + half));
-    return math.atan2(b.dy - a.dy, b.dx - a.dx);
+    var dir = Offset.zero;
+    for (final half in const [10.0, 18.0, 26.0]) {
+      final a = pointAt(math.max(0, s - half));
+      final b = pointAt(math.min(length, s + half));
+      final d = b - a;
+      if (d.distance > 0) dir += d / d.distance;
+    }
+    return math.atan2(dir.dy, dir.dx);
+  }
+
+  /// First place the straight walk from [from] to [to] crosses the road.
+  /// [fromU] and [toU] are the walk's own coordinates at its two ends.
+  ({double trailU, double roadS})? crossing(
+      Offset from, Offset to, double fromU, double toU) {
+    final r = to - from;
+    ({double trailU, double roadS})? best;
+    for (var i = 0; i + 1 < points.length; i++) {
+      final a = points[i];
+      final q = points[i + 1] - a;
+      final den = r.dx * q.dy - r.dy * q.dx;
+      if (den.abs() < 1e-9) continue;
+      final w = a - from;
+      final tw = (w.dx * q.dy - w.dy * q.dx) / den; // along the walk
+      final tr = (w.dx * r.dy - w.dy * r.dx) / den; // along this segment
+      if (tw < 0 || tw > 1 || tr < 0 || tr > 1) continue;
+      final hit = (
+        trailU: fromU + tw * (toU - fromU),
+        roadS: _dist[i] + tr * (_dist[i + 1] - _dist[i]),
+      );
+      if (best == null || hit.trailU < best.trailU) best = hit;
+    }
+    return best;
   }
 
   double distanceNearest(Offset p) {
