@@ -160,6 +160,10 @@ public class ApiController {
             "masrafi_pay", "masrafi-pay");
     /** A converted amount may differ from the USD price by rounding only. */
     private static final BigDecimal PAYMENT_TOLERANCE = new BigDecimal("0.01");
+    /** The app offers 1 to 10 rooms per hotel booking. */
+    private static final int MAX_HOTEL_ROOMS = 10;
+    /** partner_listings.tax_and_fees_percentage's default, used when it is missing. */
+    private static final BigDecimal DEFAULT_HOTEL_TAX_AND_FEES = BigDecimal.valueOf(12);
 
     private MyPayClient mypay;
     private AppSettingsService appSettings;
@@ -1553,10 +1557,16 @@ public class ApiController {
                     HttpStatus.UNPROCESSABLE_ENTITY, "passenger_count must be at least 1");
         }
         String flightNumber = required(body, "flight_number");
-        PartnerListingAttribution attribution =
-                partnerListingAttribution(body.get("partner_listing_id"), "flight");
-        BigDecimal price = partnerBookingPrice(
-                attribution, "flight", departure, arrival, decimal(body.get("price")));
+        // A partner flight is sold seat by seat, priced for every traveller
+        // and cabin, only through POST /bookings/confirm. This endpoint used
+        // to price one economy seat yet reserve passenger_count seats in any
+        // seat_class, so it now records the customer's own flights only.
+        if (!text(body.get("partner_listing_id")).isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "Partner flights are booked with seat selection at /bookings/confirm");
+        }
+        BigDecimal price = decimal(body.get("price"));
         Map<String, Object> providerDetails = new java.util.HashMap<>();
         String bookingCurrency = value(body, "booking_currency", "USD")
                 .trim().toUpperCase(Locale.ROOT);
@@ -1581,13 +1591,12 @@ public class ApiController {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("message", "FLIGHT_SCHEDULE_CONFLICT"));
         }
-        reserveFlightSeats(attribution.listingId(), passengerCount);
         long id = insert("""
-                INSERT INTO trips (user_id, partner_id, partner_listing_id, title, destination, origin_code, origin_city, destination_code,
+                INSERT INTO trips (user_id, title, destination, origin_code, origin_city, destination_code,
                 destination_city, departure_date, return_date, flight_number, airline, airline_logo_url,
                 is_direct, seat_class, price, booking_ref, status, details, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, jsonb_build_object('arrival_date', ?, 'passenger_count', ?) || ?::jsonb, NOW(), NOW())
-                """, userId, attribution.partnerId(), attribution.listingId(),
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, jsonb_build_object('arrival_date', ?, 'passenger_count', ?) || ?::jsonb, NOW(), NOW())
+                """, userId,
                 originCity + " to " + destinationCity, destinationCity, originCode, originCity,
                 destinationCode, destinationCity, departure,
                 returnDate,
@@ -2502,14 +2511,18 @@ public class ApiController {
             if (attribution.listingId() != null) {
                 requireExistingRecord("partner_listings", "id", attribution.listingId(), "Partner listing");
             }
-            price = partnerBookingPrice(attribution, type, start, end, price);
-            PaidDisplay paidDisplay = paidDisplay(body);
             int hotelRoomCount = type.equals("hotel")
                     ? integer(body.get("rooms"), 1) : 0;
-            if (type.equals("hotel") && hotelRoomCount < 1) {
+            if (type.equals("hotel")
+                    && (hotelRoomCount < 1 || hotelRoomCount > MAX_HOTEL_ROOMS)) {
                 throw new ResponseStatusException(
-                        HttpStatus.UNPROCESSABLE_ENTITY, "rooms must be at least one");
+                        HttpStatus.UNPROCESSABLE_ENTITY,
+                        "rooms must be between 1 and " + MAX_HOTEL_ROOMS);
             }
+            // Every reserved room is charged, not only the first one.
+            price = partnerBookingPrice(
+                    attribution, type, start, end, price, Math.max(1, hotelRoomCount));
+            PaidDisplay paidDisplay = paidDisplay(body);
             jdbc.queryForList("SELECT id FROM users WHERE id = ? FOR UPDATE", userId);
             if (hasBookingScheduleConflict(userId, type, title, start, end)) {
                 return ResponseEntity.status(HttpStatus.CONFLICT)
@@ -3442,7 +3455,7 @@ public class ApiController {
     private PartnerListingAttribution partnerListingAttribution(
             Object rawListingId, String requestedType) {
         if (rawListingId == null || text(rawListingId).isBlank()) {
-            return new PartnerListingAttribution(null, null, null);
+            return new PartnerListingAttribution(null, null, null, null);
         }
 
         long listingId;
@@ -3453,7 +3466,8 @@ public class ApiController {
                     HttpStatus.UNPROCESSABLE_ENTITY, "Invalid partner listing");
         }
         List<Map<String, Object>> listings = jdbc.queryForList("""
-                SELECT l.id, l.partner_id, l.type, l.active, l.price
+                SELECT l.id, l.partner_id, l.type, l.active, l.price,
+                       l.tax_and_fees_percentage
                 FROM partner_listings l
                 JOIN partners p ON p.id = l.partner_id AND p.status = 'active'
                 WHERE l.id = ?
@@ -3480,10 +3494,12 @@ public class ApiController {
                     HttpStatus.UNPROCESSABLE_ENTITY,
                     "Partner listing does not match the reservation type");
         }
+        Object taxAndFees = listing.get("tax_and_fees_percentage");
         return new PartnerListingAttribution(
                 number(listing.get("partner_id")),
                 number(listing.get("id")),
-                decimal(listing.get("price")));
+                decimal(listing.get("price")),
+                taxAndFees == null ? DEFAULT_HOTEL_TAX_AND_FEES : decimal(taxAndFees));
     }
 
     private BigDecimal partnerBookingPrice(
@@ -3492,16 +3508,27 @@ public class ApiController {
             OffsetDateTime start,
             OffsetDateTime end,
             BigDecimal clientPrice) {
+        return partnerBookingPrice(attribution, type, start, end, clientPrice, 1);
+    }
+
+    /** {@code rooms} multiplies a hotel stay; it is ignored for other types. */
+    private BigDecimal partnerBookingPrice(
+            PartnerListingAttribution attribution,
+            String type,
+            OffsetDateTime start,
+            OffsetDateTime end,
+            BigDecimal clientPrice,
+            int rooms) {
         if (attribution.listingId() == null) return clientPrice;
         long days = Math.max(1, java.time.temporal.ChronoUnit.DAYS.between(
                 start.toLocalDate(), end.toLocalDate()));
         BigDecimal price = switch (type) {
-            case "flight" -> attribution.price()
-                    .multiply(new BigDecimal("1.12"))
-                    .add(new BigDecimal("12"));
+            // The partner's own tax and fees rate, as the app shows it.
             case "hotel" -> attribution.price()
                     .multiply(BigDecimal.valueOf(days))
-                    .multiply(new BigDecimal("1.12"));
+                    .multiply(BigDecimal.valueOf(rooms))
+                    .multiply(BigDecimal.ONE.add(
+                            attribution.taxAndFeesPercentage().movePointLeft(2)));
             case "car" -> {
                 Map<String, Object> fees = jdbc.queryForMap("""
                         SELECT COALESCE(attributes ->> 'insurance_fee', '4') AS insurance_fee,
@@ -3583,7 +3610,8 @@ public class ApiController {
     }
 
     private record PartnerListingAttribution(
-            Long partnerId, Long listingId, BigDecimal price) {}
+            Long partnerId, Long listingId, BigDecimal price,
+            BigDecimal taxAndFeesPercentage) {}
 
     private void reserveHotelRooms(Long listingId, int roomCount) {
         if (!adjustListingInventory(listingId, "hotel_rooms", roomCount, false)) {

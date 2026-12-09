@@ -982,22 +982,72 @@ class PostgresMigrationIntegrationTest {
     }
 
     @Test
-    void flightBookingReservesPassengerInventoryAndReturnsGeneratedId() throws Exception {
+    void tripsEndpointRefusesPartnerFlightsAndLeavesTheirSeatsUnsold() throws Exception {
+        // It used to charge one economy seat and reserve passenger_count
+        // seats in any cabin; partner seats are sold at /bookings/confirm.
         long listing = listing("flight", "{\"seats_available\":5}");
-        JsonNode response = postJson("/api/trips", Map.of(
+        postJson("/api/trips", Map.of(
                 "origin_code", "MRA", "origin_city", "Misrata",
                 "destination_code", "MJI", "destination_city", "Tripoli",
                 "departure_date", "2035-11-10T10:00:00+02:00",
                 "arrival_date", "2035-11-10T11:00:00+02:00",
-                "flight_number", "ZT51", "partner_listing_id", listing, "passenger_count", 2), 201);
-        long id = response.path("trip").path("id").asLong();
-        assertTrue(id > 0);
-        assertEquals("3", jdbc.queryForObject(
-                "SELECT attributes ->> 'seats_available' FROM partner_listings WHERE id = ?", String.class, listing));
-        http.perform(delete("/api/trips/" + id).header("Authorization", "Bearer " + token))
-                .andExpect(status().isOk());
+                "flight_number", "ZT51", "seat_class", "First",
+                "partner_listing_id", listing, "passenger_count", 5), 422);
         assertEquals("5", jdbc.queryForObject(
                 "SELECT attributes ->> 'seats_available' FROM partner_listings WHERE id = ?", String.class, listing));
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM trips WHERE partner_listing_id = ?", Integer.class, listing));
+    }
+
+    long paidSimulatedAttempt(int amountUsd) throws Exception {
+        String sessionId = postJson("/api/payments/checkout",
+                Map.of("amount", amountUsd, "currency", "USD"), 200).path("session_id").asText();
+        return postJson("/api/payments/verify/" + sessionId,
+                Map.of("paid", true, "amount", amountUsd, "currency", "USD"), 201)
+                .path("attempt_id").asLong();
+    }
+
+    @Test
+    void hotelBookingChargesEveryReservedRoom() throws Exception {
+        long listing = listing("hotel", "{}");
+        // 100 a night x 2 nights x 2 rooms + 12% = 448.00; one room is 224.00.
+        Map<String, Object> underpaid = new java.util.HashMap<>(booking("hotel", listing));
+        underpaid.put("payment_attempt_id", paidSimulatedAttempt(224));
+        postJson("/api/bookings", underpaid, 402);
+        assertEquals(10, jdbc.queryForObject(
+                "SELECT available_rooms FROM partner_listings WHERE id = ?", Integer.class, listing));
+
+        Map<String, Object> tooManyRooms = new java.util.HashMap<>(booking("hotel", listing));
+        tooManyRooms.put("rooms", 11);
+        postJson("/api/bookings", tooManyRooms, 422);
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM bookings WHERE partner_listing_id = ?", Integer.class, listing));
+
+        Map<String, Object> paid = new java.util.HashMap<>(booking("hotel", listing));
+        paid.put("payment_attempt_id", paidSimulatedAttempt(448));
+        long id = postJson("/api/bookings", paid, 201).path("booking").path("id").asLong();
+        assertEquals(0, new java.math.BigDecimal("448.00").compareTo(jdbc.queryForObject(
+                "SELECT price FROM bookings WHERE id = ?", java.math.BigDecimal.class, id)));
+        assertEquals(8, jdbc.queryForObject(
+                "SELECT available_rooms FROM partner_listings WHERE id = ?", Integer.class, listing));
+    }
+
+    @Test
+    void hotelBookingChargesThePartnersOwnTaxAndFeesRate() throws Exception {
+        // 100 a night x 2 nights x 2 rooms = 400 before the partner's rate.
+        long dearer = listing("hotel", "{}");
+        jdbc.update("UPDATE partner_listings SET tax_and_fees_percentage = 20 WHERE id = ?", dearer);
+        Map<String, Object> underpaid = new java.util.HashMap<>(booking("hotel", dearer));
+        underpaid.put("payment_attempt_id", paidSimulatedAttempt(448)); // 400 + 12%, not + 20%
+        postJson("/api/bookings", underpaid, 402);
+
+        long cheaper = listing("hotel", "{}");
+        jdbc.update("UPDATE partner_listings SET tax_and_fees_percentage = 5 WHERE id = ?", cheaper);
+        Map<String, Object> paid = new java.util.HashMap<>(booking("hotel", cheaper));
+        paid.put("payment_attempt_id", paidSimulatedAttempt(420)); // 400 + 5%, as the app shows
+        long id = postJson("/api/bookings", paid, 201).path("booking").path("id").asLong();
+        assertEquals(0, new java.math.BigDecimal("420.00").compareTo(jdbc.queryForObject(
+                "SELECT price FROM bookings WHERE id = ?", java.math.BigDecimal.class, id)));
     }
 
     @Test

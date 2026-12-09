@@ -764,9 +764,9 @@ class ApiControllerTest {
                 .thenReturn(statement);
         creator.getValue().createPreparedStatement(connection);
 
-        verify(statement).setObject(10, java.time.OffsetDateTime.parse("2026-11-10T08:00Z"));
-        verify(statement).setObject(11, java.time.OffsetDateTime.parse("2026-11-20T13:00Z"));
-        verify(statement).setObject(20, "2026-11-10T11:00Z");
+        verify(statement).setObject(8, java.time.OffsetDateTime.parse("2026-11-10T08:00Z"));
+        verify(statement).setObject(9, java.time.OffsetDateTime.parse("2026-11-20T13:00Z"));
+        verify(statement).setObject(18, "2026-11-10T11:00Z");
     }
 
     @Test
@@ -798,7 +798,9 @@ class ApiControllerTest {
     }
 
     @Test
-    void aPartnerFlightBookingRequiresEnoughSeatsForEveryPassenger() {
+    void tripsEndpointRefusesPartnerFlightsSoNoSeatIsSoldBelowItsFare() {
+        // It used to charge one economy seat yet reserve passenger_count
+        // seats in any cabin. Partner seats are sold at /bookings/confirm.
         when(jdbc.queryForList(contains("FROM partner_listings l"), eq(51L)))
                 .thenReturn(List.of(Map.of(
                         "id", 51L,
@@ -806,8 +808,6 @@ class ApiControllerTest {
                         "type", "flight",
                         "active", true,
                         "price", 150)));
-        when(jdbc.queryForList(contains("WHERE user_id = ? AND LOWER(status)"), eq(7L)))
-                .thenReturn(List.of());
 
         ResponseStatusException error = assertThrows(
                 ResponseStatusException.class,
@@ -819,13 +819,14 @@ class ApiControllerTest {
                         "departure_date", "2026-11-10T08:00:00",
                         "arrival_date", "2026-11-10T10:00:00",
                         "flight_number", "YL-51",
+                        "seat_class", "First",
                         "partner_listing_id", 51,
-                        "passenger_count", 2), authenticatedRequest()));
+                        "passenger_count", 120), authenticatedRequest()));
 
-        assertEquals(409, error.getStatusCode().value());
-        verify(jdbc).queryForObject(
+        assertEquals(422, error.getStatusCode().value());
+        verify(jdbc, never()).queryForObject(
                 eq("SELECT public.zentrip_adjust_listing_inventory(?, ?, ?, ?)"),
-                eq(Boolean.class), eq(51L), eq("flight_seats"), eq(2), eq(false));
+                eq(Boolean.class), any(), any(), any(), any());
         verify(jdbc, never()).update(
                 any(org.springframework.jdbc.core.PreparedStatementCreator.class),
                 any(org.springframework.jdbc.support.KeyHolder.class));
@@ -1145,6 +1146,26 @@ class ApiControllerTest {
         verify(jdbc).queryForObject(
                 eq("SELECT public.zentrip_adjust_listing_inventory(?, ?, ?, ?)"),
                 eq(Boolean.class), eq(42L), eq("hotel_rooms"), eq(2), eq(false));
+    }
+
+    @Test
+    void hotelQuotesUseThePartnersTaxAndFeesRateOrTheColumnDefault() {
+        java.time.OffsetDateTime checkIn = java.time.OffsetDateTime.parse("2026-11-10T14:00:00Z");
+        java.time.OffsetDateTime checkOut = java.time.OffsetDateTime.parse("2026-11-12T12:00:00Z");
+        when(jdbc.queryForList(contains("FROM partner_listings l"), eq(42L)))
+                .thenReturn(List.of(Map.of(
+                        "id", 42L, "partner_id", 9L, "type", "hotel", "active", true,
+                        "price", 100, "tax_and_fees_percentage", new BigDecimal("5.00"))));
+        when(jdbc.queryForList(contains("FROM partner_listings l"), eq(43L)))
+                .thenReturn(List.of(Map.of(
+                        "id", 43L, "partner_id", 9L, "type", "hotel", "active", true,
+                        "price", 100)));
+
+        // 100 a night x 2 nights, plus the partner's 5%; 12% when it has none.
+        assertEquals(new BigDecimal("210.00"),
+                controller.quotePartnerListing(42L, "hotel", checkIn, checkOut));
+        assertEquals(new BigDecimal("224.00"),
+                controller.quotePartnerListing(43L, "hotel", checkIn, checkOut));
     }
 
     @Test
