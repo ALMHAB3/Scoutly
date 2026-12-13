@@ -128,6 +128,8 @@ public class PartnerController {
      * Car details entered by the partner: fixed values for the fields the
      * app filters on, bounded free text, a valid pickup point.
      */
+    static final java.math.BigDecimal MAX_CAR_FEE = new java.math.BigDecimal("10000");
+
     static void validateCarAttributes(Map<String, Object> attributes) {
         for (Map.Entry<String, Set<String>> choice : CAR_CHOICES.entrySet()) {
             Object raw = attributes.get(choice.getKey());
@@ -153,6 +155,24 @@ public class PartnerController {
                         HttpStatus.BAD_REQUEST, limit.getKey() + " is too long");
             }
             attributes.put(limit.getKey(), value);
+        }
+        // Fees are added to the rental price, so they must be ordinary
+        // non-negative amounts: a negative fee would lower or cancel the price.
+        for (String fee : List.of("insurance_fee", "service_fee")) {
+            Object raw = attributes.get(fee);
+            if (raw == null) continue;
+            java.math.BigDecimal amount;
+            try {
+                amount = new java.math.BigDecimal(raw.toString().trim());
+            } catch (NumberFormatException exception) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, fee + " must be a number");
+            }
+            if (amount.signum() < 0 || amount.compareTo(MAX_CAR_FEE) > 0) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, fee + " must be between 0 and " + MAX_CAR_FEE);
+            }
+            attributes.put(fee, amount.setScale(2, java.math.RoundingMode.HALF_UP));
         }
         Object doors = attributes.get("doors");
         if (doors != null) {

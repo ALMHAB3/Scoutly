@@ -34,6 +34,25 @@ class PartnerBookingPriceTest {
                 mock(OpenTripMapAttractionService.class));
 
     @Test
+    void negativeCarFeesStoredBeforeValidationNeverLowerThePrice() {
+        when(jdbc.queryForList(contains("FROM partner_listings l"), eq(21L)))
+                .thenReturn(List.of(Map.of(
+                        "id", 21L,
+                        "partner_id", 3L,
+                        "type", "car",
+                        "active", true,
+                        "price", new BigDecimal("50.00"))));
+        when(jdbc.queryForMap(contains("insurance_fee"), eq(21L)))
+                .thenReturn(Map.of("insurance_fee", "-900", "service_fee", "-5"));
+
+        BigDecimal price = controller.quotePartnerListing(21L, "car",
+                OffsetDateTime.parse("2026-11-10T10:00:00Z"),
+                OffsetDateTime.parse("2026-11-12T10:00:00Z"));
+
+        assertEquals(new BigDecimal("100.00"), price);
+    }
+
+    @Test
     void hotelBookingUsesCurrentPartnerRateAndStayLength() throws Exception {
         when(jdbc.queryForList(contains("FROM partner_listings l"), eq(44L)))
                 .thenReturn(List.of(Map.of(

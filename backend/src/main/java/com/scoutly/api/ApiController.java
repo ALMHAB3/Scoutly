@@ -3623,9 +3623,11 @@ public class ApiController {
                                COALESCE(attributes ->> 'service_fee', '10') AS service_fee
                         FROM partner_listings WHERE id = ?
                         """, attribution.listingId());
+                // Listings saved before fees were validated may hold
+                // negative values; never let a fee reduce the rental price.
                 yield attribution.price().multiply(BigDecimal.valueOf(days))
-                        .add(decimal(fees.get("insurance_fee")))
-                        .add(decimal(fees.get("service_fee")));
+                        .add(decimal(fees.get("insurance_fee")).max(BigDecimal.ZERO))
+                        .add(decimal(fees.get("service_fee")).max(BigDecimal.ZERO));
             }
             default -> attribution.price();
         };

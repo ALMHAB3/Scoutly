@@ -176,6 +176,19 @@ class PackageControllerTest {
     }
 
     @Test
+    void aNegativelyPricedCarCannotTurnThePackageIntoAFreeOne() {
+        when(bookings.quotePartnerListing(eq(21L), eq("car"), any(), any()))
+                .thenReturn(new BigDecimal("-268.80"));
+
+        ResponseEntity<?> response = controller.confirm(
+                body(List.of(hotel("268.80"), car("-268.80"))), user());
+
+        assertEquals(409, response.getStatusCode().value());
+        assertEquals("PACKAGE_ITEM_UNAVAILABLE", ((Map<?, ?>) response.getBody()).get("message"));
+        verify(bookings, never()).lockPackagePayment(anyMap(), anyLong());
+    }
+
+    @Test
     void aRepeatedConfirmationReturnsTheFirstResult() {
         when(jdbc.queryForList(contains("details ->> 'package_id'"), eq(42L), eq(packageId)))
                 .thenReturn(List.of(Map.of("id", 800L, "ref_code", "PK-1", "price",
