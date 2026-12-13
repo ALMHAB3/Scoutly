@@ -3,6 +3,7 @@ package com.scoutly.api;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -200,6 +201,26 @@ class AdminControllerTest {
                         authenticatedRequest()));
 
         assertEquals(400, exception.getStatusCode().value());
+    }
+
+    @Test
+    void addPartnerRefusesAnEmailSharedByCaseVariantAccounts() {
+        when(jdbc.queryForObject("SELECT role FROM users WHERE id = ?", String.class, 7L))
+                .thenReturn("admin");
+        when(jdbc.query(contains("WHERE LOWER(email) = ?"), any(RowMapper.class), eq("supplier@acme.example")))
+                .thenReturn(List.of(11L, 12L));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> controller.addPartner(Map.of(
+                        "name", "Acme Hotels",
+                        "email", "Supplier@acme.example",
+                        "service_type", "hotel"),
+                        authenticatedRequest()));
+
+        assertEquals(409, exception.getStatusCode().value());
+        verify(jdbc, never()).queryForObject(contains("INSERT INTO partners"), eq(Long.class), any(Object[].class));
+        verify(jdbc, never()).update(contains("SET role = 'partner'"), any(Object[].class));
     }
 
     @Test

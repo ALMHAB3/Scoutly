@@ -188,6 +188,12 @@ class PartnerControllerTest {
         assertEquals(4, car.get("doors"));
         assertEquals("3.0L", car.get("engine"));
 
+        Map<String, Object> fees = new java.util.HashMap<>(Map.of(
+                "insurance_fee", "4", "service_fee", 0));
+        PartnerController.validateCarAttributes(fees);
+        assertEquals(new java.math.BigDecimal("4.00"), fees.get("insurance_fee"));
+        assertEquals(new java.math.BigDecimal("0.00"), fees.get("service_fee"));
+
         for (Map<String, Object> bad : List.<Map<String, Object>>of(
                 Map.of("category", "spaceship"),
                 Map.of("transmission", "semi"),
@@ -195,7 +201,11 @@ class PartnerControllerTest {
                 Map.of("has_bluetooth", "yes"),
                 Map.of("latitude", 120, "longitude", 13),
                 Map.of("latitude", 0, "longitude", 0),
-                Map.of("color", "x".repeat(61)))) {
+                Map.of("color", "x".repeat(61)),
+                Map.of("insurance_fee", "-500"),
+                Map.of("service_fee", -1),
+                Map.of("service_fee", "lots"),
+                Map.of("insurance_fee", "10000.01"))) {
             assertThrows(ResponseStatusException.class,
                     () -> PartnerController.validateCarAttributes(
                             new java.util.HashMap<>(bad)),

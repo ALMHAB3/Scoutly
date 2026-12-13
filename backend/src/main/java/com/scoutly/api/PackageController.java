@@ -216,6 +216,15 @@ public class PackageController {
                         "type", item.type(),
                         "detail", exception.getReason() == null ? "" : exception.getReason())));
             }
+            // A flight, stay or car is always sold at a price. A zero or
+            // negative live price means bad listing data, and booking it
+            // would let the package skip payment.
+            if (!"visa".equals(item.type()) && (live == null || live.signum() <= 0)) {
+                return new Pricing(null, null, ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                        "message", "PACKAGE_ITEM_UNAVAILABLE",
+                        "type", item.type(),
+                        "detail", "The listing has no valid price")));
+            }
             livePrices.add(live);
             if (live != null) liveTotal = liveTotal.add(live);
             if (!samePrice(item.quoted(), live)) {

@@ -38,8 +38,9 @@ For an existing database, first run the read-only schema/policy inspection query
 12. `backend/src/main/resources/migrations/20261122_app_settings.sql` — admin-managed settings such as the USD → LYD reference rate.
 13. `backend/src/main/resources/migrations/20261130_visa_applications.sql` — Libyan visa applications; apply before releasing the Visa screen.
 14. `backend/src/main/resources/migrations/20261201_ai_chat_message_payload.sql` — adds `ai_chat_messages.payload` so Scoutly AI package cards are kept with the chat history. The chat works without it (text only is stored).
+15. `backend/src/main/resources/migrations/20261213_flight_seat_occupancy.sql` — flight-wide seat occupancy and expired-hold cleanup as database functions, so every customer sees seats held by others. **Apply before deploying the backend that uses it**: the seat map and seat reservation call these functions.
 
-Shortcut: `backend/scripts/supabase_sync_to_project.sql` contains steps 1–14 plus a guarded cleanup, in this order, and is safe to rerun. Paste it into SQL Editor after taking a backup; its last result must show `OK` on every row.
+Shortcut: `backend/scripts/supabase_sync_to_project.sql` contains steps 1–15 (and the payment migrations) plus a guarded cleanup, in this order, and is safe to rerun. Paste it into SQL Editor after taking a backup; its last result must show `OK` on every row.
 
 The feature migrations are transactional and safe to rerun after a successful commit. Do not mark an older migration as applied merely because a similarly named table exists; verify its columns, policies, grants, and helper functions first. The backend does not run production migrations automatically. After applying, confirm `zentrip_api_runtime` is `NOLOGIN` and `NOBYPASSRLS`, the database login can `SET ROLE zentrip_api_runtime`, and the visit tables deny direct `anon`/`authenticated` access while runtime API calls still work. If `SUPABASE_DB_USER` is not `postgres`, verify it can assume the runtime role.
 

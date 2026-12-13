@@ -241,14 +241,19 @@ public class ApiController {
         if (name.isBlank() || !email.contains("@") || password.length() < 8 || !password.equals(confirmation)) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Invalid registration details");
         }
-        setLocalRlsSetting("app.auth_email", email.trim().toLowerCase(Locale.ROOT));
-        if (jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE email = ?", Integer.class, email) > 0) {
+        // Emails are stored lower-cased and compared without case, so
+        // "Supplier@x" cannot be registered next to "supplier@x" and later be
+        // picked up by case-insensitive lookups (login, partner promotion).
+        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+        setLocalRlsSetting("app.auth_email", normalizedEmail);
+        if (jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE LOWER(email) = ?",
+                Integer.class, normalizedEmail) > 0) {
             return ResponseEntity.unprocessableEntity().body(validationError(
                     "email", "The email has already been taken."));
         }
         String photoUrl = profilePhotoStorage.store(photo);
         long id = insert("INSERT INTO users (name, email, phone, password, created_at, updated_at) VALUES (?, ?, ?, ?, NOW(), NOW())",
-                name, email, phone, passwords.encode(password));
+                name, normalizedEmail, phone, passwords.encode(password));
         if (photoUrl != null) saveProfilePhotoUrl(id, photoUrl);
         return ResponseEntity.status(HttpStatus.CREATED).body(authPayload(id, request));
     }
@@ -1618,10 +1623,7 @@ public class ApiController {
         requireUserId(request);
         Map<String, Object> listing = flightListing(flightId, false);
         List<String> occupied = occupiedFlightSeats(flightId);
-        Integer holds = jdbc.queryForObject("""
-                SELECT COUNT(*) FROM flight_seat_holds
-                WHERE flight_listing_id = ? AND status = 'reserved' AND expires_at > NOW()
-                """, Integer.class, flightId);
+        Integer holds = activeFlightSeatHolds(flightId);
         return FlightSeatConfiguration.response(listing, occupied, holds == null ? 0 : holds);
     }
 
@@ -1635,11 +1637,10 @@ public class ApiController {
         Map<String, Object> listing = flightListing(flightId, true);
         List<String> seats = validatedFlightSeats(body.get("seats"), listing);
 
-        jdbc.update("""
-                DELETE FROM flight_seat_holds
-                WHERE flight_listing_id = ? AND status = 'reserved'
-                  AND expires_at <= NOW()
-                """, flightId);
+        // Row-level security hides other customers' holds, so expired holds
+        // are released through a database function that sees all of them.
+        jdbc.queryForObject("SELECT public.zentrip_release_expired_seat_holds(?)",
+                Integer.class, flightId);
         jdbc.update("""
                 DELETE FROM flight_seat_holds
                 WHERE flight_listing_id = ? AND user_id = ? AND status = 'reserved'
@@ -1650,11 +1651,7 @@ public class ApiController {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "One or more selected seats are already taken");
         }
-        int activeHolds = jdbc.queryForObject("""
-                SELECT COUNT(*) FROM flight_seat_holds
-                WHERE flight_listing_id = ? AND status = 'reserved'
-                  AND expires_at > NOW()
-                """, Integer.class, flightId);
+        int activeHolds = activeFlightSeatHolds(flightId);
         int availableSeats = integer(listing.get("seats_available"), 0);
         if (availableSeats < activeHolds + seats.size()) {
             throw new ResponseStatusException(
@@ -2190,15 +2187,24 @@ public class ApiController {
         return FlightSeatConfiguration.EXTRAS.getOrDefault(extra, BigDecimal.ZERO);
     }
 
+    /**
+     * Every confirmed or live-reserved seat of the flight, from all customers.
+     * A plain query on flight_seat_holds would return only the caller's own
+     * holds under row-level security; the database function returns seat
+     * numbers for the whole flight without saying who holds them.
+     */
     private List<String> occupiedFlightSeats(long flightId) {
-        return jdbc.queryForList("""
-                SELECT seat_number
-                FROM flight_seat_holds
-                WHERE flight_listing_id = ?
-                  AND (status = 'confirmed'
-                       OR (status = 'reserved' AND expires_at > NOW()))
-                ORDER BY seat_number
-                """, String.class, flightId);
+        return jdbc.queryForList(
+                "SELECT seat_number FROM public.zentrip_flight_seat_occupancy(?)",
+                String.class, flightId);
+    }
+
+    private int activeFlightSeatHolds(long flightId) {
+        Integer holds = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM public.zentrip_flight_seat_occupancy(?)
+                WHERE status = 'reserved'
+                """, Integer.class, flightId);
+        return holds == null ? 0 : holds;
     }
 
     private BigDecimal flightFare(Map<String, Object> listing, String seatClass) {
@@ -2870,6 +2876,7 @@ public class ApiController {
             if (attribution.listingId() != null) {
                 requireExistingRecord("partner_listings", "id", attribution.listingId(), "Partner listing");
             }
+            TransferTerms terms = transferTerms(attribution.listingId(), body);
             BigDecimal price = partnerBookingPrice(
                     attribution,
                     "transfer",
@@ -2886,10 +2893,10 @@ public class ApiController {
                     pickup_time, price, passengers, status, created_at, updated_at)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
                     """, userId, attribution.partnerId(), attribution.listingId(),
-                    required(body, "provider_name"), required(body, "vehicle_type"),
-                    required(body, "pickup_location"), required(body, "dropoff_location"),
+                    terms.providerName(), terms.vehicleType(),
+                    terms.pickupLocation(), terms.dropoffLocation(),
                     pickupTime, price,
-                    integer(body.get("passengers"), 1), value(body, "status", "confirmed"));
+                    terms.passengers(), "confirmed");
             jdbc.update(
                     "INSERT INTO transfer_schedules (transfer_id, duration_minutes) VALUES (?, ?)",
                     id, durationMinutes);
@@ -2907,6 +2914,88 @@ public class ApiController {
             LOG.error("Transfer creation failed for user {}", userId, exception);
             throw new ResponseStatusException(
                     HttpStatus.INTERNAL_SERVER_ERROR, "Unable to create transfer", exception);
+        }
+    }
+
+    /** Largest party a transfer can carry when no partner listing says otherwise. */
+    static final int MAX_TRANSFER_PASSENGERS = 20;
+    private static final int TRANSFER_TEXT_LIMIT = 255;
+
+    private record TransferTerms(
+            String providerName, String vehicleType,
+            String pickupLocation, String dropoffLocation, int passengers) {}
+
+    /**
+     * What a transfer booking stores. For a partner listing the provider,
+     * vehicle and route cities come from the listing, so a customer cannot
+     * buy a cheap listing and book a different route or a bigger party.
+     * The customer's own pickup and drop-off addresses are kept next to the
+     * listing's city as detail for the driver.
+     */
+    private TransferTerms transferTerms(Long listingId, Map<String, Object> body) {
+        String provider = boundedText(required(body, "provider_name"), "provider_name");
+        String vehicle = boundedText(required(body, "vehicle_type"), "vehicle_type");
+        String pickup = boundedText(required(body, "pickup_location"), "pickup_location");
+        String dropoff = boundedText(required(body, "dropoff_location"), "dropoff_location");
+        int passengers = integer(body.get("passengers"), 1);
+        int maxPassengers = MAX_TRANSFER_PASSENGERS;
+
+        if (listingId != null) {
+            List<Map<String, Object>> rows = jdbc.queryForList("""
+                    SELECT p.name AS partner_name,
+                           l.attributes ->> 'vehicle_type' AS vehicle_type,
+                           l.attributes ->> 'pickup_location' AS pickup_location,
+                           l.attributes ->> 'dropoff_location' AS dropoff_location,
+                           l.attributes ->> 'max_passengers' AS max_passengers
+                    FROM partner_listings l
+                    JOIN partners p ON p.id = l.partner_id
+                    WHERE l.id = ?
+                    """, listingId);
+            if (rows.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Partner listing not found");
+            }
+            Map<String, Object> listing = rows.getFirst();
+            provider = value(listing.get("partner_name"), provider);
+            String listingVehicle = text(listing.get("vehicle_type")).trim();
+            vehicle = listingVehicle.isEmpty() ? "sedan" : listingVehicle;
+            pickup = routePoint(text(listing.get("pickup_location")), pickup);
+            dropoff = routePoint(text(listing.get("dropoff_location")), dropoff);
+            maxPassengers = positiveInteger(listing.get("max_passengers"), 4);
+        }
+        if (passengers < 1 || passengers > maxPassengers) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY, "TRANSFER_TOO_MANY_PASSENGERS");
+        }
+        return new TransferTerms(provider, vehicle, pickup, dropoff, passengers);
+    }
+
+    /** The listing's city, followed by the customer's address when it adds detail. */
+    static String routePoint(String listingCity, String customerText) {
+        String city = listingCity == null ? "" : listingCity.trim();
+        String detail = customerText == null ? "" : customerText.trim();
+        if (city.isEmpty()) return detail;
+        if (detail.isEmpty() || detail.equalsIgnoreCase(city)) return city;
+        String combined = city + " — " + detail;
+        return combined.length() <= TRANSFER_TEXT_LIMIT
+                ? combined
+                : combined.substring(0, TRANSFER_TEXT_LIMIT);
+    }
+
+    private static String boundedText(String value, String field) {
+        String trimmed = value.trim();
+        if (trimmed.length() > TRANSFER_TEXT_LIMIT) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY, field + " is too long");
+        }
+        return trimmed;
+    }
+
+    private static int positiveInteger(Object value, int fallback) {
+        try {
+            int parsed = Integer.parseInt(text(value).trim());
+            return parsed > 0 ? parsed : fallback;
+        } catch (NumberFormatException exception) {
+            return fallback;
         }
     }
 
@@ -3535,9 +3624,11 @@ public class ApiController {
                                COALESCE(attributes ->> 'service_fee', '10') AS service_fee
                         FROM partner_listings WHERE id = ?
                         """, attribution.listingId());
+                // Listings saved before fees were validated may hold
+                // negative values; never let a fee reduce the rental price.
                 yield attribution.price().multiply(BigDecimal.valueOf(days))
-                        .add(decimal(fees.get("insurance_fee")))
-                        .add(decimal(fees.get("service_fee")));
+                        .add(decimal(fees.get("insurance_fee")).max(BigDecimal.ZERO))
+                        .add(decimal(fees.get("service_fee")).max(BigDecimal.ZERO));
             }
             default -> attribution.price();
         };
