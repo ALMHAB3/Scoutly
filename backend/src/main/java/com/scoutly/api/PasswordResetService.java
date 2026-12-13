@@ -28,6 +28,12 @@ public class PasswordResetService {
     private static final int CODE_ATTEMPT_LIMIT = 5;
     private static final long CODE_LIFETIME_SECONDS = 10 * 60;
     private static final long RESEND_INTERVAL_SECONDS = 60;
+    /**
+     * Wrong guesses are counted per email over this window, across resends.
+     * A row whose guesses are used up is kept (not deleted) until the window
+     * passes, so asking for a new code cannot reset the count.
+     */
+    private static final long LOCKOUT_SECONDS = 15 * 60;
 
     private final JdbcTemplate jdbc;
     private final JavaMailSender mailSender;
@@ -58,7 +64,7 @@ public class PasswordResetService {
         requireDeliveryConfiguration();
         String normalizedEmail = normalizeEmail(email);
         setLocalRlsSetting("app.auth_email", normalizedEmail);
-        if (isRecentlyRequested(normalizedEmail)) return;
+        if (isRecentlyRequested(normalizedEmail) || isLockedOut(normalizedEmail)) return;
 
         Integer userCount = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM users WHERE email = ?", Integer.class, normalizedEmail);
@@ -73,12 +79,17 @@ public class PasswordResetService {
                     code_hash = EXCLUDED.code_hash,
                     created_at = EXCLUDED.created_at,
                     expires_at = EXCLUDED.expires_at,
-                    attempts = 0
+                    -- a resend keeps the wrong guesses made in the lockout window
+                    attempts = CASE
+                        WHEN password_reset_codes.created_at > ? THEN password_reset_codes.attempts
+                        ELSE 0
+                    END
                 """,
                 normalizedEmail,
                 hashCode(normalizedEmail, code),
                 Timestamp.from(now),
-                Timestamp.from(now.plusSeconds(CODE_LIFETIME_SECONDS)));
+                Timestamp.from(now.plusSeconds(CODE_LIFETIME_SECONDS)),
+                Timestamp.from(now.minusSeconds(LOCKOUT_SECONDS)));
 
         try {
             SimpleMailMessage message = new SimpleMailMessage();
@@ -109,8 +120,9 @@ public class PasswordResetService {
         Map<String, Object> row = rows.getFirst();
         Timestamp expiresAt = (Timestamp) row.get("expires_at");
         int attempts = ((Number) row.get("attempts")).intValue();
+        // Expired or used-up codes are left in place: the row is what keeps
+        // the lockout and the resend cooldown in force.
         if (expiresAt.toInstant().isBefore(Instant.now()) || attempts >= CODE_ATTEMPT_LIMIT) {
-            deleteCode(normalizedEmail);
             return false;
         }
 
@@ -120,7 +132,6 @@ public class PasswordResetService {
                 hashCode(normalizedEmail, code).getBytes(StandardCharsets.US_ASCII))) {
             jdbc.update("UPDATE password_reset_codes SET attempts = attempts + 1 WHERE email = ?",
                     normalizedEmail);
-            if (attempts + 1 >= CODE_ATTEMPT_LIMIT) deleteCode(normalizedEmail);
             return false;
         }
         return true;
@@ -160,6 +171,18 @@ public class PasswordResetService {
                 Integer.class,
                 email,
                 Timestamp.from(Instant.now().minusSeconds(RESEND_INTERVAL_SECONDS)));
+        return count != null && count > 0;
+    }
+
+    private boolean isLockedOut(String email) {
+        Integer count = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM password_reset_codes
+                WHERE email = ? AND attempts >= ? AND created_at > ?
+                """,
+                Integer.class,
+                email,
+                CODE_ATTEMPT_LIMIT,
+                Timestamp.from(Instant.now().minusSeconds(LOCKOUT_SECONDS)));
         return count != null && count > 0;
     }
 
