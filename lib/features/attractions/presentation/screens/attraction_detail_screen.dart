@@ -125,9 +125,7 @@ class _AttractionDetailScreenState extends State<AttractionDetailScreen> {
       setState(() => _isBooking = false);
       AppSnackbar.error(
         context,
-        createResult.errorMessage == 'BOOKING_SCHEDULE_CONFLICT'
-            ? l10n.bookingScheduleConflict
-            : createResult.errorMessage ?? l10n.genericError,
+        createResult.errorMessage ?? l10n.genericError,
       );
       return;
     }
