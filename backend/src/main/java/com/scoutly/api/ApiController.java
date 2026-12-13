@@ -1623,10 +1623,7 @@ public class ApiController {
         requireUserId(request);
         Map<String, Object> listing = flightListing(flightId, false);
         List<String> occupied = occupiedFlightSeats(flightId);
-        Integer holds = jdbc.queryForObject("""
-                SELECT COUNT(*) FROM flight_seat_holds
-                WHERE flight_listing_id = ? AND status = 'reserved' AND expires_at > NOW()
-                """, Integer.class, flightId);
+        Integer holds = activeFlightSeatHolds(flightId);
         return FlightSeatConfiguration.response(listing, occupied, holds == null ? 0 : holds);
     }
 
@@ -1640,11 +1637,10 @@ public class ApiController {
         Map<String, Object> listing = flightListing(flightId, true);
         List<String> seats = validatedFlightSeats(body.get("seats"), listing);
 
-        jdbc.update("""
-                DELETE FROM flight_seat_holds
-                WHERE flight_listing_id = ? AND status = 'reserved'
-                  AND expires_at <= NOW()
-                """, flightId);
+        // Row-level security hides other customers' holds, so expired holds
+        // are released through a database function that sees all of them.
+        jdbc.queryForObject("SELECT public.zentrip_release_expired_seat_holds(?)",
+                Integer.class, flightId);
         jdbc.update("""
                 DELETE FROM flight_seat_holds
                 WHERE flight_listing_id = ? AND user_id = ? AND status = 'reserved'
@@ -1655,11 +1651,7 @@ public class ApiController {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "One or more selected seats are already taken");
         }
-        int activeHolds = jdbc.queryForObject("""
-                SELECT COUNT(*) FROM flight_seat_holds
-                WHERE flight_listing_id = ? AND status = 'reserved'
-                  AND expires_at > NOW()
-                """, Integer.class, flightId);
+        int activeHolds = activeFlightSeatHolds(flightId);
         int availableSeats = integer(listing.get("seats_available"), 0);
         if (availableSeats < activeHolds + seats.size()) {
             throw new ResponseStatusException(
@@ -2195,15 +2187,24 @@ public class ApiController {
         return FlightSeatConfiguration.EXTRAS.getOrDefault(extra, BigDecimal.ZERO);
     }
 
+    /**
+     * Every confirmed or live-reserved seat of the flight, from all customers.
+     * A plain query on flight_seat_holds would return only the caller's own
+     * holds under row-level security; the database function returns seat
+     * numbers for the whole flight without saying who holds them.
+     */
     private List<String> occupiedFlightSeats(long flightId) {
-        return jdbc.queryForList("""
-                SELECT seat_number
-                FROM flight_seat_holds
-                WHERE flight_listing_id = ?
-                  AND (status = 'confirmed'
-                       OR (status = 'reserved' AND expires_at > NOW()))
-                ORDER BY seat_number
-                """, String.class, flightId);
+        return jdbc.queryForList(
+                "SELECT seat_number FROM public.zentrip_flight_seat_occupancy(?)",
+                String.class, flightId);
+    }
+
+    private int activeFlightSeatHolds(long flightId) {
+        Integer holds = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM public.zentrip_flight_seat_occupancy(?)
+                WHERE status = 'reserved'
+                """, Integer.class, flightId);
+        return holds == null ? 0 : holds;
     }
 
     private BigDecimal flightFare(Map<String, Object> listing, String seatClass) {

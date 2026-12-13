@@ -1715,12 +1715,11 @@ public class PartnerController {
                     !previousLayout.equals(text(listingAttributes.get("seat_layout")))
                             || previousRows != intValue(listingAttributes.get("seat_rows"));
             if (aircraftLayoutChanged) {
-                Integer occupiedSeats = jdbc.queryForObject("""
-                        SELECT COUNT(*) FROM flight_seat_holds
-                        WHERE flight_listing_id = ?
-                          AND (status = 'confirmed'
-                               OR (status = 'reserved' AND expires_at > NOW()))
-                        """, Integer.class, id);
+                // Counted through the occupancy function: row-level security
+                // hides customers' seat holds from a plain partner query.
+                Integer occupiedSeats = jdbc.queryForObject(
+                        "SELECT COUNT(*) FROM public.zentrip_flight_seat_occupancy(?)",
+                        Integer.class, id);
                 if (occupiedSeats != null && occupiedSeats > 0) {
                     throw new ResponseStatusException(
                             HttpStatus.CONFLICT,

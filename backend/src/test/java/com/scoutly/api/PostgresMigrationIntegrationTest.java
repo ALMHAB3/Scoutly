@@ -1118,6 +1118,42 @@ class PostgresMigrationIntegrationTest {
     }
 
     @Test
+    void customersSeeAndRespectSeatsHeldByOtherCustomers() throws Exception {
+        long flight = listing("flight", """
+                {"seat_layout":"2-2","seat_rows":16,"seats_available":50}
+                """);
+        long other = jdbc.queryForObject("""
+                INSERT INTO users (name, email, password)
+                VALUES ('Other Customer', ?, 'unused-test-hash') RETURNING id
+                """, Long.class, UUID.randomUUID() + "@example.invalid");
+        jdbc.update("""
+                INSERT INTO flight_seat_holds
+                    (flight_listing_id,user_id,seat_number,status,expires_at)
+                VALUES (?,?,'1A','confirmed',NOW()+INTERVAL '15 minutes'),
+                       (?,?,'9D','reserved',NOW()+INTERVAL '15 minutes'),
+                       (?,?,'9A','reserved',NOW()-INTERVAL '1 minute')
+                """, flight, other, flight, other, flight, other);
+
+        // Row-level security hides the other customer's rows, but the seat map
+        // must still show their confirmed and live seats as taken.
+        http.perform(get("/api/flights/" + flight + "/seats").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.occupied_seats.length()").value(2))
+                .andExpect(jsonPath("$.occupied_seats[0]").value("1A"))
+                .andExpect(jsonPath("$.occupied_seats[1]").value("9D"));
+
+        // A seat someone else holds is refused cleanly, not with a database error.
+        postJson("/api/flights/" + flight + "/seats/reserve", Map.of("seats", java.util.List.of("9D")), 409);
+
+        // An expired hold of another customer is released and the seat can be taken.
+        postJson("/api/flights/" + flight + "/seats/reserve", Map.of("seats", java.util.List.of("9A")), 200);
+        assertEquals(userId, jdbc.queryForObject("""
+                SELECT user_id FROM flight_seat_holds
+                WHERE flight_listing_id = ? AND seat_number = '9A'
+                """, Long.class, flight));
+    }
+
+    @Test
     void seatMapKeepsActualCabinsAndOffersEveryFareClass() throws Exception {
         long flight = listing("flight", """
                 {"seat_layout":"3-3","seat_rows":30,"seats_available":10}
