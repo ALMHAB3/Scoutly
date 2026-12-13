@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/features/home/presentation/widgets/scoutly_fact_buddy.dart';
+import 'package:scoutly/features/home/presentation/widgets/scoutly_facts.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 
 Widget _host() => const MaterialApp(
@@ -78,5 +79,34 @@ void main() {
             tester.element(find.byIcon(Icons.chevron_left_rounded))),
         TextDirection.ltr);
     expect(find.text('هل تعلم · ليبتس ماغنا'), findsNothing);
+  });
+
+  test('the bot has 57 facts, the same in Arabic and English', () {
+    expect(scoutlyFactsAr.length, 57);
+    expect(scoutlyFactsEn.length, scoutlyFactsAr.length);
+    final arabic = RegExp(r'[\u0600-\u06FF]');
+    for (var i = 0; i < scoutlyFactsAr.length; i++) {
+      final ar = scoutlyFactsAr[i];
+      final en = scoutlyFactsEn[i];
+      expect(arabic.hasMatch(ar.place) && arabic.hasMatch(ar.text), isTrue,
+          reason: 'Arabic fact $i');
+      expect(arabic.hasMatch(en.place) || arabic.hasMatch(en.text), isFalse,
+          reason: 'English fact $i');
+      expect(ar.text.length, lessThan(150), reason: 'Arabic fact $i');
+      expect(en.text.length, lessThan(150), reason: 'English fact $i');
+    }
+    final pairs = {for (final f in scoutlyFactsEn) '${f.place}|${f.text}'};
+    expect(pairs.length, scoutlyFactsEn.length, reason: 'no repeated fact');
+  });
+
+  testWidgets('the bot keeps blinking and stops cleanly when removed',
+      (tester) async {
+    await tester.pumpWidget(_host());
+    // Several blink cycles go by without errors.
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
   });
 }

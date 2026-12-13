@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import 'scoutly_facts.dart';
 
 /// البوت يطل من حافة الشاشة اليمنى وتخرج من فمه سحابة بمعلومة تاريخية عن ليبيا.
 /// الضغط على السحابة أو البوت ينقل إلى المعلومة التالية. زر الإغلاق يطوي
@@ -33,46 +35,6 @@ class ScoutlyFactBuddy extends StatefulWidget {
   @override
   State<ScoutlyFactBuddy> createState() => _ScoutlyFactBuddyState();
 }
-
-class _Fact {
-  final String place;
-  final String text;
-  const _Fact(this.place, this.text);
-}
-
-const _factsAr = [
-  _Fact('ليبتس ماغنا',
-      'مدينة فينيقية الأصل قرب الخمس، وُلد فيها الإمبراطور سيبتيموس سيفيروس، وهي تراث عالمي لليونسكو منذ ١٩٨٢'),
-  _Fact('قورينا',
-      'أسّسها مستوطنون إغريق من جزيرة ثيرا نحو ٦٣١ ق.م قرب شحات، وهي تراث عالمي لليونسكو منذ ١٩٨٢'),
-  _Fact('طرابلس',
-      'بدأت مدينة فينيقية باسم أويا في القرن السابع ق.م، واسمها من اليونانية «تريبوليس» أي المدن الثلاث'),
-  _Fact('غدامس',
-      'تُلقّب بلؤلؤة الصحراء، بيوتها الطينية متلاصقة وممراتها مسقوفة تحمي من الحر، وهي تراث عالمي لليونسكو منذ ١٩٨٦'),
-  _Fact('صبراتة',
-      'مدينة فينيقية ثم رومانية غرب طرابلس، يشتهر مسرحها الروماني القريب من البحر، وهي تراث عالمي لليونسكو منذ ١٩٨٢'),
-  _Fact('تادرارت أكاكوس',
-      'جبال قرب غات فيها آلاف الرسوم الصخرية، يعود بعضها إلى نحو ١٢ ألف سنة ق.م، وهي تراث عالمي لليونسكو منذ ١٩٨٥'),
-  _Fact('قوس ماركوس أوريليوس',
-      'قوس روماني في المدينة القديمة بطرابلس، بُني نحو ١٦٣–١٦٤م تكريماً للإمبراطور ماركوس أوريليوس'),
-];
-
-const _factsEn = [
-  _Fact('Leptis Magna',
-      'A Phoenician-origin city near Khoms, birthplace of Emperor Septimius Severus and a UNESCO World Heritage site since 1982'),
-  _Fact('Cyrene',
-      'Founded by Greek settlers from Thera around 631 BCE near Shahhat, and a UNESCO World Heritage site since 1982'),
-  _Fact('Tripoli',
-      'Began as the Phoenician city of Oea in the 7th century BCE. Its name comes from Greek Tripolis, meaning three cities'),
-  _Fact('Ghadames',
-      'Called the pearl of the desert: its mud-brick houses are joined and its lanes roofed against the heat. A UNESCO World Heritage site since 1986'),
-  _Fact('Sabratha',
-      'A Phoenician, then Roman, city west of Tripoli, known for its Roman theatre near the sea. A UNESCO World Heritage site since 1982'),
-  _Fact('Tadrart Acacus',
-      'Mountains near Ghat with thousands of rock paintings, some from around 12,000 BCE. A UNESCO World Heritage site since 1985'),
-  _Fact('Arch of Marcus Aurelius',
-      "A Roman arch in Tripoli's old city, built around 163–164 CE in honour of Emperor Marcus Aurelius"),
-];
 
 class _ScoutlyFactBuddyState extends State<ScoutlyFactBuddy>
     with TickerProviderStateMixin {
@@ -115,9 +77,36 @@ class _ScoutlyFactBuddyState extends State<ScoutlyFactBuddy>
   /// one starts (fast taps).
   int _sequence = 0;
 
+  /// 0 = eyes open, 1 = shut. Runs one quick blink at a time.
+  late final AnimationController _blink = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 90),
+    reverseDuration: const Duration(milliseconds: 120),
+  );
+  Timer? _nextBlink;
+  final _random = Random();
+
+  /// Waits a natural, uneven pause, then blinks (now and then twice).
+  void _scheduleBlink() {
+    _nextBlink?.cancel();
+    final wait = Duration(milliseconds: 2400 + _random.nextInt(3200));
+    _nextBlink = Timer(wait, () async {
+      if (!mounted) return;
+      final times = _random.nextInt(5) == 0 ? 2 : 1;
+      for (var i = 0; i < times; i++) {
+        if (!mounted) return;
+        await _blink.forward(from: 0).orCancel.catchError((_) {});
+        if (!mounted) return;
+        await _blink.reverse().orCancel.catchError((_) {});
+      }
+      if (mounted) _scheduleBlink();
+    });
+  }
+
   @override
   void initState() {
     super.initState();
+    _scheduleBlink();
     _autoHide = Timer(autoHideAfter, () {
       if (mounted) _bubble.reverse();
     });
@@ -128,6 +117,8 @@ class _ScoutlyFactBuddyState extends State<ScoutlyFactBuddy>
     _autoHide?.cancel();
     _bubble.dispose();
     _tuck.dispose();
+    _nextBlink?.cancel();
+    _blink.dispose();
     super.dispose();
   }
 
@@ -171,7 +162,7 @@ class _ScoutlyFactBuddyState extends State<ScoutlyFactBuddy>
   @override
   Widget build(BuildContext context) {
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
-    final facts = isAr ? _factsAr : _factsEn;
+    final facts = isAr ? scoutlyFactsAr : scoutlyFactsEn;
     final fact = facts[_index % facts.length];
     final label = isAr ? 'هل تعلم' : 'Did you know';
     final closeLabel = isAr ? 'إغلاق' : 'Close';
@@ -208,10 +199,13 @@ class _ScoutlyFactBuddyState extends State<ScoutlyFactBuddy>
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onTap: () => _onBotTap(facts.length),
-                          child: Image.asset(
-                            'assets/images/scoutly_bot_peek.png',
-                            fit: BoxFit.fill,
-                            excludeFromSemantics: true,
+                          child: CustomPaint(
+                            foregroundPainter: _EyelidPainter(_blink),
+                            child: Image.asset(
+                              'assets/images/scoutly_bot_peek.png',
+                              fit: BoxFit.fill,
+                              excludeFromSemantics: true,
+                            ),
                           ),
                         ),
                       ),
@@ -267,7 +261,7 @@ class _ScoutlyFactBuddyState extends State<ScoutlyFactBuddy>
   }
 
   Widget _bubbleBody({
-    required _Fact fact,
+    required ScoutlyFact fact,
     required int index,
     required String label,
     required String closeLabel,
@@ -449,4 +443,45 @@ class _BubblePainter extends CustomPainter {
   @override
   bool shouldRepaint(_BubblePainter old) =>
       old.color != color || old.border != border || old.tailY != tailY;
+}
+
+/// Draws the bot's blink over the picture: while [blink] runs, each round
+/// eye is covered with skin and redrawn squashed, down to a thin line.
+class _EyelidPainter extends CustomPainter {
+  final Animation<double> blink;
+
+  _EyelidPainter(this.blink) : super(repaint: blink);
+
+  // Eye centres and radius in the 270×645 source picture.
+  static const _imageSize = Size(270, 645);
+  static const _eyes = [Offset(136.5, 144.5), Offset(173.5, 131)];
+  static const _eyeRadius = 6.6;
+  static const _skin = Color(0xFFF4ECDA);
+  static const _eye = Color(0xFF0E5A67);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = Curves.easeInOut.transform(blink.value.clamp(0.0, 1.0));
+    if (t <= 0) return;
+    final sx = size.width / _imageSize.width;
+    final sy = size.height / _imageSize.height;
+    final skin = Paint()..color = _skin;
+    final eye = Paint()..color = _eye;
+    for (final c in _eyes) {
+      final centre = Offset(c.dx * sx, c.dy * sy);
+      final r = _eyeRadius * sx;
+      canvas.drawCircle(centre, r + 1.2 * sx, skin);
+      final height = max(2 * r * (1 - t), 1.6 * sx);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: centre, width: 2 * r, height: height),
+          Radius.circular(height / 2),
+        ),
+        eye,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_EyelidPainter old) => old.blink != blink;
 }
