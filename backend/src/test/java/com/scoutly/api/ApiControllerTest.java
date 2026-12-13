@@ -687,7 +687,7 @@ class ApiControllerTest {
 
     @Test
     void duplicateRegistrationEmailReturnsLaravelValidationResponse() {
-        when(jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE email = ?", Integer.class, "user@example.com"))
+        when(jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE LOWER(email) = ?", Integer.class, "user@example.com"))
                 .thenReturn(1);
 
         ResponseEntity<?> response = controller.register(
@@ -699,6 +699,21 @@ class ApiControllerTest {
                 "message", "The given data was invalid.",
                 "errors", Map.of("email", List.of("The email has already been taken."))),
                 response.getBody());
+    }
+
+    @Test
+    void registrationTreatsACaseVariantOfAnExistingEmailAsTaken() {
+        when(jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE LOWER(email) = ?", Integer.class, "supplier@acme.example"))
+                .thenReturn(1);
+
+        ResponseEntity<?> response = controller.register(
+                "Look Alike", "  Supplier@ACME.example ", "123456789", "password123", "password123", null,
+                new MockHttpServletRequest());
+
+        assertEquals(422, response.getStatusCode().value());
+        verify(jdbc, never()).update(
+                any(org.springframework.jdbc.core.PreparedStatementCreator.class),
+                any(org.springframework.jdbc.support.KeyHolder.class));
     }
 
     @Test

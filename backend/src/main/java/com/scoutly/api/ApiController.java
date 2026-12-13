@@ -241,14 +241,19 @@ public class ApiController {
         if (name.isBlank() || !email.contains("@") || password.length() < 8 || !password.equals(confirmation)) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Invalid registration details");
         }
-        setLocalRlsSetting("app.auth_email", email.trim().toLowerCase(Locale.ROOT));
-        if (jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE email = ?", Integer.class, email) > 0) {
+        // Emails are stored lower-cased and compared without case, so
+        // "Supplier@x" cannot be registered next to "supplier@x" and later be
+        // picked up by case-insensitive lookups (login, partner promotion).
+        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+        setLocalRlsSetting("app.auth_email", normalizedEmail);
+        if (jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE LOWER(email) = ?",
+                Integer.class, normalizedEmail) > 0) {
             return ResponseEntity.unprocessableEntity().body(validationError(
                     "email", "The email has already been taken."));
         }
         String photoUrl = profilePhotoStorage.store(photo);
         long id = insert("INSERT INTO users (name, email, phone, password, created_at, updated_at) VALUES (?, ?, ?, ?, NOW(), NOW())",
-                name, email, phone, passwords.encode(password));
+                name, normalizedEmail, phone, passwords.encode(password));
         if (photoUrl != null) saveProfilePhotoUrl(id, photoUrl);
         return ResponseEntity.status(HttpStatus.CREATED).body(authPayload(id, request));
     }

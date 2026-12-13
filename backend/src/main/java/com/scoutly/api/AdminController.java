@@ -405,6 +405,15 @@ public class AdminController {
                     HttpStatus.NOT_FOUND,
                     "Register this email in Scoutly before adding it as a partner.");
         }
+        if (userIds.size() > 1) {
+            // Older accounts may differ only in letter case. Promoting "the
+            // first" of them could hand the supplier's role to someone who
+            // registered a look-alike address, so refuse until it is resolved.
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "More than one account uses this email with different capitalisation. "
+                            + "Resolve the duplicate accounts before adding it as a partner.");
+        }
 
         String slugBase = name.toLowerCase(Locale.ROOT)
                 .replaceAll("[^a-z0-9]+", "-")
