@@ -1089,6 +1089,46 @@ class ApiControllerTest {
     }
 
     @Test
+    void partnerTransferRejectsAPartyLargerThanTheListedVehicle() {
+        when(jdbc.queryForList(contains("FROM partner_listings l"), eq(31L)))
+                .thenReturn(List.of(Map.of(
+                        "id", 31L, "partner_id", 4L, "type", "transfer", "active", true,
+                        "price", new BigDecimal("20.00"),
+                        "partner_name", "Tripoli Cabs",
+                        "vehicle_type", "sedan",
+                        "pickup_location", "Tripoli",
+                        "dropoff_location", "Tripoli International Airport",
+                        "max_passengers", "4")));
+        when(jdbc.queryForObject(contains("SELECT COUNT(*) FROM"), eq(Integer.class), any()))
+                .thenReturn(1);
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.createTransfer(Map.of(
+                        "provider_name", "Tripoli Cabs",
+                        "vehicle_type", "bus",
+                        "pickup_location", "Tripoli",
+                        "dropoff_location", "Benghazi",
+                        "pickup_time", "2026-11-10T10:30:00",
+                        "duration_minutes", 30,
+                        "price", 1,
+                        "passengers", 40,
+                        "partner_listing_id", "31"), authenticatedRequest()));
+
+        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, error.getStatusCode());
+        verify(jdbc, never()).update(any(org.springframework.jdbc.core.PreparedStatementCreator.class),
+                any(org.springframework.jdbc.support.KeyHolder.class));
+    }
+
+    @Test
+    void partnerTransferRouteKeepsTheListingCityAndTheCustomerAddress() {
+        assertEquals("Tripoli", ApiController.routePoint("Tripoli", " tripoli "));
+        assertEquals("Tripoli", ApiController.routePoint("Tripoli", ""));
+        assertEquals("Tripoli — Benghazi", ApiController.routePoint("Tripoli", "Benghazi"));
+        assertEquals("Hotel Corinthia", ApiController.routePoint("", "Hotel Corinthia"));
+        assertEquals(255, ApiController.routePoint("Tripoli", "x".repeat(400)).length());
+    }
+
+    @Test
     void bookingDetailsStoreOnlyHttpCoverImages() throws Exception {
         java.time.OffsetDateTime end = java.time.OffsetDateTime.parse("2026-11-12T09:00:00Z");
 

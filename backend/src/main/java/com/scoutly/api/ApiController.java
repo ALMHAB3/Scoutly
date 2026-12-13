@@ -2875,6 +2875,7 @@ public class ApiController {
             if (attribution.listingId() != null) {
                 requireExistingRecord("partner_listings", "id", attribution.listingId(), "Partner listing");
             }
+            TransferTerms terms = transferTerms(attribution.listingId(), body);
             BigDecimal price = partnerBookingPrice(
                     attribution,
                     "transfer",
@@ -2891,10 +2892,10 @@ public class ApiController {
                     pickup_time, price, passengers, status, created_at, updated_at)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
                     """, userId, attribution.partnerId(), attribution.listingId(),
-                    required(body, "provider_name"), required(body, "vehicle_type"),
-                    required(body, "pickup_location"), required(body, "dropoff_location"),
+                    terms.providerName(), terms.vehicleType(),
+                    terms.pickupLocation(), terms.dropoffLocation(),
                     pickupTime, price,
-                    integer(body.get("passengers"), 1), value(body, "status", "confirmed"));
+                    terms.passengers(), "confirmed");
             jdbc.update(
                     "INSERT INTO transfer_schedules (transfer_id, duration_minutes) VALUES (?, ?)",
                     id, durationMinutes);
@@ -2912,6 +2913,88 @@ public class ApiController {
             LOG.error("Transfer creation failed for user {}", userId, exception);
             throw new ResponseStatusException(
                     HttpStatus.INTERNAL_SERVER_ERROR, "Unable to create transfer", exception);
+        }
+    }
+
+    /** Largest party a transfer can carry when no partner listing says otherwise. */
+    static final int MAX_TRANSFER_PASSENGERS = 20;
+    private static final int TRANSFER_TEXT_LIMIT = 255;
+
+    private record TransferTerms(
+            String providerName, String vehicleType,
+            String pickupLocation, String dropoffLocation, int passengers) {}
+
+    /**
+     * What a transfer booking stores. For a partner listing the provider,
+     * vehicle and route cities come from the listing, so a customer cannot
+     * buy a cheap listing and book a different route or a bigger party.
+     * The customer's own pickup and drop-off addresses are kept next to the
+     * listing's city as detail for the driver.
+     */
+    private TransferTerms transferTerms(Long listingId, Map<String, Object> body) {
+        String provider = boundedText(required(body, "provider_name"), "provider_name");
+        String vehicle = boundedText(required(body, "vehicle_type"), "vehicle_type");
+        String pickup = boundedText(required(body, "pickup_location"), "pickup_location");
+        String dropoff = boundedText(required(body, "dropoff_location"), "dropoff_location");
+        int passengers = integer(body.get("passengers"), 1);
+        int maxPassengers = MAX_TRANSFER_PASSENGERS;
+
+        if (listingId != null) {
+            List<Map<String, Object>> rows = jdbc.queryForList("""
+                    SELECT p.name AS partner_name,
+                           l.attributes ->> 'vehicle_type' AS vehicle_type,
+                           l.attributes ->> 'pickup_location' AS pickup_location,
+                           l.attributes ->> 'dropoff_location' AS dropoff_location,
+                           l.attributes ->> 'max_passengers' AS max_passengers
+                    FROM partner_listings l
+                    JOIN partners p ON p.id = l.partner_id
+                    WHERE l.id = ?
+                    """, listingId);
+            if (rows.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Partner listing not found");
+            }
+            Map<String, Object> listing = rows.getFirst();
+            provider = value(listing.get("partner_name"), provider);
+            String listingVehicle = text(listing.get("vehicle_type")).trim();
+            vehicle = listingVehicle.isEmpty() ? "sedan" : listingVehicle;
+            pickup = routePoint(text(listing.get("pickup_location")), pickup);
+            dropoff = routePoint(text(listing.get("dropoff_location")), dropoff);
+            maxPassengers = positiveInteger(listing.get("max_passengers"), 4);
+        }
+        if (passengers < 1 || passengers > maxPassengers) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY, "TRANSFER_TOO_MANY_PASSENGERS");
+        }
+        return new TransferTerms(provider, vehicle, pickup, dropoff, passengers);
+    }
+
+    /** The listing's city, followed by the customer's address when it adds detail. */
+    static String routePoint(String listingCity, String customerText) {
+        String city = listingCity == null ? "" : listingCity.trim();
+        String detail = customerText == null ? "" : customerText.trim();
+        if (city.isEmpty()) return detail;
+        if (detail.isEmpty() || detail.equalsIgnoreCase(city)) return city;
+        String combined = city + " — " + detail;
+        return combined.length() <= TRANSFER_TEXT_LIMIT
+                ? combined
+                : combined.substring(0, TRANSFER_TEXT_LIMIT);
+    }
+
+    private static String boundedText(String value, String field) {
+        String trimmed = value.trim();
+        if (trimmed.length() > TRANSFER_TEXT_LIMIT) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY, field + " is too long");
+        }
+        return trimmed;
+    }
+
+    private static int positiveInteger(Object value, int fallback) {
+        try {
+            int parsed = Integer.parseInt(text(value).trim());
+            return parsed > 0 ? parsed : fallback;
+        } catch (NumberFormatException exception) {
+            return fallback;
         }
     }
 
