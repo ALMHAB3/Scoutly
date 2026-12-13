@@ -4184,4 +4184,115 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get payMethodNotActivated => 'Not activated yet';
+
+  @override
+  String get errorCheckInput => 'Check the details you entered and try again.';
+
+  @override
+  String get errorSessionExpired =>
+      'Your session could not be verified. Please sign in again.';
+
+  @override
+  String get errorNoPermission => 'You don\'t have permission to do this.';
+
+  @override
+  String get errorNotAvailable => 'The requested content isn\'t available.';
+
+  @override
+  String get errorConflict =>
+      'The request conflicted with a recent change. Refresh and try again.';
+
+  @override
+  String get errorTooManyRequests =>
+      'Too many requests in a short time. Please wait, then try again.';
+
+  @override
+  String get errorServiceUnavailable =>
+      'The service is temporarily unavailable. Please try again later.';
+
+  @override
+  String get errorServerUnreachable =>
+      'Couldn\'t reach the server. Check your connection and try again.';
+
+  @override
+  String get errorTimeout =>
+      'The connection to the server timed out. Please try again.';
+
+  @override
+  String get errorRequestFailed =>
+      'The request couldn\'t be completed. Please try again.';
+
+  @override
+  String get errorSocialSignInUnavailable =>
+      'Google and Apple sign-in aren\'t available right now.';
+
+  @override
+  String get errorResetCodeInvalid => 'The reset code is invalid or expired.';
+
+  @override
+  String get errorPhotoType => 'Choose a JPEG, PNG, or WebP profile photo.';
+
+  @override
+  String get errorPhotoTooLarge => 'Profile photos must be 5 MB or smaller.';
+
+  @override
+  String get errorWeatherUnavailable => 'Live weather data isn\'t available.';
+
+  @override
+  String get errorVisaInfoUnavailable =>
+      'Live visa information isn\'t available.';
+
+  @override
+  String get errorCarSoldOut =>
+      'No cars of this type are left for these dates.';
+
+  @override
+  String get errorHotelSoldOut =>
+      'No rooms are left at this hotel for these dates.';
+
+  @override
+  String get errorPackagePriceChanged =>
+      'The package price changed. Review the new total before you pay.';
+
+  @override
+  String get errorPaymentRequired =>
+      'Complete the payment to confirm this booking.';
+
+  @override
+  String get errorPaymentAmountMismatch =>
+      'The paid amount doesn\'t match the booking total. Nothing was booked.';
+
+  @override
+  String get errorPaymentAmountTooLow =>
+      'The amount is below the minimum this payment method accepts.';
+
+  @override
+  String get errorPaymentFailed =>
+      'The payment didn\'t go through. Nothing was charged.';
+
+  @override
+  String get errorPaymentGateway =>
+      'The payment provider couldn\'t be reached. Please try again.';
+
+  @override
+  String get errorTransferTooManyPassengers =>
+      'This vehicle can\'t take that many passengers. Choose fewer passengers or another vehicle.';
+
+  @override
+  String get tripsLoadFlightsFailed => 'Flight trips could not be loaded';
+
+  @override
+  String get tripsLoadBookingsFailed => 'Bookings could not be loaded';
+
+  @override
+  String get tripsLoadTransfersFailed => 'Transfers could not be loaded';
+
+  @override
+  String get nearbyLoadFailed => 'Nearby categories could not be loaded.';
+
+  @override
+  String get commonYes => 'Yes';
+
+  @override
+  String get commonNo => 'No';
 }

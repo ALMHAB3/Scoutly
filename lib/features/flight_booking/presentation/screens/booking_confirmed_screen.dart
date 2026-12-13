@@ -165,7 +165,7 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = error.toString();
+        _error = userErrorText(error);
       });
     }
   }

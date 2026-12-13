@@ -4159,4 +4159,109 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get payMethodNotActivated => 'غير مفعّل بعد';
+
+  @override
+  String get errorCheckInput => 'تحقق من البيانات المدخلة ثم أعد المحاولة.';
+
+  @override
+  String get errorSessionExpired =>
+      'تعذر التحقق من الجلسة. يرجى تسجيل الدخول مجدداً.';
+
+  @override
+  String get errorNoPermission => 'ليس لديك صلاحية لتنفيذ هذا الإجراء.';
+
+  @override
+  String get errorNotAvailable => 'المحتوى المطلوب غير متاح.';
+
+  @override
+  String get errorConflict =>
+      'حدث تعارض أثناء تنفيذ الطلب. حدّث البيانات وحاول مجدداً.';
+
+  @override
+  String get errorTooManyRequests =>
+      'طلبات كثيرة في وقت قصير. يرجى الانتظار ثم المحاولة.';
+
+  @override
+  String get errorServiceUnavailable =>
+      'الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.';
+
+  @override
+  String get errorServerUnreachable =>
+      'تعذر الاتصال بالخادم. تحقق من اتصالك وحاول مرة أخرى.';
+
+  @override
+  String get errorTimeout => 'انتهت مهلة الاتصال بالخادم. حاول مرة أخرى.';
+
+  @override
+  String get errorRequestFailed => 'تعذر إكمال الطلب. حاول مرة أخرى.';
+
+  @override
+  String get errorSocialSignInUnavailable =>
+      'تسجيل الدخول عبر Google وApple غير متاح حالياً.';
+
+  @override
+  String get errorResetCodeInvalid =>
+      'رمز الاستعادة غير صحيح أو منتهي الصلاحية.';
+
+  @override
+  String get errorPhotoType => 'اختر صورة شخصية بصيغة JPEG أو PNG أو WebP.';
+
+  @override
+  String get errorPhotoTooLarge =>
+      'يجب ألا يتجاوز حجم الصورة الشخصية 5 ميغابايت.';
+
+  @override
+  String get errorWeatherUnavailable => 'بيانات الطقس المباشرة غير متاحة.';
+
+  @override
+  String get errorVisaInfoUnavailable => 'معلومات التأشيرة المباشرة غير متاحة.';
+
+  @override
+  String get errorCarSoldOut => 'لم تتبق سيارات من هذا النوع في هذه التواريخ.';
+
+  @override
+  String get errorHotelSoldOut => 'لم تتبق غرف في هذا الفندق في هذه التواريخ.';
+
+  @override
+  String get errorPackagePriceChanged =>
+      'تغيّر سعر الباقة. راجع الإجمالي الجديد قبل الدفع.';
+
+  @override
+  String get errorPaymentRequired => 'أكمل الدفع لتأكيد هذا الحجز.';
+
+  @override
+  String get errorPaymentAmountMismatch =>
+      'المبلغ المدفوع لا يطابق إجمالي الحجز. لم يتم حجز أي شيء.';
+
+  @override
+  String get errorPaymentAmountTooLow =>
+      'المبلغ أقل من الحد الأدنى الذي تقبله طريقة الدفع هذه.';
+
+  @override
+  String get errorPaymentFailed => 'لم تنجح عملية الدفع ولم يُخصم أي مبلغ.';
+
+  @override
+  String get errorPaymentGateway => 'تعذر الاتصال بمزوّد الدفع. حاول مرة أخرى.';
+
+  @override
+  String get errorTransferTooManyPassengers =>
+      'هذه السيارة لا تتسع لهذا العدد من الركاب. قلّل عدد الركاب أو اختر سيارة أخرى.';
+
+  @override
+  String get tripsLoadFlightsFailed => 'تعذر تحميل رحلات الطيران';
+
+  @override
+  String get tripsLoadBookingsFailed => 'تعذر تحميل الحجوزات';
+
+  @override
+  String get tripsLoadTransfersFailed => 'تعذر تحميل حجوزات النقل';
+
+  @override
+  String get nearbyLoadFailed => 'تعذر تحميل الأماكن القريبة.';
+
+  @override
+  String get commonYes => 'نعم';
+
+  @override
+  String get commonNo => 'لا';
 }

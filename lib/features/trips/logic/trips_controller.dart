@@ -8,6 +8,8 @@ import '../../../models/booking_model.dart';
 import '../../../models/trip_model.dart';
 import '../../../models/transfer_model.dart';
 import '../../../core/live/trip_live_activity.dart';
+import '../../../global_widgets/locale_controller.dart';
+import '../../../l10n/app_localizations.dart';
 
 enum TripTab { upcoming, active, completed, cancelled }
 
@@ -243,21 +245,22 @@ class TripsController extends ChangeNotifier {
         // Keep the Lock Screen / Dynamic Island flight card current (iOS).
         unawaited(TripLiveActivity.sync(_flights));
       }
-      final errors = [
+      final l10n = lookupAppLocalizations(LocaleController.instance.locale);
+      final errors = {
         if (flightsResult.isFailure)
-          flightsResult.errorMessage ?? 'Flight trips could not be loaded',
+          flightsResult.errorMessage ?? l10n.tripsLoadFlightsFailed,
         if (bookingsResult.isFailure)
-          bookingsResult.errorMessage ?? 'Bookings could not be loaded',
+          bookingsResult.errorMessage ?? l10n.tripsLoadBookingsFailed,
         if (transfersResult.isFailure)
-          transfersResult.errorMessage ?? 'Transfers could not be loaded',
-      ];
+          transfersResult.errorMessage ?? l10n.tripsLoadTransfersFailed,
+      };
       loadError = errors.isEmpty ? null : errors.join('; ');
     } catch (error) {
       if (generation != _loadGeneration) return;
       _flights = [];
       _bookings = [];
       _transfers = [];
-      loadError = error.toString();
+      loadError = userErrorText(error);
     } finally {
       if (generation == _loadGeneration) {
         isLoading = false;
@@ -271,7 +274,7 @@ class TripsController extends ChangeNotifier {
     try {
       return await load();
     } catch (error) {
-      return ApiResult.failure(error.toString());
+      return ApiResult.failure(userErrorText(error));
     }
   }
 

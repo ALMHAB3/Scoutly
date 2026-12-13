@@ -7743,6 +7743,192 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'غير مفعّل بعد'**
   String get payMethodNotActivated;
+
+  /// No description provided for @errorCheckInput.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحقق من البيانات المدخلة ثم أعد المحاولة.'**
+  String get errorCheckInput;
+
+  /// No description provided for @errorSessionExpired.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر التحقق من الجلسة. يرجى تسجيل الدخول مجدداً.'**
+  String get errorSessionExpired;
+
+  /// No description provided for @errorNoPermission.
+  ///
+  /// In ar, this message translates to:
+  /// **'ليس لديك صلاحية لتنفيذ هذا الإجراء.'**
+  String get errorNoPermission;
+
+  /// No description provided for @errorNotAvailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'المحتوى المطلوب غير متاح.'**
+  String get errorNotAvailable;
+
+  /// No description provided for @errorConflict.
+  ///
+  /// In ar, this message translates to:
+  /// **'حدث تعارض أثناء تنفيذ الطلب. حدّث البيانات وحاول مجدداً.'**
+  String get errorConflict;
+
+  /// No description provided for @errorTooManyRequests.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلبات كثيرة في وقت قصير. يرجى الانتظار ثم المحاولة.'**
+  String get errorTooManyRequests;
+
+  /// No description provided for @errorServiceUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.'**
+  String get errorServiceUnavailable;
+
+  /// No description provided for @errorServerUnreachable.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر الاتصال بالخادم. تحقق من اتصالك وحاول مرة أخرى.'**
+  String get errorServerUnreachable;
+
+  /// No description provided for @errorTimeout.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهت مهلة الاتصال بالخادم. حاول مرة أخرى.'**
+  String get errorTimeout;
+
+  /// No description provided for @errorRequestFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر إكمال الطلب. حاول مرة أخرى.'**
+  String get errorRequestFailed;
+
+  /// No description provided for @errorSocialSignInUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسجيل الدخول عبر Google وApple غير متاح حالياً.'**
+  String get errorSocialSignInUnavailable;
+
+  /// No description provided for @errorResetCodeInvalid.
+  ///
+  /// In ar, this message translates to:
+  /// **'رمز الاستعادة غير صحيح أو منتهي الصلاحية.'**
+  String get errorResetCodeInvalid;
+
+  /// No description provided for @errorPhotoType.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر صورة شخصية بصيغة JPEG أو PNG أو WebP.'**
+  String get errorPhotoType;
+
+  /// No description provided for @errorPhotoTooLarge.
+  ///
+  /// In ar, this message translates to:
+  /// **'يجب ألا يتجاوز حجم الصورة الشخصية 5 ميغابايت.'**
+  String get errorPhotoTooLarge;
+
+  /// No description provided for @errorWeatherUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'بيانات الطقس المباشرة غير متاحة.'**
+  String get errorWeatherUnavailable;
+
+  /// No description provided for @errorVisaInfoUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'معلومات التأشيرة المباشرة غير متاحة.'**
+  String get errorVisaInfoUnavailable;
+
+  /// No description provided for @errorCarSoldOut.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تتبق سيارات من هذا النوع في هذه التواريخ.'**
+  String get errorCarSoldOut;
+
+  /// No description provided for @errorHotelSoldOut.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تتبق غرف في هذا الفندق في هذه التواريخ.'**
+  String get errorHotelSoldOut;
+
+  /// No description provided for @errorPackagePriceChanged.
+  ///
+  /// In ar, this message translates to:
+  /// **'تغيّر سعر الباقة. راجع الإجمالي الجديد قبل الدفع.'**
+  String get errorPackagePriceChanged;
+
+  /// No description provided for @errorPaymentRequired.
+  ///
+  /// In ar, this message translates to:
+  /// **'أكمل الدفع لتأكيد هذا الحجز.'**
+  String get errorPaymentRequired;
+
+  /// No description provided for @errorPaymentAmountMismatch.
+  ///
+  /// In ar, this message translates to:
+  /// **'المبلغ المدفوع لا يطابق إجمالي الحجز. لم يتم حجز أي شيء.'**
+  String get errorPaymentAmountMismatch;
+
+  /// No description provided for @errorPaymentAmountTooLow.
+  ///
+  /// In ar, this message translates to:
+  /// **'المبلغ أقل من الحد الأدنى الذي تقبله طريقة الدفع هذه.'**
+  String get errorPaymentAmountTooLow;
+
+  /// No description provided for @errorPaymentFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تنجح عملية الدفع ولم يُخصم أي مبلغ.'**
+  String get errorPaymentFailed;
+
+  /// No description provided for @errorPaymentGateway.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر الاتصال بمزوّد الدفع. حاول مرة أخرى.'**
+  String get errorPaymentGateway;
+
+  /// No description provided for @errorTransferTooManyPassengers.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذه السيارة لا تتسع لهذا العدد من الركاب. قلّل عدد الركاب أو اختر سيارة أخرى.'**
+  String get errorTransferTooManyPassengers;
+
+  /// No description provided for @tripsLoadFlightsFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر تحميل رحلات الطيران'**
+  String get tripsLoadFlightsFailed;
+
+  /// No description provided for @tripsLoadBookingsFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر تحميل الحجوزات'**
+  String get tripsLoadBookingsFailed;
+
+  /// No description provided for @tripsLoadTransfersFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر تحميل حجوزات النقل'**
+  String get tripsLoadTransfersFailed;
+
+  /// No description provided for @nearbyLoadFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر تحميل الأماكن القريبة.'**
+  String get nearbyLoadFailed;
+
+  /// No description provided for @commonYes.
+  ///
+  /// In ar, this message translates to:
+  /// **'نعم'**
+  String get commonYes;
+
+  /// No description provided for @commonNo.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا'**
+  String get commonNo;
 }
 
 class _AppLocalizationsDelegate

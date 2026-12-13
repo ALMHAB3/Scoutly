@@ -95,8 +95,12 @@ public class PasswordResetService {
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(mailFrom);
             message.setTo(normalizedEmail);
-            message.setSubject("Your Scoutly password reset code");
-            message.setText("Your password reset code is " + code
+            // The app's language is not known here, so the email carries both.
+            message.setSubject("رمز استعادة كلمة المرور في Scoutly | Your Scoutly password reset code");
+            message.setText("رمز استعادة كلمة المرور هو " + code
+                    + ". تنتهي صلاحيته خلال 10 دقائق. إذا لم تطلب هذا الرمز فتجاهل هذه الرسالة."
+                    + "\n\n"
+                    + "Your password reset code is " + code
                     + ". It expires in 10 minutes. If you did not request this, ignore this email.");
             mailSender.send(message);
         } catch (RuntimeException exception) {

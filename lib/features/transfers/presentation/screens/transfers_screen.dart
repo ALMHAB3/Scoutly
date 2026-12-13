@@ -377,9 +377,7 @@ class _TransfersScreenState extends State<TransfersScreen> {
       if (result.isFailure) {
         AppSnackbar.error(
           context,
-          result.errorMessage == 'TAXI_SCHEDULE_CONFLICT'
-              ? l10n.transferScheduleConflict
-              : result.errorMessage ?? l10n.genericError,
+          result.errorMessage ?? l10n.genericError,
         );
         return;
       }

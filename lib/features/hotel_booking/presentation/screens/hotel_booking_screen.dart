@@ -168,11 +168,7 @@ class _HotelBookingScreenState extends State<HotelBookingScreen> {
       setState(() => _submitting = false);
       AppSnackbar.error(
         context,
-        created.errorMessage == 'BOOKING_SCHEDULE_CONFLICT'
-            ? l10n.bookingScheduleConflict
-            : created.errorMessage == 'HOTEL_SOLD_OUT'
-                ? l10n.hotelSoldOut
-                : created.errorMessage ?? l10n.genericError,
+        created.errorMessage ?? l10n.genericError,
       );
       return;
     }

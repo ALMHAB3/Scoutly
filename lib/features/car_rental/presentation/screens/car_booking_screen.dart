@@ -203,9 +203,7 @@ class _CarBookingScreenState extends State<CarBookingScreen> {
       setState(() => _submitting = false);
       AppSnackbar.error(
         context,
-        created.errorMessage == 'BOOKING_SCHEDULE_CONFLICT'
-            ? l10n.bookingScheduleConflict
-            : created.errorMessage ?? l10n.genericError,
+        created.errorMessage ?? l10n.genericError,
       );
       return;
     }

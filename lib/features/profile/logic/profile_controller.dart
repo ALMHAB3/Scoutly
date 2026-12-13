@@ -29,7 +29,7 @@ class ProfileController extends ChangeNotifier {
       errorMessage = result.isFailure ? result.errorMessage : null;
       return result.isSuccess;
     } catch (e) {
-      errorMessage = e.toString();
+      errorMessage = userErrorText(e);
       return false;
     } finally {
       isLoading = false;
@@ -48,7 +48,7 @@ class ProfileController extends ChangeNotifier {
       errorMessage = result.isFailure ? result.errorMessage : null;
       return result.isSuccess;
     } catch (e) {
-      errorMessage = e.toString();
+      errorMessage = userErrorText(e);
       return false;
     } finally {
       isLoading = false;

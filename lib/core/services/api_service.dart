@@ -32,6 +32,7 @@ import '../../models/trip_model.dart';
 import '../../models/user_model.dart';
 import '../../models/travel_preferences.dart';
 import '../../global_widgets/locale_controller.dart';
+import '../../l10n/app_localizations.dart';
 import '../utils/hotel_geo.dart';
 import '../utils/car_geo.dart';
 import 'api_result.dart';
@@ -298,7 +299,7 @@ class ApiService {
     required String idToken,
   }) async {
     if (!socialAuthConfigured) {
-      return ApiResult<UserModel>.failure('Social sign-in is not configured.');
+      return ApiResult<UserModel>.failure(_l10n.errorSocialSignInUnavailable);
     }
     if (useMockMode) {
       return _request(() async {
@@ -342,16 +343,16 @@ class ApiService {
     }
     if (mimeType == 'image/jpg') mimeType = 'image/jpeg';
     if (!const {'image/jpeg', 'image/png', 'image/webp'}.contains(mimeType)) {
-      throw const FormatException('Choose a JPEG, PNG, or WebP profile photo.');
+      throw UserFacingException(_l10n.errorPhotoType);
     }
 
     final length = await photo.length();
     if (length == 0 || length > maxBytes) {
-      throw const FormatException('Profile photos must be 5 MB or smaller.');
+      throw UserFacingException(_l10n.errorPhotoTooLarge);
     }
     final bytes = await photo.readAsBytes();
     if (bytes.isEmpty || bytes.length > maxBytes) {
-      throw const FormatException('Profile photos must be 5 MB or smaller.');
+      throw UserFacingException(_l10n.errorPhotoTooLarge);
     }
 
     final extensionForType =
@@ -424,13 +425,13 @@ class ApiService {
     if (isDemoPasswordResetEnabled) {
       return code == demoPasswordResetCode
           ? ApiResult<void>.success()
-          : ApiResult<void>.failure('The reset code is invalid or expired.');
+          : ApiResult<void>.failure(_l10n.errorResetCodeInvalid);
     }
     if (useMockMode) {
       return _request(() async {
         await Future.delayed(_mockDelay);
         if (code != mockVerificationCode) {
-          throw Exception('Invalid verification code');
+          throw UserFacingException(_l10n.errorResetCodeInvalid);
         }
       });
     }
@@ -450,7 +451,7 @@ class ApiService {
     if (isDemoPasswordResetEnabled) {
       return code == demoPasswordResetCode
           ? ApiResult<void>.success()
-          : ApiResult<void>.failure('The reset code is invalid or expired.');
+          : ApiResult<void>.failure(_l10n.errorResetCodeInvalid);
     }
     if (useMockMode) {
       return _request(() async {
@@ -619,8 +620,7 @@ class ApiService {
         );
       });
     }
-    return ApiResult<WeatherInfo>.failure(
-        'Live weather data is not configured.');
+    return ApiResult<WeatherInfo>.failure(_l10n.errorWeatherUnavailable);
   }
 
   Future<ApiResult<VisaInfo>> getVisaInfo(String country) async {
@@ -638,7 +638,7 @@ class ApiService {
         );
       });
     }
-    return ApiResult<VisaInfo>.failure('Live visa data is not configured.');
+    return ApiResult<VisaInfo>.failure(_l10n.errorVisaInfoUnavailable);
   }
 
   // ── التقييمات (Reviews) ───────────────────────────────────────────────
@@ -2688,36 +2688,53 @@ class ApiService {
     }
   }
 
+  /// Texts in the language the user picked, for messages built outside a
+  /// widget tree.
+  AppLocalizations get _l10n =>
+      lookupAppLocalizations(LocaleController.instance.locale);
+
   Future<String> _localizedRequestError(
     Object error, [
     String? serverMessage,
   ]) async {
-    final language = LocaleController.instance.locale.languageCode;
-    if (!language.toLowerCase().startsWith('ar')) {
-      if (error is DioException) {
-        return serverMessage ?? _dioErrorMessage(error);
-      }
-      return error.toString();
+    final l10n = _l10n;
+    if (error is UserFacingException) return error.message;
+    if (error is! DioException) return l10n.errorRequestFailed;
+
+    final message = serverMessage?.trim();
+    if (message != null && message.isNotEmpty) {
+      final known = serverErrorText(message, l10n);
+      if (known != null) return known;
+      // A server sentence is shown when it is already in the user's
+      // language; codes and texts in the other language are replaced.
+      final isArabicText = RegExp(r'[\u0600-\u06FF]').hasMatch(message);
+      final isCode = RegExp(r'^[A-Z][A-Z0-9_]+$').hasMatch(message);
+      final arabicUi = l10n.localeName.startsWith('ar');
+      if (!isCode && isArabicText == arabicUi) return message;
     }
 
-    if (serverMessage != null &&
-        RegExp(r'[\u0600-\u06FF]').hasMatch(serverMessage)) {
-      return serverMessage;
+    switch (error.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+        return l10n.errorTimeout;
+      case DioExceptionType.connectionError:
+        return l10n.errorServerUnreachable;
+      default:
+        break;
     }
-    if (error is DioException) {
-      return switch (error.response?.statusCode) {
-        400 || 422 => 'تحقق من البيانات المدخلة ثم أعد المحاولة.',
-        401 => 'تعذر التحقق من الجلسة. يرجى تسجيل الدخول مجدداً.',
-        403 => 'ليس لديك صلاحية لتنفيذ هذا الإجراء.',
-        404 => 'المحتوى المطلوب غير متاح.',
-        409 => 'حدث تعارض أثناء تنفيذ الطلب. حدّث البيانات وحاول مجدداً.',
-        429 => 'طلبات كثيرة في وقت قصير. يرجى الانتظار ثم المحاولة.',
-        final status when status != null && status >= 500 =>
-          'الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.',
-        _ => 'تعذر الاتصال بالخادم. تحقق من اتصالك وحاول مرة أخرى.',
-      };
-    }
-    return 'تعذر إكمال الطلب. حاول مرة أخرى.';
+    return switch (error.response?.statusCode) {
+      400 || 422 => l10n.errorCheckInput,
+      401 => l10n.errorSessionExpired,
+      403 => l10n.errorNoPermission,
+      404 => l10n.errorNotAvailable,
+      409 => l10n.errorConflict,
+      429 => l10n.errorTooManyRequests,
+      final status when status != null && status >= 500 =>
+        l10n.errorServiceUnavailable,
+      null => l10n.errorServerUnreachable,
+      _ => l10n.errorRequestFailed,
+    };
   }
 
   String? _extractResponseMessage(Object? data) {
@@ -2741,24 +2758,50 @@ class ApiService {
     }
     return null;
   }
-
-  String _dioErrorMessage(DioException e) {
-    switch (e.type) {
-      case DioExceptionType.connectionTimeout:
-      case DioExceptionType.receiveTimeout:
-        return 'The connection to the server timed out';
-      case DioExceptionType.connectionError:
-        return "Can't reach the Scoutly server at $baseUrl. Start the backend "
-            'or check the API URL and device network settings.';
-      default:
-        return 'Something went wrong, please try again';
-    }
-  }
 }
 
 // Typedef لـ onSessionExpired callback (اسم مختلف عن VoidCallback بتاع Flutter
 // عشان مايحصلش تعارض في الملفات اللي بتعمل import للاتنين مع بعض).
 typedef SessionExpiredCallback = void Function();
+
+/// An error whose message is already written for the user, in their language.
+class UserFacingException implements Exception {
+  final String message;
+  const UserFacingException(this.message);
+
+  @override
+  String toString() => message;
+}
+
+/// Text to show the user for an unexpected [error]: its own message when it
+/// was written for the user, otherwise a general one in their language.
+String userErrorText(Object error) => error is UserFacingException
+    ? error.message
+    : lookupAppLocalizations(LocaleController.instance.locale).genericError;
+
+/// The user's-language text for an error code the server sends as its
+/// message, or null for any other message.
+String? serverErrorText(String message, AppLocalizations l10n) =>
+    switch (message.trim()) {
+      'Unauthenticated' => l10n.errorSessionExpired,
+      'BOOKING_SCHEDULE_CONFLICT' => l10n.bookingScheduleConflict,
+      'FLIGHT_SCHEDULE_CONFLICT' => l10n.flightScheduleConflict,
+      'TAXI_SCHEDULE_CONFLICT' => l10n.transferScheduleConflict,
+      'CAR_SOLD_OUT' => l10n.errorCarSoldOut,
+      'HOTEL_SOLD_OUT' => l10n.errorHotelSoldOut,
+      'PACKAGE_ITEM_UNAVAILABLE' => l10n.packageItemUnavailable,
+      'PACKAGE_PRICE_CHANGED' => l10n.errorPackagePriceChanged,
+      'PAYMENT_REQUIRED' => l10n.errorPaymentRequired,
+      'PAYMENT_AMOUNT_MISMATCH' => l10n.errorPaymentAmountMismatch,
+      'PAYMENT_AMOUNT_TOO_LOW' => l10n.errorPaymentAmountTooLow,
+      'PAYMENT_ATTEMPT_FAILED' => l10n.errorPaymentFailed,
+      'PAYMENT_GATEWAY_ERROR' ||
+      'GATEWAY_UNREACHABLE' ||
+      'INVALID_RESPONSE' =>
+        l10n.errorPaymentGateway,
+      'TRANSFER_TOO_MANY_PASSENGERS' => l10n.errorTransferTooManyPassengers,
+      _ => null,
+    };
 
 class AttractionCityNotFoundException implements Exception {
   const AttractionCityNotFoundException();

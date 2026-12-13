@@ -56,6 +56,10 @@ class PasswordResetServiceTest {
                 .matcher(messageCaptor.getValue().getText());
         assertTrue(codeMatcher.find());
         String code = codeMatcher.group(1);
+        String text = messageCaptor.getValue().getText();
+        assertTrue(text.contains("رمز استعادة كلمة المرور هو " + code));
+        assertTrue(text.contains("Your password reset code is " + code));
+        assertTrue(messageCaptor.getValue().getSubject().contains("Scoutly"));
 
         ArgumentCaptor<String> hashCaptor = ArgumentCaptor.forClass(String.class);
         verify(jdbc).update(
