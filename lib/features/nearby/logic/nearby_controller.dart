@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import '../../../core/services/current_location_service.dart';
 import '../../../core/services/api_service.dart';
+import '../../../global_widgets/locale_controller.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../models/map_search_result.dart';
 
 enum NearbyFilter { all, landmark, restaurant, cafe, attraction }
@@ -116,11 +118,13 @@ class NearbyController extends ChangeNotifier {
         placesLoadError = failedResponses
             .map((response) => response.errorMessage)
             .firstWhere((message) => message != null && message.isNotEmpty,
-                orElse: () => 'Nearby categories could not be loaded.');
+                orElse: () =>
+                    lookupAppLocalizations(LocaleController.instance.locale)
+                        .nearbyLoadFailed);
       }
     } catch (error) {
       _all = [];
-      placesLoadError = error.toString();
+      placesLoadError = userErrorText(error);
     } finally {
       _applyFilter();
       isLoadingPlaces = false;

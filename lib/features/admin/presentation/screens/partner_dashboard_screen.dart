@@ -927,7 +927,11 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
     }
     if (value is double && !value.isFinite) return null;
     final text =
-        value is bool ? (value ? 'Yes' : 'No') : value.toString().trim();
+        value is bool
+        ? (value
+            ? AppLocalizations.of(context).commonYes
+            : AppLocalizations.of(context).commonNo)
+        : value.toString().trim();
     if (text.isEmpty ||
         text.toLowerCase() == 'null' ||
         text.toLowerCase() == 'undefined') {
