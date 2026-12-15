@@ -173,7 +173,18 @@ public class LandmarkCatalogService {
             jdbc.execute("SELECT pg_advisory_xact_lock(22814188)");
             List<Map<String, Object>> result = new ArrayList<>(incomingPlaces.size());
             for (Map<String, Object> incoming : incomingPlaces) {
-                result.add(persistOne(incoming));
+                // One unexpected record must not fail the whole search, so each
+                // record is written under its own savepoint and skipped on error.
+                jdbc.execute("SAVEPOINT landmark_record");
+                try {
+                    result.add(persistOne(incoming));
+                    jdbc.execute("RELEASE SAVEPOINT landmark_record");
+                } catch (DataAccessException recordFailure) {
+                    jdbc.execute("ROLLBACK TO SAVEPOINT landmark_record");
+                    LOG.warn("Skipped persisting landmark {}: {}",
+                            incoming.get("xid"), recordFailure.getMostSpecificCause().getMessage());
+                    result.add(incoming);
+                }
             }
             return List.copyOf(result);
         } catch (DataAccessException exception) {
@@ -683,8 +694,8 @@ public class LandmarkCatalogService {
                 SET payload = ?::jsonb,
                     wikidata_id = COALESCE(NULLIF(wikidata_id, ''), NULLIF(?, '')),
                     image_url = COALESCE(NULLIF(image_url, ''), NULLIF(?, ''), ''),
-                    city = COALESCE(NULLIF(city, ''), NULLIF(?, '')),
-                    country = COALESCE(NULLIF(country, ''), NULLIF(?, '')),
+                    city = COALESCE(NULLIF(city, ''), NULLIF(?, ''), ''),
+                    country = COALESCE(NULLIF(country, ''), NULLIF(?, ''), ''),
                     names = ?::jsonb || names,
                     descriptions = ?::jsonb || descriptions,
                     fetched_at = NOW(),
