@@ -1085,9 +1085,8 @@ public class ApiController {
         cacheRequest.put("north", bboxNorth);
         cacheRequest.put("east", bboxEast);
         cacheRequest.put("place_id", placeId);
-        cacheRequest.put("limit", requestedLimit);
-        cacheRequest.put("offset", requestedOffset);
-        cacheRequest.put("diagnostics", diagnostics);
+        // Paging and diagnostics only shape the reply. Keeping them out of the
+        // persistent key stops each limit/offset value from adding a new row.
         cacheRequest.put("zoom", zoom);
         cacheRequest.put("min_rate", minimumRate);
         String cacheKey = landmarkCatalogService == null
@@ -1096,13 +1095,18 @@ public class ApiController {
         if (landmarkCatalogService != null && cacheKey != null) {
             Map<String, Object> freshCache =
                     landmarkCatalogService.cachedArea(cacheKey, false);
-            if (freshCache != null) return freshCache;
+            if (freshCache != null) {
+                return pagedArea(freshCache, requestedLimit, requestedOffset, diagnostics);
+            }
             staleCache = landmarkCatalogService.cachedArea(cacheKey, true);
         }
         OpenTripMapAttractionService.SearchOutcome outcome =
                 searchLandmarks(city, country, language, category, latitude, longitude,
                         bboxSouth, bboxWest, bboxNorth, bboxEast, placeId, staleCache);
-        if (outcome == null) return staleCache;
+        if (outcome == null) {
+            return staleCache == null ? null
+                    : pagedArea(staleCache, requestedLimit, requestedOffset, diagnostics);
+        }
         List<Map<String, Object>> discovered = landmarkCatalogService == null
                 ? outcome.places()
                 : landmarkCatalogService.persistAndCanonicalize(outcome.places());
@@ -1114,26 +1118,17 @@ public class ApiController {
                     })
                     .toList();
         }
-        int totalCount = discovered.size();
-        int limit = Math.min(100, Math.max(1, requestedLimit));
-        int offset = Math.max(0, requestedOffset);
-        List<Map<String, Object>> page = offset >= totalCount ? List.of()
-                : discovered.subList(offset, Math.min(totalCount, offset + limit));
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("attractions", page);
+        response.put("attractions", List.copyOf(discovered));
         response.put("source", "opentripmap");
         response.put("providers", List.of("opentripmap"));
-        response.put("total_count", totalCount);
-        response.put("limit", limit);
-        response.put("offset", offset);
-        response.put("has_more", offset + page.size() < totalCount);
         response.put("dropped_by_reason", outcome.droppedByReason());
         response.put("dropped_count", outcome.droppedByReason().values().stream()
                 .mapToInt(Integer::intValue).sum());
         response.put("warnings", outcome.warnings());
         response.put("candidate_count", outcome.candidateCount());
         response.put("city_found", outcome.cityFound());
-        if (diagnostics) {
+        {
             response.put("dropped_items", outcome.droppedItems().stream()
                     .map(item -> {
                         Map<String, Object> rejected = new LinkedHashMap<>();
@@ -1149,7 +1144,29 @@ public class ApiController {
         if (landmarkCatalogService != null && cacheKey != null) {
             landmarkCatalogService.cacheArea(cacheKey, cacheRequest, response);
         }
-        return response;
+        return pagedArea(response, requestedLimit, requestedOffset, diagnostics);
+    }
+
+    /** One page of a full (unpaged) discovered-area reply, as cached. */
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> pagedArea(
+            Map<String, Object> area, int requestedLimit, int requestedOffset,
+            boolean diagnostics) {
+        Map<String, Object> reply = new LinkedHashMap<>(area);
+        List<Map<String, Object>> all = area.get("attractions") instanceof List<?> list
+                ? (List<Map<String, Object>>) list : List.of();
+        int totalCount = all.size();
+        int limit = Math.min(100, Math.max(1, requestedLimit));
+        int offset = Math.max(0, requestedOffset);
+        List<Map<String, Object>> page = offset >= totalCount ? List.of()
+                : all.subList(offset, Math.min(totalCount, offset + limit));
+        reply.put("attractions", page);
+        reply.put("total_count", totalCount);
+        reply.put("limit", limit);
+        reply.put("offset", offset);
+        reply.put("has_more", offset + page.size() < totalCount);
+        if (!diagnostics) reply.remove("dropped_items");
+        return reply;
     }
 
     private Map<String, Object> curatedAttractionsPage(
