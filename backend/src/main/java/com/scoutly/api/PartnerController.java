@@ -130,6 +130,14 @@ public class PartnerController {
      */
     static final java.math.BigDecimal MAX_CAR_FEE = new java.math.BigDecimal("10000");
 
+    private static double reviewRating(Map<String, Object> row) {
+        return row.get("aggregated_rating") instanceof Number number ? number.doubleValue() : 0.0;
+    }
+
+    private static int reviewCount(Map<String, Object> row) {
+        return row.get("aggregated_review_count") instanceof Number number ? number.intValue() : 0;
+    }
+
     static void validateCarAttributes(Map<String, Object> attributes) {
         for (Map.Entry<String, Set<String>> choice : CAR_CHOICES.entrySet()) {
             Object raw = attributes.get(choice.getKey());
@@ -221,6 +229,12 @@ public class PartnerController {
             String type,
             String city,
             Map<String, Object> attributes) {
+        // Ratings shown to customers are computed by the server for every
+        // listing type, so partners cannot submit their own.
+        attributes.remove("rating");
+        attributes.remove("review_count");
+        attributes.remove("google_rating");
+        attributes.remove("google_review_count");
         LocationMetadata baseLocation;
         if ("flight".equals(type)) {
             LocationMetadata origin = validateAirport(
@@ -2051,7 +2065,9 @@ public class PartnerController {
                 listing.putIfAbsent("transmission", "automatic");
                 listing.putIfAbsent("fuel_type", "gasoline");
                 listing.putIfAbsent("features", List.of());
-                listing.putIfAbsent("rating", 0);
+                // Ratings come from customer reviews, never from the partner.
+                listing.put("rating", reviewRating(row));
+                listing.put("review_count", reviewCount(row));
                 listing.putIfAbsent("insurance_fee", 4);
                 listing.putIfAbsent("service_fee", 10);
                 listing.putIfAbsent("available_vehicles", 1);
@@ -2067,8 +2083,8 @@ public class PartnerController {
                 listing.put("name", title);
                 listing.put("entry_fee", row.get("price"));
                 listing.putIfAbsent("category", "landmark");
-                listing.putIfAbsent("rating", 0);
-                listing.putIfAbsent("review_count", 0);
+                listing.put("rating", reviewRating(row));
+                listing.put("review_count", reviewCount(row));
                 listing.putIfAbsent("latitude", 0);
                 listing.putIfAbsent("longitude", 0);
                 listing.putIfAbsent("tags", List.of());
