@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -67,7 +68,6 @@ class PasswordResetServiceTest {
                 eq(EMAIL),
                 hashCaptor.capture(),
                 any(Timestamp.class),
-                any(Timestamp.class),
                 any(Timestamp.class));
 
         Map<String, Object> resetRow = new HashMap<>();
@@ -94,7 +94,7 @@ class PasswordResetServiceTest {
     }
 
     @Test
-    void usingUpTheGuessesKeepsTheCodeAndBlocksANewOneDuringTheLockout() {
+    void someoneElsesWrongGuessesDoNotBlockTheOwnerFromANewCode() {
         Map<String, Object> row = new HashMap<>();
         row.put("code_hash", "0".repeat(64));
         row.put("expires_at", Timestamp.from(Instant.now().plusSeconds(300)));
@@ -102,22 +102,26 @@ class PasswordResetServiceTest {
         when(jdbc.queryForList(contains("SELECT code_hash"), eq(EMAIL))).thenReturn(List.of(row));
 
         assertFalse(service.verifyCode(EMAIL, "123456"));
-
         verify(jdbc).update("UPDATE password_reset_codes SET attempts = attempts + 1 WHERE email = ?", EMAIL);
-        verify(jdbc, never()).update("DELETE FROM password_reset_codes WHERE email = ?", EMAIL);
 
-        // The fifth wrong guess leaves the row, so the lockout check finds it
-        // and forgot-password sends nothing.
-        when(jdbc.queryForObject(contains("attempts >= ?"), eq(Integer.class),
-                eq(EMAIL), eq(5), any(Timestamp.class))).thenReturn(1);
+        // After the resend interval the owner gets a new code with fresh guesses.
         when(jdbc.queryForObject(contains("FROM users WHERE email"), eq(Integer.class), eq(EMAIL)))
                 .thenReturn(1);
-
         service.requestCode(EMAIL);
 
-        verify(mailSender, never()).send(any(SimpleMailMessage.class));
-        verify(jdbc, never()).update(contains("INSERT INTO password_reset_codes"),
-                any(Object[].class));
+        verify(mailSender).send(any(SimpleMailMessage.class));
+        verify(jdbc).update(contains("attempts = 0"), any(Object[].class));
+    }
+
+    @Test
+    void codesPerEmailAreCappedPerDay() {
+        when(jdbc.queryForObject(contains("FROM users WHERE email"), eq(Integer.class), eq(EMAIL)))
+                .thenReturn(1);
+        for (int i = 0; i < PasswordResetService.DAILY_CODE_LIMIT + 3; i++) {
+            service.requestCode(EMAIL);
+        }
+        verify(mailSender, times(PasswordResetService.DAILY_CODE_LIMIT))
+                .send(any(SimpleMailMessage.class));
     }
 
     @Test

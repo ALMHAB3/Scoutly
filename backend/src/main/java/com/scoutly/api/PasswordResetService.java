@@ -29,11 +29,16 @@ public class PasswordResetService {
     private static final long CODE_LIFETIME_SECONDS = 10 * 60;
     private static final long RESEND_INTERVAL_SECONDS = 60;
     /**
-     * Wrong guesses are counted per email over this window, across resends.
-     * A row whose guesses are used up is kept (not deleted) until the window
-     * passes, so asking for a new code cannot reset the count.
+     * Each code allows CODE_ATTEMPT_LIMIT guesses. Anyone can make those
+     * guesses, so using them up must not lock the mailbox owner out: a new code
+     * (with fresh guesses) can be requested after the resend interval. Total
+     * guesses per email are bounded by this daily issuance cap instead, and the
+     * API also limits wrong guesses per client.
      */
-    private static final long LOCKOUT_SECONDS = 15 * 60;
+    static final int DAILY_CODE_LIMIT = 30;
+    private static final long ISSUANCE_WINDOW_SECONDS = 24 * 60 * 60;
+    private static final int MAX_TRACKED_EMAILS = 50_000;
+    private final Map<String, java.util.ArrayDeque<Instant>> issued = new java.util.HashMap<>();
 
     private final JdbcTemplate jdbc;
     private final JavaMailSender mailSender;
@@ -64,14 +69,15 @@ public class PasswordResetService {
         requireDeliveryConfiguration();
         String normalizedEmail = normalizeEmail(email);
         setLocalRlsSetting("app.auth_email", normalizedEmail);
-        if (isRecentlyRequested(normalizedEmail) || isLockedOut(normalizedEmail)) return;
+        if (isRecentlyRequested(normalizedEmail)) return;
 
         Integer userCount = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM users WHERE email = ?", Integer.class, normalizedEmail);
         if (userCount == null || userCount == 0) return;
 
-        String code = String.format(Locale.ROOT, "%06d", random.nextInt(1_000_000));
         Instant now = Instant.now();
+        if (!reserveIssuance(normalizedEmail, now)) return;
+        String code = String.format(Locale.ROOT, "%06d", random.nextInt(1_000_000));
         jdbc.update("""
                 INSERT INTO password_reset_codes (email, code_hash, created_at, expires_at, attempts)
                 VALUES (?, ?, ?, ?, 0)
@@ -79,17 +85,12 @@ public class PasswordResetService {
                     code_hash = EXCLUDED.code_hash,
                     created_at = EXCLUDED.created_at,
                     expires_at = EXCLUDED.expires_at,
-                    -- a resend keeps the wrong guesses made in the lockout window
-                    attempts = CASE
-                        WHEN password_reset_codes.created_at > ? THEN password_reset_codes.attempts
-                        ELSE 0
-                    END
+                    attempts = 0
                 """,
                 normalizedEmail,
                 hashCode(normalizedEmail, code),
                 Timestamp.from(now),
-                Timestamp.from(now.plusSeconds(CODE_LIFETIME_SECONDS)),
-                Timestamp.from(now.minusSeconds(LOCKOUT_SECONDS)));
+                Timestamp.from(now.plusSeconds(CODE_LIFETIME_SECONDS)));
 
         try {
             SimpleMailMessage message = new SimpleMailMessage();
@@ -125,7 +126,7 @@ public class PasswordResetService {
         Timestamp expiresAt = (Timestamp) row.get("expires_at");
         int attempts = ((Number) row.get("attempts")).intValue();
         // Expired or used-up codes are left in place: the row is what keeps
-        // the lockout and the resend cooldown in force.
+        // the resend cooldown in force.
         if (expiresAt.toInstant().isBefore(Instant.now()) || attempts >= CODE_ATTEMPT_LIMIT) {
             return false;
         }
@@ -178,16 +179,15 @@ public class PasswordResetService {
         return count != null && count > 0;
     }
 
-    private boolean isLockedOut(String email) {
-        Integer count = jdbc.queryForObject("""
-                SELECT COUNT(*) FROM password_reset_codes
-                WHERE email = ? AND attempts >= ? AND created_at > ?
-                """,
-                Integer.class,
-                email,
-                CODE_ATTEMPT_LIMIT,
-                Timestamp.from(Instant.now().minusSeconds(LOCKOUT_SECONDS)));
-        return count != null && count > 0;
+    private synchronized boolean reserveIssuance(String email, Instant now) {
+        if (issued.size() > MAX_TRACKED_EMAILS) issued.clear();
+        java.util.ArrayDeque<Instant> times =
+                issued.computeIfAbsent(email, key -> new java.util.ArrayDeque<>());
+        Instant windowStart = now.minusSeconds(ISSUANCE_WINDOW_SECONDS);
+        while (!times.isEmpty() && times.peekFirst().isBefore(windowStart)) times.pollFirst();
+        if (times.size() >= DAILY_CODE_LIMIT) return false;
+        times.addLast(now);
+        return true;
     }
 
     private void deleteCode(String email) {

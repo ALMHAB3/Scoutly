@@ -76,6 +76,7 @@ public class ApiController {
     private static final ObjectMapper JSON = new ObjectMapper();
     private final VisitBurstRateLimiter visitBurstRateLimiter = new VisitBurstRateLimiter();
     private final VisitClientLimiter visitClientLimiter = new VisitClientLimiter();
+    private final ResetGuessLimiter resetGuessLimiter = new ResetGuessLimiter();
 
     public ApiController(JdbcTemplate jdbc,
                          @Value("${serpapi.key:}") String serpApiKey,
@@ -298,14 +299,21 @@ public class ApiController {
     }
 
     @PostMapping("/auth/verify-code")
-    public ResponseEntity<?> verifyResetCode(@RequestBody Map<String, Object> body) {
+    public ResponseEntity<?> verifyResetCode(
+            @RequestBody Map<String, Object> body, HttpServletRequest request) {
         String email = text(body.get("email")).trim();
         String code = text(body.get("code")).trim();
         if (!email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
             return ResponseEntity.unprocessableEntity().body(validationError(
                     "email", "Enter a valid email address."));
         }
+        String client = text(request.getRemoteAddr());
+        if (!resetGuessLimiter.allowed(client)) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of(
+                    "message", "Too many attempts. Please wait, then try again."));
+        }
         if (!passwordResetService.verifyCode(email, code)) {
+            resetGuessLimiter.recordFailure(client);
             return ResponseEntity.unprocessableEntity().body(validationError(
                     "code", "The code is invalid or expired."));
         }
@@ -313,7 +321,8 @@ public class ApiController {
     }
 
     @PostMapping("/auth/reset-password")
-    public ResponseEntity<?> resetPassword(@RequestBody Map<String, Object> body) {
+    public ResponseEntity<?> resetPassword(
+            @RequestBody Map<String, Object> body, HttpServletRequest request) {
         String email = text(body.get("email")).trim();
         String code = text(body.get("code")).trim();
         String password = text(body.get("password"));
@@ -330,7 +339,13 @@ public class ApiController {
             return ResponseEntity.unprocessableEntity().body(validationError(
                     "password", "The password confirmation does not match."));
         }
+        String client = text(request.getRemoteAddr());
+        if (!resetGuessLimiter.allowed(client)) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of(
+                    "message", "Too many attempts. Please wait, then try again."));
+        }
         if (!passwordResetService.resetPassword(email, code, password)) {
+            resetGuessLimiter.recordFailure(client);
             return ResponseEntity.unprocessableEntity().body(validationError(
                     "code", "The code is invalid or expired."));
         }
@@ -1544,6 +1559,27 @@ public class ApiController {
                 state[1] = now;
             }
             state[0]++;
+        }
+    }
+
+    /** Wrong reset-code guesses allowed per client address in a rolling window. */
+    static final class ResetGuessLimiter {
+        static final int MAX_FAILURES = 10;
+        private static final long WINDOW_NANOS = TimeUnit.MINUTES.toNanos(15);
+        private final Map<String, java.util.ArrayDeque<Long>> failures = new java.util.HashMap<>();
+
+        synchronized boolean allowed(String client) {
+            java.util.ArrayDeque<Long> times = failures.get(client);
+            if (times == null) return true;
+            long cutoff = System.nanoTime() - WINDOW_NANOS;
+            while (!times.isEmpty() && times.peekFirst() < cutoff) times.pollFirst();
+            return times.size() < MAX_FAILURES;
+        }
+
+        synchronized void recordFailure(String client) {
+            if (failures.size() > 20_000) failures.clear();
+            failures.computeIfAbsent(client, key -> new java.util.ArrayDeque<>())
+                    .addLast(System.nanoTime());
         }
     }
 

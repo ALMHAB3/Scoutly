@@ -389,9 +389,26 @@ class ApiControllerTest {
 
         ResponseEntity<?> response = controller.verifyResetCode(Map.of(
                 "email", "user@example.com",
-                "code", "000000"));
+                "code", "000000"), visitFrom("192.0.2.1"));
 
         assertEquals(422, response.getStatusCode().value());
+    }
+
+    @Test
+    void oneClientsWrongResetGuessesAreLimitedWithoutBlockingOthers() {
+        when(passwordResetService.verifyCode(any(String.class), any(String.class)))
+                .thenReturn(false);
+        for (int i = 0; i < ApiController.ResetGuessLimiter.MAX_FAILURES; i++) {
+            assertEquals(422, controller.verifyResetCode(Map.of(
+                    "email", "user@example.com", "code", "000000"),
+                    visitFrom("203.0.113.9")).getStatusCode().value());
+        }
+        assertEquals(429, controller.verifyResetCode(Map.of(
+                "email", "user@example.com", "code", "000000"),
+                visitFrom("203.0.113.9")).getStatusCode().value());
+        assertEquals(422, controller.verifyResetCode(Map.of(
+                "email", "user@example.com", "code", "000000"),
+                visitFrom("198.51.100.4")).getStatusCode().value());
     }
 
     @Test
@@ -404,7 +421,7 @@ class ApiControllerTest {
                 "email", "user@example.com",
                 "code", "123456",
                 "password", "new-password",
-                "password_confirmation", "new-password"));
+                "password_confirmation", "new-password"), visitFrom("192.0.2.1"));
 
         assertEquals(200, response.getStatusCode().value());
         verify(passwordResetService).resetPassword(
