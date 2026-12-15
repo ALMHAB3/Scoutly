@@ -75,6 +75,7 @@ public class ApiController {
     private final String serpApiKey;
     private static final ObjectMapper JSON = new ObjectMapper();
     private final VisitBurstRateLimiter visitBurstRateLimiter = new VisitBurstRateLimiter();
+    private final VisitClientLimiter visitClientLimiter = new VisitClientLimiter();
 
     public ApiController(JdbcTemplate jdbc,
                          @Value("${serpapi.key:}") String serpApiKey,
@@ -1443,7 +1444,8 @@ public class ApiController {
     @Transactional
     public Map<String, Object> recordAttractionVisit(
             @PathVariable String id,
-            @RequestBody Map<String, Object> body) {
+            @RequestBody Map<String, Object> body,
+            HttpServletRequest request) {
         String visitorId = text(body.get("visitor_id")).trim();
         if (id.isBlank() || id.length() > 64
                 || !visitorId.matches("^[a-f0-9]{32}$")) {
@@ -1456,12 +1458,27 @@ public class ApiController {
         if (!Boolean.TRUE.equals(active)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Place not found");
         }
+        // The visitor id is chosen by the client, so it cannot bound counting on
+        // its own. Visits are limited per signed-in user or client address, and
+        // one client counts at most a few visits per place.
+        Object authUserId = request.getAttribute("authUserId");
+        String client = authUserId instanceof Number number
+                ? "user:" + number.longValue()
+                : "addr:" + text(request.getRemoteAddr());
+        if (!visitClientLimiter.tryAcquire(client)) {
+            throw new ResponseStatusException(
+                    HttpStatus.TOO_MANY_REQUESTS, "Too many place visits; try again shortly");
+        }
+        if (!visitClientLimiter.mayCount(client, id)) {
+            return Map.of("counted", false);
+        }
         if (!visitBurstRateLimiter.tryAcquire()) {
             throw new ResponseStatusException(
                     HttpStatus.TOO_MANY_REQUESTS, "Too many place visits; try again shortly");
         }
 
-        String visitorHash = sha256(visitorId);
+        String visitorHash = authUserId instanceof Number
+                ? sha256(client) : sha256(client + "|" + visitorId);
         jdbc.update("""
                 DELETE FROM attraction_visit_dedup
                 WHERE counted_at < NOW() - INTERVAL '48 hours'
@@ -1472,6 +1489,7 @@ public class ApiController {
                 ON CONFLICT (attraction_id, visitor_hash) DO NOTHING
                 """, id, visitorHash);
         if (inserted > 0) {
+            visitClientLimiter.recordCounted(client, id);
             jdbc.update("""
                     INSERT INTO attraction_visit_counts (attraction_id, visit_count)
                     VALUES (?, 1)
@@ -1482,8 +1500,55 @@ public class ApiController {
         return Map.of("counted", inserted > 0);
     }
 
+    /**
+     * Per-client visit limits held in memory: a token bucket per client and a
+     * cap on counted visits per client and place within the dedup window.
+     * Both maps are bounded and simply reset when they grow too large.
+     */
+    static final class VisitClientLimiter {
+        private static final int MAX_CLIENTS = 20_000;
+        private static final int BUCKET = 10;
+        private static final long REFILL_NANOS = TimeUnit.MINUTES.toNanos(1) / BUCKET;
+        static final int MAX_COUNTED_PER_PLACE = 3;
+        private static final long WINDOW_NANOS = TimeUnit.HOURS.toNanos(48);
+
+        private final Map<String, long[]> buckets = new java.util.HashMap<>();
+        private final Map<String, long[]> counted = new java.util.HashMap<>();
+
+        synchronized boolean tryAcquire(String client) {
+            if (buckets.size() > MAX_CLIENTS) buckets.clear();
+            long now = System.nanoTime();
+            long[] state = buckets.computeIfAbsent(client, key -> new long[] {BUCKET, now});
+            long refilled = Math.max(0, now - state[1]) / REFILL_NANOS;
+            if (refilled > 0) {
+                state[0] = Math.min(BUCKET, state[0] + refilled);
+                state[1] = now;
+            }
+            if (state[0] < 1) return false;
+            state[0]--;
+            return true;
+        }
+
+        synchronized boolean mayCount(String client, String placeId) {
+            long[] state = counted.get(client + "|" + placeId);
+            return state == null || System.nanoTime() - state[1] > WINDOW_NANOS
+                    || state[0] < MAX_COUNTED_PER_PLACE;
+        }
+
+        synchronized void recordCounted(String client, String placeId) {
+            if (counted.size() > MAX_CLIENTS) counted.clear();
+            long now = System.nanoTime();
+            long[] state = counted.computeIfAbsent(client + "|" + placeId, key -> new long[] {0, now});
+            if (now - state[1] > WINDOW_NANOS) {
+                state[0] = 0;
+                state[1] = now;
+            }
+            state[0]++;
+        }
+    }
+
     private static final class VisitBurstRateLimiter {
-        private static final int CAPACITY = 60;
+        private static final int CAPACITY = 600;
         private static final double REFILL_TOKENS_PER_NANO =
                 (double) CAPACITY / TimeUnit.MINUTES.toNanos(1);
 
