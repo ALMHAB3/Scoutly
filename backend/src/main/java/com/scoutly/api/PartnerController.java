@@ -240,6 +240,19 @@ public class PartnerController {
                         HttpStatus.BAD_REQUEST, "Listing city must match the flight origin");
             }
             normalizeFlightAircraft(attributes);
+            for (String key : List.of("business_price", "first_price")) {
+                Object raw = attributes.get(key);
+                if (raw == null || text(raw).isBlank()) {
+                    attributes.remove(key);
+                    continue;
+                }
+                BigDecimal cabinPrice = decimal(raw);
+                if (cabinPrice.signum() <= 0) {
+                    throw new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST, key + " must be a positive amount");
+                }
+                attributes.put(key, cabinPrice.setScale(2, java.math.RoundingMode.UNNECESSARY));
+            }
             baseLocation = origin;
         } else if ("transfer".equals(type)) {
             LocationMetadata pickup = validateKnownLocation(

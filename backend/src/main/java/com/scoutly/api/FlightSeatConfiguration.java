@@ -51,7 +51,13 @@ final class FlightSeatConfiguration {
         if (value == null || value.toString().isBlank()) return null;
         try {
             BigDecimal decimal = new BigDecimal(value.toString().trim());
-            return decimal.signum() > 0 ? decimal : null;
+            // Same bounds as a listing price (DECIMAL(10,2)); anything else,
+            // such as 1e1000000 stored before validation, is ignored.
+            if (decimal.signum() <= 0 || decimal.scale() > 2
+                    || decimal.precision() - decimal.scale() > 8) {
+                return null;
+            }
+            return decimal;
         } catch (NumberFormatException exception) {
             return null;
         }
