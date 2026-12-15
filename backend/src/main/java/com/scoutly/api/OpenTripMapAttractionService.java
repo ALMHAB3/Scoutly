@@ -231,12 +231,14 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
         try {
             Map<String, Object> selectedDetail =
                     normalizedXid == null ? null : getDetails(normalizedXid, apiLanguage);
+            // City and country labels from the request are not tied to these
+            // coordinates, and toPlace persists center labels into the shared
+            // landmark catalog, so only geocoded centres carry labels.
             GeoPoint center = explicitPoint(
-                    latitude, longitude, normalizedCity, normalizedCountry,
+                    latitude, longitude, null, null,
                     south, west, north, east);
             if (center == null && selectedDetail != null) {
-                center = pointFromDetails(
-                        selectedDetail, normalizedCity, normalizedCountry);
+                center = pointFromDetails(selectedDetail, null, null);
             }
             boolean cityFound = center != null;
             if (center == null) {
