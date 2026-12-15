@@ -1571,7 +1571,7 @@ public class ApiController {
                     HttpStatus.UNPROCESSABLE_ENTITY,
                     "Partner flights are booked with seat selection at /bookings/confirm");
         }
-        BigDecimal price = decimal(body.get("price"));
+        BigDecimal price = nonNegativePrice(body.get("price"));
         Map<String, Object> providerDetails = new java.util.HashMap<>();
         String bookingCurrency = value(body, "booking_currency", "USD")
                 .trim().toUpperCase(Locale.ROOT);
@@ -2507,9 +2507,15 @@ public class ApiController {
                 throw new ResponseStatusException(
                         HttpStatus.UNPROCESSABLE_ENTITY, "end_date must be after start_date");
             }
-            BigDecimal price = decimal(body.get("price"));
+            BigDecimal price = nonNegativePrice(body.get("price"));
             PartnerListingAttribution attribution =
                     partnerListingAttribution(body.get("partner_listing_id"), type);
+            if (attribution.listingId() == null && type.equals("attraction")) {
+                // A curated monument's entry fee is set by the server, never
+                // by the client, so a zero price cannot skip its payment.
+                BigDecimal fee = curatedMonumentFee(title);
+                if (fee != null) price = fee;
+            }
             requireExistingRecord("users", "id", userId, "User");
             if (attribution.partnerId() != null) {
                 requireExistingRecord("partners", "id", attribution.partnerId(), "Partner");
@@ -3966,6 +3972,29 @@ public class ApiController {
 
     private static String value(Object value, String fallback) {
         return value == null ? fallback : value.toString();
+    }
+
+    private static BigDecimal nonNegativePrice(Object value) {
+        BigDecimal price = decimal(value);
+        if (price.signum() < 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY, "price must not be negative");
+        }
+        return price;
+    }
+
+    /** The admin-set entry fee of the active curated monument with this name, if any. */
+    private BigDecimal curatedMonumentFee(String title) {
+        String name = text(title).trim();
+        if (name.isEmpty()) return null;
+        List<BigDecimal> fees = jdbc.queryForList("""
+                SELECT entry_fee FROM tourist_monuments
+                WHERE is_active = TRUE AND entry_fee IS NOT NULL
+                  AND (LOWER(title) = LOWER(?) OR (name_ar <> '' AND name_ar = ?))
+                ORDER BY entry_fee DESC
+                LIMIT 1
+                """, BigDecimal.class, name, name);
+        return fees.isEmpty() ? null : fees.get(0);
     }
 
     private static BigDecimal decimal(Object value) {
