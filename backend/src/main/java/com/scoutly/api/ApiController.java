@@ -77,6 +77,9 @@ public class ApiController {
     private final VisitBurstRateLimiter visitBurstRateLimiter = new VisitBurstRateLimiter();
     private final VisitClientLimiter visitClientLimiter = new VisitClientLimiter();
     private final ResetGuessLimiter resetGuessLimiter = new ResetGuessLimiter();
+    static final int MAX_HELD_SEATS = 9;
+    private final HourlyLimiter seatHoldLimiter = new HourlyLimiter(6);
+    private final HourlyLimiter registrationLimiter = new HourlyLimiter(5);
 
     public ApiController(JdbcTemplate jdbc,
                          @Value("${serpapi.key:}") String serpApiKey,
@@ -242,6 +245,12 @@ public class ApiController {
                                       HttpServletRequest request) {
         if (name.isBlank() || !email.contains("@") || password.length() < 8 || !password.equals(confirmation)) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Invalid registration details");
+        }
+        // Accounts are free, so one address may only open a few per hour;
+        // otherwise per-account limits (such as seat holds) mean little.
+        if (!registrationLimiter.tryAcquire("register:" + text(request.getRemoteAddr()))) {
+            throw new ResponseStatusException(
+                    HttpStatus.TOO_MANY_REQUESTS, "Too many sign-ups; try again later");
         }
         // Emails are stored lower-cased and compared without case, so
         // "Supplier@x" cannot be registered next to "supplier@x" and later be
@@ -1592,6 +1601,28 @@ public class ApiController {
         }
     }
 
+    /** At most a fixed number of events per key in any rolling hour, in memory. */
+    static final class HourlyLimiter {
+        private static final long WINDOW_NANOS = TimeUnit.HOURS.toNanos(1);
+        private final int limit;
+        private final Map<String, java.util.ArrayDeque<Long>> events = new java.util.HashMap<>();
+
+        HourlyLimiter(int limit) {
+            this.limit = limit;
+        }
+
+        synchronized boolean tryAcquire(String key) {
+            if (events.size() > 20_000) events.clear();
+            long now = System.nanoTime();
+            java.util.ArrayDeque<Long> times =
+                    events.computeIfAbsent(key, ignored -> new java.util.ArrayDeque<>());
+            while (!times.isEmpty() && now - times.peekFirst() > WINDOW_NANOS) times.pollFirst();
+            if (times.size() >= limit) return false;
+            times.addLast(now);
+            return true;
+        }
+    }
+
     /** Wrong reset-code guesses allowed per client address in a rolling window. */
     static final class ResetGuessLimiter {
         static final int MAX_FAILURES = 10;
@@ -1784,6 +1815,23 @@ public class ApiController {
         long userId = requireUserId(request);
         Map<String, Object> listing = flightListing(flightId, true);
         List<String> seats = validatedFlightSeats(body.get("seats"), listing);
+        // Holds are unpaid, so each account may hold at most MAX_HELD_SEATS
+        // seats across all flights and renew a selection only a few times an
+        // hour; otherwise holds could be renewed forever to block a flight.
+        if (!seatHoldLimiter.tryAcquire("hold:" + userId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.TOO_MANY_REQUESTS, "Too many seat selections; try again later");
+        }
+        Integer heldElsewhere = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM flight_seat_holds
+                WHERE user_id = ? AND status = 'reserved' AND expires_at > NOW()
+                  AND flight_listing_id <> ?
+                """, Integer.class, userId, flightId);
+        if ((heldElsewhere == null ? 0 : heldElsewhere) + seats.size() > MAX_HELD_SEATS) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Finish or release your other seat selections first");
+        }
+
         // Row-level security hides other customers' holds, so expired holds
         // are released through a database function that sees all of them.
         jdbc.queryForObject("SELECT public.zentrip_release_expired_seat_holds(?)",
