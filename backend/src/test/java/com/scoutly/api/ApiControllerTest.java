@@ -389,9 +389,26 @@ class ApiControllerTest {
 
         ResponseEntity<?> response = controller.verifyResetCode(Map.of(
                 "email", "user@example.com",
-                "code", "000000"));
+                "code", "000000"), visitFrom("192.0.2.1"));
 
         assertEquals(422, response.getStatusCode().value());
+    }
+
+    @Test
+    void oneClientsWrongResetGuessesAreLimitedWithoutBlockingOthers() {
+        when(passwordResetService.verifyCode(any(String.class), any(String.class)))
+                .thenReturn(false);
+        for (int i = 0; i < ApiController.ResetGuessLimiter.MAX_FAILURES; i++) {
+            assertEquals(422, controller.verifyResetCode(Map.of(
+                    "email", "user@example.com", "code", "000000"),
+                    visitFrom("203.0.113.9")).getStatusCode().value());
+        }
+        assertEquals(429, controller.verifyResetCode(Map.of(
+                "email", "user@example.com", "code", "000000"),
+                visitFrom("203.0.113.9")).getStatusCode().value());
+        assertEquals(422, controller.verifyResetCode(Map.of(
+                "email", "user@example.com", "code", "000000"),
+                visitFrom("198.51.100.4")).getStatusCode().value());
     }
 
     @Test
@@ -404,7 +421,7 @@ class ApiControllerTest {
                 "email", "user@example.com",
                 "code", "123456",
                 "password", "new-password",
-                "password_confirmation", "new-password"));
+                "password_confirmation", "new-password"), visitFrom("192.0.2.1"));
 
         assertEquals(200, response.getStatusCode().value());
         verify(passwordResetService).resetPassword(
@@ -614,7 +631,7 @@ class ApiControllerTest {
                 .thenReturn(1);
 
         Map<String, Object> result = controller.recordAttractionVisit(
-                "place-1", Map.of("visitor_id", visitorId));
+                "place-1", Map.of("visitor_id", visitorId), visitFrom("192.0.2.1"));
 
         assertEquals(Boolean.TRUE, result.get("counted"));
         verify(jdbc).update(
@@ -637,7 +654,7 @@ class ApiControllerTest {
                 .thenReturn(0);
 
         Map<String, Object> result = controller.recordAttractionVisit(
-                "place-1", Map.of("visitor_id", visitorId));
+                "place-1", Map.of("visitor_id", visitorId), visitFrom("192.0.2.1"));
 
         assertEquals(Boolean.FALSE, result.get("counted"));
         verify(jdbc, never()).update(
@@ -645,10 +662,7 @@ class ApiControllerTest {
     }
 
     @Test
-    void attractionVisitBlocksBurstsOfDistinctAnonymousVisitors() {
-        ApiController rateLimitedController =
-                new ApiController(
-                        jdbc, "", photoStorage, passwordResetService, openTripMapAttractionService);
+    void oneClientCannotInflateAPlaceByRotatingVisitorIds() {
         when(jdbc.queryForObject(
                 contains("FROM tourist_monuments"), eq(Boolean.class), eq("place-1")))
                 .thenReturn(true);
@@ -657,29 +671,62 @@ class ApiControllerTest {
                 eq("place-1"), any(String.class)))
                 .thenReturn(1);
 
-        for (int i = 0; i < 60; i++) {
-            String visitorId = String.format("%032x", i + 1);
-            Map<String, Object> result = rateLimitedController.recordAttractionVisit(
-                    "place-1", Map.of("visitor_id", visitorId));
-            assertEquals(Boolean.TRUE, result.get("counted"));
+        int counted = 0;
+        for (int i = 0; i < 8; i++) {
+            Map<String, Object> result = controller.recordAttractionVisit(
+                    "place-1", Map.of("visitor_id", String.format("%032x", i + 1)),
+                    visitFrom("203.0.113.7"));
+            if (Boolean.TRUE.equals(result.get("counted"))) counted++;
         }
 
-        ResponseStatusException error = assertThrows(ResponseStatusException.class,
-                () -> rateLimitedController.recordAttractionVisit(
-                        "place-1", Map.of("visitor_id", "00000000000000000000000000000061")));
-
-        assertEquals(HttpStatus.TOO_MANY_REQUESTS, error.getStatusCode());
-        verify(jdbc, times(60)).update(
+        assertEquals(ApiController.VisitClientLimiter.MAX_COUNTED_PER_PLACE, counted);
+        verify(jdbc, times(counted)).update(
                 contains("INSERT INTO attraction_visit_counts"), eq("place-1"));
-        verify(jdbc, times(60)).update(
-                contains("INSERT INTO attraction_visit_dedup"), eq("place-1"), any(String.class));
+        Map<String, Object> other = controller.recordAttractionVisit(
+                "place-1", Map.of("visitor_id", String.format("%032x", 99)),
+                visitFrom("198.51.100.4"));
+        assertEquals(Boolean.TRUE, other.get("counted"));
+    }
+
+    @Test
+    void oneClientsBurstDoesNotBlockOtherClients() {
+        when(jdbc.queryForObject(
+                contains("FROM tourist_monuments"), eq(Boolean.class), any(String.class)))
+                .thenReturn(true);
+        when(jdbc.update(
+                contains("INSERT INTO attraction_visit_dedup"),
+                any(String.class), any(String.class)))
+                .thenReturn(1);
+
+        for (int i = 0; i < 10; i++) {
+            controller.recordAttractionVisit(
+                    "place-" + i, Map.of("visitor_id", String.format("%032x", i + 1)),
+                    visitFrom("203.0.113.7"));
+        }
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.recordAttractionVisit(
+                        "place-x", Map.of("visitor_id", String.format("%032x", 77)),
+                        visitFrom("203.0.113.7")));
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS, error.getStatusCode());
+
+        Map<String, Object> other = controller.recordAttractionVisit(
+                "place-1", Map.of("visitor_id", String.format("%032x", 78)),
+                visitFrom("198.51.100.4"));
+        assertEquals(Boolean.TRUE, other.get("counted"));
+    }
+
+    private static MockHttpServletRequest visitFrom(String address) {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr(address);
+        return request;
     }
 
     @Test
     void attractionVisitRejectsMalformedVisitorIdentifiersBeforeDatabaseWrites() {
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
                 () -> controller.recordAttractionVisit(
-                        "place-1", Map.of("visitor_id", "not-a-random-device-token")));
+                        "place-1", Map.of("visitor_id", "not-a-random-device-token"),
+                        visitFrom("192.0.2.1")));
 
         assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, error.getStatusCode());
         verifyNoInteractions(jdbc);

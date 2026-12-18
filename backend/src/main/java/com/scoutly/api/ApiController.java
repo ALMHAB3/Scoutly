@@ -75,6 +75,8 @@ public class ApiController {
     private final String serpApiKey;
     private static final ObjectMapper JSON = new ObjectMapper();
     private final VisitBurstRateLimiter visitBurstRateLimiter = new VisitBurstRateLimiter();
+    private final VisitClientLimiter visitClientLimiter = new VisitClientLimiter();
+    private final ResetGuessLimiter resetGuessLimiter = new ResetGuessLimiter();
 
     public ApiController(JdbcTemplate jdbc,
                          @Value("${serpapi.key:}") String serpApiKey,
@@ -297,14 +299,21 @@ public class ApiController {
     }
 
     @PostMapping("/auth/verify-code")
-    public ResponseEntity<?> verifyResetCode(@RequestBody Map<String, Object> body) {
+    public ResponseEntity<?> verifyResetCode(
+            @RequestBody Map<String, Object> body, HttpServletRequest request) {
         String email = text(body.get("email")).trim();
         String code = text(body.get("code")).trim();
         if (!email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
             return ResponseEntity.unprocessableEntity().body(validationError(
                     "email", "Enter a valid email address."));
         }
+        String client = text(request.getRemoteAddr());
+        if (!resetGuessLimiter.allowed(client)) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of(
+                    "message", "Too many attempts. Please wait, then try again."));
+        }
         if (!passwordResetService.verifyCode(email, code)) {
+            resetGuessLimiter.recordFailure(client);
             return ResponseEntity.unprocessableEntity().body(validationError(
                     "code", "The code is invalid or expired."));
         }
@@ -312,7 +321,8 @@ public class ApiController {
     }
 
     @PostMapping("/auth/reset-password")
-    public ResponseEntity<?> resetPassword(@RequestBody Map<String, Object> body) {
+    public ResponseEntity<?> resetPassword(
+            @RequestBody Map<String, Object> body, HttpServletRequest request) {
         String email = text(body.get("email")).trim();
         String code = text(body.get("code")).trim();
         String password = text(body.get("password"));
@@ -329,7 +339,13 @@ public class ApiController {
             return ResponseEntity.unprocessableEntity().body(validationError(
                     "password", "The password confirmation does not match."));
         }
+        String client = text(request.getRemoteAddr());
+        if (!resetGuessLimiter.allowed(client)) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of(
+                    "message", "Too many attempts. Please wait, then try again."));
+        }
         if (!passwordResetService.resetPassword(email, code, password)) {
+            resetGuessLimiter.recordFailure(client);
             return ResponseEntity.unprocessableEntity().body(validationError(
                     "code", "The code is invalid or expired."));
         }
@@ -1085,9 +1101,8 @@ public class ApiController {
         cacheRequest.put("north", bboxNorth);
         cacheRequest.put("east", bboxEast);
         cacheRequest.put("place_id", placeId);
-        cacheRequest.put("limit", requestedLimit);
-        cacheRequest.put("offset", requestedOffset);
-        cacheRequest.put("diagnostics", diagnostics);
+        // Paging and diagnostics only shape the reply. Keeping them out of the
+        // persistent key stops each limit/offset value from adding a new row.
         cacheRequest.put("zoom", zoom);
         cacheRequest.put("min_rate", minimumRate);
         String cacheKey = landmarkCatalogService == null
@@ -1096,13 +1111,18 @@ public class ApiController {
         if (landmarkCatalogService != null && cacheKey != null) {
             Map<String, Object> freshCache =
                     landmarkCatalogService.cachedArea(cacheKey, false);
-            if (freshCache != null) return freshCache;
+            if (freshCache != null) {
+                return pagedArea(freshCache, requestedLimit, requestedOffset, diagnostics);
+            }
             staleCache = landmarkCatalogService.cachedArea(cacheKey, true);
         }
         OpenTripMapAttractionService.SearchOutcome outcome =
                 searchLandmarks(city, country, language, category, latitude, longitude,
                         bboxSouth, bboxWest, bboxNorth, bboxEast, placeId, staleCache);
-        if (outcome == null) return staleCache;
+        if (outcome == null) {
+            return staleCache == null ? null
+                    : pagedArea(staleCache, requestedLimit, requestedOffset, diagnostics);
+        }
         List<Map<String, Object>> discovered = landmarkCatalogService == null
                 ? outcome.places()
                 : landmarkCatalogService.persistAndCanonicalize(outcome.places());
@@ -1114,26 +1134,17 @@ public class ApiController {
                     })
                     .toList();
         }
-        int totalCount = discovered.size();
-        int limit = Math.min(100, Math.max(1, requestedLimit));
-        int offset = Math.max(0, requestedOffset);
-        List<Map<String, Object>> page = offset >= totalCount ? List.of()
-                : discovered.subList(offset, Math.min(totalCount, offset + limit));
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("attractions", page);
+        response.put("attractions", List.copyOf(discovered));
         response.put("source", "opentripmap");
         response.put("providers", List.of("opentripmap"));
-        response.put("total_count", totalCount);
-        response.put("limit", limit);
-        response.put("offset", offset);
-        response.put("has_more", offset + page.size() < totalCount);
         response.put("dropped_by_reason", outcome.droppedByReason());
         response.put("dropped_count", outcome.droppedByReason().values().stream()
                 .mapToInt(Integer::intValue).sum());
         response.put("warnings", outcome.warnings());
         response.put("candidate_count", outcome.candidateCount());
         response.put("city_found", outcome.cityFound());
-        if (diagnostics) {
+        {
             response.put("dropped_items", outcome.droppedItems().stream()
                     .map(item -> {
                         Map<String, Object> rejected = new LinkedHashMap<>();
@@ -1149,7 +1160,29 @@ public class ApiController {
         if (landmarkCatalogService != null && cacheKey != null) {
             landmarkCatalogService.cacheArea(cacheKey, cacheRequest, response);
         }
-        return response;
+        return pagedArea(response, requestedLimit, requestedOffset, diagnostics);
+    }
+
+    /** One page of a full (unpaged) discovered-area reply, as cached. */
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> pagedArea(
+            Map<String, Object> area, int requestedLimit, int requestedOffset,
+            boolean diagnostics) {
+        Map<String, Object> reply = new LinkedHashMap<>(area);
+        List<Map<String, Object>> all = area.get("attractions") instanceof List<?> list
+                ? (List<Map<String, Object>>) list : List.of();
+        int totalCount = all.size();
+        int limit = Math.min(100, Math.max(1, requestedLimit));
+        int offset = Math.max(0, requestedOffset);
+        List<Map<String, Object>> page = offset >= totalCount ? List.of()
+                : all.subList(offset, Math.min(totalCount, offset + limit));
+        reply.put("attractions", page);
+        reply.put("total_count", totalCount);
+        reply.put("limit", limit);
+        reply.put("offset", offset);
+        reply.put("has_more", offset + page.size() < totalCount);
+        if (!diagnostics) reply.remove("dropped_items");
+        return reply;
     }
 
     private Map<String, Object> curatedAttractionsPage(
@@ -1426,7 +1459,8 @@ public class ApiController {
     @Transactional
     public Map<String, Object> recordAttractionVisit(
             @PathVariable String id,
-            @RequestBody Map<String, Object> body) {
+            @RequestBody Map<String, Object> body,
+            HttpServletRequest request) {
         String visitorId = text(body.get("visitor_id")).trim();
         if (id.isBlank() || id.length() > 64
                 || !visitorId.matches("^[a-f0-9]{32}$")) {
@@ -1439,12 +1473,27 @@ public class ApiController {
         if (!Boolean.TRUE.equals(active)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Place not found");
         }
+        // The visitor id is chosen by the client, so it cannot bound counting on
+        // its own. Visits are limited per signed-in user or client address, and
+        // one client counts at most a few visits per place.
+        Object authUserId = request.getAttribute("authUserId");
+        String client = authUserId instanceof Number number
+                ? "user:" + number.longValue()
+                : "addr:" + text(request.getRemoteAddr());
+        if (!visitClientLimiter.tryAcquire(client)) {
+            throw new ResponseStatusException(
+                    HttpStatus.TOO_MANY_REQUESTS, "Too many place visits; try again shortly");
+        }
+        if (!visitClientLimiter.mayCount(client, id)) {
+            return Map.of("counted", false);
+        }
         if (!visitBurstRateLimiter.tryAcquire()) {
             throw new ResponseStatusException(
                     HttpStatus.TOO_MANY_REQUESTS, "Too many place visits; try again shortly");
         }
 
-        String visitorHash = sha256(visitorId);
+        String visitorHash = authUserId instanceof Number
+                ? sha256(client) : sha256(client + "|" + visitorId);
         jdbc.update("""
                 DELETE FROM attraction_visit_dedup
                 WHERE counted_at < NOW() - INTERVAL '48 hours'
@@ -1455,6 +1504,7 @@ public class ApiController {
                 ON CONFLICT (attraction_id, visitor_hash) DO NOTHING
                 """, id, visitorHash);
         if (inserted > 0) {
+            visitClientLimiter.recordCounted(client, id);
             jdbc.update("""
                     INSERT INTO attraction_visit_counts (attraction_id, visit_count)
                     VALUES (?, 1)
@@ -1465,8 +1515,76 @@ public class ApiController {
         return Map.of("counted", inserted > 0);
     }
 
+    /**
+     * Per-client visit limits held in memory: a token bucket per client and a
+     * cap on counted visits per client and place within the dedup window.
+     * Both maps are bounded and simply reset when they grow too large.
+     */
+    static final class VisitClientLimiter {
+        private static final int MAX_CLIENTS = 20_000;
+        private static final int BUCKET = 10;
+        private static final long REFILL_NANOS = TimeUnit.MINUTES.toNanos(1) / BUCKET;
+        static final int MAX_COUNTED_PER_PLACE = 3;
+        private static final long WINDOW_NANOS = TimeUnit.HOURS.toNanos(48);
+
+        private final Map<String, long[]> buckets = new java.util.HashMap<>();
+        private final Map<String, long[]> counted = new java.util.HashMap<>();
+
+        synchronized boolean tryAcquire(String client) {
+            if (buckets.size() > MAX_CLIENTS) buckets.clear();
+            long now = System.nanoTime();
+            long[] state = buckets.computeIfAbsent(client, key -> new long[] {BUCKET, now});
+            long refilled = Math.max(0, now - state[1]) / REFILL_NANOS;
+            if (refilled > 0) {
+                state[0] = Math.min(BUCKET, state[0] + refilled);
+                state[1] = now;
+            }
+            if (state[0] < 1) return false;
+            state[0]--;
+            return true;
+        }
+
+        synchronized boolean mayCount(String client, String placeId) {
+            long[] state = counted.get(client + "|" + placeId);
+            return state == null || System.nanoTime() - state[1] > WINDOW_NANOS
+                    || state[0] < MAX_COUNTED_PER_PLACE;
+        }
+
+        synchronized void recordCounted(String client, String placeId) {
+            if (counted.size() > MAX_CLIENTS) counted.clear();
+            long now = System.nanoTime();
+            long[] state = counted.computeIfAbsent(client + "|" + placeId, key -> new long[] {0, now});
+            if (now - state[1] > WINDOW_NANOS) {
+                state[0] = 0;
+                state[1] = now;
+            }
+            state[0]++;
+        }
+    }
+
+    /** Wrong reset-code guesses allowed per client address in a rolling window. */
+    static final class ResetGuessLimiter {
+        static final int MAX_FAILURES = 10;
+        private static final long WINDOW_NANOS = TimeUnit.MINUTES.toNanos(15);
+        private final Map<String, java.util.ArrayDeque<Long>> failures = new java.util.HashMap<>();
+
+        synchronized boolean allowed(String client) {
+            java.util.ArrayDeque<Long> times = failures.get(client);
+            if (times == null) return true;
+            long cutoff = System.nanoTime() - WINDOW_NANOS;
+            while (!times.isEmpty() && times.peekFirst() < cutoff) times.pollFirst();
+            return times.size() < MAX_FAILURES;
+        }
+
+        synchronized void recordFailure(String client) {
+            if (failures.size() > 20_000) failures.clear();
+            failures.computeIfAbsent(client, key -> new java.util.ArrayDeque<>())
+                    .addLast(System.nanoTime());
+        }
+    }
+
     private static final class VisitBurstRateLimiter {
-        private static final int CAPACITY = 60;
+        private static final int CAPACITY = 600;
         private static final double REFILL_TOKENS_PER_NANO =
                 (double) CAPACITY / TimeUnit.MINUTES.toNanos(1);
 
@@ -1571,7 +1689,7 @@ public class ApiController {
                     HttpStatus.UNPROCESSABLE_ENTITY,
                     "Partner flights are booked with seat selection at /bookings/confirm");
         }
-        BigDecimal price = decimal(body.get("price"));
+        BigDecimal price = nonNegativePrice(body.get("price"));
         Map<String, Object> providerDetails = new java.util.HashMap<>();
         String bookingCurrency = value(body, "booking_currency", "USD")
                 .trim().toUpperCase(Locale.ROOT);
@@ -2507,9 +2625,15 @@ public class ApiController {
                 throw new ResponseStatusException(
                         HttpStatus.UNPROCESSABLE_ENTITY, "end_date must be after start_date");
             }
-            BigDecimal price = decimal(body.get("price"));
+            BigDecimal price = nonNegativePrice(body.get("price"));
             PartnerListingAttribution attribution =
                     partnerListingAttribution(body.get("partner_listing_id"), type);
+            if (attribution.listingId() == null && type.equals("attraction")) {
+                // A curated monument's entry fee is set by the server, never
+                // by the client, so a zero price cannot skip its payment.
+                BigDecimal fee = curatedMonumentFee(title);
+                if (fee != null) price = fee;
+            }
             requireExistingRecord("users", "id", userId, "User");
             if (attribution.partnerId() != null) {
                 requireExistingRecord("partners", "id", attribution.partnerId(), "Partner");
@@ -3966,6 +4090,29 @@ public class ApiController {
 
     private static String value(Object value, String fallback) {
         return value == null ? fallback : value.toString();
+    }
+
+    private static BigDecimal nonNegativePrice(Object value) {
+        BigDecimal price = decimal(value);
+        if (price.signum() < 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY, "price must not be negative");
+        }
+        return price;
+    }
+
+    /** The admin-set entry fee of the active curated monument with this name, if any. */
+    private BigDecimal curatedMonumentFee(String title) {
+        String name = text(title).trim();
+        if (name.isEmpty()) return null;
+        List<BigDecimal> fees = jdbc.queryForList("""
+                SELECT entry_fee FROM tourist_monuments
+                WHERE is_active = TRUE AND entry_fee IS NOT NULL
+                  AND (LOWER(title) = LOWER(?) OR (name_ar <> '' AND name_ar = ?))
+                ORDER BY entry_fee DESC
+                LIMIT 1
+                """, BigDecimal.class, name, name);
+        return fees.isEmpty() ? null : fees.get(0);
     }
 
     private static BigDecimal decimal(Object value) {
