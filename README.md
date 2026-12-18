@@ -40,6 +40,7 @@ For an existing database, first run the read-only schema/policy inspection query
 14. `backend/src/main/resources/migrations/20261201_ai_chat_message_payload.sql` — adds `ai_chat_messages.payload` so Scoutly AI package cards are kept with the chat history. The chat works without it (text only is stored).
 15. `backend/src/main/resources/migrations/20261213_flight_seat_occupancy.sql` — flight-wide seat occupancy and expired-hold cleanup as database functions, so every customer sees seats held by others. **Apply before deploying the backend that uses it**: the seat map and seat reservation call these functions.
 16. `backend/src/main/resources/migrations/20261218_landmark_search_area_purge.sql` — optional: lets the backend remove landmark search-area cache rows 30 days after they expire (every 6 hours, as `zentrip_api_runtime`). Without it the backend skips the purge. Not included in the shortcut script below.
+17. `backend/src/main/resources/migrations/20261218_shared_rate_limits.sql` — optional: keeps the sign-up, seat-hold, reset-code and reset-guess limits in the database (hashed keys only), so they survive restarts and are shared across instances. Without it the backend uses its in-memory limits. Not included in the shortcut script below.
 
 Shortcut: `backend/scripts/supabase_sync_to_project.sql` contains steps 1–15 (and the payment migrations) plus a guarded cleanup, in this order, and is safe to rerun. Paste it into SQL Editor after taking a backup; its last result must show `OK` on every row.
 

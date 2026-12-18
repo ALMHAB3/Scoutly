@@ -750,6 +750,20 @@ class ApiControllerTest {
     }
 
     @Test
+    void registrationHonoursTheSharedDatabaseLimit() {
+        SharedRateLimiter shared = org.mockito.Mockito.mock(SharedRateLimiter.class);
+        when(shared.tryAcquire(eq("register"), any(), any(), eq(5))).thenReturn(false);
+        controller.setSharedRateLimiter(shared);
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.register(
+                        "Test User", "new@example.com", "123456789", "password123", "password123",
+                        null, new MockHttpServletRequest()));
+
+        assertEquals(429, error.getStatusCode().value());
+    }
+
+    @Test
     void registrationTreatsACaseVariantOfAnExistingEmailAsTaken() {
         when(jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE LOWER(email) = ?", Integer.class, "supplier@acme.example"))
                 .thenReturn(1);

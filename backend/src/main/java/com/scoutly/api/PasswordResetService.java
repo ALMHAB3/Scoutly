@@ -49,6 +49,14 @@ public class PasswordResetService {
     private final String mailFrom;
     private final String hmacSecret;
 
+    /** Database-backed limits; absent in unit tests, then memory alone applies. */
+    private SharedRateLimiter sharedLimits;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setSharedRateLimiter(SharedRateLimiter sharedLimits) {
+        this.sharedLimits = sharedLimits;
+    }
+
     public PasswordResetService(
             JdbcTemplate jdbc,
             JavaMailSender mailSender,
@@ -77,6 +85,10 @@ public class PasswordResetService {
 
         Instant now = Instant.now();
         if (!reserveIssuance(normalizedEmail, now)) return;
+        if (sharedLimits != null && !sharedLimits.tryAcquire("reset-code", normalizedEmail,
+                java.time.Duration.ofSeconds(ISSUANCE_WINDOW_SECONDS), DAILY_CODE_LIMIT)) {
+            return;
+        }
         String code = String.format(Locale.ROOT, "%06d", random.nextInt(1_000_000));
         jdbc.update("""
                 INSERT INTO password_reset_codes (email, code_hash, created_at, expires_at, attempts)
