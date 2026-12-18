@@ -545,6 +545,7 @@ public class ApiController {
             throw new ResponseStatusException(
                     HttpStatus.UNPROCESSABLE_ENTITY, "Invalid review details");
         }
+        requireReviewableItem(userId, itemId);
         jdbc.update("""
                 INSERT INTO user_reviews (user_id, item_id, item_type, rating, comment)
                 VALUES (?, ?, ?, ?, ?)
@@ -562,6 +563,35 @@ public class ApiController {
                 WHERE r.user_id = ? AND r.item_id = ? AND r.item_type = ?
                 """, userId, itemId, itemType);
         return Map.of("review", review);
+    }
+
+    /**
+     * Reviews of a Scoutly partner listing feed its public rating, so they
+     * need a stay: a booking of that listing that is not cancelled and has
+     * started. A review of one of the customer's own bookings needs that
+     * booking to be theirs.
+     */
+    private void requireReviewableItem(long userId, String itemId) {
+        java.util.regex.Matcher partner =
+                java.util.regex.Pattern.compile("^partner-(\\d{1,18})$").matcher(itemId);
+        Integer matches;
+        if (partner.matches()) {
+            matches = jdbc.queryForObject("""
+                    SELECT COUNT(*) FROM bookings
+                    WHERE user_id = ? AND partner_listing_id = ?
+                      AND LOWER(status) NOT IN ('cancelled', 'canceled')
+                      AND "date" <= NOW()
+                    """, Integer.class, userId, Long.parseLong(partner.group(1)));
+        } else if (itemId.matches("^\\d{1,18}$")) {
+            matches = jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM bookings WHERE id = ? AND user_id = ?",
+                    Integer.class, Long.parseLong(itemId), userId);
+        } else {
+            return;
+        }
+        if (matches == null || matches == 0) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "REVIEW_REQUIRES_BOOKING");
+        }
     }
 
     @GetMapping("/reviews")
@@ -1754,7 +1784,6 @@ public class ApiController {
         long userId = requireUserId(request);
         Map<String, Object> listing = flightListing(flightId, true);
         List<String> seats = validatedFlightSeats(body.get("seats"), listing);
-
         // Row-level security hides other customers' holds, so expired holds
         // are released through a database function that sees all of them.
         jdbc.queryForObject("SELECT public.zentrip_release_expired_seat_holds(?)",

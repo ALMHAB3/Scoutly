@@ -1699,5 +1699,6 @@
   "tripsLoadTransfersFailed": "تعذر تحميل حجوزات النقل",
   "nearbyLoadFailed": "تعذر تحميل الأماكن القريبة.",
   "commonYes": "نعم",
-  "commonNo": "لا"
+  "commonNo": "لا",
+  "errorReviewRequiresBooking": "لا يمكنك تقييم هذا المكان إلا بعد حجزه والإقامة فيه."
 }

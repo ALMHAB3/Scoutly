@@ -2800,6 +2800,7 @@ String? serverErrorText(String message, AppLocalizations l10n) =>
       'INVALID_RESPONSE' =>
         l10n.errorPaymentGateway,
       'TRANSFER_TOO_MANY_PASSENGERS' => l10n.errorTransferTooManyPassengers,
+      'REVIEW_REQUIRES_BOOKING' => l10n.errorReviewRequiresBooking,
       _ => null,
     };
 

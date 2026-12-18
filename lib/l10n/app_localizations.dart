@@ -7929,6 +7929,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'لا'**
   String get commonNo;
+
+  /// No description provided for @errorReviewRequiresBooking.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يمكنك تقييم هذا المكان إلا بعد حجزه والإقامة فيه.'**
+  String get errorReviewRequiresBooking;
 }
 
 class _AppLocalizationsDelegate

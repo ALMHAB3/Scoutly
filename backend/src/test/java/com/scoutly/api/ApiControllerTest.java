@@ -1420,6 +1420,8 @@ class ApiControllerTest {
 
         @Test
         void reviewSubmissionPersistsUserRatingAndUsesServerUserName() {
+                when(jdbc.queryForObject(contains("FROM bookings"), eq(Integer.class),
+                                eq(7L), eq(42L))).thenReturn(1);
                 when(jdbc.queryForMap(
                                 contains("FROM user_reviews r"),
                                 eq(7L),
@@ -1449,6 +1451,24 @@ class ApiControllerTest {
                                 eq("hotel"),
                                 eq(new BigDecimal("4.5")),
                                 eq("Great stay"));
+        }
+
+        @Test
+        void partnerListingCannotBeReviewedWithoutAStay() {
+                when(jdbc.queryForObject(contains("FROM bookings"), eq(Integer.class),
+                                eq(7L), eq(42L))).thenReturn(0);
+
+                ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                                () -> controller.submitReview(Map.of(
+                                                "item_id", "partner-42",
+                                                "item_type", "hotel",
+                                                "rating", 5,
+                                                "comment", "Best hotel"), authenticatedRequest()));
+
+                assertEquals(403, error.getStatusCode().value());
+                assertEquals("REVIEW_REQUIRES_BOOKING", error.getReason());
+                verify(jdbc, never()).update(contains("INSERT INTO user_reviews"),
+                                any(), any(), any(), any(), any());
         }
 
         private static MockHttpServletRequest authenticatedRequest() {
