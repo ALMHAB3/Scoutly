@@ -19,6 +19,21 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 
 class OpenTripMapAttractionServiceTest {
+
+    @Test
+    void boundedCacheEvictsLeastRecentlyUsedEntries() {
+        Map<String, Integer> cache = OpenTripMapAttractionService.boundedCache(2);
+        cache.put("a", 1);
+        cache.put("b", 2);
+        cache.get("a");
+        cache.put("c", 3);
+
+        assertEquals(2, cache.size());
+        assertTrue(cache.containsKey("a"));
+        assertFalse(cache.containsKey("b"));
+        assertTrue(cache.containsKey("c"));
+    }
+
     private static final String BASE_URL = "https://api.opentripmap.org/0.1";
     private static final OpenTripMapAttractionService.GeoPoint ROME =
             new OpenTripMapAttractionService.GeoPoint(

@@ -15,7 +15,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -98,6 +97,14 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
             "historical site", "building", "beach", "castle", "garden", "city",
             "district", "neighborhood");
 
+    // Upper bounds for the in-memory caches. Keys come from user input
+    // (coordinates, free-text queries), so without a cap a client could grow
+    // these maps until the JVM runs out of memory. Least-recently-used
+    // entries are evicted first; expired entries are still rejected on read.
+    static final int MAX_SEARCH_CACHE_ENTRIES = 500;
+    static final int MAX_DETAIL_CACHE_ENTRIES = 5_000;
+    static final int MAX_SUGGESTION_CACHE_ENTRIES = 2_000;
+
     private static final ExecutorService DETAIL_EXECUTOR =
             Executors.newFixedThreadPool(4, task -> {
                 Thread thread = new Thread(task, "opentripmap-details");
@@ -111,15 +118,15 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
     private final RestClient client;
     private final RestClient wikipediaClient;
     private final Map<String, TimedEntry<SearchOutcome>> searchCache =
-            new ConcurrentHashMap<>();
+            boundedCache(MAX_SEARCH_CACHE_ENTRIES);
     private final Map<String, TimedEntry<Map<String, Object>>> detailCache =
-            new ConcurrentHashMap<>();
+            boundedCache(MAX_DETAIL_CACHE_ENTRIES);
     private final Map<String, TimedEntry<String>> wikipediaImageCache =
-            new ConcurrentHashMap<>();
+            boundedCache(MAX_DETAIL_CACHE_ENTRIES);
     private final Map<String, TimedEntry<List<Map<String, Object>>>> suggestionCache =
-            new ConcurrentHashMap<>();
+            boundedCache(MAX_SUGGESTION_CACHE_ENTRIES);
     private final Map<String, TimedEntry<Geoname>> destinationGeonameCache =
-            new ConcurrentHashMap<>();
+            boundedCache(MAX_SUGGESTION_CACHE_ENTRIES);
     private final Object requestGate = new Object();
     private long nextRequestNanos;
 
@@ -1652,4 +1659,14 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
             Candidate candidate, Map<String, Object> details) {}
 
     private record TimedEntry<T>(T value, Instant expiresAt) {}
+
+    static <V> Map<String, V> boundedCache(int maxEntries) {
+        return java.util.Collections.synchronizedMap(
+                new LinkedHashMap<String, V>(64, 0.75f, true) {
+                    @Override
+                    protected boolean removeEldestEntry(Map.Entry<String, V> eldest) {
+                        return size() > maxEntries;
+                    }
+                });
+    }
 }
