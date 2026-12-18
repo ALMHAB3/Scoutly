@@ -750,6 +750,20 @@ class ApiControllerTest {
     }
 
     @Test
+    void registrationHonoursTheSharedDatabaseLimit() {
+        SharedRateLimiter shared = org.mockito.Mockito.mock(SharedRateLimiter.class);
+        when(shared.tryAcquire(eq("register"), any(), any(), eq(5))).thenReturn(false);
+        controller.setSharedRateLimiter(shared);
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.register(
+                        "Test User", "new@example.com", "123456789", "password123", "password123",
+                        null, new MockHttpServletRequest()));
+
+        assertEquals(429, error.getStatusCode().value());
+    }
+
+    @Test
     void registrationTreatsACaseVariantOfAnExistingEmailAsTaken() {
         when(jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE LOWER(email) = ?", Integer.class, "supplier@acme.example"))
                 .thenReturn(1);
@@ -1465,6 +1479,21 @@ class ApiControllerTest {
                                                 "item_type", "hotel",
                                                 "rating", 5,
                                                 "comment", "Best hotel"), authenticatedRequest()));
+
+                assertEquals(403, error.getStatusCode().value());
+                assertEquals("REVIEW_REQUIRES_BOOKING", error.getReason());
+                verify(jdbc, never()).update(contains("INSERT INTO user_reviews"),
+                                any(), any(), any(), any(), any());
+        }
+
+        @Test
+        void placesOutsideScoutlyInventoryCannotBeReviewed() {
+                ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                                () -> controller.submitReview(Map.of(
+                                                "item_id", "otm-N123456",
+                                                "item_type", "attraction",
+                                                "rating", 1,
+                                                "comment", "Awful"), authenticatedRequest()));
 
                 assertEquals(403, error.getStatusCode().value());
                 assertEquals("REVIEW_REQUIRES_BOOKING", error.getReason());

@@ -9,6 +9,7 @@ import java.text.Normalizer;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -78,8 +79,26 @@ public class ApiController {
     private final VisitClientLimiter visitClientLimiter = new VisitClientLimiter();
     private final ResetGuessLimiter resetGuessLimiter = new ResetGuessLimiter();
     static final int MAX_HELD_SEATS = 9;
-    private final HourlyLimiter seatHoldLimiter = new HourlyLimiter(6);
-    private final HourlyLimiter registrationLimiter = new HourlyLimiter(5);
+    static final int SEAT_HOLDS_PER_HOUR = 6;
+    static final int REGISTRATIONS_PER_HOUR = 5;
+    private final HourlyLimiter seatHoldLimiter = new HourlyLimiter(SEAT_HOLDS_PER_HOUR);
+    private final HourlyLimiter registrationLimiter = new HourlyLimiter(REGISTRATIONS_PER_HOUR);
+
+    /** Database-backed limits; absent in unit tests, then memory alone applies. */
+    private SharedRateLimiter sharedLimits;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setSharedRateLimiter(SharedRateLimiter sharedLimits) {
+        this.sharedLimits = sharedLimits;
+    }
+
+    private boolean sharedAcquire(String scope, String key, Duration window, int max) {
+        return sharedLimits == null || sharedLimits.tryAcquire(scope, key, window, max);
+    }
+
+    private boolean sharedAllowed(String scope, String key, Duration window, int max) {
+        return sharedLimits == null || sharedLimits.allowed(scope, key, window, max);
+    }
 
     public ApiController(JdbcTemplate jdbc,
                          @Value("${serpapi.key:}") String serpApiKey,
@@ -248,7 +267,10 @@ public class ApiController {
         }
         // Accounts are free, so one address may only open a few per hour;
         // otherwise per-account limits (such as seat holds) mean little.
-        if (!registrationLimiter.tryAcquire("register:" + text(request.getRemoteAddr()))) {
+        String signUpClient = text(request.getRemoteAddr());
+        if (!registrationLimiter.tryAcquire("register:" + signUpClient)
+                || !sharedAcquire("register", signUpClient, Duration.ofHours(1),
+                        REGISTRATIONS_PER_HOUR)) {
             throw new ResponseStatusException(
                     HttpStatus.TOO_MANY_REQUESTS, "Too many sign-ups; try again later");
         }
@@ -317,12 +339,13 @@ public class ApiController {
                     "email", "Enter a valid email address."));
         }
         String client = text(request.getRemoteAddr());
-        if (!resetGuessLimiter.allowed(client)) {
+        if (!resetGuessLimiter.allowed(client) || !sharedAllowed("reset-guess", client,
+                ResetGuessLimiter.WINDOW, ResetGuessLimiter.MAX_FAILURES)) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of(
                     "message", "Too many attempts. Please wait, then try again."));
         }
         if (!passwordResetService.verifyCode(email, code)) {
-            resetGuessLimiter.recordFailure(client);
+            recordResetGuessFailure(client);
             return ResponseEntity.unprocessableEntity().body(validationError(
                     "code", "The code is invalid or expired."));
         }
@@ -349,12 +372,13 @@ public class ApiController {
                     "password", "The password confirmation does not match."));
         }
         String client = text(request.getRemoteAddr());
-        if (!resetGuessLimiter.allowed(client)) {
+        if (!resetGuessLimiter.allowed(client) || !sharedAllowed("reset-guess", client,
+                ResetGuessLimiter.WINDOW, ResetGuessLimiter.MAX_FAILURES)) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of(
                     "message", "Too many attempts. Please wait, then try again."));
         }
         if (!passwordResetService.resetPassword(email, code, password)) {
-            resetGuessLimiter.recordFailure(client);
+            recordResetGuessFailure(client);
             return ResponseEntity.unprocessableEntity().body(validationError(
                     "code", "The code is invalid or expired."));
         }
@@ -578,7 +602,7 @@ public class ApiController {
      * Reviews of a Scoutly partner listing feed its public rating, so they
      * need a stay: a booking of that listing that is not cancelled and has
      * started. A review of one of the customer's own bookings needs that
-     * booking to be theirs.
+     * booking to be theirs. Any other item id is refused.
      */
     private void requireReviewableItem(long userId, String itemId) {
         java.util.regex.Matcher partner =
@@ -596,7 +620,9 @@ public class ApiController {
                     "SELECT COUNT(*) FROM bookings WHERE id = ? AND user_id = ?",
                     Integer.class, Long.parseLong(itemId), userId);
         } else {
-            return;
+            // Places outside Scoutly's inventory (map attractions, external
+            // hotels) cannot be tied to a stay, so they cannot be reviewed.
+            matches = 0;
         }
         if (matches == null || matches == 0) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "REVIEW_REQUIRES_BOOKING");
@@ -1623,10 +1649,17 @@ public class ApiController {
         }
     }
 
+    private void recordResetGuessFailure(String client) {
+        resetGuessLimiter.recordFailure(client);
+        sharedAcquire("reset-guess", client, ResetGuessLimiter.WINDOW,
+                ResetGuessLimiter.MAX_FAILURES);
+    }
+
     /** Wrong reset-code guesses allowed per client address in a rolling window. */
     static final class ResetGuessLimiter {
         static final int MAX_FAILURES = 10;
-        private static final long WINDOW_NANOS = TimeUnit.MINUTES.toNanos(15);
+        static final Duration WINDOW = Duration.ofMinutes(15);
+        private static final long WINDOW_NANOS = WINDOW.toNanos();
         private final Map<String, java.util.ArrayDeque<Long>> failures = new java.util.HashMap<>();
 
         synchronized boolean allowed(String client) {
@@ -1818,7 +1851,9 @@ public class ApiController {
         // Holds are unpaid, so each account may hold at most MAX_HELD_SEATS
         // seats across all flights and renew a selection only a few times an
         // hour; otherwise holds could be renewed forever to block a flight.
-        if (!seatHoldLimiter.tryAcquire("hold:" + userId)) {
+        if (!seatHoldLimiter.tryAcquire("hold:" + userId)
+                || !sharedAcquire("seat-hold", Long.toString(userId), Duration.ofHours(1),
+                        SEAT_HOLDS_PER_HOUR)) {
             throw new ResponseStatusException(
                     HttpStatus.TOO_MANY_REQUESTS, "Too many seat selections; try again later");
         }
