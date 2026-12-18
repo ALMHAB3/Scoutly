@@ -1473,6 +1473,21 @@ class ApiControllerTest {
         }
 
         @Test
+        void placesOutsideScoutlyInventoryCannotBeReviewed() {
+                ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                                () -> controller.submitReview(Map.of(
+                                                "item_id", "otm-N123456",
+                                                "item_type", "attraction",
+                                                "rating", 1,
+                                                "comment", "Awful"), authenticatedRequest()));
+
+                assertEquals(403, error.getStatusCode().value());
+                assertEquals("REVIEW_REQUIRES_BOOKING", error.getReason());
+                verify(jdbc, never()).update(contains("INSERT INTO user_reviews"),
+                                any(), any(), any(), any(), any());
+        }
+
+        @Test
         void seatHoldsAcrossFlightsAreCappedPerAccount() {
                 Map<String, Object> listing = new java.util.LinkedHashMap<>();
                 listing.put("id", 42L);

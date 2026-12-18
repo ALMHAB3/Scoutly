@@ -578,7 +578,7 @@ public class ApiController {
      * Reviews of a Scoutly partner listing feed its public rating, so they
      * need a stay: a booking of that listing that is not cancelled and has
      * started. A review of one of the customer's own bookings needs that
-     * booking to be theirs.
+     * booking to be theirs. Any other item id is refused.
      */
     private void requireReviewableItem(long userId, String itemId) {
         java.util.regex.Matcher partner =
@@ -596,7 +596,9 @@ public class ApiController {
                     "SELECT COUNT(*) FROM bookings WHERE id = ? AND user_id = ?",
                     Integer.class, Long.parseLong(itemId), userId);
         } else {
-            return;
+            // Places outside Scoutly's inventory (map attractions, external
+            // hotels) cannot be tied to a stay, so they cannot be reviewed.
+            matches = 0;
         }
         if (matches == null || matches == 0) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "REVIEW_REQUIRES_BOOKING");
