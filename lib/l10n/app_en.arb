@@ -1705,5 +1705,6 @@
   "tripsLoadTransfersFailed": "Transfers could not be loaded",
   "nearbyLoadFailed": "Nearby categories could not be loaded.",
   "commonYes": "Yes",
-  "commonNo": "No"
+  "commonNo": "No",
+  "errorReviewRequiresBooking": "You can review this place only after booking and staying there."
 }

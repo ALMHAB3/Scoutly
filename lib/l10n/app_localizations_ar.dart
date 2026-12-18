@@ -4264,4 +4264,8 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get commonNo => 'لا';
+
+  @override
+  String get errorReviewRequiresBooking =>
+      'لا يمكنك تقييم هذا المكان إلا بعد حجزه والإقامة فيه.';
 }

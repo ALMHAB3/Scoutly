@@ -4295,4 +4295,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commonNo => 'No';
+
+  @override
+  String get errorReviewRequiresBooking =>
+      'You can review this place only after booking and staying there.';
 }
