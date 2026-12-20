@@ -93,6 +93,56 @@ class ZenTravelToolsTest {
     }
 
     @Test
+    void replyAmountsThatMatchNoToolPriceGetAWarning() throws Exception {
+        ZenTravelTools.Session session = tools(null).session(42L, "ar");
+        assertNull(session.reviewReply("ميزانية تقديرية 500 دولار")); // no prices fetched yet
+
+        session.call("search_flights", args("""
+                {"origin":"MJI","destination":"BEN","depart_date":"%s","passengers":2}
+                """.formatted(day)));
+        assertNull(session.reviewReply("الرحلة F1 بسعر 321.12 USD للمسافرَين."));
+        assertNull(session.reviewReply("السعر $٣٢١٫١٢ إجمالي."));
+        String note = session.reviewReply("الرحلة F1 بسعر 300 دولار فقط.");
+        assertNotNull(note);
+        assertTrue(note.contains("تقديرية"));
+    }
+
+    @Test
+    void unverifiedAmountsReadsBothSidesOfTheCurrency() {
+        java.util.Set<BigDecimal> known = java.util.Set.of(new BigDecimal("268.80"));
+        assertEquals(List.of(), ZenTravelTools.unverifiedAmounts("Stay: 268.8 USD", known));
+        assertEquals(List.of(new BigDecimal("1200.00")),
+                ZenTravelTools.unverifiedAmounts("about $1,200 per night, Day 2", known));
+    }
+
+    @Test
+    void attractionLookupReturnsCatalogFactsAndMarksMissingOnesUnknown() throws Exception {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        java.util.Map<String, Object> row = new java.util.HashMap<>();
+        row.put("title", "Leptis Magna");
+        row.put("name_ar", "لبدة الكبرى");
+        row.put("location", "Khoms, Libya");
+        row.put("category", "landmark");
+        row.put("description", "Roman city.");
+        row.put("working_hours", "");
+        row.put("best_time_to_visit", "Spring");
+        row.put("entry_fee", new BigDecimal("10.00"));
+        when(jdbc.queryForList(org.mockito.ArgumentMatchers.contains("FROM tourist_monuments"),
+                any(Object[].class))).thenReturn(List.of(row));
+        ZenTravelTools.Session session =
+                new ZenTravelTools(partners, bookings, jdbc, (org.springframework.transaction.support.TransactionTemplate) null, (BigDecimal) null).session(42L, "en");
+
+        Map<String, Object> result = session.call("lookup_attractions", args("""
+                {"query":"leptis"}"""));
+
+        Map<?, ?> attraction = (Map<?, ?>) ((List<?>) result.get("attractions")).getFirst();
+        assertEquals("unknown", attraction.get("opening_hours"));
+        assertEquals(new BigDecimal("10.00"), attraction.get("entry_fee"));
+        assertNull(session.reviewReply("Entry costs 10 LYD."));
+        assertNotNull(session.reviewReply("Entry costs 15 LYD."));
+    }
+
+    @Test
     void proposalsRejectRefsTheSearchesDidNotReturn() throws Exception {
         ZenTravelTools.Session session = tools(null).session(42L, "en");
         Map<String, Object> result = session.call("propose_package", args("""

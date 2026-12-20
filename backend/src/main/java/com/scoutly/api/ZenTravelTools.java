@@ -106,6 +106,7 @@ public class ZenTravelTools {
         private final Map<String, Offer> offers = new LinkedHashMap<>();
         private int calls;
         private Map<String, Object> proposed;
+        private final java.util.Set<BigDecimal> knownAmounts = new java.util.HashSet<>();
 
         private Session(long userId, boolean arabic) {
             this.userId = userId;
@@ -139,8 +140,79 @@ public class ZenTravelTools {
                 case "search_hotels" -> asUser(() -> searchHotels(args));
                 case "search_cars" -> asUser(() -> searchCars(args));
                 case "propose_package" -> proposePackage(args);
+                case "lookup_attractions" -> asUser(() -> lookupAttractions(args));
                 default -> Map.of("error", "Unknown tool " + name);
             };
+        }
+
+        /** Facts about curated Libyan attractions, straight from tourist_monuments. */
+        private Map<String, Object> lookupAttractions(JsonNode args) {
+            String query = text(args, "query");
+            String city = text(args, "city");
+            if (query.length() > 100 || city.length() > 100) {
+                return Map.of("error", "query and city must be at most 100 characters");
+            }
+            if (query.isBlank() && city.isBlank()) {
+                return Map.of("error", "Give a query (attraction name) or a city");
+            }
+            String nameLike = "%" + likeEscape(query.toLowerCase(Locale.ROOT)) + "%";
+            String cityLike = "%" + likeEscape(city.toLowerCase(Locale.ROOT)) + "%";
+            List<Map<String, Object>> rows = jdbc.queryForList("""
+                    SELECT title, name_ar, location, category, description,
+                           working_hours, best_time_to_visit, entry_fee
+                    FROM tourist_monuments
+                    WHERE is_active = TRUE
+                      AND (? = '' OR LOWER(title) LIKE ? ESCAPE '\\'
+                           OR LOWER(name_ar) LIKE ? ESCAPE '\\')
+                      AND (? = '' OR LOWER(location) LIKE ? ESCAPE '\\')
+                    ORDER BY sort_order, title
+                    LIMIT 5
+                    """, query, nameLike, nameLike, city, cityLike);
+            List<Map<String, Object>> found = new ArrayList<>();
+            for (Map<String, Object> row : rows) {
+                Map<String, Object> view = new LinkedHashMap<>();
+                view.put("name", row.get("title"));
+                view.put("name_ar", row.get("name_ar"));
+                view.put("location", row.get("location"));
+                view.put("category", row.get("category"));
+                view.put("description", clip(String.valueOf(row.get("description")), 600));
+                view.put("opening_hours", blankToUnknown(row.get("working_hours")));
+                view.put("best_time_to_visit", blankToUnknown(row.get("best_time_to_visit")));
+                Object fee = row.get("entry_fee");
+                if (fee instanceof BigDecimal amount) knownAmounts.add(normalize(amount));
+                view.put("entry_fee", fee == null ? "unknown" : fee);
+                found.add(view);
+            }
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("attractions", found);
+            result.put("note", found.isEmpty()
+                    ? "No matching attraction in Scoutly's catalog. Do not state hours or fees."
+                    : "Use only these facts. 'unknown' means not verified: say so.");
+            return result;
+        }
+
+        @Override
+        public String reviewReply(String replyText) {
+            List<BigDecimal> unverified = unverifiedAmounts(replyText, knownAmounts());
+            if (unverified.isEmpty()) return null;
+            return arabic
+                    ? "\n\n⚠️ تنبيه من Scoutly: بعض المبالغ في هذا الرد لم تأتِ من نتائج البحث، "
+                            + "فاعتبرها تقديرية. الأسعار المعتمدة هي الظاهرة في البطاقة وعند الدفع."
+                    : "\n\n⚠️ Scoutly note: some amounts in this reply did not come from search "
+                            + "results, so treat them as estimates. The binding prices are the ones "
+                            + "shown on the card and at checkout.";
+        }
+
+        private java.util.Set<BigDecimal> knownAmounts() {
+            java.util.Set<BigDecimal> known = new java.util.HashSet<>(knownAmounts);
+            for (Offer offer : offers.values()) {
+                if (offer.price() != null) known.add(normalize(offer.price()));
+            }
+            if (visaFee != null) known.add(normalize(visaFee));
+            if (proposed != null && proposed.get("total") instanceof BigDecimal total) {
+                known.add(normalize(total));
+            }
+            return known;
         }
 
         private Map<String, Object> searchFlights(JsonNode args) {
@@ -413,6 +485,61 @@ public class ZenTravelTools {
         }
     }
 
+    /** Money amounts: a number next to a currency word or sign, either side. */
+    private static final java.util.regex.Pattern MONEY = java.util.regex.Pattern.compile(
+            "(?:\\$|USD|LYD|دولار|دينار|د\\.ل)\\s*([0-9][0-9,٬]*(?:[.٫][0-9]{1,2})?)"
+            + "|([0-9][0-9,٬]*(?:[.٫][0-9]{1,2})?)\\s*(?:\\$|USD|LYD|دولار|دينار|د\\.ل)",
+            java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /**
+     * Amounts written in a reply that match no price the tools returned in
+     * that reply. Only checked once a tool has returned prices; before that,
+     * any amount is a general estimate the instructions already label.
+     */
+    static List<BigDecimal> unverifiedAmounts(String text, java.util.Set<BigDecimal> known) {
+        if (text == null || text.isBlank() || known.isEmpty()) return List.of();
+        String western = toWesternDigits(text);
+        List<BigDecimal> unverified = new ArrayList<>();
+        java.util.regex.Matcher matcher = MONEY.matcher(western);
+        while (matcher.find()) {
+            String raw = matcher.group(1) != null ? matcher.group(1) : matcher.group(2);
+            try {
+                BigDecimal amount = normalize(new BigDecimal(
+                        raw.replace(",", "").replace("٬", "").replace("٫", ".")));
+                if (!known.contains(amount)) unverified.add(amount);
+            } catch (NumberFormatException ignored) {
+                // Not a number after all.
+            }
+        }
+        return unverified;
+    }
+
+    private static String toWesternDigits(String text) {
+        StringBuilder out = new StringBuilder(text.length());
+        for (char c : text.toCharArray()) {
+            if (c >= '٠' && c <= '٩') out.append((char) ('0' + (c - '٠')));
+            else if (c >= '۰' && c <= '۹') out.append((char) ('0' + (c - '۰')));
+            else out.append(c);
+        }
+        return out.toString();
+    }
+
+    private static BigDecimal normalize(BigDecimal amount) {
+        return amount.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private static String likeEscape(String value) {
+        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
+    private static String clip(String value, int max) {
+        return value.length() <= max ? value : value.substring(0, max) + "…";
+    }
+
+    private static Object blankToUnknown(Object value) {
+        return value == null || String.valueOf(value).isBlank() ? "unknown" : value;
+    }
+
     private static List<?> list(Object value) {
         return value instanceof List<?> list ? list : List.of();
     }
@@ -542,6 +669,16 @@ public class ZenTravelTools {
                                     "pickup_date", property("string", "Pick-up date YYYY-MM-DD"),
                                     "dropoff_date", property("string", "Drop-off date YYYY-MM-DD")),
                             "required", List.of("pickup_location", "pickup_date", "dropoff_date"))),
+            Map.of(
+                    "name", "lookup_attractions",
+                    "description", "Look up curated Libyan attractions in Scoutly's catalog: "
+                            + "description, opening hours, best time to visit and entry fee. "
+                            + "Use it before stating any of these facts.",
+                    "parameters", Map.of(
+                            "type", "object",
+                            "properties", Map.of(
+                                    "query", property("string", "Attraction name in English or Arabic, e.g. Leptis Magna"),
+                                    "city", property("string", "Optional city, e.g. Khoms")))),
             Map.of(
                     "name", "propose_package",
                     "description", "Show the user a travel package built from options the searches "
