@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'secure_token_store.dart';
+import 'secure_local_store.dart';
 
 import '../../models/payment_method_option.dart';
 import '../../models/payment_session.dart';
@@ -2645,20 +2646,18 @@ class ApiService {
   static const _localUserKey = 'local_current_user';
 
   Future<void> _saveUserLocally(UserModel user) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_localUserKey, jsonEncode(user.toJson()));
+    await SecureLocalStore.instance
+        .write(_localUserKey, jsonEncode(user.toJson()));
   }
 
   Future<UserModel?> _loadLocalUser() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_localUserKey);
+    final raw = await SecureLocalStore.instance.read(_localUserKey);
     if (raw == null) return null;
     return UserModel.fromJson(jsonDecode(raw) as Map<String, dynamic>);
   }
 
   Future<void> _clearLocalUser() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_localUserKey);
+    await SecureLocalStore.instance.delete(_localUserKey);
   }
 
   // ── Generic wrapper ──────────────────────────────────────────────────────
