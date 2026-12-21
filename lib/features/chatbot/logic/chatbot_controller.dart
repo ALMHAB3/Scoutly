@@ -4,8 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/services/api_service.dart';
+import '../../../core/services/secure_local_store.dart';
 import '../../../models/travel_package_proposal.dart';
 
 // ── Models ───────────────────────────────────────────────────────────────────
@@ -500,33 +500,30 @@ class ChatbotController extends ChangeNotifier {
       savedAt: DateTime.now(),
       messages: List.of(messages),
     );
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getStringList(_historyKey) ?? [];
+    final raw = await SecureLocalStore.instance.readList(_historyKey);
     final sessions = raw
         .map((e) => ChatSession.fromJson(jsonDecode(e) as Map<String, dynamic>))
         .toList();
     sessions.removeWhere((s) => s.id == _sessionId);
     sessions.insert(0, session);
-    await prefs.setStringList(_historyKey,
+    await SecureLocalStore.instance.writeList(_historyKey,
         sessions.take(20).map((s) => jsonEncode(s.toJson())).toList());
   }
 
   static Future<List<ChatSession>> loadHistory() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getStringList(_historyKey) ?? [];
+    final raw = await SecureLocalStore.instance.readList(_historyKey);
     return raw
         .map((e) => ChatSession.fromJson(jsonDecode(e) as Map<String, dynamic>))
         .toList();
   }
 
   static Future<void> deleteSession(String id) async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getStringList(_historyKey) ?? [];
+    final raw = await SecureLocalStore.instance.readList(_historyKey);
     final sessions = raw
         .map((e) => ChatSession.fromJson(jsonDecode(e) as Map<String, dynamic>))
         .toList();
     sessions.removeWhere((s) => s.id == id);
-    await prefs.setStringList(
+    await SecureLocalStore.instance.writeList(
         _historyKey, sessions.map((s) => jsonEncode(s.toJson())).toList());
   }
 
