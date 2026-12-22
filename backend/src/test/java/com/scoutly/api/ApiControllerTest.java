@@ -359,6 +359,26 @@ class ApiControllerTest {
     }
 
     @Test
+    void repeatedWrongPasswordsLockTheAccountForAWhile() {
+        when(jdbc.queryForList("SELECT id, password FROM users WHERE email = ?", "user@example.com"))
+                .thenReturn(List.of());
+        for (int i = 0; i < ApiController.LOGIN_FAILURES_PER_ACCOUNT; i++) {
+            MockHttpServletRequest request = new MockHttpServletRequest();
+            request.setRemoteAddr("203.0.113." + i);
+            assertEquals(422, controller.login(Map.of(
+                    "email", "user@example.com", "password", "guess" + i), request)
+                    .getStatusCode().value());
+        }
+
+        MockHttpServletRequest fresh = new MockHttpServletRequest();
+        fresh.setRemoteAddr("198.51.100.7");
+        ResponseEntity<?> locked = controller.login(Map.of(
+                "email", "USER@example.com", "password", "another"), fresh);
+
+        assertEquals(429, locked.getStatusCode().value());
+    }
+
+    @Test
     void forgotPasswordReturnsGenericResponseAndRequestsCode() {
         ResponseEntity<?> response = controller.forgotPassword(Map.of("email", " User@Example.com "));
 
