@@ -26,6 +26,7 @@ import '../../../../models/flight_model.dart';
 import '../../../../models/partner_dashboard_model.dart';
 import '../../../../routes/app_routes.dart';
 import '../../../../global_widgets/ui/ui.dart';
+import '../widgets/transfer_driver_sheet.dart';
 
 enum _PartnerSection { overview, listings, reservations, customers }
 
@@ -1085,6 +1086,16 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                     style: TextStyle(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 12)),
+                if (_canAssignDriver(item)) ...[
+                  const SizedBox(height: 6),
+                  TextButton.icon(
+                    key: ValueKey('assign-driver-${item.id}'),
+                    onPressed: () => TransferDriverSheet.show(
+                        context, transferIdFromReservation(item.id)!),
+                    icon: const Icon(Icons.badge_outlined, size: 16),
+                    label: Text(l10n.partnerAssignDriver),
+                  ),
+                ],
               ],
             ),
           ],
@@ -1092,6 +1103,13 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
       ),
     );
   }
+
+  /// Upcoming taxi rides can get a driver; finished or cancelled ones not.
+  bool _canAssignDriver(PartnerReservation item) =>
+      item.type == 'transfer' &&
+      transferIdFromReservation(item.id) != null &&
+      !const {'cancelled', 'canceled', 'completed'}
+          .contains(item.status.toLowerCase());
 
   Widget _customersView(AppLocalizations l10n, bool isWide) {
     if (_customers.isEmpty) {
