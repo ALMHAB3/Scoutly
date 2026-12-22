@@ -63,6 +63,30 @@ public class AiChatController {
     private volatile long payloadColumnCheckedAt;
     private final Map<String, Long> cancelledRequests = new ConcurrentHashMap<>();
 
+    /** Gemini is billed per request, so each account has an hourly and a daily allowance. */
+    static final int CHAT_MESSAGES_PER_HOUR = 30;
+    static final int CHAT_MESSAGES_PER_DAY = 150;
+    private final ApiController.HourlyLimiter hourlyChat =
+            new ApiController.HourlyLimiter(CHAT_MESSAGES_PER_HOUR);
+    private final ApiController.HourlyLimiter dailyChat = new ApiController.HourlyLimiter(
+            CHAT_MESSAGES_PER_DAY, java.time.Duration.ofDays(1));
+    private SharedRateLimiter sharedLimits;
+
+    @Autowired(required = false)
+    void setSharedRateLimiter(SharedRateLimiter sharedLimits) {
+        this.sharedLimits = sharedLimits;
+    }
+
+    private boolean chatAllowed(long userId) {
+        String key = Long.toString(userId);
+        if (!hourlyChat.tryAcquire(key) || !dailyChat.tryAcquire(key)) return false;
+        return sharedLimits == null
+                || (sharedLimits.tryAcquire("chat-hour", key, java.time.Duration.ofHours(1),
+                        CHAT_MESSAGES_PER_HOUR)
+                    && sharedLimits.tryAcquire("chat-day", key, java.time.Duration.ofDays(1),
+                        CHAT_MESSAGES_PER_DAY));
+    }
+
     @Autowired
     public AiChatController(
             JdbcTemplate jdbc,
@@ -117,6 +141,10 @@ public class AiChatController {
         if (!requestId.matches("[A-Za-z0-9_-]{1,100}")) {
             throw new ResponseStatusException(
                     HttpStatus.UNPROCESSABLE_ENTITY, "A valid request_id is required.");
+        }
+        if (!chatAllowed(userId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.TOO_MANY_REQUESTS, "CHAT_LIMIT_REACHED");
         }
 
         String cancellationKey = cancellationKey(userId, sessionId, requestId);

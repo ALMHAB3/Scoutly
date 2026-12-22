@@ -4299,4 +4299,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorReviewRequiresBooking =>
       'You can review this place only after booking and staying there.';
+
+  @override
+  String get errorChatLimitReached =>
+      'You\'ve reached the Scoutly AI message limit. Please try again later.';
 }

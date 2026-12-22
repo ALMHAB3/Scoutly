@@ -1706,5 +1706,6 @@
   "nearbyLoadFailed": "Nearby categories could not be loaded.",
   "commonYes": "Yes",
   "commonNo": "No",
-  "errorReviewRequiresBooking": "You can review this place only after booking and staying there."
+  "errorReviewRequiresBooking": "You can review this place only after booking and staying there.",
+  "errorChatLimitReached": "You've reached the Scoutly AI message limit. Please try again later."
 }

@@ -1700,5 +1700,6 @@
   "nearbyLoadFailed": "تعذر تحميل الأماكن القريبة.",
   "commonYes": "نعم",
   "commonNo": "لا",
-  "errorReviewRequiresBooking": "لا يمكنك تقييم هذا المكان إلا بعد حجزه والإقامة فيه."
+  "errorReviewRequiresBooking": "لا يمكنك تقييم هذا المكان إلا بعد حجزه والإقامة فيه.",
+  "errorChatLimitReached": "وصلت إلى الحد المسموح لرسائل Scoutly AI. حاول مرة أخرى لاحقًا."
 }

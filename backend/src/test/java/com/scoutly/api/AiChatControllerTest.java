@@ -56,6 +56,23 @@ class AiChatControllerTest {
             new AiChatController(jdbc, gemini, transactionManager);
 
     @Test
+    void eachAccountHasAnHourlyMessageAllowance() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setAttribute("authUserId", 42L);
+        for (int i = 0; i < AiChatController.CHAT_MESSAGES_PER_HOUR; i++) {
+            controller.chat(Map.of("message", "Hi", "session_id", "chat-limit",
+                    "request_id", "req-" + i, "language", "en"), request);
+        }
+
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> controller.chat(Map.of("message", "Hi", "session_id", "chat-limit",
+                        "request_id", "req-over", "language", "en"), request));
+
+        assertEquals(429, exception.getStatusCode().value());
+        assertEquals("CHAT_LIMIT_REACHED", exception.getReason());
+    }
+
+    @Test
         void rejectsUnauthenticatedRequestsBeforeCallingGemini() {
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class, () -> controller.chat(
