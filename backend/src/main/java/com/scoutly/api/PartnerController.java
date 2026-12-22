@@ -1842,6 +1842,117 @@ public class PartnerController {
         return Map.of("status", "inactive");
     }
 
+    /** The driver assigned to one of this partner's taxi rides. */
+    @GetMapping("/partner/transfers/{id}/driver")
+    public Map<String, Object> transferDriver(
+            @PathVariable long id, HttpServletRequest request) {
+        PartnerIdentity partner = requirePartner(request);
+        if (!transferDriverSchema()) {
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE, "TAXI_DRIVER_DETAILS_UNAVAILABLE");
+        }
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                SELECT driver_name, driver_phone, driver_photo_url,
+                       vehicle_plate, vehicle_color, driver_assigned_at
+                FROM transfers x
+                WHERE x.id = ? AND x.partner_id = ? AND EXISTS (
+                    SELECT 1 FROM partner_listings l
+                    WHERE l.id = x.partner_listing_id AND l.partner_id = x.partner_id)
+                """, id, partner.id());
+        if (rows.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Ride not found");
+        }
+        return Map.of("driver", rows.getFirst());
+    }
+
+    /**
+     * Assigns (or clears, with an empty name) the driver of one of this
+     * partner's upcoming taxi rides. The customer sees these details on the
+     * ride screen.
+     */
+    @PutMapping("/partner/transfers/{id}/driver")
+    public Map<String, Object> assignTransferDriver(
+            @PathVariable long id,
+            @RequestBody Map<String, Object> body,
+            HttpServletRequest request) {
+        requirePartner(request);
+        if (!transferDriverSchema()) {
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE, "TAXI_DRIVER_DETAILS_UNAVAILABLE");
+        }
+        DriverDetails driver = DriverDetails.from(body);
+        Boolean changed = jdbc.queryForObject(
+                "SELECT public.zentrip_assign_transfer_driver(?, ?, ?, ?, ?, ?)",
+                Boolean.class, id, driver.name(), driver.phone(), driver.photoUrl(),
+                driver.plate(), driver.color());
+        if (!Boolean.TRUE.equals(changed)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                    "Ride not found, or it is already over");
+        }
+        return Map.of("driver", driver.toMap());
+    }
+
+    /** Validated driver details; empty strings clear a field. */
+    record DriverDetails(String name, String phone, String photoUrl, String plate, String color) {
+        private static final java.util.regex.Pattern PHONE =
+                java.util.regex.Pattern.compile("^\\+?[0-9 ()-]{6,20}$");
+
+        static DriverDetails from(Map<String, Object> body) {
+            String name = clean(body.get("driver_name"), 120, "driver_name");
+            String phone = clean(body.get("driver_phone"), 32, "driver_phone");
+            String photo = clean(body.get("driver_photo_url"), 2048, "driver_photo_url");
+            String plate = clean(body.get("vehicle_plate"), 20, "vehicle_plate");
+            String color = clean(body.get("vehicle_color"), 40, "vehicle_color");
+            if (!phone.isEmpty() && !PHONE.matcher(phone).matches()) {
+                throw invalidDriver("driver_phone must be a phone number");
+            }
+            if (!photo.isEmpty() && !photo.startsWith("https://")) {
+                throw invalidDriver("driver_photo_url must be an https link");
+            }
+            if (name.isEmpty() && !(phone + photo + plate + color).isEmpty()) {
+                throw invalidDriver("driver_name is required with other driver details");
+            }
+            return new DriverDetails(name, phone, photo, plate, color);
+        }
+
+        Map<String, Object> toMap() {
+            Map<String, Object> map = new LinkedHashMap<>();
+            map.put("driver_name", name);
+            map.put("driver_phone", phone);
+            map.put("driver_photo_url", photoUrl);
+            map.put("vehicle_plate", plate);
+            map.put("vehicle_color", color);
+            return map;
+        }
+
+        private static String clean(Object value, int max, String field) {
+            String text = value == null ? "" : value.toString().trim();
+            if (text.length() > max) {
+                throw invalidDriver(field + " must be at most " + max + " characters");
+            }
+            if (text.chars().anyMatch(Character::isISOControl)) {
+                throw invalidDriver(field + " contains invalid characters");
+            }
+            return text;
+        }
+
+        private static ResponseStatusException invalidDriver(String message) {
+            return new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, message);
+        }
+    }
+
+    private volatile boolean transferDriverSchemaFound;
+
+    /** Whether migration 20261222_transfer_driver_details is installed. */
+    private boolean transferDriverSchema() {
+        if (transferDriverSchemaFound) return true;
+        Boolean found = jdbc.queryForObject("""
+                SELECT to_regprocedure('public.zentrip_assign_transfer_driver(bigint,text,text,text,text,text)') IS NOT NULL
+                """, Boolean.class);
+        transferDriverSchemaFound = Boolean.TRUE.equals(found);
+        return transferDriverSchemaFound;
+    }
+
     @GetMapping("/partner/reservations")
     public Map<String, Object> partnerReservations(
             @RequestParam(defaultValue = "50") int limit,

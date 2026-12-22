@@ -4272,4 +4272,89 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get errorChatLimitReached =>
       'وصلت إلى الحد المسموح لرسائل Scoutly AI. حاول مرة أخرى لاحقًا.';
+
+  @override
+  String get taxiRideDetails => 'تفاصيل الرحلة';
+
+  @override
+  String get taxiDriverPending => 'سيُعيَّن السائق قبل موعد الانطلاق';
+
+  @override
+  String taxiDriverPendingSub(String company) {
+    return 'ستضيف $company بيانات السائق والسيارة هنا.';
+  }
+
+  @override
+  String get taxiPlateLabel => 'اللوحة';
+
+  @override
+  String get taxiCallDriver => 'اتصال';
+
+  @override
+  String get taxiMessageDriver => 'رسالة';
+
+  @override
+  String get taxiShareRide => 'مشاركة';
+
+  @override
+  String taxiShareText(String pickup, String dropoff, String time) {
+    return 'رحلتي بتاكسي Scoutly: $pickup ← $dropoff، $time';
+  }
+
+  @override
+  String taxiShareDriver(String name) {
+    return 'السائق: $name';
+  }
+
+  @override
+  String get taxiTimelineTitle => 'رحلتك';
+
+  @override
+  String get taxiTimelineBooked => 'تم حجز الرحلة';
+
+  @override
+  String get taxiTimelineDriver => 'تم تعيين السائق';
+
+  @override
+  String get taxiTimelineWaiting => 'بانتظار شركة التاكسي';
+
+  @override
+  String get taxiPaidLabel => 'المبلغ المدفوع';
+
+  @override
+  String get partnerAssignDriver => 'تعيين سائق';
+
+  @override
+  String get partnerEditDriver => 'تعديل السائق';
+
+  @override
+  String get partnerDriverName => 'اسم السائق';
+
+  @override
+  String get partnerDriverPhone => 'هاتف السائق';
+
+  @override
+  String get partnerVehiclePlate => 'رقم اللوحة';
+
+  @override
+  String get partnerVehicleColor => 'لون السيارة';
+
+  @override
+  String get partnerDriverPhotoUrl => 'رابط صورة السائق (https، اختياري)';
+
+  @override
+  String get partnerDriverSaved => 'حُفظت بيانات السائق، وأصبحت ظاهرة للعميل.';
+
+  @override
+  String get partnerDriverRemove => 'إزالة السائق';
+
+  @override
+  String get errorTaxiDriverDetailsUnavailable =>
+      'بيانات السائق غير متاحة بعد. اطلب من المدير تطبيق آخر تحديث لقاعدة البيانات.';
+
+  @override
+  String get partnerDriverPhoneInvalid => 'أدخل رقم هاتف صحيحًا.';
+
+  @override
+  String get partnerDriverPhotoInvalid => 'يجب أن يبدأ رابط الصورة بـ https://';
 }

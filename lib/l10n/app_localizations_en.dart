@@ -4303,4 +4303,91 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorChatLimitReached =>
       'You\'ve reached the Scoutly AI message limit. Please try again later.';
+
+  @override
+  String get taxiRideDetails => 'Ride details';
+
+  @override
+  String get taxiDriverPending => 'A driver will be assigned before pickup';
+
+  @override
+  String taxiDriverPendingSub(String company) {
+    return '$company will add the driver and car details here.';
+  }
+
+  @override
+  String get taxiPlateLabel => 'Plate';
+
+  @override
+  String get taxiCallDriver => 'Call';
+
+  @override
+  String get taxiMessageDriver => 'Message';
+
+  @override
+  String get taxiShareRide => 'Share';
+
+  @override
+  String taxiShareText(String pickup, String dropoff, String time) {
+    return 'My Scoutly taxi ride: $pickup → $dropoff, $time';
+  }
+
+  @override
+  String taxiShareDriver(String name) {
+    return 'Driver: $name';
+  }
+
+  @override
+  String get taxiTimelineTitle => 'Your ride';
+
+  @override
+  String get taxiTimelineBooked => 'Ride booked';
+
+  @override
+  String get taxiTimelineDriver => 'Driver assigned';
+
+  @override
+  String get taxiTimelineWaiting => 'Waiting for the taxi company';
+
+  @override
+  String get taxiPaidLabel => 'Paid';
+
+  @override
+  String get partnerAssignDriver => 'Assign driver';
+
+  @override
+  String get partnerEditDriver => 'Edit driver';
+
+  @override
+  String get partnerDriverName => 'Driver name';
+
+  @override
+  String get partnerDriverPhone => 'Driver phone';
+
+  @override
+  String get partnerVehiclePlate => 'Plate number';
+
+  @override
+  String get partnerVehicleColor => 'Car colour';
+
+  @override
+  String get partnerDriverPhotoUrl => 'Driver photo link (https, optional)';
+
+  @override
+  String get partnerDriverSaved =>
+      'Driver details saved. The customer now sees them.';
+
+  @override
+  String get partnerDriverRemove => 'Remove driver';
+
+  @override
+  String get errorTaxiDriverDetailsUnavailable =>
+      'Driver details are not available yet. Ask the administrator to apply the latest database update.';
+
+  @override
+  String get partnerDriverPhoneInvalid => 'Enter a valid phone number.';
+
+  @override
+  String get partnerDriverPhotoInvalid =>
+      'The photo link must start with https://';
 }

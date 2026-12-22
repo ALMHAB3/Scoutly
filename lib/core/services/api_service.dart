@@ -1335,6 +1335,34 @@ class ApiService {
     });
   }
 
+  /// The driver a taxi partner assigned to one of its rides.
+  Future<ApiResult<Map<String, dynamic>>> getTransferDriver(int transferId) {
+    return _request(() async {
+      final response = await _dio.get('/partner/transfers/$transferId/driver');
+      return Map<String, dynamic>.from(response.data['driver'] as Map);
+    });
+  }
+
+  /// Assigns (or, with an empty name, clears) the driver of a taxi ride.
+  Future<ApiResult<void>> assignTransferDriver(
+    int transferId, {
+    required String driverName,
+    required String driverPhone,
+    required String vehiclePlate,
+    required String vehicleColor,
+    String driverPhotoUrl = '',
+  }) {
+    return _request(() async {
+      await _dio.put('/partner/transfers/$transferId/driver', data: {
+        'driver_name': driverName,
+        'driver_phone': driverPhone,
+        'driver_photo_url': driverPhotoUrl,
+        'vehicle_plate': vehiclePlate,
+        'vehicle_color': vehicleColor,
+      });
+    });
+  }
+
   Future<ApiResult<List<PartnerReservation>>> getPartnerReservations() {
     return _request(() async {
       final response = await _dio.get('/partner/reservations');
@@ -1676,6 +1704,12 @@ class ApiService {
           'reference_id': referenceId,
           'status': 'confirmed',
           'partner_listing_id': transfer.partnerListingId,
+          if (transfer.hasRoutePoints) ...{
+            'pickup_lat': transfer.pickupLat,
+            'pickup_lng': transfer.pickupLng,
+            'dropoff_lat': transfer.dropoffLat,
+            'dropoff_lng': transfer.dropoffLng,
+          },
           if (paymentAttemptId != null) 'payment_attempt_id': paymentAttemptId,
         },
       );
@@ -2811,6 +2845,7 @@ String? serverErrorText(String message, AppLocalizations l10n) =>
       'TRANSFER_TOO_MANY_PASSENGERS' => l10n.errorTransferTooManyPassengers,
       'REVIEW_REQUIRES_BOOKING' => l10n.errorReviewRequiresBooking,
       'CHAT_LIMIT_REACHED' => l10n.errorChatLimitReached,
+      'TAXI_DRIVER_DETAILS_UNAVAILABLE' => l10n.errorTaxiDriverDetailsUnavailable,
       _ => null,
     };
 
