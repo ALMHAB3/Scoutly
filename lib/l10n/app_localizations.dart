@@ -7941,6 +7941,162 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'وصلت إلى الحد المسموح لرسائل Scoutly AI. حاول مرة أخرى لاحقًا.'**
   String get errorChatLimitReached;
+
+  /// No description provided for @taxiRideDetails.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفاصيل الرحلة'**
+  String get taxiRideDetails;
+
+  /// No description provided for @taxiDriverPending.
+  ///
+  /// In ar, this message translates to:
+  /// **'سيُعيَّن السائق قبل موعد الانطلاق'**
+  String get taxiDriverPending;
+
+  /// No description provided for @taxiDriverPendingSub.
+  ///
+  /// In ar, this message translates to:
+  /// **'ستضيف {company} بيانات السائق والسيارة هنا.'**
+  String taxiDriverPendingSub(String company);
+
+  /// No description provided for @taxiPlateLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'اللوحة'**
+  String get taxiPlateLabel;
+
+  /// No description provided for @taxiCallDriver.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتصال'**
+  String get taxiCallDriver;
+
+  /// No description provided for @taxiMessageDriver.
+  ///
+  /// In ar, this message translates to:
+  /// **'رسالة'**
+  String get taxiMessageDriver;
+
+  /// No description provided for @taxiShareRide.
+  ///
+  /// In ar, this message translates to:
+  /// **'مشاركة'**
+  String get taxiShareRide;
+
+  /// No description provided for @taxiShareText.
+  ///
+  /// In ar, this message translates to:
+  /// **'رحلتي بتاكسي Scoutly: {pickup} ← {dropoff}، {time}'**
+  String taxiShareText(String pickup, String dropoff, String time);
+
+  /// No description provided for @taxiShareDriver.
+  ///
+  /// In ar, this message translates to:
+  /// **'السائق: {name}'**
+  String taxiShareDriver(String name);
+
+  /// No description provided for @taxiTimelineTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'رحلتك'**
+  String get taxiTimelineTitle;
+
+  /// No description provided for @taxiTimelineBooked.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم حجز الرحلة'**
+  String get taxiTimelineBooked;
+
+  /// No description provided for @taxiTimelineDriver.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم تعيين السائق'**
+  String get taxiTimelineDriver;
+
+  /// No description provided for @taxiTimelineWaiting.
+  ///
+  /// In ar, this message translates to:
+  /// **'بانتظار شركة التاكسي'**
+  String get taxiTimelineWaiting;
+
+  /// No description provided for @taxiPaidLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'المبلغ المدفوع'**
+  String get taxiPaidLabel;
+
+  /// No description provided for @partnerAssignDriver.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعيين سائق'**
+  String get partnerAssignDriver;
+
+  /// No description provided for @partnerEditDriver.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل السائق'**
+  String get partnerEditDriver;
+
+  /// No description provided for @partnerDriverName.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم السائق'**
+  String get partnerDriverName;
+
+  /// No description provided for @partnerDriverPhone.
+  ///
+  /// In ar, this message translates to:
+  /// **'هاتف السائق'**
+  String get partnerDriverPhone;
+
+  /// No description provided for @partnerVehiclePlate.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم اللوحة'**
+  String get partnerVehiclePlate;
+
+  /// No description provided for @partnerVehicleColor.
+  ///
+  /// In ar, this message translates to:
+  /// **'لون السيارة'**
+  String get partnerVehicleColor;
+
+  /// No description provided for @partnerDriverPhotoUrl.
+  ///
+  /// In ar, this message translates to:
+  /// **'رابط صورة السائق (https، اختياري)'**
+  String get partnerDriverPhotoUrl;
+
+  /// No description provided for @partnerDriverSaved.
+  ///
+  /// In ar, this message translates to:
+  /// **'حُفظت بيانات السائق، وأصبحت ظاهرة للعميل.'**
+  String get partnerDriverSaved;
+
+  /// No description provided for @partnerDriverRemove.
+  ///
+  /// In ar, this message translates to:
+  /// **'إزالة السائق'**
+  String get partnerDriverRemove;
+
+  /// No description provided for @errorTaxiDriverDetailsUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'بيانات السائق غير متاحة بعد. اطلب من المدير تطبيق آخر تحديث لقاعدة البيانات.'**
+  String get errorTaxiDriverDetailsUnavailable;
+
+  /// No description provided for @partnerDriverPhoneInvalid.
+  ///
+  /// In ar, this message translates to:
+  /// **'أدخل رقم هاتف صحيحًا.'**
+  String get partnerDriverPhoneInvalid;
+
+  /// No description provided for @partnerDriverPhotoInvalid.
+  ///
+  /// In ar, this message translates to:
+  /// **'يجب أن يبدأ رابط الصورة بـ https://'**
+  String get partnerDriverPhotoInvalid;
 }
 
 class _AppLocalizationsDelegate

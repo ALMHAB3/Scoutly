@@ -19,12 +19,34 @@ class TransferModel {
   final int? partnerListingId;
   final String? partnerName;
 
+  /// Set by the taxi partner once a driver is assigned; null until then.
+  final String? driverPhotoUrl;
+  final String? vehiclePlate;
+  final String? vehicleColor;
+
+  /// The points the customer picked on the map; null for older rides.
+  final double? pickupLat;
+  final double? pickupLng;
+  final double? dropoffLat;
+  final double? dropoffLng;
+
+  bool get hasDriver => (driverName ?? '').trim().isNotEmpty;
+  bool get hasRoutePoints =>
+      pickupLat != null &&
+      pickupLng != null &&
+      dropoffLat != null &&
+      dropoffLng != null;
+
   double get priceUSD => price; // alias
 
   TransferModel copyWith({
     String? pickupLocation,
     String? dropoffLocation,
     DateTime? pickupTime,
+    double? pickupLat,
+    double? pickupLng,
+    double? dropoffLat,
+    double? dropoffLng,
   }) =>
       TransferModel(
         id: id,
@@ -46,6 +68,13 @@ class TransferModel {
         includedServices: includedServices,
         partnerListingId: partnerListingId,
         partnerName: partnerName,
+        driverPhotoUrl: driverPhotoUrl,
+        vehiclePlate: vehiclePlate,
+        vehicleColor: vehicleColor,
+        pickupLat: pickupLat ?? this.pickupLat,
+        pickupLng: pickupLng ?? this.pickupLng,
+        dropoffLat: dropoffLat ?? this.dropoffLat,
+        dropoffLng: dropoffLng ?? this.dropoffLng,
       );
 
   const TransferModel({
@@ -68,7 +97,26 @@ class TransferModel {
     this.includedServices = const [],
     this.partnerListingId,
     this.partnerName,
+    this.driverPhotoUrl,
+    this.vehiclePlate,
+    this.vehicleColor,
+    this.pickupLat,
+    this.pickupLng,
+    this.dropoffLat,
+    this.dropoffLng,
   });
+
+  static String? _optionalText(dynamic value) {
+    if (value == null) return null;
+    final text = value.toString().trim();
+    return text.isEmpty || text == 'null' ? null : text;
+  }
+
+  static double? _optionalDouble(dynamic value) {
+    if (value == null) return null;
+    if (value is num) return value.toDouble();
+    return double.tryParse(value.toString());
+  }
 
   static String _stringFromDynamic(dynamic value, [String fallback = '']) {
     if (value == null) return fallback;
@@ -139,5 +187,12 @@ class TransferModel {
             ? null
             : _intFromDynamic(json['partner_listing_id']),
         partnerName: json['partner_name']?.toString(),
+        driverPhotoUrl: _optionalText(json['driver_photo_url']),
+        vehiclePlate: _optionalText(json['vehicle_plate']),
+        vehicleColor: _optionalText(json['vehicle_color']),
+        pickupLat: _optionalDouble(json['pickup_lat']),
+        pickupLng: _optionalDouble(json['pickup_lng']),
+        dropoffLat: _optionalDouble(json['dropoff_lat']),
+        dropoffLng: _optionalDouble(json['dropoff_lng']),
       );
 }

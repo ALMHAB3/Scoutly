@@ -1,5 +1,6 @@
 import 'package:scoutly/core/utils/city_names.dart';
 import 'package:flutter/material.dart';
+import '../../../transfers/presentation/screens/taxi_ride_screen.dart';
 import '../../../transfers/presentation/widgets/taxi_ride_status_card.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/api_service.dart';
@@ -311,6 +312,20 @@ Future<bool?> showBookingDetailsSheet(BuildContext context, TripItem item) {
                   const SizedBox(height: 16),
                   if (transfer != null && canCancel) ...[
                     TaxiRideStatusCard(ride: transfer),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: AppButton.icon(
+                        key: const ValueKey('open-taxi-ride'),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => TaxiRideScreen(ride: transfer),
+                          ),
+                        ),
+                        icon: const Icon(Icons.map_outlined, size: 16),
+                        label: Text(l10n.taxiRideDetails),
+                      ),
+                    ),
                     const SizedBox(height: 16),
                   ],
                   _DetailLine(
