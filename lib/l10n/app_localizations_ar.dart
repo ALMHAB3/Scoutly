@@ -4268,4 +4268,8 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get errorReviewRequiresBooking =>
       'لا يمكنك تقييم هذا المكان إلا بعد حجزه والإقامة فيه.';
+
+  @override
+  String get errorChatLimitReached =>
+      'وصلت إلى الحد المسموح لرسائل Scoutly AI. حاول مرة أخرى لاحقًا.';
 }

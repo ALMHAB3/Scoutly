@@ -7935,6 +7935,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'لا يمكنك تقييم هذا المكان إلا بعد حجزه والإقامة فيه.'**
   String get errorReviewRequiresBooking;
+
+  /// No description provided for @errorChatLimitReached.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلت إلى الحد المسموح لرسائل Scoutly AI. حاول مرة أخرى لاحقًا.'**
+  String get errorChatLimitReached;
 }
 
 class _AppLocalizationsDelegate

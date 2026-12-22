@@ -78,7 +78,17 @@ public class ApiController {
     private final VisitBurstRateLimiter visitBurstRateLimiter = new VisitBurstRateLimiter();
     private final VisitClientLimiter visitClientLimiter = new VisitClientLimiter();
     private final ResetGuessLimiter resetGuessLimiter = new ResetGuessLimiter();
+    /** Wrong passwords per account, and per client address, in 15 minutes. */
+    static final int LOGIN_FAILURES_PER_ACCOUNT = 10;
+    static final int LOGIN_FAILURES_PER_ADDRESS = 50;
+    private final ResetGuessLimiter loginAccountLimiter =
+            new ResetGuessLimiter(LOGIN_FAILURES_PER_ACCOUNT);
+    private final ResetGuessLimiter loginAddressLimiter =
+            new ResetGuessLimiter(LOGIN_FAILURES_PER_ADDRESS);
     static final int MAX_HELD_SEATS = 9;
+    /** Paid Google Maps (SerpAPI) searches per account per hour. */
+    static final int NEARBY_SEARCHES_PER_HOUR = 30;
+    private final HourlyLimiter nearbySearchLimiter = new HourlyLimiter(NEARBY_SEARCHES_PER_HOUR);
     static final int SEAT_HOLDS_PER_HOUR = 6;
     static final int REGISTRATIONS_PER_HOUR = 5;
     private final HourlyLimiter seatHoldLimiter = new HourlyLimiter(SEAT_HOLDS_PER_HOUR);
@@ -295,6 +305,18 @@ public class ApiController {
     public ResponseEntity<?> login(@RequestBody Map<String, Object> body, HttpServletRequest request) {
         String email = text(body.get("email")).trim();
         String password = text(body.get("password"));
+        // Wrong passwords are limited per account and per address, so a
+        // password cannot be guessed by trying many in a row.
+        String account = email.toLowerCase(Locale.ROOT);
+        String address = text(request.getRemoteAddr());
+        if (!loginAccountLimiter.allowed(account) || !loginAddressLimiter.allowed(address)
+                || !sharedAllowed("login-account", account, ResetGuessLimiter.WINDOW,
+                        LOGIN_FAILURES_PER_ACCOUNT)
+                || !sharedAllowed("login-address", address, ResetGuessLimiter.WINDOW,
+                        LOGIN_FAILURES_PER_ADDRESS)) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of(
+                    "message", "Too many attempts. Please wait, then try again."));
+        }
         setLocalRlsSetting("app.auth_email", email.toLowerCase(Locale.ROOT));
         List<Map<String, Object>> rows = jdbc.queryForList(
                 "SELECT id, password FROM users WHERE email = ?", email);
@@ -306,6 +328,12 @@ public class ApiController {
         }
         if (rows.size() != 1 ||
                 !passwords.matches(password, text(rows.getFirst().get("password")))) {
+            loginAccountLimiter.recordFailure(account);
+            loginAddressLimiter.recordFailure(address);
+            sharedAcquire("login-account", account, ResetGuessLimiter.WINDOW,
+                    LOGIN_FAILURES_PER_ACCOUNT);
+            sharedAcquire("login-address", address, ResetGuessLimiter.WINDOW,
+                    LOGIN_FAILURES_PER_ADDRESS);
             return ResponseEntity.unprocessableEntity().body(validationError(
                     "email", "The provided credentials are incorrect."));
         }
@@ -1629,12 +1657,17 @@ public class ApiController {
 
     /** At most a fixed number of events per key in any rolling hour, in memory. */
     static final class HourlyLimiter {
-        private static final long WINDOW_NANOS = TimeUnit.HOURS.toNanos(1);
+        private final long windowNanos;
         private final int limit;
         private final Map<String, java.util.ArrayDeque<Long>> events = new java.util.HashMap<>();
 
         HourlyLimiter(int limit) {
+            this(limit, Duration.ofHours(1));
+        }
+
+        HourlyLimiter(int limit, Duration window) {
             this.limit = limit;
+            this.windowNanos = window.toNanos();
         }
 
         synchronized boolean tryAcquire(String key) {
@@ -1642,7 +1675,7 @@ public class ApiController {
             long now = System.nanoTime();
             java.util.ArrayDeque<Long> times =
                     events.computeIfAbsent(key, ignored -> new java.util.ArrayDeque<>());
-            while (!times.isEmpty() && now - times.peekFirst() > WINDOW_NANOS) times.pollFirst();
+            while (!times.isEmpty() && now - times.peekFirst() > windowNanos) times.pollFirst();
             if (times.size() >= limit) return false;
             times.addLast(now);
             return true;
@@ -1661,13 +1694,22 @@ public class ApiController {
         static final Duration WINDOW = Duration.ofMinutes(15);
         private static final long WINDOW_NANOS = WINDOW.toNanos();
         private final Map<String, java.util.ArrayDeque<Long>> failures = new java.util.HashMap<>();
+        private final int limit;
+
+        ResetGuessLimiter() {
+            this(MAX_FAILURES);
+        }
+
+        ResetGuessLimiter(int limit) {
+            this.limit = limit;
+        }
 
         synchronized boolean allowed(String client) {
             java.util.ArrayDeque<Long> times = failures.get(client);
             if (times == null) return true;
             long cutoff = System.nanoTime() - WINDOW_NANOS;
             while (!times.isEmpty() && times.peekFirst() < cutoff) times.pollFirst();
-            return times.size() < MAX_FAILURES;
+            return times.size() < limit;
         }
 
         synchronized void recordFailure(String client) {
@@ -3663,11 +3705,18 @@ public class ApiController {
                                           @RequestParam(defaultValue = "ar") String language,
                                           @RequestParam(defaultValue = "10") int limit,
                                           HttpServletRequest request) {
-        requireUserId(request);
+        long userId = requireUserId(request);
         if (!LibyaScope.contains(lat, lng)) {
             return Map.of("results", List.of(), "message", LibyaScope.OUTSIDE_LIBYA_MESSAGE);
         }
         if (serpApiKey.isBlank()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "SERPAPI_KEY is not configured");
+        // Every search is billed by SerpAPI, so each account gets a few per hour.
+        if (!nearbySearchLimiter.tryAcquire("nearby:" + userId)
+                || !sharedAcquire("nearby-search", Long.toString(userId), Duration.ofHours(1),
+                        NEARBY_SEARCHES_PER_HOUR)) {
+            throw new ResponseStatusException(
+                    HttpStatus.TOO_MANY_REQUESTS, "Too many map searches; try again later");
+        }
         String url = UriComponentsBuilder.fromUriString("https://serpapi.com/search.json")
                 .queryParam("engine", "google_maps").queryParam("q", query)
                 .queryParam("ll", "@" + lat + "," + lng + ",14z")
