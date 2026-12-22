@@ -1108,4 +1108,26 @@ class PartnerControllerTest {
         Map<String, Object> response = controller.nearbyHotels(48.8566, 2.3522, null, 5000);
         assertEquals(List.of(), response.get("hotels"));
     }
+
+    @Test
+    void driverDetailsRejectAPhoneThatIsNotANumber() {
+        ResponseStatusException error = org.junit.jupiter.api.Assertions.assertThrows(
+                ResponseStatusException.class,
+                () -> PartnerController.DriverDetails.from(Map.of(
+                        "driver_name", "Ali", "driver_phone", "call me")));
+        org.junit.jupiter.api.Assertions.assertEquals(422, error.getStatusCode().value());
+    }
+
+    @Test
+    void driverDetailsNeedANameAndAnHttpsPhoto() {
+        org.junit.jupiter.api.Assertions.assertThrows(ResponseStatusException.class,
+                () -> PartnerController.DriverDetails.from(Map.of("vehicle_plate", "5-12345")));
+        org.junit.jupiter.api.Assertions.assertThrows(ResponseStatusException.class,
+                () -> PartnerController.DriverDetails.from(Map.of(
+                        "driver_name", "Ali", "driver_photo_url", "http://x.example/p.jpg")));
+        PartnerController.DriverDetails ok = PartnerController.DriverDetails.from(Map.of(
+                "driver_name", " Ali Salem ", "driver_phone", "+218 91 234 5678",
+                "vehicle_plate", "5-12345", "vehicle_color", "White"));
+        org.junit.jupiter.api.Assertions.assertEquals("Ali Salem", ok.name());
+    }
 }

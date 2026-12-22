@@ -3178,6 +3178,7 @@ public class ApiController {
             jdbc.update(
                     "INSERT INTO transfer_schedules (transfer_id, duration_minutes) VALUES (?, ?)",
                     id, durationMinutes);
+            saveTransferRoute(id, body);
             requirePaymentCovers(paymentAttemptId, price, true);
             if (paymentAttemptId != null) {
                 linkPaymentAttemptToTransfer(paymentAttemptId, userId, id);
@@ -3192,6 +3193,48 @@ public class ApiController {
             LOG.error("Transfer creation failed for user {}", userId, exception);
             throw new ResponseStatusException(
                     HttpStatus.INTERNAL_SERVER_ERROR, "Unable to create transfer", exception);
+        }
+    }
+
+    private volatile boolean transferRouteColumnsFound;
+
+    /**
+     * Keeps the pickup and drop-off points the customer chose on the map, so
+     * the ride screen can draw the route. Optional: skipped when the points
+     * are missing or outside Libya, or migration 20261222 is not installed.
+     */
+    private void saveTransferRoute(long transferId, Map<String, Object> body) {
+        Double pickupLat = optionalCoordinate(body.get("pickup_lat"));
+        Double pickupLng = optionalCoordinate(body.get("pickup_lng"));
+        Double dropoffLat = optionalCoordinate(body.get("dropoff_lat"));
+        Double dropoffLng = optionalCoordinate(body.get("dropoff_lng"));
+        if (!LibyaScope.contains(pickupLat, pickupLng)
+                || !LibyaScope.contains(dropoffLat, dropoffLng)) {
+            return;
+        }
+        if (!transferRouteColumnsFound) {
+            Integer columns = jdbc.queryForObject("""
+                    SELECT COUNT(*) FROM information_schema.columns
+                    WHERE table_schema = 'public' AND table_name = 'transfers'
+                      AND column_name IN ('pickup_lat', 'pickup_lng', 'dropoff_lat', 'dropoff_lng')
+                    """, Integer.class);
+            transferRouteColumnsFound = columns != null && columns == 4;
+            if (!transferRouteColumnsFound) return;
+        }
+        jdbc.update("""
+                UPDATE transfers
+                SET pickup_lat = ?, pickup_lng = ?, dropoff_lat = ?, dropoff_lng = ?
+                WHERE id = ?
+                """, pickupLat, pickupLng, dropoffLat, dropoffLng, transferId);
+    }
+
+    private static Double optionalCoordinate(Object value) {
+        if (value == null) return null;
+        try {
+            double parsed = Double.parseDouble(value.toString());
+            return Double.isFinite(parsed) ? parsed : null;
+        } catch (NumberFormatException exception) {
+            return null;
         }
     }
 
