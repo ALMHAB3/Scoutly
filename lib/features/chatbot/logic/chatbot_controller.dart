@@ -103,7 +103,7 @@ class ChatbotController extends ChangeNotifier {
 
   /// مفتاح مربوط بإيميل الحساب الحالي — عشان محادثات حساب متتخلطش بحساب تاني.
   static String get _historyKey =>
-      'zen_chat_history_${ApiService.instance.currentUser?.email ?? 'guest'}';
+      ApiService.chatHistoryKey(ApiService.instance.currentUser?.email);
 
   final List<ChatMessage> messages = [];
   bool isLoading = false;

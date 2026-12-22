@@ -2656,8 +2656,18 @@ class ApiService {
     return UserModel.fromJson(jsonDecode(raw) as Map<String, dynamic>);
   }
 
+  /// Where this account's Scoutly AI chat history is kept on the device.
+  static String chatHistoryKey(String? email) =>
+      'zen_chat_history_${email ?? 'guest'}';
+
+  /// Signing out removes the profile and this account's chat history, so
+  /// the next person on the device sees neither.
   Future<void> _clearLocalUser() async {
+    final email = currentUser?.email;
     await SecureLocalStore.instance.delete(_localUserKey);
+    if (email != null) {
+      await SecureLocalStore.instance.delete(chatHistoryKey(email));
+    }
   }
 
   // ── Generic wrapper ──────────────────────────────────────────────────────
@@ -2800,6 +2810,7 @@ String? serverErrorText(String message, AppLocalizations l10n) =>
         l10n.errorPaymentGateway,
       'TRANSFER_TOO_MANY_PASSENGERS' => l10n.errorTransferTooManyPassengers,
       'REVIEW_REQUIRES_BOOKING' => l10n.errorReviewRequiresBooking,
+      'CHAT_LIMIT_REACHED' => l10n.errorChatLimitReached,
       _ => null,
     };
 
