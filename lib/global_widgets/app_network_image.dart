@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../core/constants/app_colors.dart';
 
@@ -21,6 +22,29 @@ class AppNetworkImage extends StatelessWidget {
     this.height,
   });
 
+  static final _wikimediaHost = RegExp(r'(^|\.)wiki[mp]edia\.org$');
+  static final _wikimediaThumbnail = RegExp(
+    r'^https?://(?:upload|thumb)\.wikimedia\.org/(wikipedia/[^/]+)/thumb/'
+    r'(.+)/[^/]+$',
+  );
+
+  /// Wikimedia refuses requests that keep the HTTP library's default name.
+  /// Browsers send their own and do not allow changing it.
+  @visibleForTesting
+  static Map<String, String>? headersFor(String url) =>
+      !kIsWeb && _wikimediaHost.hasMatch(Uri.tryParse(url)?.host ?? '')
+          ? const {'User-Agent': 'TravelGuideApp/1.0'}
+          : null;
+
+  /// The full-size photo behind a Wikimedia thumbnail, which still exists when
+  /// a thumbnail of that width does not.
+  @visibleForTesting
+  static String? originalPhotoOf(String url) {
+    final match = _wikimediaThumbnail.firstMatch(url);
+    if (match == null) return null;
+    return 'https://upload.wikimedia.org/${match[1]}/${match[2]}';
+  }
+
   Widget _fallback() {
     final gradient = fallbackGradient ?? AppColors.destinationGradients.first;
     return Container(
@@ -39,8 +63,13 @@ class AppNetworkImage extends StatelessWidget {
     if (src == null || src.isEmpty || !src.startsWith('http')) {
       return _fallback();
     }
+    return _photo(src, retryOriginal: true);
+  }
+
+  Widget _photo(String src, {required bool retryOriginal}) {
     return Image.network(
       src,
+      headers: headersFor(src),
       width: width,
       height: height,
       fit: fit,
@@ -61,7 +90,12 @@ class AppNetworkImage extends StatelessWidget {
           ),
         );
       },
-      errorBuilder: (_, __, ___) => _fallback(),
+      errorBuilder: (_, __, ___) {
+        final original = retryOriginal ? originalPhotoOf(src) : null;
+        return original == null
+            ? _fallback()
+            : _photo(original, retryOriginal: false);
+      },
     );
   }
 }

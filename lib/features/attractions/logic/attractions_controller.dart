@@ -28,6 +28,7 @@ typedef AttractionSearchPageFunction = Future<AttractionSearchPage> Function({
   double? north,
   double? east,
   String? placeId,
+  String? query,
   int limit,
   int offset,
 });
@@ -35,6 +36,7 @@ typedef AttractionSearchPageFunction = Future<AttractionSearchPage> Function({
 typedef AttractionSuggestionsFunction = Future<List<AttractionPlaceSuggestion>>
     Function(String query, {String? language});
 
+typedef FeaturedAttractionsLoader = Future<List<AttractionModel>> Function();
 typedef CurrentPlaceLoader = Future<CurrentPlace> Function();
 typedef AttractionPreferencesLoader = Future<SharedPreferences> Function();
 typedef RecentAttractionDestinationLoader = Future<AttractionRecentDestination?>
@@ -48,6 +50,7 @@ class AttractionsController extends ChangeNotifier {
     CurrentPlaceLoader? loadCurrentPlace,
     AttractionPreferencesLoader? loadPreferences,
     RecentAttractionDestinationLoader? loadRecentDestination,
+    FeaturedAttractionsLoader? loadFeatured,
   })  : _supportsPaging = searchAttractions == null || searchPage != null,
         _searchPage = searchPage ??
             (searchAttractions == null
@@ -64,6 +67,7 @@ class AttractionsController extends ChangeNotifier {
                     double? north,
                     double? east,
                     String? placeId,
+                    String? query,
                     int limit = 40,
                     int offset = 0,
                   }) async {
@@ -85,7 +89,11 @@ class AttractionsController extends ChangeNotifier {
         _loadRecentDestination = loadRecentDestination ??
             (searchAttractions != null || searchPage != null
                 ? () async => null
-                : ApiService.instance.recentAttractionDestination);
+                : ApiService.instance.recentAttractionDestination),
+        _loadFeatured = loadFeatured ??
+            (searchAttractions != null || searchPage != null
+                ? () async => const []
+                : () => ApiService.instance.featuredAttractions(limit: 40));
 
   static const _lastCityKey = 'attraction_last_city';
   static const _lastCountryKey = 'attraction_last_country';
@@ -100,6 +108,7 @@ class AttractionsController extends ChangeNotifier {
   final CurrentPlaceLoader _loadCurrentPlace;
   final AttractionPreferencesLoader _loadPreferences;
   final RecentAttractionDestinationLoader _loadRecentDestination;
+  final FeaturedAttractionsLoader _loadFeatured;
 
   List<AttractionModel> _all = [];
   List<AttractionModel> results = [];
@@ -126,6 +135,7 @@ class AttractionsController extends ChangeNotifier {
   double? _lastNorth;
   double? _lastEast;
   String? _lastPlaceId;
+  String? _lastQuery;
 
   static const categories = [
     'all',
@@ -233,16 +243,23 @@ class AttractionsController extends ChangeNotifier {
         return city;
       }
     } catch (_) {
-      // Location access is optional; the screen keeps its existing empty state.
+      // Location access is optional; places from all cities are shown instead.
     }
 
+    if (generation != _requestGeneration) return null;
+    List<AttractionModel> featured;
+    try {
+      featured = await _loadFeatured();
+    } catch (_) {
+      featured = const [];
+    }
     if (generation != _requestGeneration) return null;
     isLoading = false;
     hasError = false;
     cityNotFound = false;
     hasSearched = false;
-    _all = [];
-    results = [];
+    _all = featured.where(isMonument).toList();
+    _applyCategory();
     notifyListeners();
     return null;
   }
@@ -259,6 +276,7 @@ class AttractionsController extends ChangeNotifier {
     double? north,
     double? east,
     String? placeId,
+    String? query,
   }) async {
     final requestGeneration = ++_requestGeneration;
     isLoading = true;
@@ -281,6 +299,7 @@ class AttractionsController extends ChangeNotifier {
     _lastNorth = north;
     _lastEast = east;
     _lastPlaceId = placeId;
+    _lastQuery = query;
     notifyListeners();
     try {
       final page = await _searchPage(
@@ -295,6 +314,7 @@ class AttractionsController extends ChangeNotifier {
         north: north,
         east: east,
         placeId: placeId,
+        query: query,
         limit: _pageSize,
         offset: 0,
       );
@@ -343,6 +363,7 @@ class AttractionsController extends ChangeNotifier {
         north: _lastNorth,
         east: _lastEast,
         placeId: _lastPlaceId,
+        query: _lastQuery,
         limit: _pageSize,
         offset: _offset,
       );
@@ -414,6 +435,8 @@ class AttractionsController extends ChangeNotifier {
       north: suggestion.north,
       east: suggestion.east,
       placeId: suggestion.placeId,
+      // The chosen landmark is listed first, then what is around it.
+      query: suggestion.isLandmark ? suggestion.label : null,
     );
   }
 
@@ -439,6 +462,7 @@ class AttractionsController extends ChangeNotifier {
       city: normalizedQuery,
       language: language,
       displayQuery: normalizedQuery,
+      query: normalizedQuery,
     );
   }
 
@@ -460,6 +484,7 @@ class AttractionsController extends ChangeNotifier {
     _lastNorth = null;
     _lastEast = null;
     _lastPlaceId = null;
+    _lastQuery = null;
     _offset = 0;
     isLoading = false;
     isLoadingMore = false;
@@ -470,13 +495,8 @@ class AttractionsController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setCategory(String category) {
-    if (!categories.contains(category)) return;
-    if (selectedCategory == category) return;
-    selectedCategory = category;
-    _applyCategory();
-    if (_supportsPaging && hasSearched) {
-      unawaited(load(
+  /// Repeats the last search, with the category that is selected now.
+  Future<void> reload() => load(
         city: _lastCity,
         country: _lastCountry,
         language: _lastLanguage,
@@ -488,7 +508,16 @@ class AttractionsController extends ChangeNotifier {
         north: _lastNorth,
         east: _lastEast,
         placeId: _lastPlaceId,
-      ));
+        query: _lastQuery,
+      );
+
+  void setCategory(String category) {
+    if (!categories.contains(category)) return;
+    if (selectedCategory == category) return;
+    selectedCategory = category;
+    _applyCategory();
+    if (_supportsPaging && hasSearched) {
+      unawaited(reload());
       return;
     }
     notifyListeners();
@@ -525,15 +554,24 @@ class AttractionsController extends ChangeNotifier {
     }());
   }
 
-  /// Featured places come from the catalog and are ranked by recorded visits.
+  /// Landmarks for the home page from all Libyan cities, mixed anew each time.
+  /// If the server cannot provide them, the given city's places are used.
   static Future<List<AttractionModel>> loadFeaturedMonuments({
-    int limit = 8,
+    int limit = 20,
     required String city,
     required String country,
     String language = 'en',
     double? latitude,
     double? longitude,
   }) async {
+    try {
+      final featured =
+          await ApiService.instance.featuredAttractions(limit: limit);
+      final monuments = featured.where(isMonument).toList();
+      if (monuments.isNotEmpty) return monuments;
+    } catch (error) {
+      debugPrint('Featured landmarks unavailable; using $city: $error');
+    }
     final all = await ApiService.instance.searchAttractions(
       city: city,
       country: country,
@@ -541,7 +579,7 @@ class AttractionsController extends ChangeNotifier {
       latitude: latitude,
       longitude: longitude,
     );
-    return rankFeaturedMonuments(all, limit: limit);
+    return rankFeaturedMonuments(all);
   }
 
   @visibleForTesting

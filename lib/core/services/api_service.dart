@@ -2204,6 +2204,7 @@ class ApiService {
     double? north,
     double? east,
     String? placeId,
+    String? query,
     int limit = 40,
     int offset = 0,
   }) async {
@@ -2230,6 +2231,7 @@ class ApiService {
           if (north != null) 'bbox_north': north,
           if (east != null) 'bbox_east': east,
           if (placeId != null && placeId.isNotEmpty) 'place_id': placeId,
+          if (query != null && query.isNotEmpty) 'query': query,
           'limit': limit,
           'offset': offset,
         },
@@ -2256,6 +2258,24 @@ class ApiService {
         _attractionSearchCancelToken = null;
       }
     }
+  }
+
+  /// Landmarks from all Libyan cities, in a new order on every call. This does
+  /// not share the search cancel token, so it survives a landmark search.
+  Future<List<AttractionModel>> featuredAttractions({int limit = 20}) async {
+    if (useMockMode) return const [];
+    final response = await _dio.get(
+      '/attractions/featured',
+      queryParameters: {'limit': limit},
+    );
+    final data = response.data;
+    if (data is! Map || data['attractions'] is! List) {
+      throw const FormatException('Unexpected featured landmarks response');
+    }
+    return AttractionSearchPage.fromJson(Map<String, dynamic>.from(data))
+        .attractions
+        .where(_isLandmarkCategory)
+        .toList();
   }
 
   Future<AttractionMapViewport> searchAttractionMap({
@@ -2947,7 +2967,8 @@ String? serverErrorText(String message, AppLocalizations l10n) =>
       'TRANSFER_TOO_MANY_PASSENGERS' => l10n.errorTransferTooManyPassengers,
       'REVIEW_REQUIRES_BOOKING' => l10n.errorReviewRequiresBooking,
       'CHAT_LIMIT_REACHED' => l10n.errorChatLimitReached,
-      'TAXI_DRIVER_DETAILS_UNAVAILABLE' => l10n.errorTaxiDriverDetailsUnavailable,
+      'TAXI_DRIVER_DETAILS_UNAVAILABLE' =>
+        l10n.errorTaxiDriverDetailsUnavailable,
       _ => null,
     };
 

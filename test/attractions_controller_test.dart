@@ -208,6 +208,7 @@ void main() {
         double? north,
         double? east,
         String? placeId,
+        String? query,
         int limit = 40,
         int offset = 0,
       }) async {
@@ -245,6 +246,69 @@ void main() {
     controller.dispose();
   });
 
+  test('a chosen or typed landmark is sent to the server by name', () async {
+    SharedPreferences.setMockInitialValues({});
+    final queries = <String?>[];
+    final controller = AttractionsController(
+      searchSuggestions: (query, {language}) async => const [],
+      searchPage: ({
+        required String city,
+        String? category,
+        String? country,
+        String? language,
+        double? latitude,
+        double? longitude,
+        double? south,
+        double? west,
+        double? north,
+        double? east,
+        String? placeId,
+        String? query,
+        int limit = 40,
+        int offset = 0,
+      }) async {
+        queries.add(query);
+        return const AttractionSearchPage(
+            attractions: [], totalCount: 0, hasMore: false);
+      },
+    );
+    AttractionPlaceSuggestion suggestion(String label, String type) =>
+        AttractionPlaceSuggestion(
+          label: label,
+          city: 'الخمس',
+          country: 'ليبيا',
+          countryCode: 'LY',
+          resultType: type,
+        );
+
+    await controller.loadSuggestion(suggestion('لبدة الكبرى', 'landmark'));
+    await controller.loadSuggestion(suggestion('الخمس', 'city'));
+    await controller.searchPlace('قوس ماركوس');
+
+    expect(queries, ['لبدة الكبرى', null, 'قوس ماركوس']);
+    controller.dispose();
+  });
+
+  test('without a known place the screen opens on places from all cities',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    final controller = AttractionsController(
+      loadCurrentPlace: () async => throw const CurrentLocationException(
+          CurrentLocationError.permissionDenied),
+      loadRecentDestination: () async => null,
+      loadFeatured: () async => [
+        _place(id: 'cyrene', category: 'historical'),
+        _place(id: 'shop', category: 'shopping'),
+      ],
+    );
+
+    expect(await controller.loadDefault(), isNull);
+
+    expect(controller.results.map((place) => place.id), ['cyrene']);
+    expect(controller.isLoading, isFalse);
+    controller.dispose();
+  });
+
   test('loads the next verified landmark page when more results exist',
       () async {
     final requestedOffsets = <int>[];
@@ -261,6 +325,7 @@ void main() {
         double? north,
         double? east,
         String? placeId,
+        String? query,
         int limit = 40,
         int offset = 0,
       }) async {
