@@ -3,8 +3,8 @@
 ## Data sources and coverage
 
 - **Airport directory:** OurAirports public-domain CSV data. The import accepts only airports marked for scheduled service with a valid three-letter IATA code, four-letter ICAO code, municipality, country, and coordinates. `large_airport` is marked major; medium and small airports are marked minor. The source is updated nightly and explicitly carries no accuracy guarantee.
-- **Landmarks and destination POIs:** OpenTripMap only. The backend resolves destinations with OpenTripMap geoname/autosuggest, searches its radius/bounding-box endpoints, then enriches candidates with its xid details endpoint. Geoapify is retained for its existing airport/geocoding use, not landmark POI retrieval.
-- **Images and metadata:** OpenTripMap image/preview, description, Wikipedia URL, and optional Wikidata ID fields. If OpenTripMap has no image, the backend requests only the linked Wikipedia page's image; all place records still come from OpenTripMap. Wikimedia file-page URLs are converted to image redirects, and its rejected 400px thumbnail size is normalized to 500px. Results are filtered to tourism kinds, businesses and historical event records are excluded, and nearby duplicate names are merged; the app's existing placeholder remains for missing images. The backend does not query Geoapify Places for landmarks or Wikidata Query Service/SPARQL.
+- **Landmarks and destination POIs:** OpenTripMap, completed by the bundled dataset `backend/src/main/resources/landmarks/libya_landmarks.json` (photos for landmarks without one, and landmarks OpenTripMap does not list; duplicates are shown once). The backend resolves destinations with OpenTripMap geoname/autosuggest, searches its radius/bounding-box endpoints, then enriches candidates with its xid details endpoint. Geoapify is retained for its existing airport/geocoding use, not landmark POI retrieval.
+- **Images and metadata:** OpenTripMap image/preview, description, Wikipedia URL, and optional Wikidata ID fields. If OpenTripMap has no image, the backend requests only the linked Wikipedia page's image; if there is still none, the bundled dataset's Wikimedia Commons photo is used and credited on the detail screen. Wikimedia file-page URLs are converted to image redirects, and its rejected 400px thumbnail size is normalized to 500px. Results are filtered to tourism kinds, businesses and historical event records are excluded, and nearby duplicate names are merged; the app's existing placeholder remains for missing images. The backend does not query Geoapify Places for landmarks or Wikidata Query Service/SPARQL.
 
 The directory is intentionally strict about fields required by the booking picker. The import excludes records that lack an IATA/ICAO code, coordinates, city, or country rather than inventing those values. A source snapshot checked on 2026-11-01 contained 3,858 qualifying airports across 233 countries. Counts change as OurAirports data changes.
 
@@ -44,8 +44,7 @@ The API retains a legacy-column fallback if the additive migration has not been 
   "landmarks": [],
   "total": 1,
   "has_more": false,
-  "airport_attribution": "OurAirports public-domain airport data",
-  "landmark_attribution": "OpenTripMap · follow each place’s source and image attribution."
+  "airport_attribution": "OurAirports public-domain airport data"
 }
 ```
 
@@ -85,40 +84,14 @@ Airport objects use this normalized shape; `distance_km` appears when the airpor
 }
 ```
 
-Landmark suggestion objects use:
-
-```json
-{
-  "type": "object",
-  "required": ["name", "latitude", "longitude", "highlight_category"],
-  "properties": {
-    "name": { "type": "string" },
-    "city": { "type": "string" },
-    "country": { "type": "string" },
-    "latitude": { "type": "number" },
-    "longitude": { "type": "number" },
-    "category": { "type": "string" },
-    "highlight_category": {
-      "type": "string",
-      "enum": ["Historical", "Nature", "Shopping", "Architecture", "Family & Culture"]
-    },
-    "image_url": { "type": ["string", "null"], "format": "uri" },
-    "image_source": { "type": ["string", "null"] },
-    "wikipedia_url": { "type": ["string", "null"], "format": "uri" },
-    "source_attribution": { "type": "string" },
-    "nearest_airport": { "type": ["object", "null"] }
-  }
-}
-```
-
 ## Matching behavior
 
 1. Exact IATA or ICAO code returns that airport first.
 2. Exact country name or ISO country code returns that country's scheduled-service airports, major hubs first.
-3. Exact city (optionally `City, Country`) returns all matching airports, major hubs first, plus photo-backed landmark suggestions when available.
+3. Exact city (optionally `City, Country`) returns all matching airports, major hubs first.
 4. Airport names, city names, country names, and source keywords are searched as text.
-5. If there is no airport-directory match, Geoapify geocodes the text for the existing airport lookup. Landmark suggestions and details for that location come only from OpenTripMap; the API calculates the nearest scheduled-service airports separately.
-6. The attractions screen's category chips map to OpenTripMap's allowed historic, natural, architecture, museum, park, and beach kinds. Unsupported categories such as shopping produce no POIs. A category without a place asks the user to add a city/place.
+5. If there is no airport-directory match, Geoapify geocodes the text and the API returns the nearest scheduled-service airports. Landmarks are not part of airport search; `landmarks` stays an empty list for older app versions.
+6. The attractions screen searches all of Libya by city or landmark name, independently of airports, trips and bookings. Its category chips map to OpenTripMap's allowed historic, natural, architecture, museum, park, and beach kinds.
 
 Search results are suggestions only. Selecting an airport does not imply that a partner flight or airline schedule exists for it.
 

@@ -1,7 +1,6 @@
 import 'package:scoutly/core/utils/city_names.dart';
 import 'dart:async';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -143,23 +142,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _loadMonuments() async {
     try {
-      final destination = _airportByCode(_toCode);
-      if (destination == null) {
-        if (!mounted) return;
-        setState(() {
-          _monuments = const [];
-          _monumentsLoading = false;
-          _monumentsFailed = false;
-        });
-        return;
-      }
-      final monuments = await AttractionsController.loadFeaturedMonuments(
-        city: destination.city,
-        country: destination.country,
-        language: Localizations.localeOf(context).languageCode,
-        latitude: destination.latitude,
-        longitude: destination.longitude,
-      );
+      final monuments = await AttractionsController.loadFeaturedMonuments();
       if (!mounted) return;
       setState(() {
         _monuments = monuments;
@@ -261,12 +244,8 @@ class _HomeScreenState extends State<HomeScreen> {
       } else {
         _toCode = selected.code;
         _toName = selected.city;
-        _monuments = [];
-        _monumentsLoading = true;
-        _monumentsFailed = false;
       }
     });
-    if (!origin) _loadMonuments();
   }
 
   Future<void> _chooseDate({required bool departure}) async {
@@ -1277,8 +1256,6 @@ class _AirportPickerSheet extends StatefulWidget {
 class _AirportPickerSheetState extends State<_AirportPickerSheet> {
   final _queryController = TextEditingController();
   late List<AirportOption> _results = widget.airports;
-  List<AirportSearchLandmark> _landmarks = const [];
-  String _queryType = '';
   bool _isLoading = false;
   int _requestId = 0;
   Timer? _debounce;
@@ -1297,8 +1274,6 @@ class _AirportPickerSheetState extends State<_AirportPickerSheet> {
         widget.airports.where((airport) => airport.matches(query)).toList();
     setState(() {
       _results = localMatches;
-      _landmarks = const [];
-      _queryType = '';
       _isLoading = query.trim().length >= 2;
     });
     if (query.trim().length < 2) return;
@@ -1314,8 +1289,6 @@ class _AirportPickerSheetState extends State<_AirportPickerSheet> {
       if (!mounted || requestId != _requestId) return;
       setState(() {
         _results = result.airports;
-        _landmarks = result.landmarks;
-        _queryType = result.queryType;
       });
     } catch (error) {
       debugPrint(
@@ -1324,8 +1297,6 @@ class _AirportPickerSheetState extends State<_AirportPickerSheet> {
       setState(() {
         _results =
             widget.airports.where((airport) => airport.matches(query)).toList();
-        _landmarks = const [];
-        _queryType = '';
       });
     } finally {
       if (mounted && requestId == _requestId) {
@@ -1344,8 +1315,6 @@ class _AirportPickerSheetState extends State<_AirportPickerSheet> {
       if (!mounted || requestId != _requestId) return;
       setState(() {
         _results = result.airports;
-        _landmarks = result.landmarks;
-        _queryType = result.queryType;
       });
       if (result.airports.length == 1 &&
           const {'airport_code', 'airport_name'}.contains(result.queryType)) {
@@ -1396,23 +1365,17 @@ class _AirportPickerSheetState extends State<_AirportPickerSheet> {
             const SizedBox(height: 8),
             if (_isLoading) const LinearProgressIndicator(),
             Expanded(
-              child: _results.isEmpty && _landmarks.isEmpty
+              child: _results.isEmpty
                   ? Center(
                       child: Text(
-                        _queryType == 'category'
-                            ? l10n.airportCategoryAddLocation
-                            : l10n.noResults,
+                        l10n.noResults,
                         textAlign: TextAlign.center,
                       ),
                     )
                   : ListView.builder(
-                      itemCount: _landmarks.length + _results.length,
+                      itemCount: _results.length,
                       itemBuilder: (context, index) {
-                        if (index < _landmarks.length) {
-                          return _buildLandmarkTile(_landmarks[index], l10n);
-                        }
-                        final airportIndex = index - _landmarks.length;
-                        final airport = _results[airportIndex];
+                        final airport = _results[index];
                         final languageCode =
                             Localizations.localeOf(context).languageCode;
                         final cityName = languageCode == 'ar'
@@ -1477,67 +1440,6 @@ class _AirportPickerSheetState extends State<_AirportPickerSheet> {
       ),
     );
   }
-
-  Widget _buildLandmarkTile(
-    AirportSearchLandmark landmark,
-    AppLocalizations l10n,
-  ) {
-    final languageCode = Localizations.localeOf(context).languageCode;
-    final nearest = landmark.nearestAirport;
-    final distance = nearest?.distanceKm;
-    final nearestLabel = nearest == null
-        ? l10n.noResults
-        : '${l10n.airportNearestLabel}: ${nearest.code}'
-            '${distance == null ? '' : ' · ${distance.toStringAsFixed(0)} km'}';
-    final subtitle = <String>[
-      _localizedLandmarkCategory(landmark.category, l10n),
-      '${landmark.cityAr?.trim().isNotEmpty == true ? landmark.cityAr!.trim() : languageCode == 'ar' ? localizedCityName(landmark.city, l10n) : landmark.city}، ${landmark.countryAr?.trim().isNotEmpty == true ? landmark.countryAr!.trim() : languageCode == 'ar' && landmark.country.toLowerCase() == 'libya' ? l10n.countryLibya : landmark.country}',
-      nearestLabel,
-      if (landmark.sourceAttribution.isNotEmpty) landmark.sourceAttribution,
-      if (landmark.imageSource?.isNotEmpty == true) landmark.imageSource!,
-    ].join(' · ');
-
-    return ListTile(
-      leading: ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: SizedBox(
-          width: 48,
-          height: 48,
-          child: landmark.imageUrl == null
-              ? const Icon(Icons.place_rounded)
-              : CachedNetworkImage(
-                  imageUrl: landmark.imageUrl!,
-                  fit: BoxFit.cover,
-                  placeholder: (context, url) =>
-                      const Icon(Icons.image_outlined),
-                  errorWidget: (context, url, error) =>
-                      const Icon(Icons.place_rounded),
-                ),
-        ),
-      ),
-      title: Text(AttractionModel.localizedName(
-        landmark.name,
-        languageCode,
-        arabicName: landmark.nameAr,
-      )),
-      subtitle: Text(subtitle),
-      onTap: nearest == null ? null : () => Navigator.pop(context, nearest),
-    );
-  }
-
-  String _localizedLandmarkCategory(
-    String category,
-    AppLocalizations l10n,
-  ) =>
-      switch (category.toLowerCase()) {
-        'museum' => l10n.nearbyCategoryMuseum,
-        'activity' || 'activities' => l10n.nearbyCategoryActivity,
-        'restaurant' => l10n.nearbyCategoryRestaurant,
-        'cafe' || 'café' => l10n.nearbyCategoryCafe,
-        'hotel' => l10n.nearbyCategoryHotel,
-        'attraction' => l10n.nearbyCategoryAttraction,
-        _ => l10n.nearbyCategoryLandmark,
-      };
 }
 
 class _SelectField extends StatelessWidget {

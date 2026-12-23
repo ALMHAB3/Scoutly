@@ -273,36 +273,6 @@ class ApiControllerTest {
     }
 
     @Test
-    void recentAttractionDestinationRequiresVerifiedCustomerSession() {
-        MockHttpServletRequest request = new MockHttpServletRequest();
-        request.setAttribute("authRole", "partner");
-        request.setAttribute("authUserId", 7L);
-
-        Map<String, Object> response = controller.recentAttractionDestination(request);
-
-        assertEquals(null, response.get("destination"));
-        verifyNoInteractions(jdbc);
-    }
-
-    @Test
-    void recentAttractionDestinationUsesOnlyTheAuthenticatedCustomerId() {
-        when(jdbc.queryForList(any(String.class), any(Object[].class)))
-                .thenReturn(List.of(Map.of(
-                        "destination_city", "Rome",
-                        "destination_country", "Italy",
-                        "created_at", "2026-10-22T10:00:00Z")));
-        MockHttpServletRequest request = new MockHttpServletRequest();
-        request.setAttribute("authRole", "customer");
-        request.setAttribute("authUserId", 42L);
-
-        Map<String, Object> response = controller.recentAttractionDestination(request);
-
-        assertEquals("Rome", ((Map<?, ?>) response.get("destination")).get("city"));
-        assertEquals("Italy", ((Map<?, ?>) response.get("destination")).get("country"));
-        verify(jdbc).queryForList(any(String.class), any(Object[].class));
-    }
-
-    @Test
     void bookingsReturnsEveryRecordForTheAuthenticatedCustomerWithLegacyPriceFallback() {
         List<Map<String, Object>> rows = List.of(
                 Map.ofEntries(
@@ -676,6 +646,70 @@ class ApiControllerTest {
             assertEquals("Arch of Marcus Aurelius", first.get("name"));
             assertEquals("قوس ماركوس أوريليوس", first.get("name_ar"));
         }
+    }
+
+    private static List<?> valuesOf(Map<String, Object> response, String list, String field) {
+        return ((List<?>) response.get(list)).stream()
+                .map(item -> ((Map<?, ?>) item).get(field)).toList();
+    }
+
+    @Test
+    void theDatasetAddsPhotosAndLandmarksToACitySearchWithoutDuplicates() {
+        controller.setLandmarkDataset(new LandmarkDataset());
+        providerReturns(32.8872, 13.1913, "Gurgi Mosque", "Unknown Ruin");
+
+        Map<String, Object> response = searchFor("طرابلس", "طرابلس");
+
+        List<?> names = valuesOf(response, "attractions", "name");
+        assertEquals(1, names.stream().filter("Gurgi Mosque"::equals).count());
+        assertTrue(names.contains("Tripoli Clock Tower"));
+        assertFalse(names.contains("Ghirza"));
+        // Without a photo from either source it is listed after the others.
+        assertEquals("Unknown Ruin", names.getLast());
+        assertEquals(names.size(), response.get("total_count"));
+    }
+
+    @Test
+    void aLandmarkOnlyInTheDatasetIsFoundAndListedFirst() {
+        controller.setLandmarkDataset(new LandmarkDataset());
+        providerReturns(30.94691, 14.55125, "Desert Well");
+
+        for (String typed : List.of("قرزة", "Ghirza", "ghirz")) {
+            Map<String, Object> response = searchFor(typed, typed);
+            assertEquals("Ghirza", valuesOf(response, "attractions", "name").getFirst());
+            assertEquals(true, response.get("city_found"));
+        }
+        // The same landmark chosen from the suggestions, with its position.
+        Map<String, Object> chosen = controller.searchMonuments(
+                "بني وليد", null, "LY", "ar", "قرزة", 30.94691, 14.55125,
+                null, null, null, null, null, 40, 0, false);
+        assertEquals("Ghirza", valuesOf(chosen, "attractions", "name").getFirst());
+    }
+
+    @Test
+    void theDatasetAnswersWhileTheProviderIsUnavailable() {
+        controller.setLandmarkDataset(new LandmarkDataset());
+        when(openTripMapAttractionService.searchAttractionsWithStatus(
+                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
+                .thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE));
+
+        assertTrue(valuesOf(searchFor("غات", "غات"), "attractions", "name")
+                .contains("Ghat Fortress"));
+    }
+
+    @Test
+    void suggestionsListADatasetLandmarkOnce() {
+        controller.setLandmarkDataset(new LandmarkDataset());
+        when(openTripMapAttractionService.suggestPlaces(any(), any(), any(), any()))
+                .thenReturn(List.of(Map.of("label", "Red Castle Museum",
+                        "result_type", "landmark", "place_id", "N1",
+                        "latitude", 32.8956, "longitude", 13.1806)));
+
+        assertEquals(List.of("Red Castle"), valuesOf(
+                controller.suggestAttractionPlaces("red castle", "en"), "suggestions", "label"));
+        assertEquals("قرزة", valuesOf(
+                controller.suggestAttractionPlaces("قرز", "ar"), "suggestions", "label")
+                .getFirst());
     }
 
     @Test

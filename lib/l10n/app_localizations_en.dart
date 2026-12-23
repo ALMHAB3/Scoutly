@@ -1488,6 +1488,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get attractionAbout => 'About This Place';
 
   @override
+  String photoCredit(String credit) {
+    return 'Photo: $credit';
+  }
+
+  @override
+  String get photoSourcePage => 'Photo page';
+
+  @override
+  String get photoLicense => 'License';
+
+  @override
   String get attractionVisitingHours => 'Visiting Hours';
 
   @override
@@ -3083,13 +3094,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get airportMinorLabel => 'Regional airport';
-
-  @override
-  String get airportNearestLabel => 'Nearest airport';
-
-  @override
-  String get airportCategoryAddLocation =>
-      'Add a city or place, for example Nature in Bali, Indonesia.';
 
   @override
   String get compareIn => 'Compare in';

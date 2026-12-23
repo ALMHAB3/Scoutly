@@ -6,7 +6,6 @@ import 'package:scoutly/features/attractions/logic/attractions_controller.dart';
 import 'package:scoutly/models/attraction_model.dart';
 import 'package:scoutly/models/attraction_place_suggestion.dart';
 import 'package:scoutly/models/attraction_search_page.dart';
-import 'package:scoutly/models/attraction_recent_destination.dart';
 
 void main() {
   test('debounces place suggestions and ignores an older query', () async {
@@ -125,6 +124,7 @@ void main() {
       'attraction_last_city': 'Rabat',
       'attraction_last_country': 'ma',
       'attraction_last_display': 'Rabat, Morocco',
+      'attraction_last_is_search': true,
     });
     String? searchedCity;
     String? searchedCountry;
@@ -153,39 +153,31 @@ void main() {
     controller.dispose();
   });
 
-  test('a newer saved booking destination wins over local search history',
+  test('a destination stored from a trip by an earlier version is ignored',
       () async {
     SharedPreferences.setMockInitialValues({
-      'attraction_last_city': 'Rabat',
-      'attraction_last_country': 'ma',
-      'attraction_last_display': 'Rabat, Morocco',
-      'attraction_last_search_at': '2026-10-01T10:00:00Z',
+      'attraction_last_city': 'Benghazi',
+      'attraction_last_country': 'ly',
+      'attraction_last_display': 'Benghazi',
     });
-    String? searchedCity;
-    String? searchedCountry;
+    final searched = <String>[];
     final controller = AttractionsController(
-      loadRecentDestination: () async => AttractionRecentDestination(
-        city: 'Kyoto',
-        country: 'jp',
-        createdAt: DateTime.parse('2026-10-20T10:00:00Z'),
-      ),
-      loadCurrentPlace: () async => throw StateError('should not use location'),
+      loadCurrentPlace: () async => throw const CurrentLocationException(
+          CurrentLocationError.permissionDenied),
+      loadFeatured: () async => [_place(id: 'ghirza', category: 'historical')],
       searchAttractions: ({
         required String city,
         String? country,
         String? language,
       }) async {
-        searchedCity = city;
-        searchedCountry = country;
-        return [_place(id: 'kyoto-temple', category: 'historical')];
+        searched.add(city);
+        return const [];
       },
     );
 
-    final display = await controller.loadDefault();
-
-    expect(display, 'Kyoto');
-    expect(searchedCity, 'Kyoto');
-    expect(searchedCountry, 'jp');
+    expect(await controller.loadDefault(), isNull);
+    expect(searched, isEmpty);
+    expect(controller.results.single.id, 'ghirza');
     controller.dispose();
   });
 
@@ -295,7 +287,6 @@ void main() {
     final controller = AttractionsController(
       loadCurrentPlace: () async => throw const CurrentLocationException(
           CurrentLocationError.permissionDenied),
-      loadRecentDestination: () async => null,
       loadFeatured: () async => [
         _place(id: 'cyrene', category: 'historical'),
         _place(id: 'shop', category: 'shopping'),

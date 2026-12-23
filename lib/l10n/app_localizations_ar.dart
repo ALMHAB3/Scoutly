@@ -1483,6 +1483,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get attractionAbout => 'عن المكان';
 
   @override
+  String photoCredit(String credit) {
+    return 'الصورة: $credit';
+  }
+
+  @override
+  String get photoSourcePage => 'صفحة الصورة';
+
+  @override
+  String get photoLicense => 'الترخيص';
+
+  @override
   String get attractionVisitingHours => 'ساعات الزيارة';
 
   @override
@@ -3073,13 +3084,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get airportMinorLabel => 'مطار إقليمي';
-
-  @override
-  String get airportNearestLabel => 'أقرب مطار';
-
-  @override
-  String get airportCategoryAddLocation =>
-      'أضف مدينة أو مكاناً، مثل الطبيعة في بالي، إندونيسيا.';
 
   @override
   String get compareIn => 'قارن بعملة';

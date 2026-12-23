@@ -24,6 +24,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.HexFormat;
@@ -73,6 +74,7 @@ public class ApiController {
     private final LandmarkProvider openTripMapAttractionService;
     private LandmarkCatalogService landmarkCatalogService;
     private FeaturedLandmarkService featuredLandmarkService;
+    private LandmarkDataset landmarkDataset = LandmarkDataset.empty();
     private GeoapifyAirportService geoapifyAirportService;
     private final PasswordEncoder passwords = new BCryptPasswordEncoder();
     private final RestClient http = RestClient.create();
@@ -262,6 +264,11 @@ public class ApiController {
     @Autowired
     public void setFeaturedLandmarkService(FeaturedLandmarkService featuredLandmarks) {
         this.featuredLandmarkService = featuredLandmarks;
+    }
+
+    @Autowired
+    public void setLandmarkDataset(LandmarkDataset dataset) {
+        this.landmarkDataset = dataset;
     }
 
     @Autowired
@@ -796,9 +803,10 @@ public class ApiController {
 
     /**
      * Raised when stored landmark replies must be rebuilt; 2 added photos from
-     * non-English Wikipedia articles and Libya-only city matching.
+     * non-English Wikipedia articles and Libya-only city matching; 3 added the
+     * bundled landmarks to suggestions.
      */
-    private static final int LANDMARK_CACHE_REVISION = 2;
+    private static final int LANDMARK_CACHE_REVISION = 3;
 
     @GetMapping("/attractions/search")
     public Map<String, Object> searchMonuments(
@@ -829,7 +837,10 @@ public class ApiController {
                 || bboxSouth != null && bboxWest != null
                         && bboxNorth != null && bboxEast != null;
         String wanted = text.isEmpty() ? city : text;
-        LibyanPlaces.Place known = hasArea ? null : LibyanPlaces.resolve(wanted);
+        LibyanPlaces.Place known = hasArea ? null : landmarkDataset.named(wanted);
+        // A city keeps its name ("Ghadames"), whatever landmarks are called.
+        LibyanPlaces.Place indexed = hasArea ? null : LibyanPlaces.resolve(wanted);
+        if (known == null || indexed != null && !indexed.landmark()) known = indexed;
         boolean cityOnly = known != null && !known.landmark();
         List<Map<String, Object>> matches =
                 text.isEmpty() || cityOnly || landmarkCatalogService == null
@@ -838,11 +849,14 @@ public class ApiController {
         if (known == null && !hasArea) {
             if (!matches.isEmpty()) return landmarkPage(matches, limit, offset);
             known = LibyanPlaces.guess(wanted);
+            if (known == null) known = landmarkDataset.guess(wanted);
         }
         if (known != null) {
             city = known.city();
-            lat = known.latitude();
-            lon = known.longitude();
+            if (!Double.isNaN(known.latitude())) {
+                lat = known.latitude();
+                lon = known.longitude();
+            }
         } else if (isBlankString(city) && !hasArea) {
             city = text;
         }
@@ -867,19 +881,27 @@ public class ApiController {
             if (matches.isEmpty()) throw exception;
             return landmarkPage(matches, limit, offset);
         }
-        List<Map<String, Object>> around = new ArrayList<>(attractionList(area));
         Set<String> names = new HashSet<>(known == null ? List.of() : known.keys());
         names.add(LibyanPlaces.key(text));
-        around.sort(Comparator.comparing(place ->
-                !names.contains(LibyanPlaces.key(text(place.get("name"))))));
-        Set<String> listed = new HashSet<>();
-        matches.forEach(place -> listed.add(String.valueOf(place.get("id"))));
-        around.stream().filter(place -> listed.add(String.valueOf(place.get("id"))))
+        names.addAll(landmarkDataset.namesOf(text));
+        Set<String> matched = new HashSet<>();
+        matches.forEach(place -> matched.add(String.valueOf(place.get("id"))));
+        Set<String> listed = new HashSet<>(matched);
+        attractionList(area).stream()
+                .filter(place -> listed.add(String.valueOf(place.get("id"))))
                 .forEach(places::add);
+        // The stored copy and the one just found may be the same landmark.
+        List<Map<String, Object>> ordered = new ArrayList<>(
+                landmarkDataset.complete(places, null, categoryFilter, false));
+        ordered.sort(Comparator.comparing(place ->
+                !matched.contains(String.valueOf(place.get("id")))
+                        && !names.contains(LibyanPlaces.key(text(place.get("name"))))
+                        && !names.contains(LibyanPlaces.key(
+                                Objects.toString(place.get("name_ar"), "")))));
         Map<String, Object> combined = new LinkedHashMap<>(area);
-        combined.put("attractions", places);
+        combined.put("attractions", ordered);
         combined.put("city_found",
-                !places.isEmpty() || Boolean.TRUE.equals(area.get("city_found")));
+                !ordered.isEmpty() || Boolean.TRUE.equals(area.get("city_found")));
         return withLocalNames(pagedArea(
                 libyaOnly(combined, "attractions"), limit, offset, diagnostics));
     }
@@ -892,8 +914,9 @@ public class ApiController {
                 .toList();
     }
 
-    private static Map<String, Object> landmarkPage(
+    private Map<String, Object> landmarkPage(
             List<Map<String, Object>> places, int limit, int offset) {
+        places = landmarkDataset.complete(places, null, "", false);
         Map<String, Object> response = emptyAttractionPage();
         response.put("attractions", places);
         response.put("candidate_count", places.size());
@@ -1041,7 +1064,16 @@ public class ApiController {
             }
         }
 
-        List<Map<String, Object>> knownSuggestions = LibyanPlaces.suggest(query, lang, 8);
+        List<Map<String, Object>> knownSuggestions =
+                new ArrayList<>(LibyanPlaces.suggest(query, lang, 8));
+        for (Map<String, Object> suggestion : landmarkDataset.suggest(query, lang, 8)) {
+            Set<String> names = landmarkDataset.namesOf(String.valueOf(suggestion.get("label")));
+            boolean listed = knownSuggestions.stream()
+                    .filter(known -> "landmark".equals(known.get("result_type")))
+                    .anyMatch(known -> names.contains(
+                            LibyanPlaces.key(String.valueOf(known.get("label")))));
+            if (!listed) knownSuggestions.add(suggestion);
+        }
         List<Map<String, Object>> databaseSuggestions = landmarkCatalogService == null
                 ? List.of()
                 : landmarkCatalogService.searchAliases(query, lang, 12);
@@ -1073,6 +1105,14 @@ public class ApiController {
         List<Map<String, Object>> found = new ArrayList<>(databaseSuggestions);
         found.addAll(providerSuggestions);
         for (Map<String, Object> suggestion : found) {
+            Set<String> names = landmarkDataset.namesOf(
+                    String.valueOf(suggestion.get("label")));
+            if ("landmark".equals(suggestion.get("result_type")) && knownSuggestions.stream()
+                    .anyMatch(known -> "landmark".equals(known.get("result_type"))
+                            && names.contains(LibyanPlaces.key(
+                                    String.valueOf(known.get("label")))))) {
+                continue;
+            }
             // Already listed above under its local name.
             if ("city".equals(suggestion.get("result_type")) && knownSuggestions.stream()
                     .anyMatch(known -> "city".equals(known.get("result_type"))
@@ -1189,85 +1229,6 @@ public class ApiController {
         }
     }
 
-    @GetMapping("/attractions/recent-destination")
-    public Map<String, Object> recentAttractionDestination(HttpServletRequest request) {
-        Map<String, Object> response = new LinkedHashMap<>();
-        response.put("destination", null);
-        Object rawRole = request.getAttribute("authRole");
-        String role = rawRole == null ? "" : String.valueOf(rawRole)
-                .replace("ROLE_", "").toLowerCase(Locale.ROOT);
-        Object rawUserId = request.getAttribute("authUserId");
-        if (!"customer".equals(role) || rawUserId == null) return response;
-
-        long userId;
-        try {
-            userId = Long.parseLong(String.valueOf(rawUserId));
-        } catch (NumberFormatException exception) {
-            return response;
-        }
-
-        List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT destination_city, destination_country, created_at
-                FROM (
-                    SELECT
-                        COALESCE(
-                            NULLIF(t.destination_city, ''),
-                            NULLIF(split_part(t.destination, ',', 1), ''),
-                            NULLIF(t.details ->> 'destination_city', '')
-                        ) AS destination_city,
-                        COALESCE(
-                            NULLIF(t.details ->> 'destination_country', ''),
-                            NULLIF(t.details ->> 'country', ''),
-                            NULLIF(NULLIF(TRIM(split_part(t.destination, ',', 2)), ''), '')
-                        ) AS destination_country,
-                        t.created_at
-                    FROM trips t
-                    WHERE t.user_id = ?
-                      AND COALESCE(LOWER(t.status), '') NOT IN
-                          ('cancelled', 'canceled', 'completed')
-
-                    UNION ALL
-
-                    SELECT
-                        COALESCE(
-                            NULLIF(b.details ->> 'arrival_city', ''),
-                            NULLIF(b.details ->> 'destination_city', ''),
-                            NULLIF(b.details ->> 'destination_airport_city', ''),
-                            NULLIF(b.details ->> 'hotel_city', ''),
-                            NULLIF(b.details ->> 'city', ''),
-                            NULLIF(split_part(COALESCE(b.subtitle, ''), ',', 1), ''),
-                            NULLIF(b.subtitle, '')
-                        ) AS destination_city,
-                        COALESCE(
-                            NULLIF(b.details ->> 'arrival_country', ''),
-                            NULLIF(b.details ->> 'destination_country', ''),
-                            NULLIF(b.details ->> 'country', ''),
-                            NULLIF(NULLIF(TRIM(split_part(COALESCE(b.subtitle, ''), ',', 2)), ''), '')
-                        ) AS destination_country,
-                        b.created_at
-                    FROM bookings b
-                    WHERE b.user_id = ?
-                      AND LOWER(COALESCE(b.type, '')) IN
-                          ('flight', 'hotel', 'package', 'attraction')
-                      AND COALESCE(LOWER(b.status), '') NOT IN
-                          ('cancelled', 'canceled', 'completed')
-                ) recent
-                WHERE NULLIF(TRIM(destination_city), '') IS NOT NULL
-                ORDER BY created_at DESC
-                LIMIT 1
-                """, userId, userId);
-        if (!rows.isEmpty()) {
-            Map<String, Object> row = rows.getFirst();
-            Map<String, Object> destination = new LinkedHashMap<>();
-            destination.put("city", row.get("destination_city"));
-            destination.put("country", row.get("destination_country"));
-            Object createdAt = row.get("created_at");
-            destination.put("created_at", createdAt == null ? null : createdAt.toString());
-            response.put("destination", destination);
-        }
-        return response;
-    }
-
     private Map<String, Object> discoveredAttractions(
             String city,
             String country,
@@ -1334,21 +1295,34 @@ public class ApiController {
         cacheRequest.put("min_rate", minimumRate);
         String cacheKey = landmarkCatalogService == null
                 ? null : landmarkCatalogService.cacheKey(cacheRequest);
+        // Added to each reply, not to the stored one, so an updated dataset
+        // reaches cached areas too.
+        java.util.function.UnaryOperator<Map<String, Object>> completed = area ->
+                withDataset(area, category, minimumRate == 0 && isBlankString(placeId),
+                        city, latitude, longitude, bboxSouth, bboxWest, bboxNorth, bboxEast);
         Map<String, Object> staleCache = null;
         if (landmarkCatalogService != null && cacheKey != null) {
             Map<String, Object> freshCache =
                     landmarkCatalogService.cachedArea(cacheKey, false);
             if (freshCache != null) {
-                return pagedArea(freshCache, requestedLimit, requestedOffset, diagnostics);
+                return pagedArea(completed.apply(freshCache), requestedLimit, requestedOffset, diagnostics);
             }
             staleCache = landmarkCatalogService.cachedArea(cacheKey, true);
         }
-        OpenTripMapAttractionService.SearchOutcome outcome =
-                searchLandmarks(city, country, language, category, latitude, longitude,
-                        bboxSouth, bboxWest, bboxNorth, bboxEast, placeId, staleCache);
+        OpenTripMapAttractionService.SearchOutcome outcome;
+        try {
+            outcome = searchLandmarks(city, country, language, category, latitude, longitude,
+                    bboxSouth, bboxWest, bboxNorth, bboxEast, placeId, staleCache);
+        } catch (ResponseStatusException exception) {
+            if (exception.getStatusCode().value() != 503) throw exception;
+            // The provider is down: the bundled landmarks are still worth showing.
+            Map<String, Object> bundled = completed.apply(emptyAttractionPage());
+            if (attractionList(bundled).isEmpty()) throw exception;
+            return pagedArea(bundled, requestedLimit, requestedOffset, diagnostics);
+        }
         if (outcome == null) {
             return staleCache == null ? null
-                    : pagedArea(staleCache, requestedLimit, requestedOffset, diagnostics);
+                    : pagedArea(completed.apply(staleCache), requestedLimit, requestedOffset, diagnostics);
         }
         List<Map<String, Object>> discovered = landmarkCatalogService == null
                 ? outcome.places()
@@ -1388,7 +1362,30 @@ public class ApiController {
                 && !OpenTripMapAttractionService.photosPending(outcome)) {
             landmarkCatalogService.cacheArea(cacheKey, cacheRequest, response);
         }
-        return pagedArea(response, requestedLimit, requestedOffset, diagnostics);
+        return pagedArea(completed.apply(response), requestedLimit, requestedOffset, diagnostics);
+    }
+
+    /** The area with missing photos and landmarks from the bundled dataset. */
+    private Map<String, Object> withDataset(
+            Map<String, Object> area, String category, boolean addMissing,
+            String city, Double latitude, Double longitude,
+            Double south, Double west, Double north, Double east) {
+        LandmarkDataset.Area searched = null;
+        if (!isBlankString(city) || latitude != null || south != null) {
+            LibyanPlaces.Place known =
+                    latitude == null && south == null ? LibyanPlaces.resolve(city) : null;
+            searched = new LandmarkDataset.Area(
+                    known == null ? city : known.city(),
+                    known == null ? latitude : (Double) known.latitude(),
+                    known == null ? longitude : (Double) known.longitude(),
+                    south, west, north, east);
+        }
+        List<Map<String, Object>> places = landmarkDataset.complete(
+                attractionList(area), searched, category, addMissing);
+        Map<String, Object> completed = new LinkedHashMap<>(area);
+        completed.put("attractions", places);
+        if (!places.isEmpty()) completed.put("city_found", true);
+        return completed;
     }
 
     /** One page of a full (unpaged) discovered-area reply, as cached. */
@@ -1536,7 +1533,8 @@ public class ApiController {
                 openTripMapAttractionService.searchNearby(
                         lat, lng, radius, category, lang);
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("attractions", attractions);
+        response.put("attractions",
+                landmarkDataset.complete(attractions, null, category, false));
         response.put("source", "opentripmap");
         response.put("providers", List.of("opentripmap"));
         return libyaOnly(response, "attractions");

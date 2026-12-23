@@ -1,0 +1,157 @@
+package com.scoutly.api;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+class LandmarkDatasetTest {
+    private static final LandmarkDataset.Area TRIPOLI =
+            new LandmarkDataset.Area("Tripoli", 32.8872, 13.1913, null, null, null, null);
+
+    private final LandmarkDataset dataset = new LandmarkDataset();
+
+    private static Map<String, Object> place(
+            String name, double latitude, double longitude, String photo) {
+        Map<String, Object> place = new LinkedHashMap<>();
+        place.put("id", name + "@" + latitude);
+        place.put("name", name);
+        place.put("city", "Tripoli");
+        place.put("country", "Libya");
+        place.put("category", "historical");
+        place.put("latitude", latitude);
+        place.put("longitude", longitude);
+        place.put("image_url", photo);
+        return place;
+    }
+
+    private static List<Object> ids(List<Map<String, Object>> places) {
+        return places.stream().map(place -> place.get("id")).toList();
+    }
+
+    @Test
+    void everyBundledLandmarkIsInLibyaWithAPhotoItsCreditAndAShownCategory() {
+        List<Map<String, Object>> all = dataset.complete(List.of(), null, "", true);
+
+        assertTrue(all.size() >= 70, "landmarks: " + all.size());
+        Set<Object> ids = new HashSet<>();
+        Set<Object> photos = new HashSet<>();
+        for (Map<String, Object> place : all) {
+            assertTrue(LibyaScope.containsPlace(place), place.get("id") + " is outside Libya");
+            assertTrue(ids.add(place.get("id")));
+            assertTrue(photos.add(place.get("image_url")));
+            assertTrue(place.get("image_url").toString()
+                    .startsWith("https://upload.wikimedia.org/"));
+            assertNotNull(place.get("image_credit"));
+            assertNotNull(place.get("image_source_url"));
+            assertTrue(Set.of("historical", "natural", "architecture", "landmark", "beach")
+                    .contains(place.get("category")));
+        }
+    }
+
+    @Test
+    void aProviderLandmarkWithoutAPhotoTakesOneAndIsNotListedTwice() {
+        Map<String, Object> gurgi = place("Gurji Mosque", 32.8993, 13.1755, null);
+
+        List<Map<String, Object>> places =
+                dataset.complete(List.of(gurgi), TRIPOLI, "", true);
+
+        Map<String, Object> shown = places.stream()
+                .filter(item -> item.get("id").equals(gurgi.get("id"))).findFirst().orElseThrow();
+        assertTrue(shown.get("image_url").toString().contains("wikimedia"));
+        assertEquals("جامع قرجي", shown.get("name_ar"));
+        assertNotNull(shown.get("image_credit"));
+        assertFalse(ids(places).contains("guide-gurgi-mosque"));
+        assertTrue(ids(places).contains("guide-al-naqah-mosque"));
+        // The provider's own row is not changed: it is also kept in the cache.
+        assertNull(gurgi.get("image_url"));
+    }
+
+    @Test
+    void aProviderPhotoIsKept() {
+        String photo = "https://example.com/arch.jpg";
+        List<Map<String, Object>> places = dataset.complete(
+                List.of(place("Marcus Aurelius Arch", 32.8998, 13.1759, photo)),
+                TRIPOLI, "", true);
+
+        assertEquals(photo, places.getFirst().get("image_url"));
+        assertNull(places.getFirst().get("image_credit"));
+        assertFalse(ids(places).contains("guide-marcus-aurelius-arch"));
+    }
+
+    @Test
+    void twoProviderRowsForOneLandmarkBecomeTheOneWithAPhoto() {
+        List<Map<String, Object>> places = dataset.complete(List.of(
+                place("Red Castle", 32.8961, 13.1804, "https://example.com/castle.jpg"),
+                place("Assaraya al-Hamra", 32.8956, 13.1806, null)), null, "", false);
+
+        assertEquals(List.of("Red Castle@32.8961"), ids(places));
+    }
+
+    @Test
+    void differentLandmarksThatShareWordsStaySeparate() {
+        List<Map<String, Object>> places = dataset.complete(List.of(
+                place("Leptis Magna Museum", 32.6350, 14.2900, null),
+                place("Tripoli Clock Tower", 32.8964, 13.1789, null),
+                // Same name as the mosque in Awjila, in another city.
+                place("Atiq Mosque", 32.3754, 15.0925, null)), null, "", true);
+
+        assertTrue(ids(places).containsAll(List.of("guide-leptis-magna",
+                "Leptis Magna Museum@32.635", "guide-tripoli-tower",
+                "guide-awjila-atiq-mosque", "guide-benghazi-atiq-mosque",
+                "Atiq Mosque@32.3754")));
+        assertFalse(ids(places).contains("guide-ottoman-clock-tower"));
+        assertFalse(LandmarkDataset.hasPhoto(places.getLast()));
+    }
+
+    @Test
+    void aPhotoAlreadyShownForAnotherLandmarkIsNotRepeated() {
+        String zeus = "https://commons.wikimedia.org/wiki/Special:FilePath/"
+                + "CireneTempioZeus1999.jpg?width=960";
+        List<Map<String, Object>> places = dataset.complete(
+                List.of(place("Temple of Zeus", 32.8240, 21.8640, zeus)), null, "", true);
+
+        Object cyrene = places.stream().filter(item -> "guide-cyrene".equals(item.get("id")))
+                .findFirst().orElseThrow().get("image_url");
+        assertNotEquals(LandmarkDataset.photoFile(zeus), LandmarkDataset.photoFile(cyrene));
+    }
+
+    @Test
+    void onlyLandmarksOfTheSearchedAreaAndCategoryAreAdded() {
+        assertTrue(dataset.complete(List.of(), TRIPOLI, "", true).stream()
+                .allMatch(item -> List.of("Tripoli", "Tajura").contains(item.get("city"))));
+        assertTrue(dataset.complete(List.of(), null, "natural", true).stream()
+                .allMatch(item -> "natural".equals(item.get("category"))));
+        assertEquals(List.of("guide-gaberoun"), ids(dataset.complete(List.of(),
+                new LandmarkDataset.Area("", null, null, 26.75, 13.5, 26.85, 13.6), "", true)));
+        assertEquals(List.of(), dataset.complete(List.of(), TRIPOLI, "", false));
+    }
+
+    @Test
+    void aCityCentreIsNotGivenAsTheLandmarksPosition() {
+        Map<String, Object> slonta = dataset.complete(List.of(), null, "", true).stream()
+                .filter(item -> "guide-slonta-temple".equals(item.get("id")))
+                .findFirst().orElseThrow();
+        assertNull(slonta.get("latitude"));
+    }
+
+    @Test
+    void landmarksAreFoundByFullOrPartialNameInBothLanguages() {
+        for (String name : List.of("قرزة", "Ghirza", "ghirza")) {
+            assertEquals("Ghirza", dataset.named(name).name());
+        }
+        assertEquals("Sabha Castle", dataset.guess("قلعة سب").name());
+        assertNull(dataset.guess("Eiffel"));
+        assertEquals("قلعة غات",
+                dataset.suggest("قلعة غ", "ar", 5).getFirst().get("label"));
+    }
+}

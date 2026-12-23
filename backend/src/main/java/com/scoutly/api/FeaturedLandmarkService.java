@@ -43,6 +43,7 @@ public class FeaturedLandmarkService {
 
     private final OpenTripMapAttractionService provider;
     private final LandmarkCatalogService catalog;
+    private final LandmarkDataset dataset;
     private final boolean warmUp;
     private final Duration firstLoadWait;
     private final DatabaseAccess database;
@@ -59,18 +60,20 @@ public class FeaturedLandmarkService {
     public FeaturedLandmarkService(
             OpenTripMapAttractionService provider,
             LandmarkCatalogService catalog,
+            LandmarkDataset dataset,
             JdbcTemplate jdbc,
             ObjectProvider<PlatformTransactionManager> transactionManagers,
             @Value("${scoutly.featured-landmarks.warm-up:true}") boolean warmUp) {
-        this(provider, catalog, warmUp, Duration.ofSeconds(4),
+        this(provider, catalog, dataset, warmUp, Duration.ofSeconds(4),
                 runtimeRole(jdbc, transactionManagers.getIfAvailable()));
     }
 
     FeaturedLandmarkService(
             OpenTripMapAttractionService provider, LandmarkCatalogService catalog,
-            boolean warmUp, Duration firstLoadWait, DatabaseAccess database) {
+            LandmarkDataset dataset, boolean warmUp, Duration firstLoadWait, DatabaseAccess database) {
         this.provider = provider;
         this.catalog = catalog;
+        this.dataset = dataset;
         this.warmUp = warmUp;
         this.firstLoadWait = firstLoadWait;
         this.database = database;
@@ -109,7 +112,8 @@ public class FeaturedLandmarkService {
     /**
      * Up to {@code limit} landmarks in a new random order on each call, taking
      * one from each city before a second from any. Landmarks with a photo come
-     * first. {@code curated} are landmarks managed in the admin catalog.
+     * first. {@code curated} are landmarks managed in the admin catalog;
+     * {@link LandmarkDataset} adds photos and landmarks that are missing.
      */
     public List<Map<String, Object>> featured(
             int limit, List<Map<String, Object>> curated) {
@@ -117,8 +121,9 @@ public class FeaturedLandmarkService {
         waitForFirstCities();
 
         Map<String, List<Map<String, Object>>> byCity = new LinkedHashMap<>();
-        for (Map<String, Object> place : curated) add(byCity, place);
-        loaded.values().forEach(city -> city.places().forEach(place -> add(byCity, place)));
+        List<Map<String, Object>> known = new ArrayList<>(curated);
+        loaded.values().forEach(city -> known.addAll(city.places()));
+        dataset.complete(known, null, "", true).forEach(place -> add(byCity, place));
 
         List<List<Map<String, Object>>> cities = new ArrayList<>(byCity.values());
         Collections.shuffle(cities);
@@ -128,7 +133,7 @@ public class FeaturedLandmarkService {
         for (boolean withPhoto : new boolean[] {true, false}) {
             List<List<Map<String, Object>>> queues = cities.stream()
                     .map(places -> places.stream()
-                            .filter(place -> hasPhoto(place) == withPhoto).toList())
+                            .filter(place -> LandmarkDataset.hasPhoto(place) == withPhoto).toList())
                     .toList();
             int rounds = queues.stream().mapToInt(List::size).max().orElse(0);
             for (int round = 0; round < rounds; round++) {
@@ -154,11 +159,6 @@ public class FeaturedLandmarkService {
         Map<String, Object> place = LibyanPlaces.withLocalNames(source);
         String city = LibyanPlaces.key(String.valueOf(place.getOrDefault("city", "")));
         byCity.computeIfAbsent(city, ignored -> new ArrayList<>()).add(place);
-    }
-
-    private static boolean hasPhoto(Map<String, Object> place) {
-        Object url = place.get("image_url");
-        return url != null && !url.toString().isBlank();
     }
 
     private void refreshIfNeeded() {

@@ -2,6 +2,7 @@ import '../../../../core/utils/price_format.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/api_service.dart';
@@ -173,6 +174,8 @@ class _AttractionDetailScreenState extends State<AttractionDetailScreen> {
     if (a == null) return const BookingLoadError();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = AppLocalizations.of(context);
+    final description =
+        a.displayDescription(Localizations.localeOf(context).languageCode);
     final gradientIndex =
         a.id.hashCode.abs() % AppColors.destinationGradients.length;
 
@@ -299,14 +302,14 @@ class _AttractionDetailScreenState extends State<AttractionDetailScreen> {
                 const SizedBox(height: 20),
 
                 // Description
-                if (a.description.trim().isNotEmpty) ...[
+                if (description.trim().isNotEmpty) ...[
                   Text(l10n.attractionAbout,
                       style: Theme.of(context)
                           .textTheme
                           .titleSmall
                           ?.copyWith(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 8),
-                  Text(a.description,
+                  Text(description,
                           style: Theme.of(context)
                               .textTheme
                               .bodyMedium
@@ -314,6 +317,10 @@ class _AttractionDetailScreenState extends State<AttractionDetailScreen> {
                       .animate()
                       .fade(delay: 150.ms),
                   const SizedBox(height: 20),
+                ],
+                if (a.imageCredit != null) ...[
+                  _PhotoCredit(a),
+                  const SizedBox(height: 8),
                 ],
                 if (a.sourceAttribution != null) ...[
                   Text(
@@ -380,6 +387,41 @@ class _AttractionDetailScreenState extends State<AttractionDetailScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Photographer, license and links that the photo's license asks for.
+class _PhotoCredit extends StatelessWidget {
+  const _PhotoCredit(this.attraction);
+
+  final AttractionModel attraction;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.photoCredit(attraction.imageCredit!),
+          style: TextStyle(color: context.uiMuted, fontSize: 12),
+        ),
+        Wrap(children: [
+          for (final (label, address) in [
+            (l10n.photoSourcePage, attraction.imageSourceUrl),
+            (l10n.photoLicense, attraction.imageLicenseUrl),
+          ])
+            if (address != null && address.startsWith('https://'))
+              TextButton(
+                onPressed: () => launchUrl(
+                  Uri.parse(address),
+                  mode: LaunchMode.externalApplication,
+                ).catchError((_) => false),
+                child: Text(label),
+              ),
+        ]),
+      ],
     );
   }
 }

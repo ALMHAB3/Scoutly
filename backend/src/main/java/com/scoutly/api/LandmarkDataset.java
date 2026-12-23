@@ -1,0 +1,427 @@
+package com.scoutly.api;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Component;
+
+/**
+ * Bundled Libyan landmarks with freely licensed Wikimedia Commons photos.
+ *
+ * <p>They complete the landmark provider's answers: a provider landmark
+ * without a photo takes one from here, landmarks the provider does not list
+ * are added, and a landmark known to both is shown once.
+ */
+@Component
+public class LandmarkDataset {
+    static final String SOURCE = "scoutly_landmarks";
+    private static final String RESOURCE = "/landmarks/libya_landmarks.json";
+    private static final double CITY_AREA_METERS = 25_000;
+    private static final double REGION_AREA_METERS = 60_000;
+    /** Same name: how far apart two sources may place one landmark. */
+    private static final double SAME_NAME_METERS = 5_000;
+    private static final double SAME_REGION_METERS = 60_000;
+    /** Similar name: the two points have to be practically the same spot. */
+    private static final double SIMILAR_NAME_METERS = 600;
+
+    private static final Set<String> CITY_WORDS = LibyanPlaces.CITIES.stream()
+            .flatMap(city -> city.keys().stream()).collect(Collectors.toSet());
+
+    private record Photo(
+            String url, String author, String license, String licenseUrl, String sourceUrl) {}
+
+    private record Entry(
+            String id, String name, String nameAr, String city, String cityAr,
+            Double latitude, Double longitude, String precision, String category,
+            String description, String descriptionAr, Set<String> keys,
+            List<Set<String>> words, List<Photo> photos) {
+        boolean exactLocation() {
+            return latitude != null && !"city".equals(precision);
+        }
+
+        boolean region() {
+            return "area".equals(precision);
+        }
+    }
+
+    /** The part of Libya a search covers; {@code null} means all of it. */
+    record Area(
+            String city, Double latitude, Double longitude,
+            Double south, Double west, Double north, Double east) {}
+
+    private final List<Entry> entries;
+
+    public LandmarkDataset() {
+        this(readEntries());
+    }
+
+    private LandmarkDataset(List<Entry> entries) {
+        this.entries = entries;
+    }
+
+    static LandmarkDataset empty() {
+        return new LandmarkDataset(List.of());
+    }
+
+    /**
+     * {@code places} with missing photos filled in, one row per landmark, and
+     * the landmarks of {@code area} that are not among them. Places that still
+     * have no photo come last.
+     */
+    List<Map<String, Object>> complete(
+            Collection<Map<String, Object>> places, Area area, String category,
+            boolean addMissing) {
+        Set<String> shownPhotos = new HashSet<>();
+        places.forEach(place -> {
+            if (hasPhoto(place)) shownPhotos.add(photoFile(place.get("image_url")));
+        });
+        Map<String, Map<String, Object>> byEntry = new LinkedHashMap<>();
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (Map<String, Object> source : places) {
+            Entry entry = entryFor(source);
+            Map<String, Object> place =
+                    entry == null ? source : withEntry(source, entry, shownPhotos);
+            Map<String, Object> listed = entry == null ? null : byEntry.get(entry.id());
+            if (listed == null) {
+                result.add(place);
+                if (entry != null) byEntry.put(entry.id(), place);
+            } else if (!hasPhoto(listed) && hasPhoto(place)) {
+                result.set(result.indexOf(listed), place);
+                byEntry.put(entry.id(), place);
+            }
+        }
+        if (addMissing) {
+            for (Entry entry : entries) {
+                if (byEntry.containsKey(entry.id()) || !inArea(entry, area)
+                        || !categoryMatches(category, entry.category())) {
+                    continue;
+                }
+                Photo photo = unusedPhoto(entry, shownPhotos);
+                // Its only photos are already shown for another landmark here.
+                if (photo != null) result.add(asPlace(entry, photo));
+            }
+        }
+        List<Map<String, Object>> ordered = new ArrayList<>();
+        result.stream().filter(LandmarkDataset::hasPhoto).forEach(ordered::add);
+        result.stream().filter(place -> !hasPhoto(place)).forEach(ordered::add);
+        return ordered;
+    }
+
+    /** The landmark with exactly this name in Arabic or English. */
+    LibyanPlaces.Place named(String text) {
+        String key = LibyanPlaces.key(text);
+        if (key.length() < 2) return null;
+        return entries.stream().filter(entry -> entry.keys().contains(key))
+                .findFirst().map(LandmarkDataset::asKnownPlace).orElse(null);
+    }
+
+    /** The landmark whose name contains this text, such as "قلعة سب". */
+    LibyanPlaces.Place guess(String text) {
+        LibyanPlaces.Place exact = named(text);
+        if (exact != null) return exact;
+        String key = LibyanPlaces.key(text);
+        if (key.length() < 3) return null;
+        return entries.stream().filter(entry -> nameContains(entry, key))
+                .findFirst().map(LandmarkDataset::asKnownPlace).orElse(null);
+    }
+
+    /** Autocomplete rows for landmarks by part of their name. */
+    List<Map<String, Object>> suggest(String text, String language, int limit) {
+        String key = LibyanPlaces.key(text);
+        if (key.length() < 2) return List.of();
+        boolean arabic = language != null && language.toLowerCase().startsWith("ar");
+        return entries.stream().filter(entry -> nameContains(entry, key)).limit(limit)
+                .map(entry -> {
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    row.put("label", arabic ? entry.nameAr() : entry.name());
+                    row.put("city", arabic ? entry.cityAr() : entry.city());
+                    row.put("country", arabic ? "ليبيا" : LibyaScope.COUNTRY_NAME);
+                    row.put("country_code", LibyaScope.COUNTRY_CODE);
+                    row.put("result_type", "landmark");
+                    if (entry.latitude() != null) {
+                        row.put("latitude", entry.latitude());
+                        row.put("longitude", entry.longitude());
+                    }
+                    return row;
+                }).toList();
+    }
+
+    /** Every accepted name of the landmark with this name, or none. */
+    Set<String> namesOf(String text) {
+        LibyanPlaces.Place place = named(text);
+        return place == null ? Set.of() : new HashSet<>(place.keys());
+    }
+
+    private static boolean nameContains(Entry entry, String key) {
+        return entry.keys().stream().anyMatch(name ->
+                name.startsWith(key) || name.contains(" " + key));
+    }
+
+    private static LibyanPlaces.Place asKnownPlace(Entry entry) {
+        return new LibyanPlaces.Place(entry.name(), entry.nameAr(), entry.city(), true,
+                entry.latitude() == null ? Double.NaN : entry.latitude(),
+                entry.longitude() == null ? Double.NaN : entry.longitude(),
+                List.copyOf(entry.keys()));
+    }
+
+    // Matching ----------------------------------------------------------------
+
+    /** The bundled landmark this place is, or null. */
+    private Entry entryFor(Map<String, Object> place) {
+        Set<String> names = new LinkedHashSet<>();
+        for (String field : new String[] {"name", "name_en", "name_ar"}) {
+            String key = LibyanPlaces.key(Objects.toString(place.get(field), ""));
+            if (key.length() > 1) names.add(key);
+        }
+        if (names.isEmpty()) return null;
+        Double latitude = coordinate(place.get("latitude"));
+        Double longitude = coordinate(place.get("longitude"));
+        boolean located = latitude != null && longitude != null
+                && !(latitude == 0 && longitude == 0);
+        String city = LibyanPlaces.key(Objects.toString(place.get("city"), ""));
+
+        for (Entry entry : entries) {
+            if (names.stream().noneMatch(entry.keys()::contains)) continue;
+            if (located && entry.latitude() != null) {
+                double allowed = entry.region() || "city".equals(entry.precision())
+                        ? SAME_REGION_METERS : SAME_NAME_METERS;
+                if (metersTo(entry, latitude, longitude) <= allowed) return entry;
+            } else if (city.isEmpty() || city.equals(LibyanPlaces.key(entry.city()))) {
+                return entry;
+            }
+        }
+        if (!located) return null;
+        List<Set<String>> words = null;
+        Entry nearest = null;
+        double best = SIMILAR_NAME_METERS;
+        for (Entry entry : entries) {
+            if (!entry.exactLocation() || entry.region()) continue;
+            double distance = metersTo(entry, latitude, longitude);
+            if (distance > best) continue;
+            if (words == null) words = names.stream().map(LandmarkDataset::words).toList();
+            if (words.stream().anyMatch(name ->
+                    entry.words().stream().anyMatch(other -> similar(name, other)))) {
+                nearest = entry;
+                best = distance;
+            }
+        }
+        return nearest;
+    }
+
+    /** The words that tell a landmark from others, in one spelling. */
+    private static Set<String> words(String key) {
+        Set<String> all = new LinkedHashSet<>();
+        for (String word : key.split(" ")) {
+            String common = switch (word) {
+                case "of", "in", "at", "and", "de", "s", "ancient", "old", "town", "ruins",
+                        "archaeological", "site", "قديمه", "قديم", "اثريه", "اثري", "في" -> "";
+                case "qasr", "ksar", "kasr", "fort", "fortress", "castle", "قصر", "قلعه" -> "castle";
+                case "masjid", "jami", "jamaa", "mosque", "مسجد", "جامع" -> "mosque";
+                case "theater", "theatre" -> "theatre";
+                default -> word;
+            };
+            if (!common.isEmpty()) all.add(common);
+        }
+        Set<String> withoutCity = new LinkedHashSet<>(all);
+        withoutCity.removeAll(CITY_WORDS);
+        // "Tripoli Tower" must not become just "tower".
+        return withoutCity.size() > 1 ? withoutCity : all;
+    }
+
+    private static boolean similar(Set<String> first, Set<String> second) {
+        if (first.isEmpty() || first.size() != second.size()) return false;
+        List<String> left = new ArrayList<>(second);
+        for (String word : first) {
+            String match = left.stream().filter(other -> sameWord(word, other))
+                    .findFirst().orElse(null);
+            if (match == null) return false;
+            left.remove(match);
+        }
+        return true;
+    }
+
+    /** Equal, or one letter apart: "gurgi" and "gurji". */
+    private static boolean sameWord(String first, String second) {
+        if (first.equals(second)) return true;
+        int longest = Math.max(first.length(), second.length());
+        if (longest < 5 || Math.abs(first.length() - second.length()) > 1) return false;
+        int start = 0;
+        int shortest = Math.min(first.length(), second.length());
+        while (start < shortest && first.charAt(start) == second.charAt(start)) start++;
+        int end = 0;
+        while (end < shortest - start && first.charAt(first.length() - 1 - end)
+                == second.charAt(second.length() - 1 - end)) {
+            end++;
+        }
+        return longest - start - end <= 1;
+    }
+
+    private static boolean inArea(Entry entry, Area area) {
+        if (area == null) return true;
+        if (area.south() != null && area.west() != null
+                && area.north() != null && area.east() != null) {
+            return entry.exactLocation()
+                    && entry.latitude() >= area.south() && entry.latitude() <= area.north()
+                    && entry.longitude() >= area.west() && entry.longitude() <= area.east();
+        }
+        String city = LibyanPlaces.key(Objects.toString(area.city(), ""));
+        if (!city.isEmpty() && city.equals(LibyanPlaces.key(entry.city()))) return true;
+        return area.latitude() != null && area.longitude() != null && entry.latitude() != null
+                && metersTo(entry, area.latitude(), area.longitude())
+                        <= (entry.region() ? REGION_AREA_METERS : CITY_AREA_METERS);
+    }
+
+    private static boolean categoryMatches(String wanted, String actual) {
+        return wanted == null || wanted.isBlank() || wanted.equalsIgnoreCase(actual);
+    }
+
+    private static double metersTo(Entry entry, double latitude, double longitude) {
+        return LibyanPlaces.meters(entry.latitude(), entry.longitude(), latitude, longitude);
+    }
+
+    // Rows --------------------------------------------------------------------
+
+    private static Map<String, Object> withEntry(
+            Map<String, Object> source, Entry entry, Set<String> shownPhotos) {
+        Map<String, Object> place = new LinkedHashMap<>(source);
+        putIfBlank(place, "name_ar", entry.nameAr());
+        putIfBlank(place, "description", entry.description());
+        putIfBlank(place, "description_ar", entry.descriptionAr());
+        if (!hasPhoto(place)) {
+            Photo photo = unusedPhoto(entry, shownPhotos);
+            if (photo != null) putPhoto(place, photo);
+        }
+        return place;
+    }
+
+    private static Map<String, Object> asPlace(Entry entry, Photo photo) {
+        Map<String, Object> place = new LinkedHashMap<>();
+        place.put("id", "guide-" + entry.id());
+        place.put("name", entry.name());
+        place.put("name_en", entry.name());
+        place.put("name_ar", entry.nameAr());
+        place.put("city", entry.city());
+        place.put("city_ar", entry.cityAr());
+        place.put("country", LibyaScope.COUNTRY_NAME);
+        place.put("country_ar", "ليبيا");
+        place.put("location", entry.city().isEmpty() ? LibyaScope.COUNTRY_NAME
+                : entry.city() + ", " + LibyaScope.COUNTRY_NAME);
+        place.put("description", entry.description());
+        place.put("description_ar", entry.descriptionAr());
+        place.put("category", entry.category());
+        place.put("category_tag", entry.category());
+        place.put("rating", 0);
+        place.put("review_count", 0);
+        place.put("visit_count", 0);
+        place.put("country_visit_count", 0);
+        // A city's centre is not the landmark's position, so it is not shown.
+        place.put("latitude", entry.exactLocation() ? entry.latitude() : null);
+        place.put("longitude", entry.exactLocation() ? entry.longitude() : null);
+        place.put("tags", List.of(entry.category()));
+        place.put("entry_fee", null);
+        place.put("source_provider", SOURCE);
+        place.put("source_attribution", "Wikimedia Commons · Wikipedia · Wikidata");
+        putPhoto(place, photo);
+        return place;
+    }
+
+    private static void putPhoto(Map<String, Object> place, Photo photo) {
+        String author = photo.author() == null ? "Wikimedia Commons" : photo.author();
+        place.put("image_url", photo.url());
+        place.put("image_credit", author + " · " + photo.license());
+        place.put("image_license_url", photo.licenseUrl());
+        place.put("image_source_url", photo.sourceUrl());
+        place.put("image_attribution", author + " · " + photo.license()
+                + " · Wikimedia Commons");
+    }
+
+    private static Photo unusedPhoto(Entry entry, Set<String> shownPhotos) {
+        Photo photo = entry.photos().stream()
+                .filter(item -> !shownPhotos.contains(photoFile(item.url())))
+                .findFirst().orElse(null);
+        if (photo != null) shownPhotos.add(photoFile(photo.url()));
+        return photo;
+    }
+
+    /** The Commons file name behind an original, a thumbnail or a file link. */
+    static String photoFile(Object url) {
+        String path = Objects.toString(url, "").split("[?#]", 2)[0];
+        String[] parts = path.split("/");
+        String file = path.contains("/thumb/") && parts.length > 1
+                ? parts[parts.length - 2] : parts[parts.length - 1];
+        try {
+            file = URLDecoder.decode(file.replace("+", "%2B"), StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException ignored) {
+            // Not percent-encoded; compared as it is.
+        }
+        return file.replaceFirst("(?i)^file:", "").replace('_', ' ');
+    }
+
+    static boolean hasPhoto(Map<String, Object> place) {
+        Object url = place.get("image_url");
+        return url != null && !url.toString().isBlank();
+    }
+
+    private static void putIfBlank(Map<String, Object> place, String field, String value) {
+        Object current = place.get(field);
+        if (current == null || current.toString().isBlank()) place.put(field, value);
+    }
+
+    private static Double coordinate(Object value) {
+        return value instanceof Number number ? number.doubleValue() : null;
+    }
+
+    // Loading -----------------------------------------------------------------
+
+    private static List<Entry> readEntries() {
+        try (InputStream input = LandmarkDataset.class.getResourceAsStream(RESOURCE)) {
+            if (input == null) throw new IllegalStateException(RESOURCE + " is missing");
+            List<Entry> entries = new ArrayList<>();
+            for (JsonNode row : new ObjectMapper().readTree(input).get("landmarks")) {
+                Set<String> keys = new LinkedHashSet<>();
+                keys.add(LibyanPlaces.key(row.get("name").asText()));
+                keys.add(LibyanPlaces.key(row.get("name_ar").asText()));
+                row.get("aliases").forEach(alias -> keys.add(LibyanPlaces.key(alias.asText())));
+                List<Photo> photos = new ArrayList<>();
+                row.get("photos").forEach(photo -> photos.add(new Photo(
+                        text(photo, "url"), text(photo, "author"), text(photo, "license"),
+                        text(photo, "license_url"), text(photo, "source_url"))));
+                entries.add(new Entry(
+                        text(row, "id"), text(row, "name"), text(row, "name_ar"),
+                        text(row, "city"), text(row, "city_ar"),
+                        coordinate(row, "latitude"), coordinate(row, "longitude"),
+                        text(row, "precision"), text(row, "category"),
+                        text(row, "description"), text(row, "description_ar"),
+                        Set.copyOf(keys), keys.stream().map(LandmarkDataset::words).toList(),
+                        List.copyOf(photos)));
+            }
+            return List.copyOf(entries);
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+    }
+
+    private static String text(JsonNode row, String field) {
+        JsonNode value = row.get(field);
+        return value == null || value.isNull() ? null : value.asText();
+    }
+
+    private static Double coordinate(JsonNode row, String field) {
+        JsonNode value = row.get(field);
+        return value == null || value.isNull() ? null : value.asDouble();
+    }
+}

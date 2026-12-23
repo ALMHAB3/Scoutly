@@ -250,7 +250,6 @@ class AirportOption {
 class AirportSearchResult {
   final String queryType;
   final List<AirportOption> airports;
-  final List<AirportSearchLandmark> landmarks;
   final int total;
   final bool hasMore;
   final String? message;
@@ -258,7 +257,6 @@ class AirportSearchResult {
   const AirportSearchResult({
     required this.queryType,
     required this.airports,
-    required this.landmarks,
     required this.total,
     required this.hasMore,
     this.message,
@@ -266,18 +264,11 @@ class AirportSearchResult {
 
   factory AirportSearchResult.fromJson(Map<String, dynamic> json) {
     final rawAirports = json['airports'] as List? ?? const [];
-    final rawLandmarks = json['landmarks'] as List? ?? const [];
     return AirportSearchResult(
       queryType: (json['query_type'] ?? 'search').toString(),
       airports: rawAirports
           .whereType<Map>()
           .map((item) => AirportOption.fromJson(
-                Map<String, dynamic>.from(item),
-              ))
-          .toList(growable: false),
-      landmarks: rawLandmarks
-          .whereType<Map>()
-          .map((item) => AirportSearchLandmark.fromJson(
                 Map<String, dynamic>.from(item),
               ))
           .toList(growable: false),
@@ -291,67 +282,6 @@ class AirportSearchResult {
     if (value is int) return value;
     if (value is num) return value.toInt();
     return int.tryParse(value?.toString() ?? '') ?? 0;
-  }
-}
-
-class AirportSearchLandmark {
-  final String name;
-  final String? nameAr;
-  final String city;
-  final String? cityAr;
-  final String country;
-  final String? countryAr;
-  final String category;
-  final String? imageUrl;
-  final String? imageSource;
-  final String? wikipediaUrl;
-  final String sourceAttribution;
-  final double? latitude;
-  final double? longitude;
-  final double? distanceKm;
-  final AirportOption? nearestAirport;
-
-  const AirportSearchLandmark({
-    required this.name,
-    this.nameAr,
-    required this.city,
-    this.cityAr,
-    required this.country,
-    this.countryAr,
-    required this.category,
-    required this.sourceAttribution,
-    this.imageUrl,
-    this.imageSource,
-    this.wikipediaUrl,
-    this.latitude,
-    this.longitude,
-    this.distanceKm,
-    this.nearestAirport,
-  });
-
-  factory AirportSearchLandmark.fromJson(Map<String, dynamic> json) {
-    final rawAirport = json['nearest_airport'];
-    final airport = rawAirport is Map
-        ? AirportOption.fromJson(Map<String, dynamic>.from(rawAirport))
-        : null;
-    return AirportSearchLandmark(
-      name: (json['name'] ?? '').toString(),
-      nameAr: json['name_ar']?.toString(),
-      city: (json['city'] ?? '').toString(),
-      cityAr: json['city_ar']?.toString(),
-      country: (json['country'] ?? '').toString(),
-      countryAr: json['country_ar']?.toString(),
-      category: (json['highlight_category'] ?? json['category'] ?? 'Landmark')
-          .toString(),
-      imageUrl: json['image_url']?.toString(),
-      imageSource: json['image_source']?.toString(),
-      wikipediaUrl: json['wikipedia_url']?.toString(),
-      sourceAttribution: (json['source_attribution'] ?? '').toString(),
-      latitude: AirportOption._doubleOrNull(json['latitude']),
-      longitude: AirportOption._doubleOrNull(json['longitude']),
-      distanceKm: AirportOption._doubleOrNull(json['distance_km']),
-      nearestAirport: airport,
-    );
   }
 }
 

@@ -1,35 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scoutly/features/attractions/logic/attractions_controller.dart';
 import 'package:scoutly/models/attraction_model.dart';
 
 void main() {
-  test('featured places rank by visits, then rating', () {
-    final places = [
-      _place(id: 'rating-leader', visits: 3, rating: 4.9),
-      _place(id: 'visit-leader', visits: 9, rating: 4.1),
-      _place(id: 'visit-tie-high-rating', visits: 9, rating: 4.8),
-      _place(id: 'non-monument', category: 'cafe', visits: 100, rating: 5),
-    ];
-
-    final ranked = AttractionsController.rankFeaturedMonuments(places);
-
-    expect(
-      ranked.map((place) => place.id),
-      ['visit-tie-high-rating', 'visit-leader', 'rating-leader'],
-    );
-  });
-
-  test('unrated provider places use distance as the final ranking signal', () {
-    final places = [
-      _place(id: 'far', visits: 0, rating: 0, distanceKm: 8.0),
-      _place(id: 'near', visits: 0, rating: 0, distanceKm: 1.2),
-    ];
-
-    final ranked = AttractionsController.rankFeaturedMonuments(places);
-
-    expect(ranked.map((place) => place.id), ['near', 'far']);
-  });
-
   test('attraction JSON reads place and country visit totals', () {
     final place = AttractionModel.fromJson({
       'id': 'featured',
@@ -55,27 +27,31 @@ void main() {
     expect(place.isExternal, isTrue);
     expect(place.wikidataId, 'Q123');
   });
-}
 
-AttractionModel _place({
-  required String id,
-  required int visits,
-  required double rating,
-  String category = 'landmark',
-  double? distanceKm,
-}) =>
-    AttractionModel(
-      id: id,
-      name: id,
-      city: 'Tripoli',
-      country: 'Libya',
-      description: '',
-      category: category,
-      rating: rating,
-      reviewCount: 0,
-      visitCount: visits,
-      distanceKm: distanceKm,
-      latitude: 0,
-      longitude: 0,
-      tags: const [],
-    );
+  test('photo credit and the Arabic description are read and kept', () {
+    final json = {
+      'id': 'guide-ghirza',
+      'name': 'Ghirza',
+      'description': 'Romano-Libyan settlement',
+      'description_ar': 'مستوطنة ليبية رومانية',
+      'category': 'historical',
+      'image_credit': 'Jona Lendering · CC BY-SA 2.0',
+      'image_license_url': 'https://creativecommons.org/licenses/by-sa/2.0/',
+      'image_source_url': 'https://commons.wikimedia.org/wiki/File:G.jpg',
+      'latitude': null,
+      'longitude': null,
+    };
+    final place = AttractionModel.fromJson(json);
+
+    expect(place.displayDescription('ar'), 'مستوطنة ليبية رومانية');
+    expect(place.displayDescription('en'), 'Romano-Libyan settlement');
+    final copy = place.toJson();
+    for (final key in [
+      'image_credit',
+      'image_license_url',
+      'image_source_url'
+    ]) {
+      expect(copy[key], json[key]);
+    }
+  });
+}
