@@ -2651,6 +2651,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminDelete => 'Delete';
 
   @override
+  String get adminOfferTemplates => 'Ready templates';
+
+  @override
+  String get adminOfferTemplatesHint =>
+      'Ready programs across Libya with real landmarks. Pick one, then add the flight and hotel price and save it.';
+
+  @override
+  String get adminOfferTemplateAdded => 'Added';
+
+  @override
   String get adminAddOffer => 'Add offer';
 
   @override

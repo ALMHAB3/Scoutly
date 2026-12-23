@@ -6,6 +6,7 @@ import '../../../../global_widgets/currency_amount_text.dart';
 import '../../../../global_widgets/app_network_image.dart';
 import '../../../../models/offer_stop.dart';
 import 'admin_offer_stops_editor.dart';
+import 'admin_offer_templates.dart';
 import '../../../../global_widgets/app_snackbar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/attraction_model.dart';
@@ -83,7 +84,21 @@ class AdminCatalogManagementState extends State<AdminCatalogManagement> {
     }
   }
 
-  Future<void> _edit({AttractionModel? monument, TravelPackage? offer}) async {
+  /// A ready program without prices: the admin adds the flight and the hotel
+  /// price in the editor before it is saved.
+  Future<void> _useTemplate() async {
+    final template = await showOfferTemplates(
+      context,
+      existingTitles: {for (final offer in _offers) offer.title},
+    );
+    if (template != null && mounted) await _edit(template: template);
+  }
+
+  Future<void> _edit({
+    AttractionModel? monument,
+    TravelPackage? offer,
+    TravelPackage? template,
+  }) async {
     final l10n = AppLocalizations.of(context);
     final value = await showDialog<dynamic>(
       context: context,
@@ -91,6 +106,7 @@ class AdminCatalogManagementState extends State<AdminCatalogManagement> {
         kind: widget.kind,
         monument: monument,
         offer: offer,
+        template: template,
         flights: _flights,
       ),
     );
@@ -184,12 +200,27 @@ class AdminCatalogManagementState extends State<AdminCatalogManagement> {
         children: [
           Align(
             alignment: AlignmentDirectional.centerEnd,
-            child: AppButton.icon(
-              onPressed: () => _edit(),
-              icon: const Icon(Icons.add_rounded),
-              label:
-                  Text(_isOffer ? l10n.adminAddOffer : l10n.adminAddMonument),
-              expand: false,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.end,
+              children: [
+                if (_isOffer)
+                  AppButton.icon(
+                    onPressed: _useTemplate,
+                    icon: const Icon(Icons.auto_awesome_motion_rounded),
+                    label: Text(l10n.adminOfferTemplates),
+                    variant: AppButtonVariant.secondary,
+                    expand: false,
+                  ),
+                AppButton.icon(
+                  onPressed: () => _edit(),
+                  icon: const Icon(Icons.add_rounded),
+                  label: Text(
+                      _isOffer ? l10n.adminAddOffer : l10n.adminAddMonument),
+                  expand: false,
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 14),
@@ -510,12 +541,16 @@ class _CatalogEditor extends StatefulWidget {
   final AdminCatalogKind kind;
   final AttractionModel? monument;
   final TravelPackage? offer;
+
+  /// Fills a new offer; unlike [offer] it is not an entry being edited.
+  final TravelPackage? template;
   final List<FlightModel> flights;
 
   const _CatalogEditor({
     required this.kind,
     this.monument,
     this.offer,
+    this.template,
     this.flights = const [],
   });
 
@@ -541,9 +576,10 @@ class _CatalogEditorState extends State<_CatalogEditor> {
   void initState() {
     super.initState();
     final monument = widget.monument;
-    final offer = widget.offer;
+    final offer = widget.offer ?? widget.template;
     for (final flight in widget.flights) {
-      if (flight.partnerListingId == offer?.flightListingId) {
+      if (offer?.flightListingId != null &&
+          flight.partnerListingId == offer!.flightListingId) {
         _selectedFlight = flight;
         break;
       }
@@ -565,7 +601,8 @@ class _CatalogEditorState extends State<_CatalogEditor> {
             'image_url': TextEditingController(text: offer?.imageUrl ?? ''),
             'badge': TextEditingController(text: offer?.badge ?? ''),
             'hotel_price_per_night': TextEditingController(
-                text: offer == null ? '' : '${offer.hotelPricePerNight}'),
+                text:
+                    widget.offer == null ? '' : '${offer!.hotelPricePerNight}'),
             'duration_nights':
                 TextEditingController(text: '${offer?.durationNights ?? 7}'),
             'rating': TextEditingController(text: '${offer?.rating ?? 0}'),

@@ -2647,6 +2647,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adminDelete => 'حذف';
 
   @override
+  String get adminOfferTemplates => 'قوالب جاهزة';
+
+  @override
+  String get adminOfferTemplatesHint =>
+      'برامج جاهزة لمدن ليبيا بمعالم حقيقية. اختر واحدًا، ثم أضف الرحلة وسعر الفندق واحفظه.';
+
+  @override
+  String get adminOfferTemplateAdded => 'مضاف';
+
+  @override
   String get adminAddOffer => 'إضافة عرض';
 
   @override
