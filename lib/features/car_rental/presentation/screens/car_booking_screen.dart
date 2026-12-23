@@ -88,9 +88,6 @@ class _CarBookingScreenState extends State<CarBookingScreen> {
 
   String get _pickupLocation =>
       _car.pickupPlace.trim().isNotEmpty ? _car.pickupPlace : _params.city;
-  String get _dropoffLocation => _params.dropoffCity.trim().isNotEmpty
-      ? _params.dropoffCity
-      : _pickupLocation;
 
   /// Amount and currency actually charged: the profile currency when a rate
   /// is available (rounded to its minor units), otherwise USD.
@@ -175,9 +172,7 @@ class _CarBookingScreenState extends State<CarBookingScreen> {
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       type: BookingType.car,
       title: name,
-      subtitle: _dropoffLocation == _pickupLocation
-          ? _pickupLocation
-          : '$_pickupLocation → $_dropoffLocation',
+      subtitle: _pickupLocation,
       date: params.pickupDate,
       endDate: params.returnDate,
       price: _pricing.totalPrice,
@@ -227,7 +222,6 @@ class _CarBookingScreenState extends State<CarBookingScreen> {
               ? created.data!.refCode!
               : reference,
           pickupLocation: _pickupLocation,
-          dropoffLocation: _dropoffLocation,
           paidText: paidText,
         ),
       ),
@@ -320,7 +314,7 @@ class _CarBookingScreenState extends State<CarBookingScreen> {
                 _Stop(
                   title: labels.dropoff,
                   date: labels.dateTime(params.returnDate),
-                  place: _dropoffLocation,
+                  place: _pickupLocation,
                   changeLabel: labels.changeTime,
                   onTap: _submitting ? null : _changeReturn,
                 ),

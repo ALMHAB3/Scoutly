@@ -125,7 +125,7 @@ void main() {
     expect(cars[1].distanceMeters, greaterThan(9000));
   });
 
-  test('rental days and drop-off default to the pickup', () {
+  test('rental days count calendar days', () {
     final params = CarSearchParams(
       city: 'Tripoli',
       pickupDate: DateTime(2026, 12, 1, 10),
@@ -137,8 +137,6 @@ void main() {
     final initial = CarSearchParams.initial();
     expect(initial.pickupDate.hour, 10);
     expect(initial.days, 3);
-    expect(params.dropoffOrPickup, 'Tripoli');
-    expect(params.copyWith(dropoffCity: 'Misrata').dropoffOrPickup, 'Misrata');
   });
 
   testWidgets('search screen shows a live count of matching cars',
@@ -150,7 +148,8 @@ void main() {
     )));
     await tester.pump();
     expect(find.text('Show 3 Results'), findsOneWidget);
-    // The pickup city is the customer's city and cannot be changed.
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('Drop-off Location'), findsNothing);
     expect(find.text('Tripoli'), findsOneWidget);
     expect(find.textContaining('10:00'), findsNWidgets(2));
 
@@ -164,6 +163,9 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    // Clear of the button at the bottom of the screen.
+    await tester.ensureVisible(find.text('GPS'));
+    await tester.pump();
     await tester.tap(find.text('GPS'));
     await tester.pump();
     expect(find.text('Show 2 Results'), findsOneWidget);

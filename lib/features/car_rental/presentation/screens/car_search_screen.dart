@@ -18,16 +18,19 @@ class CarSearchResult {
   const CarSearchResult({required this.params, required this.filters});
 }
 
-/// "Search Cars": the customer's city (fixed: only cars there are shown),
-/// drop-off point, pickup/drop-off date and time, car type, price range and
+/// "Search Cars": the city chosen on the Browse screen (the car is returned
+/// where it was picked up), pickup/drop-off date and time, car type, price range and
 /// features, with a live count of matching cars.
 class CarSearchScreen extends StatefulWidget {
   final String city;
   final CarSearchParams params;
   final CarFilters filters;
 
-  /// Cars of [city] (already limited to the customer's city).
+  /// Cars of [city] the filters apply to.
   final List<CarModel> cars;
+
+  /// Whether [city] is where the customer is, not one they searched for.
+  final bool isCustomerCity;
 
   const CarSearchScreen({
     super.key,
@@ -35,6 +38,7 @@ class CarSearchScreen extends StatefulWidget {
     required this.params,
     this.filters = const CarFilters(),
     this.cars = const [],
+    this.isCustomerCity = true,
   });
 
   @override
@@ -42,8 +46,6 @@ class CarSearchScreen extends StatefulWidget {
 }
 
 class _CarSearchScreenState extends State<CarSearchScreen> {
-  late final _dropoffCtrl =
-      TextEditingController(text: widget.params.dropoffCity);
   late DateTime _pickup = widget.params.pickupDate;
   late DateTime _return = widget.params.returnDate;
   late String _type = widget.filters.carType;
@@ -52,12 +54,6 @@ class _CarSearchScreenState extends State<CarSearchScreen> {
   late double? _maxPrice = widget.filters.maxPricePerDay;
 
   List<CarModel> get _cars => widget.cars;
-
-  @override
-  void dispose() {
-    _dropoffCtrl.dispose();
-    super.dispose();
-  }
 
   CarFilters get _filters => CarFilters(
         carType: _type,
@@ -118,7 +114,6 @@ class _CarSearchScreenState extends State<CarSearchScreen> {
       _features.clear();
       _minPrice = null;
       _maxPrice = null;
-      _dropoffCtrl.clear();
     });
   }
 
@@ -128,7 +123,6 @@ class _CarSearchScreenState extends State<CarSearchScreen> {
       CarSearchResult(
         params: CarSearchParams(
           city: widget.city,
-          dropoffCity: _dropoffCtrl.text.trim(),
           pickupDate: _pickup,
           returnDate: _return,
         ),
@@ -202,83 +196,36 @@ class _CarSearchScreenState extends State<CarSearchScreen> {
                         ],
                       ),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.near_me_rounded,
-                            size: 13,
-                            color: AppColors.primary,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            labels.yourLocation,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
+                    if (widget.isCustomerCity)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.near_me_rounded,
+                              size: 13,
                               color: AppColors.primary,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 4),
+                            Text(
+                              labels.yourLocation,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Divider(height: 1, color: context.uiBorder),
-                ),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.location_on_outlined,
-                      size: 20,
-                      color: context.uiMuted,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            labels.dropoffLocation,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: context.uiMuted,
-                            ),
-                          ),
-                          TextField(
-                            controller: _dropoffCtrl,
-                            maxLength: 120,
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: context.uiInk,
-                            ),
-                            decoration: InputDecoration(
-                              isDense: true,
-                              counterText: '',
-                              hintText: labels.sameAsPickup,
-                              filled: false,
-                              contentPadding:
-                                  const EdgeInsets.symmetric(vertical: 6),
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                   ],
                 ),
               ],

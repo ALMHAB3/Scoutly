@@ -2,13 +2,11 @@ import 'package:flutter/foundation.dart';
 import '../../../core/services/api_service.dart';
 import '../../../core/utils/car_geo.dart';
 import '../../../models/car_model.dart';
+import 'car_text_search.dart';
 
 class CarSearchParams {
   /// Pickup location; empty = every location (the Browse list).
   final String city;
-
-  /// Drop-off location; empty = same as pickup.
-  final String dropoffCity;
   final DateTime pickupDate;
   final DateTime returnDate;
 
@@ -16,7 +14,6 @@ class CarSearchParams {
     required this.city,
     required this.pickupDate,
     required this.returnDate,
-    this.dropoffCity = '',
   });
 
   /// Rental days, counted like the server (calendar days between the UTC
@@ -30,17 +27,13 @@ class CarSearchParams {
     return d.clamp(1, 999);
   }
 
-  String get dropoffOrPickup => dropoffCity.trim().isEmpty ? city : dropoffCity;
-
   CarSearchParams copyWith({
     String? city,
-    String? dropoffCity,
     DateTime? pickupDate,
     DateTime? returnDate,
   }) =>
       CarSearchParams(
         city: city ?? this.city,
-        dropoffCity: dropoffCity ?? this.dropoffCity,
         pickupDate: pickupDate ?? this.pickupDate,
         returnDate: returnDate ?? this.returnDate,
       );
@@ -122,18 +115,18 @@ class CarFilters {
   }
 }
 
-/// Where the customer is: their city (from the supported locations) and
-/// position. Customers only see cars of this city, nearest first.
+/// The city whose cars are shown (the customer's own, or one they searched
+/// for) and the customer's position when known. Nearest cars come first.
 @immutable
 class CustomerLocation {
   final String city;
-  final double latitude;
-  final double longitude;
+  final double? latitude;
+  final double? longitude;
 
   const CustomerLocation({
     required this.city,
-    required this.latitude,
-    required this.longitude,
+    this.latitude,
+    this.longitude,
   });
 }
 
@@ -146,33 +139,58 @@ class CarController extends ChangeNotifier {
   bool loadFailed = false;
   CarModel? selectedCar;
 
+  /// Text typed in the search field: a car or rental company name.
+  String query = '';
+
   CarController({CarSearchParams? params})
       : searchParams = params ?? CarSearchParams.initial();
 
-  /// Results after the filters: the Browse list (nearest first).
-  List<CarModel> get filteredResults =>
-      results.where(filters.matches).toList(growable: false);
+  /// Cars of the city that match the typed text, before the filters.
+  List<CarModel> get searchedResults => query.trim().isEmpty
+      ? results
+      : results.where((car) => carMatchesText(car, query)).toList();
 
-  /// Loads the cars of the customer's city.
+  /// Results after the text and the filters: the Browse list.
+  List<CarModel> get filteredResults =>
+      searchedResults.where(filters.matches).toList(growable: false);
+
+  void setQuery(String value) {
+    query = value;
+    notifyListeners();
+  }
+
+  /// Back to no city, when the customer's own is unknown.
+  void clearLocation() {
+    customer = null;
+    results = [];
+    isLoading = false;
+    loadFailed = false;
+    notifyListeners();
+  }
+
+  /// Loads the cars of the location's city. A slower answer for a city the
+  /// customer has since left is dropped.
   Future<void> loadFor(CustomerLocation location) async {
     customer = location;
+    results = [];
     searchParams = searchParams.copyWith(city: location.city);
     isLoading = true;
     loadFailed = false;
     notifyListeners();
     try {
       final cars = await ApiService.instance.searchCars(city: location.city);
+      if (!identical(customer, location)) return;
       results = carsInCustomerCity(cars, location);
     } catch (_) {
+      if (!identical(customer, location)) return;
       results = [];
       loadFailed = true;
-    } finally {
-      isLoading = false;
-      notifyListeners();
     }
+    isLoading = false;
+    notifyListeners();
   }
 
-  /// Only cars listed in the customer's city (never other cities), with
+  /// Only cars listed in the location's city (never other cities), with
   /// their distance from the customer; nearest first, then best rated.
   static List<CarModel> carsInCustomerCity(
     Iterable<CarModel> cars,

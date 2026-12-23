@@ -54,8 +54,7 @@ class CarLabels {
   // Browse
   String get findYour => _t('Find Your', 'اعثر على');
   String get perfectDrive => _t('Perfect Drive', 'سيارتك المثالية');
-  String get searchHint =>
-      _t('Search location or car', 'ابحث عن موقع أو سيارة');
+  String get searchHint => _t('Search a city or car', 'ابحث عن مدينة أو سيارة');
   String get popularCars => _t('Popular Cars', 'السيارات الأكثر طلبًا');
   String get allLocations => _t('All locations', 'كل المواقع');
   String get filters => _t('Filters', 'الفلاتر');
@@ -66,6 +65,9 @@ class CarLabels {
   String noCarsInCity(String name) => ar
       ? 'لا توجد سيارات متاحة حاليًا في ${city(name)}.'
       : 'No cars are available in ${city(name)} right now.';
+  String noMatches(String query) =>
+      ar ? 'لا توجد نتائج لـ «$query».' : 'No results for "$query".';
+  String get clearSearch => _t('Clear search', 'مسح البحث');
   String get clearFilters => _t('Clear filters', 'مسح الفلاتر');
   String get loadFailed => _t('Could not load cars. Try again.',
       'تعذّر تحميل السيارات. حاول مرة أخرى.');
@@ -75,9 +77,7 @@ class CarLabels {
   // Search & Filters
   String get searchCars => _t('Search Cars', 'ابحث عن سيارة');
   String get pickupLocation => _t('Pickup Location', 'موقع الاستلام');
-  String get dropoffLocation => _t('Drop-off Location', 'موقع التسليم');
   String get pickupHint => l10n.carPickupCityHint;
-  String get sameAsPickup => _t('Same as pickup', 'نفس موقع الاستلام');
   String get pickupDate => _t('Pickup Date', 'تاريخ الاستلام');
   String get dropoffDate => _t('Drop-off Date', 'تاريخ التسليم');
   String get carTypeTitle => l10n.carType;
@@ -162,8 +162,8 @@ class CarLabels {
       _t('Pickup point (where the car is)', 'موقع الاستلام (مكان السيارة)');
   String get yourLocation => _t('Your location', 'موقعك');
   String get pickupCityNote => _t(
-        'Cars are shown for the city you are in.',
-        'تُعرض السيارات المتاحة في المدينة التي أنت فيها.',
+        'To choose another city, use the search field on the cars page.',
+        'لاختيار مدينة أخرى، استخدم حقل البحث في صفحة السيارات.',
       );
   String kmAway(double meters) {
     final km = meters / 1000;
