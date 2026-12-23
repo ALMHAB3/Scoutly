@@ -203,27 +203,31 @@ public class LandmarkCatalogService {
         int safeLimit = Math.max(1, Math.min(ALIAS_RESULT_LIMIT, limit));
         try {
             List<Map<String, Object>> rows = jdbc.queryForList("""
+                    SELECT * FROM (
                     SELECT DISTINCT ON (COALESCE(root.id, place.id))
                            COALESCE(root.payload, place.payload)::text AS payload,
                            alias.alias_name,
                            COALESCE(root.provider_place_id, place.provider_place_id) AS xid,
                            COALESCE(root.id, place.id)::text AS canonical_place_id,
-                           COALESCE(root.rate, place.rate, 0) AS rate
+                           COALESCE(root.rate, place.rate, 0) AS rate,
+                           CASE
+                             WHEN alias.normalized_name = ? THEN 0
+                             WHEN alias.normalized_name LIKE ? || '%' ESCAPE '\\' THEN 1
+                             ELSE 2
+                           END AS match_rank
                     FROM landmark_place_aliases alias
                     JOIN landmark_places place ON place.id = alias.canonical_place_id
                     LEFT JOIN landmark_places root
                         ON root.id = place.canonical_place_id
                     WHERE alias.normalized_name LIKE '%' || ? || '%' ESCAPE '\\'
                     ORDER BY COALESCE(root.id, place.id),
-                             CASE
-                               WHEN alias.normalized_name = ? THEN 0
-                               WHEN alias.normalized_name LIKE ? || '%' ESCAPE '\\' THEN 1
-                               ELSE 2
-                             END,
+                             match_rank,
                              COALESCE(root.rate, place.rate, 0) DESC,
                              alias.alias_name
+                    ) matches
+                    ORDER BY match_rank, rate DESC, alias_name
                     LIMIT ?
-                    """, like, normalized, like, safeLimit);
+                    """, normalized, like, like, safeLimit);
             List<Map<String, Object>> suggestions = new ArrayList<>();
             for (Map<String, Object> row : rows) {
                 Map<String, Object> place = readMap(row.get("payload"));
@@ -259,27 +263,32 @@ public class LandmarkCatalogService {
         int safeLimit = Math.max(1, Math.min(100, limit));
         try {
             List<Map<String, Object>> rows = jdbc.queryForList("""
+                    SELECT * FROM (
                     SELECT DISTINCT ON (COALESCE(root.id, place.id))
                            COALESCE(root.payload, place.payload)::text AS payload,
                            alias.alias_name,
                            COALESCE(root.provider_place_id, place.provider_place_id) AS xid,
-                           COALESCE(root.id, place.id)::text AS canonical_place_id
+                           COALESCE(root.id, place.id)::text AS canonical_place_id,
+                           CASE
+                             WHEN alias.normalized_name = ? THEN 0
+                             WHEN alias.normalized_name LIKE ? || '%' ESCAPE '\\' THEN 1
+                             ELSE 2
+                           END AS match_rank,
+                           COALESCE(root.rate, place.rate, 0) AS rate
                     FROM landmark_place_aliases alias
                     JOIN landmark_places place ON place.id = alias.canonical_place_id
                     LEFT JOIN landmark_places root
                         ON root.id = place.canonical_place_id
                     WHERE alias.normalized_name LIKE '%' || ? || '%' ESCAPE '\\'
                     ORDER BY COALESCE(root.id, place.id),
-                             CASE
-                               WHEN alias.normalized_name = ? THEN 0
-                               WHEN alias.normalized_name LIKE ? || '%' ESCAPE '\\' THEN 1
-                               ELSE 2
-                             END,
+                             match_rank,
                              CASE WHEN alias.language = ? THEN 0 ELSE 1 END,
                              COALESCE(root.rate, place.rate, 0) DESC,
                              alias.alias_name
+                    ) matches
+                    ORDER BY match_rank, rate DESC, alias_name
                     LIMIT ?
-                    """, like, normalized, like, language == null ? "en" : language, safeLimit);
+                    """, normalized, like, like, language == null ? "en" : language, safeLimit);
             List<Map<String, Object>> places = new ArrayList<>();
             for (Map<String, Object> row : rows) {
                 Map<String, Object> place = readMap(row.get("payload"));
@@ -895,7 +904,7 @@ public class LandmarkCatalogService {
         return result;
     }
 
-    private static String normalize(String value) {
+    static String normalize(String value) {
         if (value == null) return "";
         String normalized = Normalizer.normalize(
                 value.trim().toLowerCase(Locale.ROOT), Normalizer.Form.NFKD);

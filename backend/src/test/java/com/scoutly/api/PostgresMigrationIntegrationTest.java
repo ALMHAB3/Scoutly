@@ -172,6 +172,14 @@ class PostgresMigrationIntegrationTest {
         assertEquals(1, landmarkCatalog.searchCachedPlaces("Leptis", "en", 5).size());
         assertEquals("Leptis Magna",
                 landmarkCatalog.searchAliases("Leptis", "en", 5).getFirst().get("label"));
+        // The best name match is kept when the limit cuts the list.
+        landmarkCatalog.persistAndCanonicalize(java.util.List.of(
+                landmark(aliasXid + "9", "", 32.70, 14.10, "Museum of Leptis"),
+                landmark(aliasXid + "8", "", 32.75, 14.00, "Hall of Leptis")));
+        assertEquals("Leptis Magna",
+                landmarkCatalog.searchAliases("Leptis", "en", 1).getFirst().get("label"));
+        assertEquals(firstXid,
+                landmarkCatalog.searchCachedPlaces("Leptis", "en", 1).getFirst().get("id"));
         assertEquals(1, jdbc.queryForObject("""
                 SELECT COUNT(*) FROM landmark_merge_candidates
                 WHERE status = 'pending'

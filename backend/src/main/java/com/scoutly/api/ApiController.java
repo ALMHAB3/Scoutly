@@ -17,6 +17,8 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -70,6 +72,7 @@ public class ApiController {
     private final PasswordResetService passwordResetService;
     private final LandmarkProvider openTripMapAttractionService;
     private LandmarkCatalogService landmarkCatalogService;
+    private FeaturedLandmarkService featuredLandmarkService;
     private GeoapifyAirportService geoapifyAirportService;
     private final PasswordEncoder passwords = new BCryptPasswordEncoder();
     private final RestClient http = RestClient.create();
@@ -254,6 +257,11 @@ public class ApiController {
         return offeredPaymentMethods().stream()
                 .filter(id -> gatewayFor(id) != null)
                 .toList();
+    }
+
+    @Autowired
+    public void setFeaturedLandmarkService(FeaturedLandmarkService featuredLandmarks) {
+        this.featuredLandmarkService = featuredLandmarks;
     }
 
     @Autowired
@@ -786,6 +794,12 @@ public class ApiController {
         return flight;
     }
 
+    /**
+     * Raised when stored landmark replies must be rebuilt; 2 added photos from
+     * non-English Wikipedia articles and Libya-only city matching.
+     */
+    private static final int LANDMARK_CACHE_REVISION = 2;
+
     @GetMapping("/attractions/search")
     public Map<String, Object> searchMonuments(
             @RequestParam(defaultValue = "") String city,
@@ -810,34 +824,110 @@ public class ApiController {
             return libyaOnly(emptyAttractionPage(), "attractions");
         }
         String categoryFilter = category == null ? "" : category.trim();
-        if (query != null && !query.isBlank() && landmarkCatalogService != null) {
-            List<Map<String, Object>> matches =
-                    landmarkCatalogService.searchCachedPlaces(query, lang, 100);
-            if (!matches.isEmpty()) {
-                int safeLimit = Math.min(100, Math.max(1, limit));
-                int safeOffset = Math.max(0, offset);
-                List<Map<String, Object>> page = safeOffset >= matches.size()
+        String text = query == null ? "" : query.trim();
+        boolean hasArea = lat != null && lon != null || !isBlankString(placeId)
+                || bboxSouth != null && bboxWest != null
+                        && bboxNorth != null && bboxEast != null;
+        String wanted = text.isEmpty() ? city : text;
+        LibyanPlaces.Place known = hasArea ? null : LibyanPlaces.resolve(wanted);
+        boolean cityOnly = known != null && !known.landmark();
+        List<Map<String, Object>> matches =
+                text.isEmpty() || cityOnly || landmarkCatalogService == null
                         ? List.of()
-                        : matches.subList(safeOffset, Math.min(matches.size(), safeOffset + safeLimit));
-                Map<String, Object> response = new LinkedHashMap<>();
-                response.put("attractions", page);
-                response.put("source", "opentripmap");
-                response.put("providers", List.of("opentripmap"));
-                response.put("total_count", matches.size());
-                response.put("limit", safeLimit);
-                response.put("offset", safeOffset);
-                response.put("has_more", safeOffset + page.size() < matches.size());
-                response.put("warnings", List.of());
-                response.put("candidate_count", matches.size());
-                response.put("city_found", true);
-                return libyaOnly(response, "attractions");
-            }
-            if (city == null || city.isBlank()) city = query.trim();
+                        : cachedLandmarksNamed(text, lang, categoryFilter);
+        if (known == null && !hasArea) {
+            if (!matches.isEmpty()) return landmarkPage(matches, limit, offset);
+            known = LibyanPlaces.guess(wanted);
         }
-        return libyaOnly(discoveredAttractions(
-                city, country, lang, categoryFilter, lat, lon,
-                bboxSouth, bboxWest, bboxNorth, bboxEast, placeId,
-                limit, offset, diagnostics), "attractions");
+        if (known != null) {
+            city = known.city();
+            lat = known.latitude();
+            lon = known.longitude();
+        } else if (isBlankString(city) && !hasArea) {
+            city = text;
+        }
+        if (isBlankString(country) && !isBlankString(city)) country = LibyaScope.COUNTRY_CODE;
+
+        if (text.isEmpty() || known != null && !known.landmark()) {
+            return withLocalNames(libyaOnly(discoveredAttractions(
+                    city, country, lang, categoryFilter, lat, lon,
+                    bboxSouth, bboxWest, bboxNorth, bboxEast, placeId,
+                    limit, offset, diagnostics), "attractions"));
+        }
+
+        // A search for one landmark: it comes first, then what is around it.
+        List<Map<String, Object>> places = new ArrayList<>(matches);
+        Map<String, Object> area;
+        try {
+            area = discoveredAttractions(
+                    city, country, lang, categoryFilter, lat, lon,
+                    bboxSouth, bboxWest, bboxNorth, bboxEast, placeId,
+                    100, 0, diagnostics);
+        } catch (ResponseStatusException exception) {
+            if (matches.isEmpty()) throw exception;
+            return landmarkPage(matches, limit, offset);
+        }
+        List<Map<String, Object>> around = new ArrayList<>(attractionList(area));
+        Set<String> names = new HashSet<>(known == null ? List.of() : known.keys());
+        names.add(LibyanPlaces.key(text));
+        around.sort(Comparator.comparing(place ->
+                !names.contains(LibyanPlaces.key(text(place.get("name"))))));
+        Set<String> listed = new HashSet<>();
+        matches.forEach(place -> listed.add(String.valueOf(place.get("id"))));
+        around.stream().filter(place -> listed.add(String.valueOf(place.get("id"))))
+                .forEach(places::add);
+        Map<String, Object> combined = new LinkedHashMap<>(area);
+        combined.put("attractions", places);
+        combined.put("city_found",
+                !places.isEmpty() || Boolean.TRUE.equals(area.get("city_found")));
+        return withLocalNames(pagedArea(
+                libyaOnly(combined, "attractions"), limit, offset, diagnostics));
+    }
+
+    private List<Map<String, Object>> cachedLandmarksNamed(
+            String name, String language, String category) {
+        return landmarkCatalogService.searchCachedPlaces(name, language, 100).stream()
+                .filter(place -> isBlankString(category)
+                        || category.equalsIgnoreCase(String.valueOf(place.get("category"))))
+                .toList();
+    }
+
+    private static Map<String, Object> landmarkPage(
+            List<Map<String, Object>> places, int limit, int offset) {
+        Map<String, Object> response = emptyAttractionPage();
+        response.put("attractions", places);
+        response.put("candidate_count", places.size());
+        response.put("city_found", true);
+        return withLocalNames(pagedArea(
+                libyaOnly(response, "attractions"), limit, offset, false));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> attractionList(Map<String, Object> response) {
+        return response != null && response.get("attractions") instanceof List<?> places
+                ? (List<Map<String, Object>>) places : List.of();
+    }
+
+    private static Map<String, Object> withLocalNames(Map<String, Object> response) {
+        Map<String, Object> named = new LinkedHashMap<>(response);
+        named.put("attractions", attractionList(response).stream()
+                .map(LibyanPlaces::withLocalNames).toList());
+        return named;
+    }
+
+    /** A changing mix of landmarks from all Libyan cities for the home screen. */
+    @GetMapping("/attractions/featured")
+    public Map<String, Object> featuredAttractions(
+            @RequestParam(defaultValue = "20") int limit) {
+        List<Map<String, Object>> places = featuredLandmarkService == null
+                ? List.of()
+                : featuredLandmarkService.featured(
+                        Math.min(60, Math.max(1, limit)), curatedAttractions("", ""));
+        Map<String, Object> response = emptyAttractionPage();
+        response.put("attractions", places);
+        response.put("total_count", places.size());
+        response.put("city_found", true);
+        return response;
     }
 
     private static Map<String, Object> emptyAttractionPage() {
@@ -938,6 +1028,7 @@ public class ApiController {
         String cacheKey = null;
         Map<String, Object> cacheRequest = new LinkedHashMap<>();
         cacheRequest.put("area_kind", "suggestions");
+        cacheRequest.put("rev", LANDMARK_CACHE_REVISION);
         cacheRequest.put("query", query == null ? "" : query.trim());
         cacheRequest.put("lang", lang);
         cacheRequest.put("lat", lat);
@@ -950,31 +1041,52 @@ public class ApiController {
             }
         }
 
+        List<Map<String, Object>> knownSuggestions = LibyanPlaces.suggest(query, lang, 8);
         List<Map<String, Object>> databaseSuggestions = landmarkCatalogService == null
                 ? List.of()
                 : landmarkCatalogService.searchAliases(query, lang, 12);
         List<Map<String, Object>> providerSuggestions;
+        boolean providerAnswered = true;
         try {
             providerSuggestions = openTripMapAttractionService.suggestPlaces(
                     query, lang, lat, lon);
         } catch (ResponseStatusException exception) {
-            if (exception.getStatusCode().value() != 503 || databaseSuggestions.isEmpty()) {
+            if (exception.getStatusCode().value() != 503
+                    || databaseSuggestions.isEmpty() && knownSuggestions.isEmpty()) {
                 throw exception;
             }
             providerSuggestions = List.of();
+            providerAnswered = false;
         }
         Map<String, Map<String, Object>> unique = new LinkedHashMap<>();
-        for (Map<String, Object> suggestion : databaseSuggestions) {
+        for (Map<String, Object> known : knownSuggestions) {
+            Map<String, Object> suggestion = new LinkedHashMap<>(known);
+            if ("landmark".equals(known.get("result_type"))) {
+                LibyanPlaces.Place landmark = LibyanPlaces.landmarkNamed(known.get("label"));
+                databaseSuggestions.stream()
+                        .filter(item -> landmark == LibyanPlaces.landmarkNamed(item.get("label")))
+                        .findFirst()
+                        .ifPresent(item -> suggestion.put("place_id", item.get("place_id")));
+            }
             unique.putIfAbsent(suggestionIdentity(suggestion), suggestion);
         }
-        for (Map<String, Object> suggestion : providerSuggestions) {
+        List<Map<String, Object>> found = new ArrayList<>(databaseSuggestions);
+        found.addAll(providerSuggestions);
+        for (Map<String, Object> suggestion : found) {
+            // Already listed above under its local name.
+            if ("city".equals(suggestion.get("result_type")) && knownSuggestions.stream()
+                    .anyMatch(known -> "city".equals(known.get("result_type"))
+                            && LibyanPlaces.sameSpot(known, suggestion))) {
+                continue;
+            }
             unique.putIfAbsent(suggestionIdentity(suggestion), suggestion);
         }
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("suggestions", List.copyOf(unique.values()));
         response.put("source", "opentripmap");
         response.put("providers", List.of("opentripmap"));
-        if (landmarkCatalogService != null && cacheKey != null) {
+        if (providerAnswered && !unique.isEmpty()
+                && landmarkCatalogService != null && cacheKey != null) {
             landmarkCatalogService.cacheArea(cacheKey, cacheRequest, response);
         }
         return libyaOnly(response, "suggestions");
@@ -1204,6 +1316,7 @@ public class ApiController {
         }
         Map<String, Object> cacheRequest = new LinkedHashMap<>();
         cacheRequest.put("area_kind", areaKind);
+        cacheRequest.put("rev", LANDMARK_CACHE_REVISION);
         cacheRequest.put("city", city);
         cacheRequest.put("country", country);
         cacheRequest.put("lang", language);
@@ -1271,7 +1384,8 @@ public class ApiController {
                     })
                     .toList());
         }
-        if (landmarkCatalogService != null && cacheKey != null) {
+        if (landmarkCatalogService != null && cacheKey != null
+                && !OpenTripMapAttractionService.photosPending(outcome)) {
             landmarkCatalogService.cacheArea(cacheKey, cacheRequest, response);
         }
         return pagedArea(response, requestedLimit, requestedOffset, diagnostics);
@@ -1330,6 +1444,7 @@ public class ApiController {
             Double north, Double east, String placeId, Map<String, Object> staleCache) {
         try {
             if (containsArabic(city) && !isBlankString(country)
+                    && (latitude == null || longitude == null)
                     && geoapifyAirportService != null) {
                 OpenTripMapAttractionService.SearchOutcome localized =
                         searchAtGeocodedCity(city, country, language, category,

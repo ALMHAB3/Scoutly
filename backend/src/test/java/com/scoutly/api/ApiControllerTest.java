@@ -618,10 +618,64 @@ class ApiControllerTest {
         Map<String, Object> response =
                 controller.suggestAttractionPlaces("Trip", "ar");
 
-        // Only the place confirmed to be in Libya is shown: one outside the
-        // country and one with no location at all are both left out.
-        assertEquals(1, ((List<?>) response.get("suggestions")).size());
+        // The city is listed once, then its known landmarks. The provider's
+        // copy of it, a place outside the country and one with no location at
+        // all are left out.
+        List<?> labels = ((List<?>) response.get("suggestions")).stream()
+                .map(item -> ((Map<?, ?>) item).get("label")).toList();
+        assertEquals("طرابلس", labels.getFirst());
+        assertEquals(1, labels.stream().filter("طرابلس"::equals).count());
+        assertTrue(labels.contains("السرايا الحمراء"));
+        assertFalse(labels.contains("Tunis"));
+        assertFalse(labels.contains("Somewhere"));
         verify(openTripMapAttractionService).suggestPlaces("Trip", "ar", null, null);
+    }
+
+    private Map<String, Object> searchFor(String city, String query) {
+        return controller.searchMonuments(
+                city, null, "", "ar", query, null, null, null, null, null, null,
+                null, 40, 0, false);
+    }
+
+    private void providerReturns(double latitude, double longitude, String... names) {
+        List<Map<String, Object>> places = java.util.Arrays.stream(names)
+                .map(name -> Map.<String, Object>of(
+                        "id", name, "name", name, "city", "", "category", "historical",
+                        "latitude", latitude, "longitude", longitude))
+                .toList();
+        when(openTripMapAttractionService.searchAttractionsWithStatus(
+                any(), any(), any(), any(), eq(latitude), eq(longitude),
+                isNull(), isNull(), isNull(), isNull(), isNull()))
+                .thenReturn(new OpenTripMapAttractionService.SearchOutcome(
+                        places, true, places.size(), Map.of(), List.of(), List.of(),
+                        places.size()));
+    }
+
+    @Test
+    void anArabicCityNameFindsThatCityWithoutACountry() {
+        providerReturns(32.3754, 15.0925, "Old Market Mosque");
+
+        for (String typed : List.of("مصراتة", "مصراته", "مدينة مصراتة", "misurata")) {
+            Map<?, ?> place = (Map<?, ?>) ((List<?>)
+                    searchFor(typed, typed).get("attractions")).getFirst();
+            assertEquals("Old Market Mosque", place.get("name"));
+            assertEquals("مصراتة", place.get("city_ar"));
+        }
+    }
+
+    @Test
+    void anArabicLandmarkNameListsThatLandmarkFirst() {
+        providerReturns(32.8983, 13.1753, "Gurgi Mosque", "Arch of Marcus Aurelius");
+
+        for (String typed : List.of("قوس ماركوس", "marcus aurelius arch", "marcus")) {
+            Map<String, Object> response = searchFor(typed, typed);
+            List<?> places = (List<?>) response.get("attractions");
+            assertEquals(2, places.size());
+            assertEquals(2, response.get("total_count"));
+            Map<?, ?> first = (Map<?, ?>) places.getFirst();
+            assertEquals("Arch of Marcus Aurelius", first.get("name"));
+            assertEquals("قوس ماركوس أوريليوس", first.get("name_ar"));
+        }
     }
 
     @Test

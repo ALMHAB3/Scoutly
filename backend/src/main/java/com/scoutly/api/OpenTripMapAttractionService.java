@@ -52,6 +52,21 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
     private static final int DROPPED_EXAMPLE_LIMIT = 250;
     private static final Duration SEARCH_TTL = Duration.ofHours(24);
     private static final Duration DETAILS_TTL = Duration.ofDays(7);
+    /** How soon a search is repeated when some of its photos could not be read. */
+    private static final Duration PHOTOS_PENDING_TTL = Duration.ofMinutes(10);
+    private static final String PHOTOS_PENDING =
+            "Some landmark photos could not be loaded.";
+    private static final double LIBYA_CENTER_LATITUDE = 27.0;
+    private static final double LIBYA_CENTER_LONGITUDE = 17.5;
+    private static final int LIBYA_RADIUS_METERS = 1_100_000;
+    private static final int FEATURED_DETAILS_LIMIT = 10;
+    /** Wikimedia serves fixed thumbnail widths; 960 px suits full-width photos. */
+    private static final int PHOTO_WIDTH = 960;
+    private static final Pattern WIKIPEDIA_HOST =
+            Pattern.compile("^([a-z][a-z-]{1,11})\\.(?:m\\.)?wikipedia\\.org$");
+    private static final Pattern WIKIPEDIA_PREFIX =
+            Pattern.compile("^([a-z]{2,3}):(.+)$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern THUMBNAIL_WIDTH = Pattern.compile("/(\\d+)px-([^/]+)$");
     private static final Duration SUGGESTIONS_TTL = Duration.ofMinutes(15);
     private static final long REQUEST_SPACING_NANOS = TimeUnit.MILLISECONDS.toNanos(100);
     private static final Pattern XID = Pattern.compile("^[A-Za-z0-9_-]{1,64}$");
@@ -177,6 +192,8 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
         requestFactory.setReadTimeout(Duration.ofSeconds(3));
         return RestClient.builder()
                 .requestFactory(requestFactory)
+                // Wikipedia refuses requests that do not identify a client.
+                .defaultHeader("User-Agent", "TravelGuideServer/1.0")
                 .build();
     }
 
@@ -208,6 +225,36 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
             Double north,
             Double east,
             String xid) {
+        return searchAttractionsWithStatus(
+                city, country, language, category, latitude, longitude,
+                south, west, north, east, xid, DETAILS_LIMIT);
+    }
+
+    /** The best-rated landmarks around a point, using only a few requests. */
+    public SearchOutcome topLandmarksNear(double latitude, double longitude) {
+        return searchAttractionsWithStatus(
+                null, null, "en", null, latitude, longitude,
+                null, null, null, null, null, FEATURED_DETAILS_LIMIT);
+    }
+
+    /** Whether a photo lookup failed for now, so the result should not be kept long. */
+    static boolean photosPending(SearchOutcome outcome) {
+        return outcome.warnings().contains(PHOTOS_PENDING);
+    }
+
+    private SearchOutcome searchAttractionsWithStatus(
+            String city,
+            String country,
+            String language,
+            String category,
+            Double latitude,
+            Double longitude,
+            Double south,
+            Double west,
+            Double north,
+            Double east,
+            String xid,
+            int detailsLimit) {
         requireApiKey();
         String normalizedCity = clean(city);
         String normalizedCountry = clean(country);
@@ -228,7 +275,8 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
                 coordinateKey(latitude), coordinateKey(longitude),
                 coordinateKey(south), coordinateKey(west),
                 coordinateKey(north), coordinateKey(east),
-                normalizedXid);
+                normalizedXid,
+                String.valueOf(detailsLimit));
         TimedEntry<SearchOutcome> cached = searchCache.get(cacheKey);
         Instant now = Instant.now();
         if (cached != null && now.isBefore(cached.expiresAt())) {
@@ -293,7 +341,7 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
 
             eligible.sort(candidateComparator(center));
             List<Candidate> detailCandidates =
-                    eligible.stream().limit(DETAILS_LIMIT).toList();
+                    eligible.stream().limit(detailsLimit).toList();
             List<CompletableFuture<DetailResult>> detailFutures = detailCandidates.stream()
                     .map(candidate -> CompletableFuture.supplyAsync(
                             () -> fetchDetailResult(candidate, apiLanguage),
@@ -311,16 +359,9 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
                     warnings.add("Some OpenTripMap place details could not be loaded.");
                     continue;
                 }
-            Map<String, Object> details = detailResult.details();
-            if (clean(text(details.get("image"))) == null
-                    && clean(text(asMap(details.get("preview")).get("source"))) == null) {
-                String wikipediaImage = wikipediaImage(
-                        text(details.get("wikipedia")), language);
-                if (wikipediaImage != null) {
-                    details.put("_wikipedia_image_url", wikipediaImage);
-                }
-            }
-            Candidate enriched = enrich(candidate, details);
+                if (detailResult.photoPending()) warnings.add(PHOTOS_PENDING);
+                Map<String, Object> details = detailResult.details();
+                Candidate enriched = enrich(candidate, details);
                 Validation validation = isRealLandmark(
                         enriched, center, south, west, north, east);
                 if (!validation.accepted()) {
@@ -335,7 +376,13 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
             }
 
             places.sort(placeComparator(center));
-            List<Map<String, Object>> unique = deduplicate(places, droppedCounts, dropped);
+            List<Map<String, Object>> unique =
+                    new ArrayList<>(deduplicate(places, droppedCounts, dropped));
+            if (normalizedXid != null) {
+                // The landmark the user picked leads its surroundings.
+                unique.sort(Comparator.comparing(
+                        place -> !normalizedXid.equals(place.get("xid"))));
+            }
             List<Map<String, Object>> limited =
                     List.copyOf(unique.stream().limit(RESULT_LIMIT).toList());
             SearchOutcome outcome = new SearchOutcome(
@@ -346,7 +393,8 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
                     List.copyOf(dropped.stream().limit(DROPPED_EXAMPLE_LIMIT).toList()),
                     warnings.stream().distinct().toList(),
                     unique.size());
-            searchCache.put(cacheKey, new TimedEntry<>(outcome, now.plus(SEARCH_TTL)));
+            searchCache.put(cacheKey, new TimedEntry<>(outcome, now.plus(
+                    photosPending(outcome) ? PHOTOS_PENDING_TTL : SEARCH_TTL)));
             return outcome;
         } catch (ResponseStatusException exception) {
             throw exception;
@@ -458,7 +506,8 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
         }
 
         List<Map<String, Object>> suggestions = new ArrayList<>();
-        Geoname resolved = geoname(normalized, null, apiLanguage);
+        // Without the country, "Tripoli" could resolve to the city in Lebanon.
+        Geoname resolved = geoname(normalized, LibyaScope.COUNTRY_CODE, apiLanguage);
         if (resolved != null) {
             Map<String, Object> citySuggestion = new LinkedHashMap<>();
             citySuggestion.put("label", resolved.name());
@@ -475,42 +524,19 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
                 ? contextLatitude : resolved == null ? null : resolved.latitude();
         Double contextLon = validCoordinates(contextLatitude, contextLongitude)
                 ? contextLongitude : resolved == null ? null : resolved.longitude();
-        if (normalized.length() >= 3 && contextLat != null && contextLon != null) {
+        if (normalized.length() >= 3) {
             try {
-                List<?> response = retry(() -> client.get()
-                        .uri(uri -> uri.path("/{lang}/places/autosuggest")
-                                .queryParam("name", normalized)
-                                .queryParam("radius", SEARCH_RADIUS_METERS)
-                                .queryParam("lat", contextLat)
-                                .queryParam("lon", contextLon)
-                                .queryParam("kinds", ALL_KINDS)
-                                .queryParam("limit", 8)
-                                .queryParam("format", "json")
-                                .queryParam("apikey", apiKey)
-                                .build(apiLanguage))
-                        .retrieve()
-                        .body(List.class));
-                for (Object item : safeList(response)) {
-                    Map<?, ?> raw = asMap(item);
-                    Candidate candidate = candidateFrom(raw, new GeoPoint(
-                            contextLat, contextLon, null, null, null,
-                            null, null, null));
-                    if (preDetailRejection(candidate, null, null, null, null, null) != null) {
-                        continue;
-                    }
-                    Map<String, Object> suggestion = new LinkedHashMap<>();
-                    suggestion.put("label", candidate.name());
-                    suggestion.put("city", resolved == null ? "" : resolved.name());
-                    suggestion.put("country", resolved == null
-                            ? "" : displayCountry(resolved.country(), ""));
-                    suggestion.put("country_code", resolved == null
-                            ? "" : nonBlank(resolved.country(), ""));
-                    suggestion.put("result_type", "landmark");
-                    suggestion.put("place_id", candidate.xid());
-                    suggestion.put("latitude", candidate.latitude());
-                    suggestion.put("longitude", candidate.longitude());
-                    suggestions.add(suggestion);
+                List<Map<String, Object>> landmarks = contextLat == null || contextLon == null
+                        ? List.of()
+                        : suggestLandmarks(normalized, apiLanguage,
+                                contextLat, contextLon, SEARCH_RADIUS_METERS);
+                if (landmarks.isEmpty()) {
+                    // The landmark may be in another Libyan city.
+                    landmarks = suggestLandmarks(normalized, apiLanguage,
+                            LIBYA_CENTER_LATITUDE, LIBYA_CENTER_LONGITUDE,
+                            LIBYA_RADIUS_METERS);
                 }
+                suggestions.addAll(landmarks);
             } catch (RestClientException exception) {
                 LOG.warn("OpenTripMap autosuggest unavailable ({})",
                         providerFailure(exception));
@@ -523,6 +549,45 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
         suggestionCache.put(
                 cacheKey, new TimedEntry<>(immutable, now.plus(SUGGESTIONS_TTL)));
         return immutable;
+    }
+
+    private List<Map<String, Object>> suggestLandmarks(
+            String name, String language, double latitude, double longitude,
+            int radiusMeters) {
+        List<?> response = retry(() -> client.get()
+                .uri(uri -> uri.path("/{lang}/places/autosuggest")
+                        .queryParam("name", name)
+                        .queryParam("radius", radiusMeters)
+                        .queryParam("lat", latitude)
+                        .queryParam("lon", longitude)
+                        .queryParam("kinds", ALL_KINDS)
+                        .queryParam("limit", 8)
+                        .queryParam("format", "json")
+                        .queryParam("apikey", apiKey)
+                        .build(language))
+                .retrieve()
+                .body(List.class));
+        List<Map<String, Object>> suggestions = new ArrayList<>();
+        for (Object item : safeList(response)) {
+            Candidate candidate = candidateFrom(asMap(item), null);
+            if (preDetailRejection(candidate, null, null, null, null, null) != null
+                    || !LibyaScope.contains(candidate.latitude(), candidate.longitude())) {
+                continue;
+            }
+            LibyanPlaces.Place city = LibyanPlaces.nearestCity(
+                    candidate.latitude(), candidate.longitude());
+            Map<String, Object> suggestion = new LinkedHashMap<>();
+            suggestion.put("label", candidate.name());
+            suggestion.put("city", city == null ? "" : city.name());
+            suggestion.put("country", LibyaScope.COUNTRY_NAME);
+            suggestion.put("country_code", LibyaScope.COUNTRY_CODE);
+            suggestion.put("result_type", "landmark");
+            suggestion.put("place_id", candidate.xid());
+            suggestion.put("latitude", candidate.latitude());
+            suggestion.put("longitude", candidate.longitude());
+            suggestions.add(suggestion);
+        }
+        return suggestions;
     }
 
     public static Validation isRealLandmark(
@@ -697,78 +762,119 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
     }
 
     private DetailResult fetchDetailResult(Candidate candidate, String language) {
+        Map<String, Object> details;
         try {
-            return new DetailResult(candidate, getDetails(candidate.xid(), language));
+            details = getDetails(candidate.xid(), language);
         } catch (RestClientException exception) {
             LOG.debug("OpenTripMap details unavailable for xid {} ({})",
                     candidate.xid(), providerFailure(exception));
-            return new DetailResult(candidate, null);
+            return new DetailResult(candidate, null, false);
+        }
+        if (details == null
+                || clean(text(details.get("image"))) != null
+                || clean(text(asMap(details.get("preview")).get("source"))) != null) {
+            return new DetailResult(candidate, details, false);
+        }
+        try {
+            String image = wikipediaImage(text(details.get("wikipedia")), language);
+            if (image != null) {
+                details = new LinkedHashMap<>(details);
+                details.put("_wikipedia_image_url", image);
+            }
+            return new DetailResult(candidate, details, false);
+        } catch (RestClientException exception) {
+            LOG.debug("Wikipedia image unavailable for xid {} ({})",
+                    candidate.xid(), providerFailure(exception));
+            return new DetailResult(candidate, details, true);
         }
     }
 
-    private String wikipediaImage(String article, String language) {
-        String title = wikipediaTitle(article);
-        if (title == null) return null;
-        String apiLanguage = apiLanguage(language);
-        String cacheKey = apiLanguage + "|" + title.toLowerCase(Locale.ROOT);
+    /**
+     * The main picture of a landmark's linked article, or null when it has
+     * none. A temporary failure is thrown, so it is not remembered as "none".
+     */
+    private String wikipediaImage(String link, String language) {
+        WikipediaArticle article = wikipediaArticle(link, language);
+        if (article == null) return null;
+        String cacheKey = article.language() + "|" + article.title().toLowerCase(Locale.ROOT);
         Instant now = Instant.now();
         TimedEntry<String> cached = wikipediaImageCache.get(cacheKey);
         if (cached != null && now.isBefore(cached.expiresAt())) {
             return cached.value().isBlank() ? null : cached.value();
         }
 
-        String encodedTitle = URLEncoder.encode(
-                title.replace(' ', '_'), StandardCharsets.UTF_8).replace("+", "%20");
-        String endpoint = "https://" + apiLanguage
-                + ".wikipedia.org/api/rest_v1/page/summary/" + encodedTitle;
         String image = null;
         try {
             Map<?, ?> summary = wikipediaClient.get()
-                    .uri(URI.create(endpoint))
+                    .uri(URI.create("https://" + article.language()
+                            + ".wikipedia.org/api/rest_v1/page/summary/"
+                            + article.encodedTitle()))
                     .retrieve()
                     .body(Map.class);
-            if (summary != null) {
-                image = firstNonBlank(
-                        text(asMap(summary.get("original")).get("source")),
-                        text(asMap(summary.get("thumbnail")).get("source")));
-                if (!isHttpUrl(image)) image = null;
-            }
-        } catch (RestClientException | IllegalArgumentException exception) {
-            LOG.debug("Wikipedia image fallback unavailable for OpenTripMap article {}",
-                    article);
+            if (summary != null) image = summaryImage(summary);
+        } catch (RestClientResponseException exception) {
+            if (exception.getStatusCode().value() != 404) throw exception;
         }
         wikipediaImageCache.put(cacheKey, new TimedEntry<>(
                 image == null ? "" : image, now.plus(DETAILS_TTL)));
         return image;
     }
 
-    private static String wikipediaTitle(String article) {
-        String value = clean(article);
-        if (value == null) return null;
-        if (value.startsWith("https://") || value.startsWith("http://")) {
+    /** The article thumbnail, enlarged when the original photo allows it. */
+    private static String summaryImage(Map<?, ?> summary) {
+        Map<?, ?> original = asMap(summary.get("originalimage"));
+        String originalUrl = text(original.get("source"));
+        String thumbnail = text(asMap(summary.get("thumbnail")).get("source"));
+        if (!isHttpUrl(thumbnail)) return isHttpUrl(originalUrl) ? originalUrl : null;
+        Double width = number(original.get("width"));
+        if (width == null || width <= PHOTO_WIDTH) return thumbnail;
+        return THUMBNAIL_WIDTH.matcher(thumbnail).replaceFirst("/" + PHOTO_WIDTH + "px-$2");
+    }
+
+    private record WikipediaArticle(String language, String title) {
+        String encodedTitle() {
+            return URLEncoder.encode(title.replace(' ', '_'), StandardCharsets.UTF_8)
+                    .replace("+", "%20");
+        }
+    }
+
+    /**
+     * Reads "ar:Title", a full article address, or a bare title. The article's
+     * own language is kept: many Libyan landmarks have no English article.
+     */
+    private static WikipediaArticle wikipediaArticle(String link, String language) {
+        String title = clean(link);
+        if (title == null) return null;
+        String articleLanguage = apiLanguage(language);
+        if (title.startsWith("https://") || title.startsWith("http://")) {
             try {
-                String path = URI.create(value).getPath();
-                int wikiIndex = path == null ? -1 : path.indexOf("/wiki/");
-                if (wikiIndex >= 0) value = path.substring(wikiIndex + 6);
+                URI uri = URI.create(title.replace(" ", "%20"));
+                var host = WIKIPEDIA_HOST.matcher(
+                        uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT));
+                String path = uri.getPath();
+                if (!host.matches() || path == null || !path.startsWith("/wiki/")) return null;
+                articleLanguage = host.group(1);
+                title = path.substring("/wiki/".length());
             } catch (IllegalArgumentException ignored) {
                 return null;
             }
-        } else if (value.matches("(?i)^[a-z]{2,3}:.*")) {
-            value = value.substring(value.indexOf(':') + 1);
+        } else {
+            var prefixed = WIKIPEDIA_PREFIX.matcher(title);
+            if (prefixed.matches()) {
+                articleLanguage = prefixed.group(1).toLowerCase(Locale.ROOT);
+                title = prefixed.group(2);
+            }
         }
-        value = value.replace('_', ' ').trim();
-        return value.isBlank() ? null : value;
+        title = title.replace('_', ' ').trim();
+        return title.isBlank() ? null : new WikipediaArticle(articleLanguage, title);
     }
 
-    private static String wikipediaUrl(String article, String language) {
-        String value = clean(article);
-        if (value == null) return null;
-        if (isHttpUrl(value)) return value;
-        String title = wikipediaTitle(value);
-        if (title == null) return null;
-        String encodedTitle = URLEncoder.encode(
-                title.replace(' ', '_'), StandardCharsets.UTF_8).replace("+", "%20");
-        return "https://" + apiLanguage(language) + ".wikipedia.org/wiki/" + encodedTitle;
+    private static String wikipediaUrl(String link, String language) {
+        String value = clean(link);
+        if (value == null || isHttpUrl(value)) return value;
+        WikipediaArticle article = wikipediaArticle(value, language);
+        return article == null ? null : "https://" + article.language()
+                + ".wikipedia.org/wiki/" + article.encodedTitle();
     }
 
     private static boolean isHttpUrl(String value) {
@@ -791,6 +897,10 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
                 providerImage == null ? "" : providerImage)) {
             String image = clean(candidate);
             if (!isHttpUrl(image)) continue;
+            // Phones block plain-http pictures; Wikimedia serves all over https.
+            if (image.matches("(?i)^http://[^/]*\\.wiki[mp]edia\\.org/.*")) {
+                image = "https" + image.substring("http".length());
+            }
             String commonsImage = commonsDirectImageUrl(image);
             if (commonsImage != null) return commonsImage;
             String validThumbnail = normalizeWikimediaThumbnail(image);
@@ -814,7 +924,7 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
             String encodedFilename = URLEncoder.encode(
                     filename, StandardCharsets.UTF_8).replace("+", "%20");
             return "https://commons.wikimedia.org/wiki/Special:FilePath/"
-                    + encodedFilename;
+                    + encodedFilename + "?width=" + PHOTO_WIDTH;
         } catch (IllegalArgumentException ignored) {
             return null;
         }
@@ -1656,7 +1766,7 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
             String name, String country, double latitude, double longitude) {}
 
     private record DetailResult(
-            Candidate candidate, Map<String, Object> details) {}
+            Candidate candidate, Map<String, Object> details, boolean photoPending) {}
 
     private record TimedEntry<T>(T value, Instant expiresAt) {}
 
