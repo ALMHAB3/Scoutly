@@ -2655,7 +2655,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminOfferTemplatesHint =>
-      'Ready programs across Libya with real landmarks. Pick one, then add the flight and hotel price and save it.';
+      'Ready programs across Libya with real landmarks. Pick one, then add the flight, check the starting hotel price (USD) and save it.';
 
   @override
   String get adminOfferTemplateAdded => 'Added';

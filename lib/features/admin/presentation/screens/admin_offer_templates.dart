@@ -7,8 +7,9 @@ import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/travel_package_model.dart';
 
-/// Suggested programs for Libyan cities. They hold no price and no flight:
-/// those are the operator's, and the offer editor requires both.
+/// Suggested programs for Libyan cities. The hotel price is a round starting
+/// figure, not a quote: the admin reviews it, and picks the flight, in the
+/// offer editor before anything is published.
 Future<List<TravelPackage>> loadOfferTemplates() async {
   final raw = await rootBundle.loadString('assets/data/offer_templates.json');
   return (jsonDecode(raw) as List)

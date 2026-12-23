@@ -84,8 +84,8 @@ class AdminCatalogManagementState extends State<AdminCatalogManagement> {
     }
   }
 
-  /// A ready program without prices: the admin adds the flight and the hotel
-  /// price in the editor before it is saved.
+  /// A ready program with a starting hotel price: the admin adds the flight
+  /// and can change the price in the editor before it is saved.
   Future<void> _useTemplate() async {
     final template = await showOfferTemplates(
       context,
@@ -601,8 +601,7 @@ class _CatalogEditorState extends State<_CatalogEditor> {
             'image_url': TextEditingController(text: offer?.imageUrl ?? ''),
             'badge': TextEditingController(text: offer?.badge ?? ''),
             'hotel_price_per_night': TextEditingController(
-                text:
-                    widget.offer == null ? '' : '${offer!.hotelPricePerNight}'),
+                text: offer == null ? '' : '${offer.hotelPricePerNight}'),
             'duration_nights':
                 TextEditingController(text: '${offer?.durationNights ?? 7}'),
             'rating': TextEditingController(text: '${offer?.rating ?? 0}'),

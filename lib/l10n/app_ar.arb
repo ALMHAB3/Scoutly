@@ -938,7 +938,7 @@
   "adminDeleteConfirmation": "لا يمكن التراجع عن هذا الإجراء.",
   "adminDelete": "حذف",
   "adminOfferTemplates": "قوالب جاهزة",
-  "adminOfferTemplatesHint": "برامج جاهزة لمدن ليبيا بمعالم حقيقية. اختر واحدًا، ثم أضف الرحلة وسعر الفندق واحفظه.",
+  "adminOfferTemplatesHint": "برامج جاهزة لمدن ليبيا بمعالم حقيقية. اختر واحدًا، ثم أضف الرحلة وراجع سعر الفندق المبدئي (بالدولار) واحفظه.",
   "adminOfferTemplateAdded": "مضاف",
   "adminAddOffer": "إضافة عرض",
   "adminAddMonument": "إضافة مكان",

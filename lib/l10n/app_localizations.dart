@@ -4939,7 +4939,7 @@ abstract class AppLocalizations {
   /// No description provided for @adminOfferTemplatesHint.
   ///
   /// In ar, this message translates to:
-  /// **'برامج جاهزة لمدن ليبيا بمعالم حقيقية. اختر واحدًا، ثم أضف الرحلة وسعر الفندق واحفظه.'**
+  /// **'برامج جاهزة لمدن ليبيا بمعالم حقيقية. اختر واحدًا، ثم أضف الرحلة وراجع سعر الفندق المبدئي (بالدولار) واحفظه.'**
   String get adminOfferTemplatesHint;
 
   /// No description provided for @adminOfferTemplateAdded.

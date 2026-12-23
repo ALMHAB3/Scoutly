@@ -1003,7 +1003,7 @@
   "adminDeleteConfirmation": "This action cannot be undone.",
   "adminDelete": "Delete",
   "adminOfferTemplates": "Ready templates",
-  "adminOfferTemplatesHint": "Ready programs across Libya with real landmarks. Pick one, then add the flight and hotel price and save it.",
+  "adminOfferTemplatesHint": "Ready programs across Libya with real landmarks. Pick one, then add the flight, check the starting hotel price (USD) and save it.",
   "adminOfferTemplateAdded": "Added",
   "adminAddOffer": "Add offer",
   "adminAddMonument": "Add place",
