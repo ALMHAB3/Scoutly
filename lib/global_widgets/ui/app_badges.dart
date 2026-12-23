@@ -61,12 +61,12 @@ class AppPill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 13, color: AppColors.primary),
+            Icon(icon, size: 13, color: context.uiPrimary),
             const SizedBox(width: 4),
             Text(
               text,
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: context.uiInk,
               ),
@@ -95,7 +95,7 @@ class AppIconLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = color ?? AppColors.primary;
+    final c = color ?? context.uiPrimary;
     return Row(
       children: [
         Icon(icon, size: fontSize + 3, color: c),

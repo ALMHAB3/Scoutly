@@ -497,6 +497,7 @@
   "transferRouteTitle": "من أين سيقلك التاكسي؟",
   "transferPickupLabel": "نقطة الانطلاق",
   "transferDropoffLabel": "الوجهة",
+  "flightSwapAirports": "تبديل مطار المغادرة والوصول",
   "swapLocations": "تبديل الانطلاق والوجهة",
   "transferChooseDate": "اختر التاريخ",
   "transferChooseTime": "اختر الوقت",

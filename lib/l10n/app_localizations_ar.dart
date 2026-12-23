@@ -1404,6 +1404,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get transferDropoffLabel => 'الوجهة';
 
   @override
+  String get flightSwapAirports => 'تبديل مطار المغادرة والوصول';
+
+  @override
   String get swapLocations => 'تبديل الانطلاق والوجهة';
 
   @override

@@ -23,7 +23,7 @@ class AppFeatureTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.primary : context.uiInk;
+    final color = selected ? context.uiPrimary : context.uiInk;
     final tile = AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
@@ -48,7 +48,7 @@ class AppFeatureTile extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 11.5,
+              fontSize: 12,
               color: color,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             ),

@@ -15,4 +15,8 @@ The user supplied "The UI/UX Playbook", "Practical UI" and "Refactoring UI" and 
 - Reduce distractions: movement is slow, stops on touch and respects the reduced-motion setting.
 - Reuse `lib/global_widgets/ui` before adding a new component.
 
+- No text under 12 px (the seat map and PDF tickets are the exceptions).
+- Dark mode: never use raw `AppColors.primary` / `textSecondary` / `accent*` for text or icons on a card. Use `context.uiPrimary`, `uiMuted`, `uiInk`, `uiDanger`, `uiSuccess`, `uiWarning`, or `context.uiAccent(color)` for a category colour; `AppColors.primary` is for filled backgrounds under white text.
+- Empty and error states use `AppEmptyState`; filter rows use `AppChip` (it already has a 48 px target).
+
 **How to apply:** use these rules within the existing Scoutly colours and identity. A screenshot supplied by the user for a screen still wins over them.

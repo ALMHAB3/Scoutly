@@ -41,8 +41,9 @@ abstract class AppTheme {
       inputDecorationTheme:
           _inputDecorationTheme(isDark: false, isArabic: isArabic),
       elevatedButtonTheme: _elevatedButtonTheme(isArabic),
-      outlinedButtonTheme: _outlinedButtonTheme(isArabic),
-      textButtonTheme: _textButtonTheme(isArabic),
+      outlinedButtonTheme:
+          _outlinedButtonTheme(isDark: false, isArabic: isArabic),
+      textButtonTheme: _textButtonTheme(isDark: false, isArabic: isArabic),
       cardTheme: _cardTheme(isDark: false),
       chipTheme: _chipTheme(isDark: false, isArabic: isArabic),
       bottomNavigationBarTheme:
@@ -62,13 +63,13 @@ abstract class AppTheme {
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.primary,
         brightness: Brightness.dark,
-        primary: AppColors.primaryLight,
-        onPrimary: AppColors.white,
+        primary: AppColors.darkPrimary,
+        onPrimary: AppColors.darkBackground,
         secondary: AppColors.accentTeal,
         surface: AppColors.darkSurface,
         // ignore: deprecated_member_use
         background: AppColors.darkBackground,
-        error: AppColors.accentRed,
+        error: AppColors.darkDanger,
       ),
       scaffoldBackgroundColor: AppColors.darkBackground,
       appBarTheme: AppBarTheme(
@@ -93,8 +94,9 @@ abstract class AppTheme {
       inputDecorationTheme:
           _inputDecorationTheme(isDark: true, isArabic: isArabic),
       elevatedButtonTheme: _elevatedButtonTheme(isArabic),
-      outlinedButtonTheme: _outlinedButtonTheme(isArabic),
-      textButtonTheme: _textButtonTheme(isArabic),
+      outlinedButtonTheme:
+          _outlinedButtonTheme(isDark: true, isArabic: isArabic),
+      textButtonTheme: _textButtonTheme(isDark: true, isArabic: isArabic),
       cardTheme: _cardTheme(isDark: true),
       chipTheme: _chipTheme(isDark: true, isArabic: isArabic),
       dividerTheme:
@@ -137,12 +139,12 @@ abstract class AppTheme {
           fontSize: 16,
           fontWeight: FontWeight.w400,
           color: primary,
-          height: 1.6),
+          height: 1.5),
       bodyMedium: _fontStyle(isArabic,
           fontSize: 14,
           fontWeight: FontWeight.w400,
           color: secondary,
-          height: 1.6),
+          height: 1.5),
       bodySmall: _fontStyle(isArabic,
           fontSize: 12,
           fontWeight: FontWeight.w400,
@@ -153,7 +155,7 @@ abstract class AppTheme {
       labelMedium: _fontStyle(isArabic,
           fontSize: 12, fontWeight: FontWeight.w600, color: secondary),
       labelSmall: _fontStyle(isArabic,
-          fontSize: 11, fontWeight: FontWeight.w500, color: secondary),
+          fontSize: 12, fontWeight: FontWeight.w500, color: secondary),
     );
   }
 
@@ -166,6 +168,7 @@ abstract class AppTheme {
     final borderColor = isDark ? AppColors.darkBorder : AppColors.border;
     final textColor =
         isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+    final errorColor = isDark ? AppColors.darkDanger : AppColors.accentRed;
     return InputDecorationTheme(
       filled: true,
       fillColor: fillColor,
@@ -178,13 +181,15 @@ abstract class AppTheme {
           borderSide: BorderSide(color: borderColor)),
       focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.5)),
+          borderSide: BorderSide(
+              color: isDark ? AppColors.darkPrimary : AppColors.primary,
+              width: 1.5)),
       errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.accentRed)),
+          borderSide: BorderSide(color: errorColor)),
       focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.accentRed, width: 1.5)),
+          borderSide: BorderSide(color: errorColor, width: 1.5)),
       hintStyle: _fontStyle(isArabic, color: textColor, fontSize: 14),
       labelStyle: _fontStyle(isArabic, color: textColor, fontSize: 14),
     );
@@ -204,11 +209,15 @@ abstract class AppTheme {
     );
   }
 
-  static OutlinedButtonThemeData _outlinedButtonTheme(bool isArabic) {
+  static OutlinedButtonThemeData _outlinedButtonTheme({
+    required bool isDark,
+    required bool isArabic,
+  }) {
+    final color = isDark ? AppColors.darkPrimary : AppColors.primary;
     return OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.primary,
-        side: const BorderSide(color: AppColors.primary, width: 1.5),
+        foregroundColor: color,
+        side: BorderSide(color: color, width: 1.5),
         minimumSize: const Size(double.infinity, 54),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         textStyle:
@@ -217,10 +226,14 @@ abstract class AppTheme {
     );
   }
 
-  static TextButtonThemeData _textButtonTheme(bool isArabic) {
+  static TextButtonThemeData _textButtonTheme({
+    required bool isDark,
+    required bool isArabic,
+  }) {
+    final color = isDark ? AppColors.darkPrimary : AppColors.primary;
     return TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: AppColors.primary,
+        foregroundColor: color,
         textStyle:
             _fontStyle(isArabic, fontSize: 14, fontWeight: FontWeight.w600),
       ),

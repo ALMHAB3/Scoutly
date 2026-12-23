@@ -18,7 +18,7 @@ abstract class AppColors {
   static const Color accentTeal = Color(0xFF00B8D9);
   static const Color accentGreen = Color(0xFF2F6B4A);
   static const Color accentOrange = Color(0xFFB24C2A);
-  static const Color accentRed = Color(0xFFFF5252);
+  static const Color accentRed = Color(0xFFC93A3F);
   static const Color accentYellow = Color(0xFFE8A12F);
   static const Color accentPurple = Color(0xFF7C3AED);
 
@@ -32,7 +32,7 @@ abstract class AppColors {
   // ── Text (Light) ─────────────────────────────────────────
   static const Color textPrimary = Color(0xFF1E2430);
   static const Color textSecondary = Color(0xFF5B6070);
-  static const Color textHint = Color(0xFF8A90A0);
+  static const Color textHint = Color(0xFF646A7A);
 
   // ── Dark Mode ────────────────────────────────────────────
   static const Color darkBackground = Color(0xFF0B1120);
@@ -40,7 +40,15 @@ abstract class AppColors {
   static const Color darkSurfaceSecondary = Color(0xFF1A2640);
   static const Color darkBorder = Color(0xFF253450);
   static const Color darkTextPrimary = Color(0xFFEFF2F9);
-  static const Color darkTextSecondary = Color(0xFF8093B0);
+  static const Color darkTextSecondary = Color(0xFF9AABC4);
+  static const Color darkTint = Color(0xFF17323C);
+
+  // Lighter versions of the brand and status colours: the normal ones are
+  // too dark to read on the dark surfaces.
+  static const Color darkPrimary = Color(0xFF7CC4D1);
+  static const Color darkDanger = Color(0xFFFF8A8A);
+  static const Color darkSuccess = Color(0xFF7CC79B);
+  static const Color darkWarning = Color(0xFFF0A27F);
 
   // ── Basic colours (same values as Flutter's Colors.*) ────
   static const Color white = Color(0xFFFFFFFF);
@@ -64,10 +72,10 @@ abstract class AppColors {
   // ── Auth screens (login, register, password reset) ───────
   static const Color authNavy = Color(0xFF0E5A67);
   static const Color authFieldBackground = Color(0xFFF4F5F8);
-  static const Color authHint = Color(0xFF8A90A0);
+  static const Color authHint = Color(0xFF646A7A);
   static const Color authText = Color(0xFF1E2430);
   static const Color authLine = Color(0xFFEAE4D4);
-  static const Color authError = Color(0xFFE5484D);
+  static const Color authError = Color(0xFFC93A3F);
   static const Color authSheetHandle = Color(0xFFE3E6EE);
   static const Color authCheckboxBorder = Color(0xFFB8BFCE);
 
@@ -87,7 +95,7 @@ abstract class AppColors {
   // ── Home screen ──────────────────────────────────────────
   static const Color homePrimary = Color(0xFF0E5A67);
   static const Color homeText = Color(0xFF1E2430);
-  static const Color homeMuted = Color(0xFF8A90A0);
+  static const Color homeMuted = Color(0xFF646A7A);
   static const Color homeField = Color(0xFFF4F5F8);
   static const Color homeToggleBackground = Color(0xFFF1EEE6);
   static const Color homeTint = Color(0xFFE3F0F2);
@@ -102,10 +110,10 @@ abstract class AppColors {
   // ── Flight seat map ──────────────────────────────────────
   static const Color seatNavy = Color(0xFF1E1B4B);
   static const Color seatInk = Color(0xFF172033);
-  static const Color seatMuted = Color(0xFF81899B);
+  static const Color seatMuted = Color(0xFF646A7A);
   static const Color seatLine = Color(0xFFE7EAF1);
   static const Color seatMapInk = Color(0xFF20263A);
-  static const Color seatMapMuted = Color(0xFF8991A2);
+  static const Color seatMapMuted = Color(0xFF646A7A);
   static const Color seatAvailable = Color(0xFFE8ECF5);
   static const Color seatTaken = Color(0xFF5A6276);
   static const Color seatTakenText = Color(0xCCFFFFFF);
