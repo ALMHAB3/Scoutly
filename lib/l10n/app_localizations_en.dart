@@ -435,7 +435,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get download => 'Download';
 
   @override
-  String get editProfileTitle => 'Edit Profile';
+  String get personalData => 'Personal data';
+
+  @override
+  String get usernameLabel => 'Username';
+
+  @override
+  String get usernameRules =>
+      '3 to 20 characters: English letters, numbers and _, starting with a letter.';
+
+  @override
+  String get usernameTaken => 'This username is taken. Try another one.';
+
+  @override
+  String get usernameUnavailable =>
+      'Usernames are not available yet. Ask the administrator to apply the latest database update.';
 
   @override
   String get saveChanges => 'Save Changes';

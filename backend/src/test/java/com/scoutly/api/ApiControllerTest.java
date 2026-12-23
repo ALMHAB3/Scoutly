@@ -1530,7 +1530,8 @@ class ApiControllerTest {
                                                 "phone", "987654321",
                                                 "role", "customer")));
 
-                ResponseEntity<?> response = controller.updateProfile("Updated User", "987654321", null, request);
+                ResponseEntity<?> response = controller.updateProfile(
+                                "Updated User", "987654321", null, null, request);
 
                 assertEquals(200, response.getStatusCode().value());
                 Map<?, ?> responseBody = (Map<?, ?>) response.getBody();
@@ -1538,6 +1539,21 @@ class ApiControllerTest {
                 Map<?, ?> user = (Map<?, ?>) responseBody.get("user");
                 assertNotNull(user);
                 assertEquals("Updated User", user.get("name"));
+        }
+
+        @Test
+        void updateProfileRefusesAnInvalidOrNotYetSupportedUserName() {
+                for (String name : List.of("ab", "1ali", "ali saif", "علي")) {
+                        ResponseStatusException invalid = assertThrows(ResponseStatusException.class,
+                                        () -> controller.updateProfile("Ali", "912345678", name, null,
+                                                        authenticatedRequest()));
+                        assertEquals("USERNAME_INVALID", invalid.getReason());
+                }
+                ResponseStatusException missing = assertThrows(ResponseStatusException.class,
+                                () -> controller.updateProfile("Ali", "912345678", "ali_s", null,
+                                                authenticatedRequest()));
+                assertEquals("USERNAME_UNAVAILABLE", missing.getReason());
+                verify(jdbc, never()).update(any(String.class), any(Object[].class));
         }
 
         @Test

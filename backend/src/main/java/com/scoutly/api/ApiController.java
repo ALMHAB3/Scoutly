@@ -535,10 +535,17 @@ public class ApiController {
         return Map.of("updated", updated);
     }
 
+    /** Mirrors the users_username_format database check. */
+    private static final java.util.regex.Pattern USERNAME =
+            java.util.regex.Pattern.compile("[a-z][a-z0-9_]{2,19}");
+
+    /** Transactional, so that a refused user name leaves nothing half-saved. */
     @PostMapping("/profile")
+    @Transactional
     public ResponseEntity<?> updateProfile(
             @RequestParam(value = "name", required = false) String name,
             @RequestParam(value = "phone", required = false) String phone,
+            @RequestParam(value = "username", required = false) String username,
             @RequestParam(value = "photo", required = false) MultipartFile photo,
             HttpServletRequest request) {
         long userId = requireUserId(request);
@@ -551,11 +558,38 @@ public class ApiController {
             return ResponseEntity.unprocessableEntity().body(validationError("phone", "The phone field is required and must not exceed 20 characters."));
         }
 
+        // Older app versions do not send a user name; the saved one is kept.
+        String normalizedUsername = text(username).trim().toLowerCase(Locale.ROOT);
+        if (!normalizedUsername.isEmpty()) saveUsername(userId, normalizedUsername);
+
         String photoUrl = profilePhotoStorage.store(photo);
         jdbc.update("UPDATE users SET name = ?, phone = ?, updated_at = NOW() WHERE id = ?",
                 normalizedName, normalizedPhone, userId);
         if (photoUrl != null) saveProfilePhotoUrl(userId, photoUrl);
         return ResponseEntity.ok(Map.of("user", userPayload(userId, request)));
+    }
+
+    private void saveUsername(long userId, String username) {
+        if (!USERNAME.matcher(username).matches()) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY, "USERNAME_INVALID");
+        }
+        if (!Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1 FROM pg_attribute
+                    WHERE attrelid = to_regclass('public.users')
+                      AND attname = 'username' AND NOT attisdropped)
+                """, Boolean.class))) {
+            // Migration 20261224_usernames has not been applied yet.
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE, "USERNAME_UNAVAILABLE");
+        }
+        try {
+            jdbc.update("UPDATE users SET username = ?, updated_at = NOW() WHERE id = ?",
+                    username, userId);
+        } catch (org.springframework.dao.DuplicateKeyException exception) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "USERNAME_TAKEN");
+        }
     }
 
     @PutMapping("/profile/password")
@@ -3971,6 +4005,7 @@ public class ApiController {
     private Map<String, Object> userPayload(long userId, HttpServletRequest request) {
         Map<String, Object> user = jdbc.queryForMap("""
                 SELECT u.id, u.name, u.email, u.phone, u.role,
+                       to_jsonb(u) ->> 'username' AS username,
                        u.partner_id, partners.name AS partner_name,
                        partners.service_type AS partner_service_type, p.photo_url
                 FROM users u
