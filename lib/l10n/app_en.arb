@@ -544,10 +544,9 @@
   "taxiLocationPermissionDeniedForever": "Location access is blocked. Enable it in app settings to center the map near you.",
   "taxiLocationUnavailable": "Couldn't get your current location. Check your signal and try again.",
   "taxiUseCurrentLocation": "Center map on my current location",
-  "attractionSearchHint": "Search for a city, country or landmark...",
+  "attractionSearchHint": "Search for a city or landmark",
   "attractionCountryFilter": "Search places by country",
   "attractionCountryLoadError": "Places could not be loaded. Check your connection and try again.",
-  "attractionCityNotFound": "We couldn't find that place. Check the spelling and try again.",
   "attractionCategoryAll": "All",
   "attractionTicketBookedSuccess": "🎫 Ticket booked successfully!",
   "attractionAbout": "About This Place",
@@ -1738,5 +1737,11 @@
   "partnerDriverRemove": "Remove driver",
   "errorTaxiDriverDetailsUnavailable": "Driver details are not available yet. Ask the administrator to apply the latest database update.",
   "partnerDriverPhoneInvalid": "Enter a valid phone number.",
-  "partnerDriverPhotoInvalid": "The photo link must start with https://"
+  "partnerDriverPhotoInvalid": "The photo link must start with https://",
+  "attractionExploreTitle": "Explore the landmarks of Libya",
+  "attractionExploreBody": "Choose a city, or search for a landmark by name.",
+  "attractionNotFoundTitle": "We couldn't find that place",
+  "attractionNotFoundBody": "Check the spelling, or choose one of these cities.",
+  "attractionNoCategoryTitle": "No landmarks of this type here",
+  "attractionShowAllCategories": "Show all types"
 }

@@ -22,6 +22,7 @@ import '../../../../models/attraction_model.dart';
 import '../../../../models/flight_model.dart';
 import '../../../../models/travel_package_model.dart';
 import '../../../../routes/app_routes.dart';
+import '../widgets/home_monuments_carousel.dart';
 import '../widgets/scoutly_fact_buddy.dart';
 import 'packages_list_screen.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -574,7 +575,6 @@ class _HomeMonumentsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final languageCode = Localizations.localeOf(context).languageCode;
     if (isLoading) {
       return const SizedBox(
         height: 190,
@@ -588,68 +588,7 @@ class _HomeMonumentsSection extends StatelessWidget {
         onRetry: onRetry,
       );
     }
-    return SizedBox(
-      height: 210,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: monuments.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 12),
-        itemBuilder: (context, index) {
-          final monument = monuments[index];
-          return SizedBox(
-            width: 220,
-            child: Material(
-              color: AppColors.white,
-              borderRadius: BorderRadius.circular(18),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () => onTap(monument),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: AppNetworkImage(
-                        url: monument.imageUrl,
-                        fallbackIcon: Icons.account_balance_rounded,
-                        width: double.infinity,
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            monument.displayName(languageCode),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.homeText,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            monument.displayLocation(languageCode),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppColors.homeMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
+    return HomeMonumentsCarousel(monuments: monuments, onTap: onTap);
   }
 }
 

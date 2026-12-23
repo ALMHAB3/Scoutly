@@ -5,6 +5,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../global_widgets/app_network_image.dart';
 import '../../../../global_widgets/currency_amount_text.dart';
+import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/attraction_model.dart';
 import '../../../../models/attraction_place_suggestion.dart';
@@ -20,6 +21,18 @@ class AttractionsScreen extends StatefulWidget {
 }
 
 class _AttractionsScreenState extends State<AttractionsScreen> {
+  /// Cities offered when there is nothing to show yet.
+  static const _suggestedCities = [
+    'Tripoli',
+    'Khoms',
+    'Sabratha',
+    'Shahhat',
+    'Benghazi',
+    'Ghadames',
+    'Ghat',
+    'Misrata',
+  ];
+
   final _ctrl = AttractionsController();
   final _searchCtrl = TextEditingController();
   TextEditingController? _autocompleteController;
@@ -54,6 +67,13 @@ class _AttractionsScreenState extends State<AttractionsScreen> {
     if (mounted) setState(() {});
   }
 
+  void _searchCity(String city, String languageCode) {
+    final name = AttractionModel.localizedCityName(city, languageCode);
+    _setSearchText(name);
+    FocusScope.of(context).unfocus();
+    unawaited(_ctrl.searchPlace(name, language: languageCode));
+  }
+
   void _clearSearch() {
     _searchCtrl.clear();
     _autocompleteController?.clear();
@@ -73,6 +93,7 @@ class _AttractionsScreenState extends State<AttractionsScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = AppLocalizations.of(context);
+    final languageCode = Localizations.localeOf(context).languageCode;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.attractionsTitle)),
@@ -83,15 +104,16 @@ class _AttractionsScreenState extends State<AttractionsScreen> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             child: Column(children: [
               Container(
-                height: 46,
+                height: 48,
                 decoration: BoxDecoration(
                     color: isDark
                         ? AppColors.darkSurfaceSecondary
                         : AppColors.surfaceSecondary,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                        color:
-                            isDark ? AppColors.darkBorder : AppColors.border)),
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.textSecondary)),
                 child: Autocomplete<AttractionPlaceSuggestion>(
                   displayStringForOption: (suggestion) => suggestion.label,
                   optionsBuilder: (value) => _ctrl.suggestionsFor(
@@ -173,42 +195,28 @@ class _AttractionsScreenState extends State<AttractionsScreen> {
                   },
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 4),
               ListenableBuilder(
                 listenable: _ctrl,
                 builder: (_, __) => SizedBox(
-                  height: 36,
+                  height: 48,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: AttractionsController.categories.length,
                     separatorBuilder: (_, __) => const SizedBox(width: 8),
                     itemBuilder: (_, i) {
-                      final cat = AttractionsController.categories[i];
-                      final isSelected = _ctrl.selectedCategory == cat;
+                      final category = AttractionsController.categories[i];
+                      // The tap area is taller than the chip that is drawn.
                       return GestureDetector(
-                        onTap: () => _ctrl.setCategory(cat),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 8),
-                          decoration: BoxDecoration(
-                              color: isSelected
-                                  ? AppColors.accentPurple
-                                  : AppColors.transparent,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(
-                                  color: isSelected
-                                      ? AppColors.accentPurple
-                                      : AppColors.border)),
-                          child: Text(attractionCategoryLabel(l10n, cat),
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  color: isSelected
-                                      ? AppColors.white
-                                      : AppColors.textSecondary,
-                                  fontWeight: isSelected
-                                      ? FontWeight.w700
-                                      : FontWeight.w500)),
+                        behavior: HitTestBehavior.opaque,
+                        excludeFromSemantics: true,
+                        onTap: () => _ctrl.setCategory(category),
+                        child: Center(
+                          child: AppChip(
+                            label: attractionCategoryLabel(l10n, category),
+                            selected: _ctrl.selectedCategory == category,
+                            onTap: () => _ctrl.setCategory(category),
+                          ),
                         ),
                       );
                     },
@@ -228,35 +236,62 @@ class _AttractionsScreenState extends State<AttractionsScreen> {
                           color: AppColors.accentPurple));
                 }
                 if (_ctrl.hasError) {
-                  return Center(
-                    child: Text(
-                      l10n.attractionCountryLoadError,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w600,
+                  return _AttractionsMessage(
+                    icon: Icons.wifi_off_rounded,
+                    title: l10n.attractionCountryLoadError,
+                    actions: [
+                      AppButton(
+                        expand: false,
+                        onPressed: () => unawaited(_ctrl.reload()),
+                        child: Text(l10n.retry),
                       ),
-                      textAlign: TextAlign.center,
-                    ),
-                  );
-                }
-                if (_ctrl.cityNotFound) {
-                  return Center(
-                    child: Text(
-                      l10n.attractionCityNotFound,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
+                    ],
                   );
                 }
                 if (_ctrl.results.isEmpty) {
-                  return Center(
-                      child: Text(l10n.noResults,
-                          style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontWeight: FontWeight.w600)));
+                  if (!_ctrl.cityNotFound && _ctrl.selectedCategory != 'all') {
+                    return _AttractionsMessage(
+                      icon: attractionCategoryIcon(_ctrl.selectedCategory),
+                      title: l10n.attractionNoCategoryTitle,
+                      actions: [
+                        AppButton(
+                          expand: false,
+                          onPressed: () => _ctrl.setCategory('all'),
+                          child: Text(l10n.attractionShowAllCategories),
+                        ),
+                      ],
+                    );
+                  }
+                  final searched = _ctrl.hasSearched;
+                  return _AttractionsMessage(
+                    icon: searched
+                        ? Icons.search_off_rounded
+                        : Icons.explore_outlined,
+                    title: !searched
+                        ? l10n.attractionExploreTitle
+                        : _ctrl.cityNotFound
+                            ? l10n.attractionNotFoundTitle
+                            : l10n.noResults,
+                    body: searched
+                        ? l10n.attractionNotFoundBody
+                        : l10n.attractionExploreBody,
+                    actions: [
+                      for (final city in _suggestedCities)
+                        SizedBox(
+                          height: 48,
+                          child: Center(
+                            widthFactor: 1,
+                            child: AppChip(
+                              label: AttractionModel.localizedCityName(
+                                  city, languageCode),
+                              selected: false,
+                              icon: Icons.place_outlined,
+                              onTap: () => _searchCity(city, languageCode),
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
                 }
                 return NotificationListener<ScrollNotification>(
                   onNotification: (notification) {
@@ -314,6 +349,70 @@ class _AttractionsScreenState extends State<AttractionsScreen> {
   }
 }
 
+/// What to do next when there are no landmarks to list.
+class _AttractionsMessage extends StatelessWidget {
+  const _AttractionsMessage({
+    required this.icon,
+    required this.title,
+    required this.actions,
+    this.body,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? body;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 100),
+          child: Column(
+            children: [
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  color: AppColors.homePrimary.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 36, color: AppColors.homePrimary),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 18,
+                  height: 1.3,
+                  fontWeight: FontWeight.w700,
+                  color: context.uiInk,
+                ),
+              ),
+              if (body != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  body!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 15,
+                    height: 1.5,
+                    color: context.uiMuted,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 24),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                children: actions,
+              ),
+            ],
+          ),
+        ),
+      );
+}
+
 class _AttrCard extends StatelessWidget {
   final AttractionModel attraction;
   final int index;
@@ -369,14 +468,32 @@ class _AttrCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(children: [
-                      Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                              color: AppColors.black.withValues(alpha: 0.35),
-                              borderRadius: BorderRadius.circular(10)),
-                          child: Icon(icon, color: AppColors.white, size: 18)),
-                    ]),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                          color: AppColors.overlayStrong,
+                          borderRadius: BorderRadius.circular(10)),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(icon, color: AppColors.white, size: 16),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              attractionCategoryLabel(
+                                  l10n, attraction.category),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: AppColors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                     Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -385,15 +502,16 @@ class _AttrCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                   fontWeight: FontWeight.w700,
-                                  fontSize: 14,
+                                  fontSize: 16,
+                                  height: 1.25,
                                   color: AppColors.white)),
                           const SizedBox(height: 2),
                           Text(attraction.displayLocation(languageCode),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                  color: AppColors.white.withValues(alpha: 0.8),
-                                  fontSize: 11)),
+                                  color: AppColors.white.withValues(alpha: 0.9),
+                                  fontSize: 13)),
                           const SizedBox(height: 4),
                           if (attraction.rating > 0 &&
                                   attraction.reviewCount > 0 ||
@@ -406,7 +524,8 @@ class _AttrCard extends StatelessWidget {
                                 Text(
                                   ' ${attraction.rating}',
                                   style: TextStyle(
-                                    color: AppColors.white.withValues(alpha: 0.9),
+                                    color:
+                                        AppColors.white.withValues(alpha: 0.9),
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                   ),

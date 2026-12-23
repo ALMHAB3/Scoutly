@@ -169,6 +169,12 @@ class AttractionModel {
     'kufra': 'الكفرة',
     'sirte': 'سرت',
     'ghadames': 'غدامس',
+    'shahhat': 'شحات',
+    'sabratha': 'صبراتة',
+    'derna': 'درنة',
+    'zliten': 'زليتن',
+    'nalut': 'نالوت',
+    'gharyan': 'غريان',
   };
 
   static const Map<String, String> _arabicCountryNames = {

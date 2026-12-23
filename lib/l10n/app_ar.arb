@@ -514,10 +514,9 @@
   "taxiLocationPermissionDeniedForever": "تم حظر الوصول إلى الموقع. فعّله من إعدادات التطبيق لعرض الخريطة بالقرب منك.",
   "taxiLocationUnavailable": "تعذر تحديد موقعك الحالي. تحقق من الإشارة وحاول مرة أخرى.",
   "taxiUseCurrentLocation": "عرض موقعي الحالي على الخريطة",
-  "attractionSearchHint": "ابحث عن مدينة أو دولة أو معلم...",
+  "attractionSearchHint": "ابحث عن مدينة أو معلم",
   "attractionCountryFilter": "ابحث عن الأماكن حسب الدولة",
   "attractionCountryLoadError": "تعذر تحميل الأماكن. تحقق من الاتصال وحاول مرة أخرى.",
-  "attractionCityNotFound": "لم نعثر على هذا المكان. تحقق من كتابة الاسم وحاول مرة أخرى.",
   "attractionCategoryAll": "الكل",
   "attractionTicketBookedSuccess": "🎫 تم حجز التذكرة بنجاح!",
   "attractionAbout": "عن المكان",
@@ -1732,5 +1731,11 @@
   "partnerDriverRemove": "إزالة السائق",
   "errorTaxiDriverDetailsUnavailable": "بيانات السائق غير متاحة بعد. اطلب من المدير تطبيق آخر تحديث لقاعدة البيانات.",
   "partnerDriverPhoneInvalid": "أدخل رقم هاتف صحيحًا.",
-  "partnerDriverPhotoInvalid": "يجب أن يبدأ رابط الصورة بـ https://"
+  "partnerDriverPhotoInvalid": "يجب أن يبدأ رابط الصورة بـ https://",
+  "attractionExploreTitle": "استكشف معالم ليبيا",
+  "attractionExploreBody": "اختر مدينة، أو اكتب اسم معلم في البحث.",
+  "attractionNotFoundTitle": "لم نعثر على هذا المكان",
+  "attractionNotFoundBody": "تحقق من كتابة الاسم، أو اختر إحدى هذه المدن.",
+  "attractionNoCategoryTitle": "لا توجد معالم من هذا النوع هنا",
+  "attractionShowAllCategories": "عرض كل الأنواع"
 }

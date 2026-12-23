@@ -29,6 +29,8 @@ class AttractionPlaceSuggestion {
 
   bool get isCountry => resultType.toLowerCase() == 'country';
 
+  bool get isLandmark => resultType.toLowerCase() == 'landmark';
+
   factory AttractionPlaceSuggestion.fromJson(Map<String, dynamic> json) {
     String read(String key) => json[key]?.toString().trim() ?? '';
     double? readDouble(String key) {

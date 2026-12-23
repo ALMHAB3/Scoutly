@@ -360,6 +360,81 @@ class OpenTripMapAttractionServiceTest {
         wikipediaServer.verify();
     }
 
+    private static final String ONE_LANDMARK_NEARBY = """
+            [{"xid":"N334","name":"Old Mosque","kinds":"historic",
+              "rate":"3","point":{"lat":32.9,"lon":13.18}}]
+            """;
+
+    private static OpenTripMapAttractionService serviceWithArticle(
+            String article, RestClient.Builder wikipedia) {
+        RestClient.Builder builder = RestClient.builder().baseUrl(BASE_URL);
+        MockRestServiceServer server =
+                MockRestServiceServer.bindTo(builder).ignoreExpectOrder(true).build();
+        server.expect(org.springframework.test.web.client.ExpectedCount.manyTimes(),
+                        requestTo(org.hamcrest.Matchers.containsString("/radius")))
+                .andRespond(withSuccess(ONE_LANDMARK_NEARBY, APPLICATION_JSON));
+        server.expect(requestTo(org.hamcrest.Matchers.containsString("/xid/N334")))
+                .andRespond(withSuccess("""
+                        {"xid":"N334","name":"Old Mosque","kinds":"historic","rate":"3",
+                         "wikipedia":"%s","point":{"lat":32.9,"lon":13.18}}
+                        """.formatted(article), APPLICATION_JSON));
+        return new OpenTripMapAttractionService(
+                "test-key", false, false, builder.build(), wikipedia.build());
+    }
+
+    @Test
+    void readsTheArticleInItsOwnLanguageAndEnlargesItsPhoto() {
+        for (String article : List.of("ar:Jami", "https://ar.wikipedia.org/wiki/Jami")) {
+            RestClient.Builder wikipedia = RestClient.builder();
+            MockRestServiceServer wikipediaServer =
+                    MockRestServiceServer.bindTo(wikipedia).build();
+            wikipediaServer.expect(requestTo(
+                            "https://ar.wikipedia.org/api/rest_v1/page/summary/Jami"))
+                    .andRespond(withSuccess("""
+                            {"thumbnail":{"source":"https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/J.jpg/330px-J.jpg"},
+                             "originalimage":{"source":"https://upload.wikimedia.org/wikipedia/commons/a/ab/J.jpg","width":4000}}
+                            """, APPLICATION_JSON));
+
+            var place = serviceWithArticle(article, wikipedia)
+                    .topLandmarksNear(32.9, 13.18).places().getFirst();
+
+            assertEquals("https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/"
+                    + "J.jpg/960px-J.jpg", place.get("image_url"));
+            assertEquals("https://ar.wikipedia.org/wiki/Jami", place.get("wikipedia_url"));
+            wikipediaServer.verify();
+        }
+    }
+
+    @Test
+    void aFailedPhotoLookupIsReportedButAMissingArticleIsNot() {
+        for (int status : new int[] {429, 404}) {
+            RestClient.Builder wikipedia = RestClient.builder();
+            MockRestServiceServer.bindTo(wikipedia).build()
+                    .expect(requestTo(org.hamcrest.Matchers.containsString("/summary/Jami")))
+                    .andRespond(org.springframework.test.web.client.response
+                            .MockRestResponseCreators.withRawStatus(status));
+
+            var outcome = serviceWithArticle("en:Jami", wikipedia)
+                    .topLandmarksNear(32.9, 13.18);
+
+            assertEquals(1, outcome.places().size());
+            assertEquals(status == 429,
+                    OpenTripMapAttractionService.photosPending(outcome));
+        }
+    }
+
+    @Test
+    void neverContactsAHostOutsideWikipediaForPhotos() {
+        RestClient.Builder wikipedia = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(wikipedia).build();
+
+        var outcome = serviceWithArticle("https://evil.example/wiki/Jami", wikipedia)
+                .topLandmarksNear(32.9, 13.18);
+
+        assertFalse(OpenTripMapAttractionService.photosPending(outcome));
+        server.verify();
+    }
+
     @Test
     void prefersDirectPreviewImagesAndNormalizesCommonsFilePages() {
         assertEquals(
@@ -369,7 +444,7 @@ class OpenTripMapAttractionServiceTest {
                         null,
                         "https://commons.wikimedia.org/wiki/File:original.jpg"));
         assertEquals(
-                "https://commons.wikimedia.org/wiki/Special:FilePath/Example%20Image.jpg",
+                "https://commons.wikimedia.org/wiki/Special:FilePath/Example%20Image.jpg?width=960",
                 OpenTripMapAttractionService.displayImageUrl(
                         null,
                         null,

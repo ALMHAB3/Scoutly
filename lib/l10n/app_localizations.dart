@@ -2832,7 +2832,7 @@ abstract class AppLocalizations {
   /// No description provided for @attractionSearchHint.
   ///
   /// In ar, this message translates to:
-  /// **'ابحث عن مدينة أو دولة أو معلم...'**
+  /// **'ابحث عن مدينة أو معلم'**
   String get attractionSearchHint;
 
   /// No description provided for @attractionCountryFilter.
@@ -2846,12 +2846,6 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'تعذر تحميل الأماكن. تحقق من الاتصال وحاول مرة أخرى.'**
   String get attractionCountryLoadError;
-
-  /// No description provided for @attractionCityNotFound.
-  ///
-  /// In ar, this message translates to:
-  /// **'لم نعثر على هذا المكان. تحقق من كتابة الاسم وحاول مرة أخرى.'**
-  String get attractionCityNotFound;
 
   /// No description provided for @attractionCategoryAll.
   ///
@@ -8109,6 +8103,42 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'يجب أن يبدأ رابط الصورة بـ https://'**
   String get partnerDriverPhotoInvalid;
+
+  /// No description provided for @attractionExploreTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'استكشف معالم ليبيا'**
+  String get attractionExploreTitle;
+
+  /// No description provided for @attractionExploreBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر مدينة، أو اكتب اسم معلم في البحث.'**
+  String get attractionExploreBody;
+
+  /// No description provided for @attractionNotFoundTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم نعثر على هذا المكان'**
+  String get attractionNotFoundTitle;
+
+  /// No description provided for @attractionNotFoundBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحقق من كتابة الاسم، أو اختر إحدى هذه المدن.'**
+  String get attractionNotFoundBody;
+
+  /// No description provided for @attractionNoCategoryTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد معالم من هذا النوع هنا'**
+  String get attractionNoCategoryTitle;
+
+  /// No description provided for @attractionShowAllCategories.
+  ///
+  /// In ar, this message translates to:
+  /// **'عرض كل الأنواع'**
+  String get attractionShowAllCategories;
 }
 
 class _AppLocalizationsDelegate

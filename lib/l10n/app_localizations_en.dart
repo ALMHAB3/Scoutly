@@ -1466,8 +1466,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get taxiUseCurrentLocation => 'Center map on my current location';
 
   @override
-  String get attractionSearchHint =>
-      'Search for a city, country or landmark...';
+  String get attractionSearchHint => 'Search for a city or landmark';
 
   @override
   String get attractionCountryFilter => 'Search places by country';
@@ -1475,10 +1474,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get attractionCountryLoadError =>
       'Places could not be loaded. Check your connection and try again.';
-
-  @override
-  String get attractionCityNotFound =>
-      'We couldn\'t find that place. Check the spelling and try again.';
 
   @override
   String get attractionCategoryAll => 'All';
@@ -4396,4 +4391,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get partnerDriverPhotoInvalid =>
       'The photo link must start with https://';
+
+  @override
+  String get attractionExploreTitle => 'Explore the landmarks of Libya';
+
+  @override
+  String get attractionExploreBody =>
+      'Choose a city, or search for a landmark by name.';
+
+  @override
+  String get attractionNotFoundTitle => 'We couldn\'t find that place';
+
+  @override
+  String get attractionNotFoundBody =>
+      'Check the spelling, or choose one of these cities.';
+
+  @override
+  String get attractionNoCategoryTitle => 'No landmarks of this type here';
+
+  @override
+  String get attractionShowAllCategories => 'Show all types';
 }

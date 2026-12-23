@@ -1461,7 +1461,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get taxiUseCurrentLocation => 'عرض موقعي الحالي على الخريطة';
 
   @override
-  String get attractionSearchHint => 'ابحث عن مدينة أو دولة أو معلم...';
+  String get attractionSearchHint => 'ابحث عن مدينة أو معلم';
 
   @override
   String get attractionCountryFilter => 'ابحث عن الأماكن حسب الدولة';
@@ -1469,10 +1469,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get attractionCountryLoadError =>
       'تعذر تحميل الأماكن. تحقق من الاتصال وحاول مرة أخرى.';
-
-  @override
-  String get attractionCityNotFound =>
-      'لم نعثر على هذا المكان. تحقق من كتابة الاسم وحاول مرة أخرى.';
 
   @override
   String get attractionCategoryAll => 'الكل';
@@ -4363,4 +4359,23 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get partnerDriverPhotoInvalid => 'يجب أن يبدأ رابط الصورة بـ https://';
+
+  @override
+  String get attractionExploreTitle => 'استكشف معالم ليبيا';
+
+  @override
+  String get attractionExploreBody => 'اختر مدينة، أو اكتب اسم معلم في البحث.';
+
+  @override
+  String get attractionNotFoundTitle => 'لم نعثر على هذا المكان';
+
+  @override
+  String get attractionNotFoundBody =>
+      'تحقق من كتابة الاسم، أو اختر إحدى هذه المدن.';
+
+  @override
+  String get attractionNoCategoryTitle => 'لا توجد معالم من هذا النوع هنا';
+
+  @override
+  String get attractionShowAllCategories => 'عرض كل الأنواع';
 }

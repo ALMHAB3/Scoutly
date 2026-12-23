@@ -107,6 +107,7 @@ public class SecurityConfig {
                     "/api/inventory/**",
                     "/api/offers",
                     "/api/attractions/search",
+                    "/api/attractions/featured",
                     "/api/places",
                     "/api/attractions/nearby",
                     "/api/attractions/map",

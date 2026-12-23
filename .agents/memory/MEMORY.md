@@ -12,6 +12,7 @@
 - [Nonblocking startup](startup-initialization.md) — optional preferences and plugin initialization must not prevent the first screen from rendering.
 - [Currency comparison scope](currency-comparison-scope.md) — comparison estimates do not authorize booking-table or settlement changes.
 - [UI styling preservation](ui-styling-preservation.md) — keep existing screen design intact during backend and data integrations.
+- [UI design principles](ui-design-principles.md) — follow the user-supplied design books (hierarchy, contrast, 48 px targets, helpful empty states) on every screen.
 - [OpenTripMap landmark source](opentripmap-landmarks.md) — keep landmark records on OpenTripMap, with only the requested Wikipedia image fallback; preserve Geoapify for airport/geocoding use.
 - [Scoutly AI travel packages](ai-travel-packages.md) — packages use only same-reply search results and server prices; visa is a request; confirm is all-or-nothing and idempotent.
 - [Flight checkout data boundary](flight-checkout-data-boundary.md) — use only existing trip and booking persistence; passenger passport and payment details remain transient.
