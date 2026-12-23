@@ -254,6 +254,7 @@ class AuthInput extends StatelessWidget {
         hintText: hint,
         hintStyle: GoogleFonts.poppins(fontSize: 13, color: AppColors.authHint),
         errorText: errorText,
+        errorMaxLines: 2,
         errorStyle:
             GoogleFonts.poppins(fontSize: 12, color: AppColors.authError),
         prefixIcon: Icon(icon, size: 20, color: AppColors.authHint),

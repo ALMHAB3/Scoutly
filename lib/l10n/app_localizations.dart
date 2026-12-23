@@ -932,10 +932,16 @@ abstract class AppLocalizations {
   /// **'اسم المستخدم'**
   String get usernameLabel;
 
+  /// No description provided for @usernameOptionalHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم المستخدم (اختياري)'**
+  String get usernameOptionalHint;
+
   /// No description provided for @usernameRules.
   ///
   /// In ar, this message translates to:
-  /// **'من 3 إلى 20: حروف إنجليزية وأرقام و _ ، ويبدأ بحرف.'**
+  /// **'من 4 إلى 20: حروف إنجليزية وأرقام، والعلامة الوحيدة المسموحة _ ، ويبدأ بحرف.'**
   String get usernameRules;
 
   /// No description provided for @usernameTaken.

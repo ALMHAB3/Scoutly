@@ -288,11 +288,14 @@ public class ApiController {
                                       @RequestParam String phone,
                                       @RequestParam String password,
                                       @RequestParam("password_confirmation") String confirmation,
+                                      @RequestParam(value = "username", required = false) String username,
                                       @RequestParam(value = "photo", required = false) MultipartFile photo,
                                       HttpServletRequest request) {
         if (name.isBlank() || !email.contains("@") || password.length() < 8 || !password.equals(confirmation)) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Invalid registration details");
         }
+        String normalizedUsername = text(username).trim().toLowerCase(Locale.ROOT);
+        if (!normalizedUsername.isEmpty()) requireUsableUsername(normalizedUsername);
         // Accounts are free, so one address may only open a few per hour;
         // otherwise per-account limits (such as seat holds) mean little.
         String signUpClient = text(request.getRemoteAddr());
@@ -312,9 +315,22 @@ public class ApiController {
             return ResponseEntity.unprocessableEntity().body(validationError(
                     "email", "The email has already been taken."));
         }
+        // The user name is part of the insert: a visitor who is signing up may
+        // add their own row but not change it afterwards.
+        long id;
+        if (normalizedUsername.isEmpty()) {
+            id = insert("INSERT INTO users (name, email, phone, password, created_at, updated_at) VALUES (?, ?, ?, ?, NOW(), NOW())",
+                    name, normalizedEmail, phone, passwords.encode(password));
+        } else {
+            try {
+                id = insert("INSERT INTO users (name, email, phone, password, username, created_at, updated_at) VALUES (?, ?, ?, ?, ?, NOW(), NOW())",
+                        name, normalizedEmail, phone, passwords.encode(password), normalizedUsername);
+            } catch (org.springframework.dao.DuplicateKeyException exception) {
+                if (!text(exception.getMessage()).contains("users_username_unique")) throw exception;
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "USERNAME_TAKEN");
+            }
+        }
         String photoUrl = profilePhotoStorage.store(photo);
-        long id = insert("INSERT INTO users (name, email, phone, password, created_at, updated_at) VALUES (?, ?, ?, ?, NOW(), NOW())",
-                name, normalizedEmail, phone, passwords.encode(password));
         if (photoUrl != null) saveProfilePhotoUrl(id, photoUrl);
         return ResponseEntity.status(HttpStatus.CREATED).body(authPayload(id, request));
     }
@@ -537,7 +553,7 @@ public class ApiController {
 
     /** Mirrors the users_username_format database check. */
     private static final java.util.regex.Pattern USERNAME =
-            java.util.regex.Pattern.compile("[a-z][a-z0-9_]{2,19}");
+            java.util.regex.Pattern.compile("[a-z][a-z0-9_]{3,19}");
 
     /** Transactional, so that a refused user name leaves nothing half-saved. */
     @PostMapping("/profile")
@@ -569,7 +585,8 @@ public class ApiController {
         return ResponseEntity.ok(Map.of("user", userPayload(userId, request)));
     }
 
-    private void saveUsername(long userId, String username) {
+    /** Refuses a malformed name, and any name before its column exists. */
+    private void requireUsableUsername(String username) {
         if (!USERNAME.matcher(username).matches()) {
             throw new ResponseStatusException(
                     HttpStatus.UNPROCESSABLE_ENTITY, "USERNAME_INVALID");
@@ -584,6 +601,10 @@ public class ApiController {
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE, "USERNAME_UNAVAILABLE");
         }
+    }
+
+    private void saveUsername(long userId, String username) {
+        requireUsableUsername(username);
         try {
             jdbc.update("UPDATE users SET username = ?, updated_at = NOW() WHERE id = ?",
                     username, userId);

@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS users (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     username VARCHAR(20) NULL,
-    CONSTRAINT users_username_format CHECK (username ~ '^[a-z][a-z0-9_]{2,19}$'),
+    CONSTRAINT users_username_format CHECK (username ~ '^[a-z][a-z0-9_]{3,19}$'),
     CONSTRAINT users_partner_id_foreign FOREIGN KEY (partner_id) REFERENCES partners(id) ON DELETE SET NULL
 );
 CREATE INDEX IF NOT EXISTS users_partner_id_index ON users (partner_id);

@@ -6,6 +6,7 @@ import '../../../../core/utils/auth_fonts.dart'
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/services/api_service.dart';
+import '../../../../core/utils/validators.dart';
 import '../../../../routes/app_routes.dart';
 import '../../logic/auth_controller.dart';
 import '../models/country_phone_option.dart';
@@ -25,6 +26,7 @@ class RegisterScreen extends StatefulWidget {
 class _RegisterScreenState extends State<RegisterScreen> {
   final _auth = AuthController();
   final _nameCtrl = TextEditingController();
+  final _usernameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
@@ -37,12 +39,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _loading = false;
   CountryPhoneOption _phoneCountry = CountryPhoneOption.supported.first;
 
-  String? _nameErr, _emailErr, _phoneErr, _passErr, _confirmErr, _termsErr;
+  String? _nameErr,
+      _usernameErr,
+      _emailErr,
+      _phoneErr,
+      _passErr,
+      _confirmErr,
+      _termsErr;
 
   @override
   void dispose() {
     _auth.dispose();
     _nameCtrl.dispose();
+    _usernameCtrl.dispose();
     _emailCtrl.dispose();
     _phoneCtrl.dispose();
     _passCtrl.dispose();
@@ -72,6 +81,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _nameErr = _nameCtrl.text.trim().length < 2
           ? AppLocalizations.of(context).fullNameHint
           : null;
+      _usernameErr = Validators.usernameValidator(
+          AppLocalizations.of(context).usernameRules)(_usernameCtrl.text);
       _emailErr =
           emailOk ? null : AppLocalizations.of(context).authInvalidEmail;
       _phoneErr = _phoneCountry.accepts(phoneDigits)
@@ -92,17 +103,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _termsErr = _agree ? null : AppLocalizations.of(context).acceptTermsError;
     });
 
-    if ([_nameErr, _emailErr, _phoneErr, _passErr, _confirmErr, _termsErr]
-        .any((e) => e != null)) {
+    if ([
+      _nameErr,
+      _usernameErr,
+      _emailErr,
+      _phoneErr,
+      _passErr,
+      _confirmErr,
+      _termsErr
+    ].any((e) => e != null)) {
       return;
     }
 
     setState(() => _loading = true);
+    final username = _usernameCtrl.text.trim().toLowerCase();
     final success = await _auth.register(
       name: _nameCtrl.text.trim(),
       email: _emailCtrl.text.trim(),
       phone: '+${_phoneCountry.dialCode}${phoneDigits.trim()}',
       password: _passCtrl.text,
+      username: username.isEmpty ? null : username,
       photo: _photo,
     );
 
@@ -118,6 +138,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     final message = _auth.errorMessage;
     if (message != null && message.isNotEmpty) {
+      final l10n = AppLocalizations.of(context);
+      if (message == l10n.usernameTaken) {
+        setState(() => _usernameErr = message);
+      }
       AppSnackbar.error(context, message);
     }
   }
@@ -299,6 +323,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
             textInputAction: TextInputAction.next,
             errorText: _nameErr,
             onChanged: (_) => setState(() => _nameErr = null),
+          ),
+          const SizedBox(height: 12),
+          AuthInput(
+            controller: _usernameCtrl,
+            hint: AppLocalizations.of(context).usernameOptionalHint,
+            icon: Icons.alternate_email_rounded,
+            keyboardType: TextInputType.visiblePassword,
+            textInputAction: TextInputAction.next,
+            errorText: _usernameErr,
+            onChanged: (_) => setState(() => _usernameErr = null),
           ),
           const SizedBox(height: 12),
           AuthInput(

@@ -57,10 +57,20 @@ void main() {
 
   test('user names follow the server rule and may be left empty', () {
     final check = Validators.usernameValidator('bad');
-    for (final name in ['', 'ali', 'Ali_99']) {
+    for (final name in ['', 'ali_', 'Alis', 'Ali_99']) {
       expect(check(name), isNull, reason: name);
     }
-    for (final name in ['ab', '9ali', 'ali saif', 'علي', 'a' * 21]) {
+    for (final name in [
+      'ab',
+      'ali',
+      '9ali',
+      'ali saif',
+      'ali.s',
+      'ali-s',
+      'ali@s',
+      'علي',
+      'a' * 21
+    ]) {
       expect(check(name), 'bad', reason: name);
     }
   });

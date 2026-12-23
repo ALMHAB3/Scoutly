@@ -848,7 +848,7 @@ class ApiControllerTest {
                 .thenReturn(1);
 
         ResponseEntity<?> response = controller.register(
-                "Test User", "user@example.com", "123456789", "password123", "password123", null,
+                "Test User", "user@example.com", "123456789", "password123", "password123", null, null,
                 new MockHttpServletRequest());
 
         assertEquals(422, response.getStatusCode().value());
@@ -856,6 +856,17 @@ class ApiControllerTest {
                 "message", "The given data was invalid.",
                 "errors", Map.of("email", List.of("The email has already been taken."))),
                 response.getBody());
+    }
+
+    @Test
+    void registrationRefusesAnInvalidUserName() {
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> controller.register(
+                        "Test User", "new@example.com", "123456789", "password123", "password123",
+                        "1 bad", null, new MockHttpServletRequest()));
+
+        assertEquals("USERNAME_INVALID", error.getReason());
+        verifyNoInteractions(jdbc);
     }
 
     @Test
@@ -867,7 +878,7 @@ class ApiControllerTest {
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
                 () -> controller.register(
                         "Test User", "new@example.com", "123456789", "password123", "password123",
-                        null, new MockHttpServletRequest()));
+                        null, null, new MockHttpServletRequest()));
 
         assertEquals(429, error.getStatusCode().value());
     }
@@ -878,7 +889,7 @@ class ApiControllerTest {
                 .thenReturn(1);
 
         ResponseEntity<?> response = controller.register(
-                "Look Alike", "  Supplier@ACME.example ", "123456789", "password123", "password123", null,
+                "Look Alike", "  Supplier@ACME.example ", "123456789", "password123", "password123", null, null,
                 new MockHttpServletRequest());
 
         assertEquals(422, response.getStatusCode().value());
@@ -1543,7 +1554,7 @@ class ApiControllerTest {
 
         @Test
         void updateProfileRefusesAnInvalidOrNotYetSupportedUserName() {
-                for (String name : List.of("ab", "1ali", "ali saif", "علي")) {
+                for (String name : List.of("ab", "ali", "1ali", "ali saif", "ali.s", "ali-s", "علي")) {
                         ResponseStatusException invalid = assertThrows(ResponseStatusException.class,
                                         () -> controller.updateProfile("Ali", "912345678", name, null,
                                                         authenticatedRequest()));
