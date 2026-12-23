@@ -621,6 +621,7 @@ class ApiService {
   Future<ApiResult<UserModel>> updateProfile({
     required String name,
     required String phone,
+    String? username,
     XFile? photo,
   }) async {
     if (useMockMode) {
@@ -632,6 +633,7 @@ class ApiService {
         final user = base.copyWith(
           name: name,
           phone: phone,
+          username: username,
           photoUrl: photo?.path,
         );
         await _saveUserLocally(user);
@@ -644,6 +646,7 @@ class ApiService {
         'name': name,
         'phone': phone,
         '_method': 'PUT',
+        if (username != null) 'username': username,
         if (photo != null) 'photo': await _profilePhotoPart(photo),
       });
       final res = await _dio.post('/profile', data: formData);
@@ -2938,6 +2941,9 @@ String? serverErrorText(String message, AppLocalizations l10n) =>
       'Unauthenticated' => l10n.errorSessionExpired,
       'BOOKING_SCHEDULE_CONFLICT' => l10n.bookingScheduleConflict,
       'FLIGHT_SCHEDULE_CONFLICT' => l10n.flightScheduleConflict,
+      'USERNAME_TAKEN' => l10n.usernameTaken,
+      'USERNAME_INVALID' => l10n.usernameRules,
+      'USERNAME_UNAVAILABLE' => l10n.usernameUnavailable,
       'TAXI_COMING_SOON' => l10n.errorTaxiComingSoon,
       'TAXI_SCHEDULE_CONFLICT' => l10n.transferScheduleConflict,
       'CAR_SOLD_OUT' => l10n.errorCarSoldOut,

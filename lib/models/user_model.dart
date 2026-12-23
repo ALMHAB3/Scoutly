@@ -2,6 +2,9 @@ class UserModel {
   final int id;
   final String name;
   final String email;
+
+  /// Chosen by the user; null until then.
+  final String? username;
   final String phone;
   final String role;
   final int? partnerId;
@@ -14,6 +17,7 @@ class UserModel {
     required this.id,
     required this.name,
     required this.email,
+    this.username,
     required this.phone,
     this.role = 'customer',
     this.partnerId,
@@ -44,6 +48,7 @@ class UserModel {
         id: _intFromDynamic(json['id']),
         name: _stringFromDynamic(json['name']),
         email: _stringFromDynamic(json['email']),
+        username: json['username']?.toString(),
         phone: _stringFromDynamic(json['phone']),
         role: _stringFromDynamic(json['role'], 'customer'),
         partnerId: json['partner_id'] == null
@@ -61,6 +66,7 @@ class UserModel {
         'id': id,
         'name': name,
         'email': email,
+        'username': username,
         'phone': phone,
         'role': role,
         'partner_id': partnerId,
@@ -69,11 +75,13 @@ class UserModel {
         'photo_url': photoUrl,
       };
 
-  UserModel copyWith({String? name, String? phone, String? photoUrl}) =>
+  UserModel copyWith(
+          {String? name, String? phone, String? photoUrl, String? username}) =>
       UserModel(
         id: id,
         name: name ?? this.name,
         email: email,
+        username: username ?? this.username,
         phone: phone ?? this.phone,
         role: role,
         partnerId: partnerId,

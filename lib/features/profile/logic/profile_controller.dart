@@ -18,14 +18,15 @@ class ProfileController extends ChangeNotifier {
   Future<bool> updateProfile({
     required String name,
     required String phone,
+    String? username,
     XFile? photo,
   }) async {
     isLoading = true;
     errorMessage = null;
     notifyListeners();
     try {
-      final result =
-          await _api.updateProfile(name: name, phone: phone, photo: photo);
+      final result = await _api.updateProfile(
+          name: name, phone: phone, username: username, photo: photo);
       errorMessage = result.isFailure ? result.errorMessage : null;
       return result.isSuccess;
     } catch (e) {

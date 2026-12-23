@@ -34,6 +34,17 @@ abstract class Validators {
     };
   }
 
+  /// The server's user name rule. Empty is allowed: the name is optional.
+  static String? Function(String?) usernameValidator(String invalidMsg) {
+    return (value) {
+      final name = value?.trim() ?? '';
+      if (name.isEmpty) return null;
+      return RegExp(r'^[a-zA-Z][a-zA-Z0-9_]{2,19}$').hasMatch(name)
+          ? null
+          : invalidMsg;
+    };
+  }
+
   static String? Function(String?) phoneValidator(String emptyMsg, String invalidMsg) {
     return (value) {
       if (value == null || value.trim().isEmpty) return emptyMsg;

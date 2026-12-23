@@ -4,6 +4,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/api_service.dart';
 import '../../../../global_widgets/confirm_dialog.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../models/user_model.dart';
 import '../../../../routes/app_routes.dart';
 import '../../../favorites/presentation/screens/favorites_screen.dart';
 import '../../../favorites/logic/favorites_controller.dart';
@@ -46,6 +47,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     Navigator.pushNamedAndRemoveUntil(context, AppRoutes.auth, (_) => false);
   }
 
+  Future<void> _openPersonalData() async {
+    await Navigator.push(
+        context, MaterialPageRoute(builder: (_) => const EditProfileScreen()));
+    // Shows the name, user name and photo that were just saved.
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -60,13 +68,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               // ── Avatar + Name ─────────────────────────────────────────
               _ProfileHeader(
-                  user: user,
-                  isDark: isDark,
-                  onEdit: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const EditProfileScreen()),
-                      )),
+                  user: user, isDark: isDark, onEdit: _openPersonalData),
               const SizedBox(height: 28),
 
               // ── Stats Row ─────────────────────────────────────────────
@@ -167,14 +169,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   title: l10n.profileSectionAccountSecurity,
                   items: [
                     _MenuItem(
-                        Icons.person_outline_rounded,
-                        l10n.editProfileTitle,
-                        AppColors.accentGreen,
-                        () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const EditProfileScreen()))),
-                    _MenuItem(
                         Icons.lock_outlined,
                         l10n.changePasswordTitle,
                         AppColors.accentOrange,
@@ -212,7 +206,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 }
 
 class _ProfileHeader extends StatelessWidget {
-  final dynamic user;
+  final UserModel? user;
   final bool isDark;
   final VoidCallback onEdit;
   const _ProfileHeader(
@@ -246,7 +240,7 @@ class _ProfileHeader extends StatelessWidget {
             ),
             Semantics(
               button: true,
-              label: AppLocalizations.of(context).editProfileTitle,
+              label: AppLocalizations.of(context).personalData,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: onEdit,
@@ -277,11 +271,21 @@ class _ProfileHeader extends StatelessWidget {
                     ?.copyWith(fontWeight: FontWeight.w800))
             .animate()
             .fade(delay: 200.ms),
-        const SizedBox(height: 4),
-        Text(user?.email ?? '',
-                style: TextStyle(color: context.uiMuted, fontSize: 13))
-            .animate()
-            .fade(delay: 280.ms),
+        if (user?.username?.isNotEmpty == true) ...[
+          const SizedBox(height: 4),
+          Text('@${user!.username}',
+                  textDirection: TextDirection.ltr,
+                  style: TextStyle(color: context.uiMuted, fontSize: 13))
+              .animate()
+              .fade(delay: 280.ms),
+        ],
+        const SizedBox(height: 14),
+        OutlinedButton.icon(
+          onPressed: onEdit,
+          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+          icon: const Icon(Icons.person_outline_rounded, size: 18),
+          label: Text(AppLocalizations.of(context).personalData),
+        ),
       ],
     );
   }

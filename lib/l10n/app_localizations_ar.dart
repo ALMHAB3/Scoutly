@@ -430,7 +430,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get download => 'تحميل';
 
   @override
-  String get editProfileTitle => 'تعديل الملف الشخصي';
+  String get personalData => 'البيانات الشخصية';
+
+  @override
+  String get usernameLabel => 'اسم المستخدم';
+
+  @override
+  String get usernameRules =>
+      'من 3 إلى 20: حروف إنجليزية وأرقام و _ ، ويبدأ بحرف.';
+
+  @override
+  String get usernameTaken => 'اسم المستخدم محجوز. جرّب اسماً آخر.';
+
+  @override
+  String get usernameUnavailable =>
+      'اسم المستخدم غير متاح بعد. اطلب من المدير تطبيق آخر تحديث لقاعدة البيانات.';
 
   @override
   String get saveChanges => 'حفظ التغييرات';

@@ -920,11 +920,35 @@ abstract class AppLocalizations {
   /// **'تحميل'**
   String get download;
 
-  /// No description provided for @editProfileTitle.
+  /// No description provided for @personalData.
   ///
   /// In ar, this message translates to:
-  /// **'تعديل الملف الشخصي'**
-  String get editProfileTitle;
+  /// **'البيانات الشخصية'**
+  String get personalData;
+
+  /// No description provided for @usernameLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم المستخدم'**
+  String get usernameLabel;
+
+  /// No description provided for @usernameRules.
+  ///
+  /// In ar, this message translates to:
+  /// **'من 3 إلى 20: حروف إنجليزية وأرقام و _ ، ويبدأ بحرف.'**
+  String get usernameRules;
+
+  /// No description provided for @usernameTaken.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم المستخدم محجوز. جرّب اسماً آخر.'**
+  String get usernameTaken;
+
+  /// No description provided for @usernameUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم المستخدم غير متاح بعد. اطلب من المدير تطبيق آخر تحديث لقاعدة البيانات.'**
+  String get usernameUnavailable;
 
   /// No description provided for @saveChanges.
   ///
