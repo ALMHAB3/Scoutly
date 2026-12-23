@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import '../../../../routes/app_routes.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/api_service.dart';
 import '../../../../core/utils/date_time_utils.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/booking_model.dart';
+import '../../../../global_widgets/ui/ui.dart';
 
 class _ItineraryItem {
   final DateTime date;
@@ -96,22 +98,19 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.itineraryTitle)),
       body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: AppColors.primary))
+          ? Center(child: CircularProgressIndicator(color: context.uiPrimary))
           : _items.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.map_outlined,
-                          size: 48, color: AppColors.textHint),
-                      const SizedBox(height: 12),
-                      Text(l10n.itineraryEmpty,
-                          style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontWeight: FontWeight.w600)),
-                    ],
-                  ),
+              ? AppEmptyState(
+                  icon: Icons.map_outlined,
+                  title: l10n.itineraryEmpty,
+                  actions: [
+                    AppButton.label(
+                      text: l10n.searchFlightsBtn,
+                      expand: false,
+                      onPressed: () =>
+                          Navigator.pushNamed(context, AppRoutes.searchFlights),
+                    ),
+                  ],
                 )
               : RefreshIndicator(
                   onRefresh: _load,
@@ -130,10 +129,10 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                             Text(
                               DateTimeUtils.formatDate(item.date,
                                   locale: locale),
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontWeight: FontWeight.w800,
                                   fontSize: 14,
-                                  color: AppColors.textSecondary),
+                                  color: context.uiMuted),
                             ),
                             const SizedBox(height: 10),
                           ],
@@ -148,7 +147,8 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                                       color: item.color.withValues(alpha: 0.12),
                                       shape: BoxShape.circle),
                                   child: Icon(item.icon,
-                                      size: 17, color: item.color),
+                                      size: 17,
+                                      color: context.uiAccent(item.color)),
                                 ),
                                 if (i != _items.length - 1)
                                   Container(
@@ -156,7 +156,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                                       height: 40,
                                       color: isDark
                                           ? AppColors.darkBorder
-                                          : AppColors.border),
+                                          : context.uiBorder),
                               ]),
                               const SizedBox(width: 14),
                               Expanded(
@@ -172,8 +172,8 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                                               fontSize: 14)),
                                       const SizedBox(height: 3),
                                       Text(item.subtitle,
-                                          style: const TextStyle(
-                                              color: AppColors.textSecondary,
+                                          style: TextStyle(
+                                              color: context.uiMuted,
                                               fontSize: 12.5)),
                                     ],
                                   ),

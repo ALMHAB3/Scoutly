@@ -41,10 +41,7 @@ class CarPhoto extends StatelessWidget {
                       AppColors.darkSurfaceSecondary,
                       AppColors.darkSurface
                     ]
-                  : const [
-                      AppColors.surfaceSecondary,
-                      AppColors.primarySurface
-                    ],
+                  : [context.uiField, context.uiTint],
             ),
           ),
           child: car.imageUrl == null || car.imageUrl!.trim().isEmpty
@@ -64,10 +61,8 @@ class CarPhoto extends StatelessWidget {
                           AppColors.darkSurfaceSecondary,
                           AppColors.darkSurface
                         ])
-                      : const LinearGradient(colors: [
-                          AppColors.surfaceSecondary,
-                          AppColors.primarySurface
-                        ]),
+                      : LinearGradient(
+                          colors: [context.uiField, context.uiTint]),
                 ),
         ),
       ),

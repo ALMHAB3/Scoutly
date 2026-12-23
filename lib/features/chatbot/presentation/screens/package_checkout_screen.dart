@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/api_result.dart';
 import '../../../../core/services/api_service.dart';
 import '../../../../core/utils/money_format.dart';
@@ -414,7 +413,7 @@ class _PackageCheckoutScreenState extends State<PackageCheckoutScreen>
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(PackageCard.iconFor(item.type),
-                          color: AppColors.primary),
+                          color: context.uiPrimary),
                       title: Text(PackageCard.labelFor(l10n, item.type),
                           style: const TextStyle(fontWeight: FontWeight.w700)),
                       subtitle: Text(item.summary),
@@ -426,8 +425,8 @@ class _PackageCheckoutScreenState extends State<PackageCheckoutScreen>
                   if (_seatFees > 0)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.event_seat_rounded,
-                          color: AppColors.primary),
+                      leading: Icon(Icons.event_seat_rounded,
+                          color: context.uiPrimary),
                       title: Text(l10n.packageSeatFees),
                       trailing: Text(formatPrice(context, _seatFees)),
                     ),
@@ -533,7 +532,7 @@ class _PackageCheckoutScreenState extends State<PackageCheckoutScreen>
               builder: (context, live, _) => live == false
                   ? Text(l10n.packageSimulatedPayment,
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: context.uiMuted, fontSize: 11))
+                      style: TextStyle(color: context.uiMuted, fontSize: 12))
                   : const SizedBox.shrink(),
             ),
             const SizedBox(height: 10),
@@ -570,10 +569,10 @@ class _PackageCheckoutScreenState extends State<PackageCheckoutScreen>
           ),
         ])
       else if (map == null || cabin == null)
-        const Padding(
+        Padding(
           padding: EdgeInsets.all(24),
           child: Center(
-              child: CircularProgressIndicator(color: AppColors.primary)),
+              child: CircularProgressIndicator(color: context.uiPrimary)),
         )
       else ...[
         FlightSeatMapView(

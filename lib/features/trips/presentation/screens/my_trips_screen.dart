@@ -87,7 +87,7 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
                       label:
                           Text(l10n.book, style: const TextStyle(fontSize: 13)),
                       style: ElevatedButton.styleFrom(
-                          minimumSize: const Size(80, 38),
+                          minimumSize: const Size(80, 48),
                           padding: const EdgeInsets.symmetric(horizontal: 14)),
                     ),
                   ]),
@@ -110,9 +110,9 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
                 listenable: _ctrl,
                 builder: (_, __) {
                   if (_ctrl.isLoading) {
-                    return const Center(
+                    return Center(
                         child: CircularProgressIndicator(
-                            color: AppColors.primary));
+                            color: context.uiPrimary));
                   }
                   final items = _ctrl.visibleItems;
                   if (items.isEmpty) {
@@ -127,6 +127,8 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
                             child: _EmptyTrips(
                                 l10n: l10n,
                                 tab: _ctrl.selectedTab,
+                                onShowAll: () =>
+                                    _ctrl.setFilter(TripFilter.all),
                                 filtered:
                                     _ctrl.selectedFilter != TripFilter.all),
                           ),
@@ -187,13 +189,11 @@ class _TabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 46,
+      height: 56,
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: isDark
-            ? AppColors.darkSurfaceSecondary
-            : AppColors.surfaceSecondary,
+        color: isDark ? AppColors.darkSurfaceSecondary : context.uiField,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -202,6 +202,7 @@ class _TabBar extends StatelessWidget {
           final count = ctrl.countFor(tab);
           return Expanded(
             child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onTap: () => ctrl.setTab(tab),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 250),
@@ -209,7 +210,7 @@ class _TabBar extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 2),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? (isDark ? AppColors.darkSurface : AppColors.surface)
+                      ? (isDark ? AppColors.darkSurface : context.uiSurface)
                       : AppColors.transparent,
                   borderRadius: BorderRadius.circular(9),
                   boxShadow: isSelected
@@ -229,9 +230,7 @@ class _TabBar extends StatelessWidget {
                       fontSize: 12,
                       fontWeight:
                           isSelected ? FontWeight.w700 : FontWeight.w500,
-                      color: isSelected
-                          ? AppColors.primary
-                          : AppColors.textSecondary,
+                      color: isSelected ? context.uiPrimary : context.uiMuted,
                     ),
                   ),
                 ),
@@ -266,27 +265,18 @@ class _FilterBar extends StatelessWidget {
     return SizedBox(
       height: 52,
       child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
         scrollDirection: Axis.horizontal,
         itemCount: filters.length,
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (_, i) {
           final (filter, label, icon) = filters[i];
           final selected = ctrl.selectedFilter == filter;
-          return ChoiceChip(
-            avatar: Icon(icon,
-                size: 15,
-                color: selected ? AppColors.white : AppColors.textSecondary),
-            label: Text(label),
+          return AppChip(
+            label: label,
+            icon: icon,
             selected: selected,
-            showCheckmark: false,
-            selectedColor: AppColors.primary,
-            labelStyle: TextStyle(
-              fontSize: 12,
-              color: selected ? AppColors.white : AppColors.textSecondary,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            ),
-            onSelected: (_) => ctrl.setFilter(filter),
+            onTap: () => ctrl.setFilter(filter),
           );
         },
       ),
@@ -298,22 +288,26 @@ class _EmptyTrips extends StatelessWidget {
   final AppLocalizations l10n;
   final TripTab tab;
   final bool filtered;
+  final VoidCallback onShowAll;
   const _EmptyTrips(
-      {required this.l10n, required this.tab, this.filtered = false});
+      {required this.l10n,
+      required this.tab,
+      required this.onShowAll,
+      this.filtered = false});
 
   @override
   Widget build(BuildContext context) {
     final (Widget illustration, String title, String subtitle) = filtered
         ? (
-            const Icon(Icons.filter_alt_off_rounded,
-                size: 72, color: AppColors.textHint),
+            Icon(Icons.filter_alt_off_rounded,
+                size: 72, color: context.uiMuted),
             l10n.tripsNoFilterResults,
             '',
           )
         : switch (tab) {
             TripTab.active => (
-                const Icon(Icons.hourglass_empty_rounded,
-                    size: 72, color: AppColors.textHint),
+                Icon(Icons.hourglass_empty_rounded,
+                    size: 72, color: context.uiMuted),
                 l10n.emptyActiveTitle,
                 l10n.emptyActiveSubtitle,
               ),
@@ -331,8 +325,8 @@ class _EmptyTrips extends StatelessWidget {
                 l10n.emptyCancelledSubtitle,
               ),
             TripTab.upcoming => (
-                const Icon(Icons.card_travel_rounded,
-                    size: 72, color: AppColors.textHint),
+                Icon(Icons.card_travel_rounded,
+                    size: 72, color: context.uiMuted),
                 l10n.noUpcomingTrips,
                 l10n.noUpcomingTripsSubtitle,
               ),
@@ -365,6 +359,14 @@ class _EmptyTrips extends StatelessWidget {
                     .bodyMedium
                     ?.copyWith(height: 1.6),
               ).animate(delay: 200.ms).fade(),
+            ],
+            if (filtered) ...[
+              const SizedBox(height: 24),
+              AppButton.label(
+                text: l10n.viewAll,
+                expand: false,
+                onPressed: onShowAll,
+              ),
             ],
             if (tab == TripTab.upcoming && !filtered) ...[
               const SizedBox(height: 24),

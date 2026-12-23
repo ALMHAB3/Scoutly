@@ -346,7 +346,7 @@ class _Spec extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11, color: context.uiMuted),
+                style: TextStyle(fontSize: 12, color: context.uiMuted),
               ),
             ],
           ),

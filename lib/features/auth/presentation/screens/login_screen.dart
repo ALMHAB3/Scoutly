@@ -185,19 +185,23 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(width: 8),
             Flexible(
               child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: _loading
                     ? null
                     : () => Navigator.of(context)
                         .pushNamed(AppRoutes.forgotPassword),
-                child: Text(
-                  AppLocalizations.of(context).forgotPasswordLink,
-                  textAlign: TextAlign.end,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.authNavy,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Text(
+                    AppLocalizations.of(context).forgotPasswordLink,
+                    textAlign: TextAlign.end,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.authNavy,
+                    ),
                   ),
                 ),
               ),
@@ -221,7 +225,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Text(
                   AppLocalizations.of(context).orSignUpWith,
                   style: GoogleFonts.poppins(
-                    fontSize: 11,
+                    fontSize: 12,
                     color: AppColors.authHint,
                   ),
                 ),
@@ -260,21 +264,24 @@ class _LoginScreenState extends State<LoginScreen> {
           onTap: _loading
               ? null
               : () => Navigator.of(context).pushNamed(AppRoutes.register),
-          child: Text.rich(
-            TextSpan(
-              text: AppLocalizations.of(context).noAccountPrompt,
-              style:
-                  GoogleFonts.poppins(fontSize: 12, color: AppColors.authText),
-              children: [
-                TextSpan(
-                  text: AppLocalizations.of(context).createAnAccount,
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.authNavy,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Text.rich(
+              TextSpan(
+                text: AppLocalizations.of(context).noAccountPrompt,
+                style: GoogleFonts.poppins(
+                    fontSize: 12, color: AppColors.authText),
+                children: [
+                  TextSpan(
+                    text: AppLocalizations.of(context).createAnAccount,
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.authNavy,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

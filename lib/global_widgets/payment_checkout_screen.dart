@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
-import '../core/constants/app_colors.dart';
 import '../core/services/api_service.dart';
 import '../core/utils/money_format.dart';
 import '../l10n/app_localizations.dart';
@@ -184,12 +183,12 @@ class _PaymentCheckoutScreenState extends State<PaymentCheckoutScreen>
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.credit_card_rounded,
-                      size: 56, color: AppColors.primary),
+                  Icon(Icons.credit_card_rounded,
+                      size: 56, color: context.uiPrimary),
                   const SizedBox(height: 16),
                   Text(l10n.mockPaymentNotice,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: AppColors.textSecondary)),
+                      style: TextStyle(color: context.uiMuted)),
                   if (widget.amount != null) ...[
                     const SizedBox(height: 12),
                     Text(
@@ -229,8 +228,8 @@ class _PaymentCheckoutScreenState extends State<PaymentCheckoutScreen>
               Positioned.fill(
                 child: ColoredBox(
                   color: Theme.of(context).scaffoldBackgroundColor,
-                  child: const Center(
-                    child: CircularProgressIndicator(color: AppColors.primary),
+                  child: Center(
+                    child: CircularProgressIndicator(color: context.uiPrimary),
                   ),
                 ),
               ),
@@ -316,7 +315,7 @@ class _HostedPaymentWaitScreenState extends State<HostedPaymentWaitScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const CircularProgressIndicator(color: AppColors.primary),
+                CircularProgressIndicator(color: context.uiPrimary),
                 const SizedBox(height: 24),
                 Text(l10n.paymentWaitingTitle,
                     textAlign: TextAlign.center,
@@ -325,7 +324,7 @@ class _HostedPaymentWaitScreenState extends State<HostedPaymentWaitScreen> {
                 const SizedBox(height: 8),
                 Text(l10n.paymentWaitingBody,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.textSecondary)),
+                    style: TextStyle(color: context.uiMuted)),
                 const SizedBox(height: 28),
                 SizedBox(
                   width: double.infinity,

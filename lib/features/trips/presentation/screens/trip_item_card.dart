@@ -168,16 +168,14 @@ class TripItemCard extends StatelessWidget {
                     Text(item.subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: AppColors.textSecondary, fontSize: 12)),
+                        style: TextStyle(color: context.uiMuted, fontSize: 12)),
                     if (item.flight?.selectedSeats.isNotEmpty == true) ...[
                       const SizedBox(height: 5),
                       Text(
                         '${l10n.tripSeatsLabel}: ${item.flight!.selectedSeats.join(', ')}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: AppColors.textSecondary, fontSize: 12),
+                        style: TextStyle(color: context.uiMuted, fontSize: 12),
                       ),
                     ],
                     if (item.flight?.extras.isNotEmpty == true) ...[
@@ -186,28 +184,27 @@ class TripItemCard extends StatelessWidget {
                         '${l10n.tripExtrasLabel}: ${item.flight!.extras.join(', ')}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: AppColors.textSecondary, fontSize: 12),
+                        style: TextStyle(color: context.uiMuted, fontSize: 12),
                       ),
                     ],
                     const SizedBox(height: 10),
                     Row(children: [
-                      const Icon(Icons.calendar_today_outlined,
-                          size: 13, color: AppColors.textSecondary),
+                      Icon(Icons.calendar_today_outlined,
+                          size: 13, color: context.uiMuted),
                       const SizedBox(width: 5),
                       Expanded(
                         child: Text(dates,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 12, color: AppColors.textSecondary)),
+                            style: TextStyle(
+                                fontSize: 12, color: context.uiMuted)),
                       ),
                     ]),
                     const SizedBox(height: 10),
                     Divider(
                         height: 1,
                         color:
-                            isDark ? AppColors.darkBorder : AppColors.divider),
+                            isDark ? AppColors.darkBorder : context.uiBorder),
                     const SizedBox(height: 10),
                     Row(children: [
                       if (item.reference != null && item.reference!.isNotEmpty)
@@ -216,10 +213,10 @@ class TripItemCard extends StatelessWidget {
                               '${l10n.tripsRefLabel}: ${item.reference}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 11,
+                              style: TextStyle(
+                                  fontSize: 12,
                                   letterSpacing: 0.4,
-                                  color: AppColors.textSecondary)),
+                                  color: context.uiMuted)),
                         )
                       else
                         const Spacer(),
@@ -235,13 +232,13 @@ class TripItemCard extends StatelessWidget {
                                 locale: Localizations.localeOf(context)
                                     .languageCode,
                               ),
-                              style: _tripPriceStyle)
+                              style: _tripPriceStyle(context))
                         else
                           // Same amount and currency as the ticket shows.
                           CurrencyAmountText(
                             amount: item.price!,
                             decimalDigits: 2,
-                            style: _tripPriceStyle,
+                            style: _tripPriceStyle(context),
                           ),
                     ]),
                   ],
@@ -274,7 +271,7 @@ class _Pill extends StatelessWidget {
           Text(text,
               style: const TextStyle(
                   color: AppColors.white,
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700)),
         ]),
       );
@@ -307,8 +304,7 @@ Future<bool?> showBookingDetailsSheet(BuildContext context, TripItem item) {
                       style: const TextStyle(
                           fontSize: 18, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 6),
-                  Text(item.subtitle,
-                      style: const TextStyle(color: AppColors.textSecondary)),
+                  Text(item.subtitle, style: TextStyle(color: context.uiMuted)),
                   const SizedBox(height: 16),
                   if (transfer != null && canCancel) ...[
                     TaxiRideStatusCard(ride: transfer),
@@ -452,7 +448,7 @@ class _DetailLine extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(children: [
-          Icon(icon, size: 16, color: AppColors.primary),
+          Icon(icon, size: 16, color: context.uiPrimary),
           const SizedBox(width: 8),
           Expanded(
             child: trailing ??
@@ -472,5 +468,5 @@ String tripDisplayTitle(TripItem item, AppLocalizations l10n) {
   );
 }
 
-const _tripPriceStyle = TextStyle(
-    fontWeight: FontWeight.w800, fontSize: 16, color: AppColors.primary);
+TextStyle _tripPriceStyle(BuildContext context) => TextStyle(
+    fontWeight: FontWeight.w800, fontSize: 16, color: context.uiPrimary);

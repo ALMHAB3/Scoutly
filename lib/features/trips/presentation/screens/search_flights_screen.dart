@@ -145,7 +145,7 @@ class _SuggestionCard extends StatelessWidget {
                 decoration: BoxDecoration(
                     color: color.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12)),
-                child: Icon(icon, color: color, size: 20),
+                child: Icon(icon, color: context.uiAccent(color), size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -153,10 +153,10 @@ class _SuggestionCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(title,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary)),
+                            color: context.uiMuted)),
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
@@ -165,7 +165,7 @@ class _SuggestionCard extends StatelessWidget {
                           fontWeight: FontWeight.w800,
                           color: isDark
                               ? AppColors.darkTextPrimary
-                              : AppColors.textPrimary),
+                              : context.uiInk),
                     ),
                   ],
                 ),

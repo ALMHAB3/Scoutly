@@ -360,10 +360,10 @@ class _CarBookingScreenState extends State<CarBookingScreen> {
                     Text(
                       totalText,
                       key: const ValueKey('car-total'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 17,
-                        color: AppColors.primary,
+                        color: context.uiPrimary,
                       ),
                     ),
                   ],
@@ -466,10 +466,10 @@ class _Stop extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(
+                Icon(
                   Icons.edit_calendar_outlined,
                   size: 20,
-                  color: AppColors.primary,
+                  color: context.uiPrimary,
                 ),
               ],
             ),

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../core/constants/app_colors.dart';
 import '../core/services/price_comparison.dart';
 import '../core/utils/money_format.dart';
 import '../l10n/app_localizations.dart';
@@ -36,9 +35,9 @@ class PriceComparisonControls extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
-        color: AppColors.primarySurface,
+        color: context.uiTint,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: context.uiBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -50,8 +49,8 @@ class PriceComparisonControls extends StatelessWidget {
             children: [
               Text(
                 l10n.compareIn,
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
+                style: TextStyle(
+                  color: context.uiMuted,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
@@ -172,9 +171,9 @@ class PriceComparisonControls extends StatelessWidget {
                 : l10n.frankfurterRatesDate(
                     MaterialLocalizations.of(context).formatMediumDate(date),
                   ),
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 11,
+            style: TextStyle(
+              color: context.uiMuted,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -182,9 +181,9 @@ class PriceComparisonControls extends StatelessWidget {
             const SizedBox(height: 5),
             Text(
               comparison.failed ? l10n.rateRefreshFailed : l10n.ratesMayBeStale,
-              style: const TextStyle(
-                color: AppColors.accentOrange,
-                fontSize: 11,
+              style: TextStyle(
+                color: context.uiWarning,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -193,9 +192,9 @@ class PriceComparisonControls extends StatelessWidget {
             const SizedBox(height: 5),
             Text(
               l10n.unpricedOffers(unpricedCount),
-              style: const TextStyle(
-                color: AppColors.accentOrange,
-                fontSize: 11,
+              style: TextStyle(
+                color: context.uiWarning,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -203,18 +202,18 @@ class PriceComparisonControls extends StatelessWidget {
           const SizedBox(height: 5),
           Text(
             l10n.priceEstimateDisclaimer,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 10,
+            style: TextStyle(
+              color: context.uiMuted,
+              fontSize: 12,
               height: 1.3,
             ),
           ),
           const SizedBox(height: 5),
           Text(
             l10n.referenceRatePolicy,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 11,
+            style: TextStyle(
+              color: context.uiMuted,
+              fontSize: 12,
             ),
           ),
         ],

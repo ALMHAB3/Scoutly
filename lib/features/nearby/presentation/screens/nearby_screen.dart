@@ -107,11 +107,11 @@ class _NearbyScreenState extends State<NearbyScreen> {
                     decoration: BoxDecoration(
                       color: isDark
                           ? AppColors.darkSurfaceSecondary
-                          : AppColors.surfaceSecondary,
+                          : context.uiField,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
                           color:
-                              isDark ? AppColors.darkBorder : AppColors.border),
+                              isDark ? AppColors.darkBorder : context.uiBorder),
                     ),
                     child: ListenableBuilder(
                       listenable: _ctrl,
@@ -120,8 +120,8 @@ class _NearbyScreenState extends State<NearbyScreen> {
                         onChanged: _ctrl.search,
                         decoration: InputDecoration(
                           hintText: l10n.nearbySearchHint,
-                          prefixIcon: const Icon(Icons.search_rounded,
-                              color: AppColors.textSecondary, size: 20),
+                          prefixIcon: Icon(Icons.search_rounded,
+                              color: context.uiMuted, size: 20),
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
@@ -159,12 +159,10 @@ class _NearbyScreenState extends State<NearbyScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const CircularProgressIndicator(
-                              color: AppColors.primary),
+                          CircularProgressIndicator(color: context.uiPrimary),
                           const SizedBox(height: 14),
                           Text(l10n.nearbySearching,
-                              style: const TextStyle(
-                                  color: AppColors.textSecondary)),
+                              style: TextStyle(color: context.uiMuted)),
                         ],
                       ),
                     );
@@ -181,19 +179,18 @@ class _NearbyScreenState extends State<NearbyScreen> {
                       return _LocationErrorView(
                           error: _ctrl.locationError!, l10n: l10n);
                     }
-                    return Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.place_outlined,
-                              size: 56, color: AppColors.textHint),
-                          const SizedBox(height: 12),
-                          Text(l10n.noNearbyPlaces,
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textSecondary)),
-                        ],
-                      ),
+                    return AppEmptyState(
+                      icon: Icons.place_outlined,
+                      title: l10n.noNearbyPlaces,
+                      body: l10n.noNearbyPlacesSubtitle,
+                      actions: [
+                        if (_ctrl.selectedFilter != NearbyFilter.all)
+                          AppButton.label(
+                            text: l10n.viewAll,
+                            expand: false,
+                            onPressed: () => _ctrl.setFilter(NearbyFilter.all),
+                          ),
+                      ],
                     );
                   }
                   return Column(
@@ -253,7 +250,7 @@ class _FilterChips extends StatelessWidget {
     return ListenableBuilder(
       listenable: ctrl,
       builder: (_, __) => SizedBox(
-        height: 40,
+        height: 48,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           itemCount: filters.length,
@@ -268,41 +265,11 @@ class _FilterChips extends StatelessWidget {
               NearbyFilter.cafe => 'cafe',
               NearbyFilter.attraction => 'attraction',
             });
-            return GestureDetector(
+            return AppChip(
+              label: label,
+              icon: icon,
+              selected: isSelected,
               onTap: () => ctrl.setFilter(filter),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: isSelected ? AppColors.primary : AppColors.transparent,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                      color: isSelected ? AppColors.primary : AppColors.border),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(icon,
-                        size: 16,
-                        color: isSelected
-                            ? AppColors.white
-                            : AppColors.textSecondary),
-                    const SizedBox(width: 5),
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight:
-                            isSelected ? FontWeight.w700 : FontWeight.w500,
-                        color: isSelected
-                            ? AppColors.white
-                            : AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             );
           },
         ),
@@ -358,8 +325,7 @@ class _PlaceCard extends StatelessWidget {
                           fontWeight: FontWeight.w700, fontSize: 14)),
                   const SizedBox(height: 3),
                   Text(place.address,
-                      style: const TextStyle(
-                          fontSize: 12, color: AppColors.textSecondary),
+                      style: TextStyle(fontSize: 12, color: context.uiMuted),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 6),
@@ -371,8 +337,8 @@ class _PlaceCard extends StatelessWidget {
                           style: const TextStyle(
                               fontSize: 12, fontWeight: FontWeight.w600)),
                       Text('(${place.reviews ?? 0})',
-                          style: const TextStyle(
-                              fontSize: 11, color: AppColors.textSecondary)),
+                          style:
+                              TextStyle(fontSize: 12, color: context.uiMuted)),
                     ],
                   ),
                 ],
@@ -382,13 +348,13 @@ class _PlaceCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(_nearbyCategoryLabel(l10n, place.category),
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.primary)),
+                        color: context.uiPrimary)),
                 const SizedBox(height: 6),
-                const Icon(Icons.chevron_right_rounded,
-                    color: AppColors.textHint, size: 18),
+                Icon(Icons.chevron_right_rounded,
+                    color: context.uiMuted, size: 18),
                 ListenableBuilder(
                   listenable: FavoritesController.instance,
                   builder: (_, __) {
@@ -406,7 +372,7 @@ class _PlaceCard extends StatelessWidget {
                         isSaved
                             ? Icons.bookmark_rounded
                             : Icons.bookmark_add_outlined,
-                        color: AppColors.primary,
+                        color: context.uiPrimary,
                         size: 20,
                       ),
                     );
@@ -450,15 +416,13 @@ class _PlacesLoadError extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
         child: Row(
           children: [
-            const Icon(Icons.cloud_off_rounded,
-                color: AppColors.textHint, size: 18),
+            Icon(Icons.cloud_off_rounded, color: context.uiMuted, size: 18),
             const SizedBox(width: 8),
             Expanded(
               child: Text(l10n.genericError,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      color: AppColors.textSecondary, fontSize: 12)),
+                  style: TextStyle(color: context.uiMuted, fontSize: 12)),
             ),
             AppButton.icon(
               onPressed: onRetry,
@@ -470,28 +434,18 @@ class _PlacesLoadError extends StatelessWidget {
         ),
       );
     }
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.cloud_off_rounded,
-                size: 48, color: AppColors.textHint),
-            const SizedBox(height: 12),
-            Text(l10n.genericError,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.textSecondary)),
-            const SizedBox(height: 16),
-            AppButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded),
-              label: Text(l10n.retry),
-              variant: AppButtonVariant.secondary,
-            ),
-          ],
+    return AppEmptyState(
+      icon: Icons.cloud_off_rounded,
+      title: l10n.genericError,
+      isError: true,
+      actions: [
+        AppButton.icon(
+          expand: false,
+          onPressed: onRetry,
+          icon: const Icon(Icons.refresh_rounded),
+          label: Text(l10n.retry),
         ),
-      ),
+      ],
     );
   }
 }
@@ -523,13 +477,11 @@ class _LocationErrorView extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
         child: Row(
           children: [
-            const Icon(Icons.location_off_rounded,
-                color: AppColors.accentRed, size: 18),
+            Icon(Icons.location_off_rounded, color: context.uiDanger, size: 18),
             const SizedBox(width: 8),
             Expanded(
               child: Text(_message(),
-                  style: const TextStyle(
-                      color: AppColors.textSecondary, fontSize: 12)),
+                  style: TextStyle(color: context.uiMuted, fontSize: 12)),
             ),
             AppButton(
               onPressed: LocationSettingsService.isSupported
@@ -542,32 +494,21 @@ class _LocationErrorView extends StatelessWidget {
         ),
       );
     }
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.location_off_rounded,
-                size: 64, color: AppColors.accentRed),
-            const SizedBox(height: 16),
-            Text(l10n.locationPermissionTitle,
-                style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
-            Text(_message(),
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.textSecondary)),
-            const SizedBox(height: 24),
-            AppButton.icon(
-              onPressed: LocationSettingsService.isSupported
-                  ? LocationSettingsService.openLocationSettings
-                  : null,
-              icon: const Icon(Icons.settings_outlined),
-              label: Text(l10n.openSettings),
-            ),
-          ],
+    return AppEmptyState(
+      icon: Icons.location_off_rounded,
+      title: l10n.locationPermissionTitle,
+      body: _message(),
+      isError: true,
+      actions: [
+        AppButton.icon(
+          expand: false,
+          onPressed: LocationSettingsService.isSupported
+              ? LocationSettingsService.openLocationSettings
+              : null,
+          icon: const Icon(Icons.settings_outlined),
+          label: Text(l10n.openSettings),
         ),
-      ),
+      ],
     );
   }
 }

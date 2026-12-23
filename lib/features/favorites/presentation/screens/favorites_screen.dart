@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../routes/app_routes.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -19,37 +20,18 @@ class FavoritesScreen extends StatelessWidget {
         builder: (_, __) {
           final favs = FavoritesController.instance.all;
           if (favs.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 90,
-                    height: 90,
-                    decoration: const BoxDecoration(
-                        color: AppColors.primarySurface,
-                        shape: BoxShape.circle),
-                    child: const Icon(Icons.bookmark_border_rounded,
-                        color: AppColors.primary, size: 44),
-                  )
-                      .animate()
-                      .scale(duration: 500.ms, curve: Curves.easeOutBack),
-                  const SizedBox(height: 20),
-                  Text(l10n.noFavorites,
-                          style: Theme.of(context).textTheme.titleMedium)
-                      .animate()
-                      .fade(delay: 200.ms),
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 40),
-                    child: Text(l10n.noFavoritesSubtitle,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.bodyMedium)
-                        .animate()
-                        .fade(delay: 300.ms),
-                  ),
-                ],
-              ),
+            return AppEmptyState(
+              icon: Icons.bookmark_border_rounded,
+              title: l10n.noFavorites,
+              body: l10n.noFavoritesSubtitle,
+              actions: [
+                AppButton.label(
+                  text: l10n.explore,
+                  expand: false,
+                  onPressed: () =>
+                      Navigator.pushNamed(context, AppRoutes.attractions),
+                ),
+              ],
             );
           }
           return ListView.builder(
@@ -66,8 +48,8 @@ class FavoritesScreen extends StatelessWidget {
                   decoration: BoxDecoration(
                       color: AppColors.accentRed.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(16)),
-                  child: const Icon(Icons.bookmark_remove_rounded,
-                      color: AppColors.accentRed),
+                  child: Icon(Icons.bookmark_remove_rounded,
+                      color: context.uiDanger),
                 ),
                 onDismissed: (_) => FavoritesController.instance.remove(fav.id),
                 child: AppCard(
@@ -97,17 +79,16 @@ class FavoritesScreen extends StatelessWidget {
                                     fontWeight: FontWeight.w700, fontSize: 14)),
                             const SizedBox(height: 3),
                             Text(fav.subtitle,
-                                style: const TextStyle(
-                                    fontSize: 12,
-                                    color: AppColors.textSecondary)),
+                                style: TextStyle(
+                                    fontSize: 12, color: context.uiMuted)),
                           ],
                         ),
                       ),
                       GestureDetector(
                         onTap: () =>
                             FavoritesController.instance.remove(fav.id),
-                        child: const Icon(Icons.bookmark_rounded,
-                            color: AppColors.primary, size: 22),
+                        child: Icon(Icons.bookmark_rounded,
+                            color: context.uiPrimary, size: 22),
                       ),
                     ],
                   ),

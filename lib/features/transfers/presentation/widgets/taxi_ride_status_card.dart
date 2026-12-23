@@ -175,7 +175,7 @@ class _TaxiRideStatusCardState extends State<TaxiRideStatusCard> {
                             unit,
                             style: const TextStyle(
                               color: AppColors.white70,
-                              fontSize: 10.5,
+                              fontSize: 12,
                             ),
                           ),
                         ],
@@ -193,9 +193,9 @@ class _TaxiRideStatusCardState extends State<TaxiRideStatusCard> {
                 backgroundColor: AppColors.primary.withValues(alpha: 0.1),
                 child: Text(
                   _initials(who),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
-                    color: AppColors.primary,
+                    color: context.uiPrimary,
                   ),
                 ),
               ),

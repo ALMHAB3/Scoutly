@@ -70,7 +70,7 @@ class BoardingPassCard extends StatelessWidget {
                               ? AppLocalizations.of(context).boardingDirect
                               : AppLocalizations.of(context).boardingOneStop,
                           style: const TextStyle(
-                              fontSize: 10,
+                              fontSize: 12,
                               color: AppColors.white,
                               fontWeight: FontWeight.w600),
                         ),
@@ -191,7 +191,7 @@ class _InfoChip extends StatelessWidget {
       children: [
         Text(label,
             style: TextStyle(
-                fontSize: 10,
+                fontSize: 12,
                 color: AppColors.white.withValues(alpha: 0.6),
                 fontWeight: FontWeight.w500)),
         const SizedBox(height: 3),

@@ -172,7 +172,7 @@ class BookingConfirmedView extends StatelessWidget {
                   key: const ValueKey('booking-view-details'),
                   onPressed: () => AppDockBar.leaveTo(context, _tripsTab),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.primary,
+                    foregroundColor: context.uiPrimary,
                     side: BorderSide(
                       color: AppColors.primary.withValues(alpha: 0.45),
                     ),

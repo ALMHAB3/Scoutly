@@ -359,8 +359,8 @@ class _PlacesMapScreenState extends State<PlacesMapScreen> {
                         Text(place.subtitle,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                color: AppColors.textSecondary, fontSize: 12)),
+                            style: TextStyle(
+                                color: context.uiMuted, fontSize: 12)),
                       ],
                     ),
                   ),
@@ -377,7 +377,7 @@ class _PlacesMapScreenState extends State<PlacesMapScreen> {
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(place.result!.phone!,
-                      style: const TextStyle(color: AppColors.textSecondary)),
+                      style: TextStyle(color: context.uiMuted)),
                 ),
               ],
               const SizedBox(height: 12),
@@ -445,8 +445,7 @@ class _PlacesMapScreenState extends State<PlacesMapScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.placesMapTitle)),
       body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: AppColors.primary))
+          ? Center(child: CircularProgressIndicator(color: context.uiPrimary))
           : center == null
               ? Center(
                   child: Padding(
@@ -454,8 +453,8 @@ class _PlacesMapScreenState extends State<PlacesMapScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.location_off_rounded,
-                            color: AppColors.accentRed, size: 44),
+                        Icon(Icons.location_off_rounded,
+                            color: context.uiDanger, size: 44),
                         const SizedBox(height: 12),
                         Text(
                           _locationErrorMessage(l10n),
@@ -635,7 +634,7 @@ class _PlacesMapScreenState extends State<PlacesMapScreen> {
                                                   : (isDark
                                                       ? AppColors
                                                           .darkTextPrimary
-                                                      : AppColors.textPrimary),
+                                                      : context.uiInk),
                                             )),
                                       ]),
                                 ),

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/current_location_service.dart';
 import '../../../../global_widgets/app_snackbar.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -113,10 +112,10 @@ class _CarPickupPointPickerState extends State<CarPickupPointPicker> {
                       width: 44,
                       height: 44,
                       alignment: Alignment.topCenter,
-                      child: const Icon(
+                      child: Icon(
                         Icons.location_on_rounded,
                         size: 44,
-                        color: AppColors.accentRed,
+                        color: context.uiDanger,
                       ),
                     ),
                   ],

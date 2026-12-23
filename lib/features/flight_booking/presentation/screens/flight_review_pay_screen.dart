@@ -1,11 +1,11 @@
 import 'package:scoutly/core/utils/city_names.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_colors.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/flight_model.dart';
 import 'flight_checkout_shared_components.dart';
 import '../../logic/flight_checkout_passenger.dart';
+import '../../../../global_widgets/ui/ui.dart';
 
 class FlightReviewPayScreen extends StatefulWidget {
   final FlightModel flight;
@@ -131,9 +131,8 @@ class _FlightReviewPayScreenState extends State<FlightReviewPayScreen> {
                                   passenger.email,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                      color: AppColors.textSecondary,
-                                      fontSize: 10),
+                                  style: TextStyle(
+                                      color: context.uiMuted, fontSize: 12),
                                 ),
                             ],
                           ),
@@ -143,8 +142,7 @@ class _FlightReviewPayScreenState extends State<FlightReviewPayScreen> {
                   ),
                 if (passengers.isEmpty)
                   Text(labels.noPassengerData,
-                      style: const TextStyle(
-                          color: AppColors.textSecondary, fontSize: 12)),
+                      style: TextStyle(color: context.uiMuted, fontSize: 12)),
               ],
             ),
           ),
@@ -171,8 +169,7 @@ class _FlightReviewPayScreenState extends State<FlightReviewPayScreen> {
                     if (savedPaymentExpiry?.isNotEmpty == true)
                       Text(
                         savedPaymentExpiry!,
-                        style: const TextStyle(
-                            color: AppColors.textSecondary, fontSize: 11),
+                        style: TextStyle(color: context.uiMuted, fontSize: 12),
                       ),
                   ],
                 ),
@@ -224,23 +221,22 @@ class _FlightReviewPayScreenState extends State<FlightReviewPayScreen> {
               setState(() => _acceptedFareRules = accepted);
               widget.onFareRulesChanged(accepted);
             },
-            activeColor: AppColors.primary,
+            activeColor: context.uiPrimary,
             title: Text(
               labels.fareRules(fareLabel),
-              style: const TextStyle(
-                  color: AppColors.textSecondary, fontSize: 11, height: 1.35),
+              style:
+                  TextStyle(color: context.uiMuted, fontSize: 12, height: 1.35),
             ),
           ),
           Row(
             children: [
-              const Icon(Icons.lock_outline_rounded,
-                  size: 14, color: AppColors.textHint),
+              Icon(Icons.lock_outline_rounded,
+                  size: 14, color: context.uiMuted),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   labels.securePayment(currencyCode),
-                  style:
-                      const TextStyle(color: AppColors.textHint, fontSize: 10),
+                  style: TextStyle(color: context.uiMuted, fontSize: 12),
                 ),
               ),
             ],
@@ -294,7 +290,7 @@ class _PromoEntryState extends State<_PromoEntry> {
                   const SizedBox(width: 10),
                   Expanded(child: Text(widget.labels.promoCode)),
                   Icon(_open ? Icons.remove_rounded : Icons.add_rounded,
-                      size: 19, color: AppColors.textSecondary),
+                      size: 19, color: context.uiMuted),
                 ],
               ),
             ),
@@ -305,7 +301,7 @@ class _PromoEntryState extends State<_PromoEntry> {
               child: TextField(
                 controller: _controller,
                 onChanged: widget.onChanged,
-                decoration: checkoutInputDecoration(
+                decoration: checkoutInputDecoration(context,
                     widget.labels.promoCode, Icons.local_offer_outlined),
               ),
             ),
@@ -338,31 +334,29 @@ class _ItineraryCard extends StatelessWidget {
                   child: Column(
                     children: [
                       Text(flight.duration,
-                          style: const TextStyle(
-                              color: AppColors.textSecondary, fontSize: 10)),
+                          style:
+                              TextStyle(color: context.uiMuted, fontSize: 12)),
                       const SizedBox(height: 5),
                       Row(
                         children: [
-                          const Icon(Icons.circle,
-                              size: 6, color: AppColors.primary),
+                          Icon(Icons.circle, size: 6, color: context.uiPrimary),
                           Expanded(
                             child: Container(
                               height: 1,
                               margin: const EdgeInsets.symmetric(horizontal: 5),
-                              color: AppColors.border,
+                              color: context.uiBorder,
                             ),
                           ),
-                          const Icon(Icons.flight_rounded,
-                              size: 15, color: AppColors.primary),
+                          Icon(Icons.flight_rounded,
+                              size: 15, color: context.uiPrimary),
                           Expanded(
                             child: Container(
                               height: 1,
                               margin: const EdgeInsets.symmetric(horizontal: 5),
-                              color: AppColors.border,
+                              color: context.uiBorder,
                             ),
                           ),
-                          const Icon(Icons.circle,
-                              size: 6, color: AppColors.primary),
+                          Icon(Icons.circle, size: 6, color: context.uiPrimary),
                         ],
                       ),
                     ],
@@ -386,14 +380,12 @@ class _ItineraryCard extends StatelessWidget {
                     '${flight.airline} · ${flight.flightNumber}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        color: AppColors.textSecondary, fontSize: 10),
+                    style: TextStyle(color: context.uiMuted, fontSize: 12),
                   ),
                 ),
                 Text(
                   flight.isDirect ? labels.direct : labels.stops(flight.stops),
-                  style: const TextStyle(
-                      color: AppColors.textSecondary, fontSize: 10),
+                  style: TextStyle(color: context.uiMuted, fontSize: 12),
                 ),
               ],
             ),
@@ -419,20 +411,19 @@ class _AirportTime extends StatelessWidget {
         crossAxisAlignment: alignment,
         children: [
           Text(code,
-              style: const TextStyle(
-                  color: AppColors.textPrimary,
+              style: TextStyle(
+                  color: context.uiInk,
                   fontSize: 17,
                   fontWeight: FontWeight.w800)),
           Text(time,
-              style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 11,
+              style: TextStyle(
+                  color: context.uiInk,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700)),
           Text(localizedCityName(city, AppLocalizations.of(context)),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style:
-                  const TextStyle(color: AppColors.textSecondary, fontSize: 9)),
+              style: TextStyle(color: context.uiMuted, fontSize: 12)),
         ],
       );
 }

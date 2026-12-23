@@ -85,7 +85,7 @@ class _HotelResultsScreenState extends State<HotelResultsScreen> {
                     '${labels.dayMonth(params.checkIn)} – '
                     '${labels.dayMonth(params.checkOut)} · '
                     '${labels.stay(params.nights.clamp(1, 99), params.rooms, params.guests)}',
-                    style: TextStyle(fontSize: 11, color: context.uiMuted),
+                    style: TextStyle(fontSize: 12, color: context.uiMuted),
                   ),
               ],
             );
@@ -140,37 +140,22 @@ class _HotelResultsScreenState extends State<HotelResultsScreen> {
               )
             else if (ctrl.results.isEmpty)
               SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 36, 24, 24),
-                  child: Column(
-                    children: [
-                      Icon(
-                        ctrl.hasSearchError
-                            ? Icons.cloud_off_rounded
-                            : Icons.hotel_rounded,
-                        size: 48,
-                        color: context.uiMuted,
+                child: AppEmptyState(
+                  icon: ctrl.hasSearchError
+                      ? Icons.cloud_off_rounded
+                      : Icons.hotel_rounded,
+                  title: ctrl.hasSearchError
+                      ? labels.searchUnavailable
+                      : labels.noResults,
+                  isError: ctrl.hasSearchError,
+                  actions: [
+                    if (ctrl.searchParams != null)
+                      AppButton.label(
+                        text: labels.tryAgain,
+                        expand: false,
+                        onPressed: () => ctrl.search(ctrl.searchParams!),
                       ),
-                      const SizedBox(height: 10),
-                      Text(
-                        ctrl.hasSearchError
-                            ? labels.searchUnavailable
-                            : labels.noResults,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: context.uiMuted),
-                      ),
-                      if (ctrl.searchParams != null) ...[
-                        const SizedBox(height: 14),
-                        SizedBox(
-                          width: 220,
-                          child: AppButton.label(
-                            text: labels.tryAgain,
-                            onPressed: () => ctrl.search(ctrl.searchParams!),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
+                  ],
                 ),
               )
             else
@@ -343,8 +328,8 @@ class _HotelCard extends StatelessWidget {
                       const SizedBox(height: 8),
                       Text(
                         labels.soldOut,
-                        style: const TextStyle(
-                          color: AppColors.accentRed,
+                        style: TextStyle(
+                          color: context.uiDanger,
                           fontWeight: FontWeight.w700,
                           fontSize: 12,
                         ),
@@ -383,15 +368,15 @@ class _AmenityChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (showIcon) ...[
-              Icon(hotelAmenityIcon(text), size: 12, color: AppColors.primary),
+              Icon(hotelAmenityIcon(text), size: 12, color: context.uiPrimary),
               const SizedBox(width: 4),
             ],
             Text(
               text,
-              style: const TextStyle(
-                fontSize: 11,
+              style: TextStyle(
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: AppColors.primary,
+                color: context.uiPrimary,
               ),
             ),
           ],

@@ -539,10 +539,10 @@ class _HomeSectionHeader extends StatelessWidget {
           Expanded(
             child: Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
-                color: AppColors.homeText,
+                color: context.uiInk,
               ),
             ),
           ),
@@ -637,7 +637,7 @@ class _HomeOffersSection extends StatelessWidget {
           return SizedBox(
             width: 240,
             child: Material(
-              color: AppColors.white,
+              color: context.uiSurface,
               borderRadius: BorderRadius.circular(18),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
@@ -664,15 +664,15 @@ class _HomeOffersSection extends StatelessWidget {
                                 ),
                                 decoration: BoxDecoration(
                                   color:
-                                      AppColors.white.withValues(alpha: 0.94),
+                                      context.uiSurface.withValues(alpha: 0.94),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Text(
                                   l10n.homeFeaturedOffer,
-                                  style: const TextStyle(
-                                    fontSize: 10,
+                                  style: TextStyle(
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.homePrimary,
+                                    color: context.uiPrimary,
                                   ),
                                 ),
                               ),
@@ -689,9 +689,9 @@ class _HomeOffersSection extends StatelessWidget {
                             offer.displayTitle(languageCode),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w700,
-                              color: AppColors.homeText,
+                              color: context.uiInk,
                             ),
                           ),
                           const SizedBox(height: 3),
@@ -702,9 +702,9 @@ class _HomeOffersSection extends StatelessWidget {
                                   '${offer.displayLocation(languageCode)}$locationSeparator${offer.displayCountry(languageCode)}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
-                                    color: AppColors.homeMuted,
+                                    color: context.uiMuted,
                                   ),
                                 ),
                               ),
@@ -712,10 +712,10 @@ class _HomeOffersSection extends StatelessWidget {
                                 amount: offer.pricePerPerson,
                                 prefix: '${l10n.homeStartingFrom} ',
                                 decimalDigits: 0,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.homePrimary,
+                                  color: context.uiPrimary,
                                 ),
                               ),
                             ],
@@ -810,8 +810,8 @@ class _Header extends StatelessWidget {
             ),
           ),
           Positioned(
-            right: 20,
-            top: topPad + 22,
+            right: 16,
+            top: topPad + 18,
             child: Material(
               color: AppColors.white.withAlpha(50),
               shape: const CircleBorder(),
@@ -825,8 +825,8 @@ class _Header extends StatelessWidget {
                   );
                 },
                 child: SizedBox(
-                  width: 40,
-                  height: 40,
+                  width: 48,
+                  height: 48,
                   child: AnimatedBuilder(
                     animation: NotificationsStore.instance,
                     builder: (context, _) {
@@ -862,7 +862,7 @@ class _Header extends StatelessWidget {
                                     unread > 9 ? '9+' : '$unread',
                                     style: const TextStyle(
                                       color: AppColors.white,
-                                      fontSize: 9,
+                                      fontSize: 12,
                                       fontWeight: FontWeight.w700,
                                       height: 1,
                                     ),
@@ -967,7 +967,7 @@ class _SearchCard extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: context.uiSurface,
         borderRadius: BorderRadius.circular(26),
         boxShadow: [
           BoxShadow(
@@ -983,7 +983,7 @@ class _SearchCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: AppColors.homeToggleBackground,
+              color: context.uiField,
               borderRadius: BorderRadius.circular(24),
             ),
             child: Row(
@@ -1022,9 +1022,9 @@ class _SearchCard extends StatelessWidget {
                       onTap: onPickOrigin,
                     ),
                   ),
-                  const Padding(
+                  Padding(
                     padding: EdgeInsetsDirectional.fromSTEB(28, 8, 54, 8),
-                    child: Divider(height: 1, color: AppColors.homeDivider),
+                    child: Divider(height: 1, color: context.uiBorder),
                   ),
                   Padding(
                     padding: const EdgeInsetsDirectional.only(end: 54),
@@ -1050,8 +1050,8 @@ class _SearchCard extends StatelessWidget {
                       customBorder: const CircleBorder(),
                       onTap: onSwap,
                       child: const SizedBox(
-                        width: 42,
-                        height: 42,
+                        width: 48,
+                        height: 48,
                         child: Icon(Icons.swap_vert_rounded,
                             color: AppColors.white, size: 22),
                       ),
@@ -1160,10 +1160,10 @@ class _TripTab extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(vertical: 11),
+        padding: const EdgeInsets.symmetric(vertical: 13),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? AppColors.white : AppColors.transparent,
+          color: selected ? context.uiSurface : AppColors.transparent,
           borderRadius: BorderRadius.circular(22),
           border: Border.all(
             color: selected ? AppColors.homePrimary : AppColors.transparent,
@@ -1175,7 +1175,7 @@ class _TripTab extends StatelessWidget {
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w500,
-            color: selected ? AppColors.homePrimary : AppColors.homeText,
+            color: selected ? context.uiPrimary : context.uiInk,
           ),
         ),
       ),
@@ -1209,11 +1209,11 @@ class _AirportRow extends StatelessWidget {
               width: 14,
               height: 14,
               decoration: BoxDecoration(
-                color: filledDot ? AppColors.homeText : AppColors.white,
+                color: filledDot ? context.uiInk : context.uiSurface,
                 shape: BoxShape.circle,
                 border: filledDot
                     ? null
-                    : Border.all(color: AppColors.homePrimary, width: 3),
+                    : Border.all(color: context.uiPrimary, width: 3),
               ),
             ),
             const SizedBox(width: 14),
@@ -1223,8 +1223,7 @@ class _AirportRow extends StatelessWidget {
                 children: [
                   Text(
                     caption,
-                    style: const TextStyle(
-                        fontSize: 11, color: AppColors.homeMuted),
+                    style: TextStyle(fontSize: 12, color: context.uiMuted),
                   ),
                   const SizedBox(height: 2),
                   Row(
@@ -1233,10 +1232,10 @@ class _AirportRow extends StatelessWidget {
                     children: [
                       Text(
                         code,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.homeText,
+                          color: context.uiInk,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -1244,9 +1243,9 @@ class _AirportRow extends StatelessWidget {
                         child: Text(
                           name,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
-                            color: AppColors.homeSecondaryText,
+                            color: context.uiMuted,
                           ),
                         ),
                       ),
@@ -1561,7 +1560,7 @@ class _SelectField extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: AppColors.homeField,
+          color: context.uiField,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Column(
@@ -1569,26 +1568,26 @@ class _SelectField extends StatelessWidget {
           children: [
             Text(
               label,
-              style: const TextStyle(fontSize: 10, color: AppColors.homeMuted),
+              style: TextStyle(fontSize: 12, color: context.uiMuted),
             ),
             const SizedBox(height: 4),
             Row(
               children: [
-                Icon(icon, size: 16, color: AppColors.homePrimary),
+                Icon(icon, size: 16, color: context.uiPrimary),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     value,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.homeText,
+                      color: context.uiInk,
                     ),
                   ),
                 ),
-                const Icon(Icons.keyboard_arrow_down_rounded,
-                    size: 18, color: AppColors.homeMuted),
+                Icon(Icons.keyboard_arrow_down_rounded,
+                    size: 18, color: context.uiMuted),
               ],
             ),
           ],
@@ -1635,7 +1634,7 @@ class _ServiceButtonState extends State<_ServiceButton> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 14),
           decoration: BoxDecoration(
-            color: AppColors.white,
+            color: context.uiSurface,
             borderRadius: BorderRadius.circular(18),
             boxShadow: [
               BoxShadow(
@@ -1651,20 +1650,20 @@ class _ServiceButtonState extends State<_ServiceButton> {
               Container(
                 width: 44,
                 height: 44,
-                decoration: const BoxDecoration(
-                  color: AppColors.homeTint,
+                decoration: BoxDecoration(
+                  color: context.uiTint,
                   shape: BoxShape.circle,
                 ),
-                child:
-                    Icon(widget.icon, size: 22, color: AppColors.homePrimary),
+                child: Icon(widget.icon, size: 22, color: context.uiPrimary),
               ),
               const SizedBox(height: 8),
               Text(
                 widget.label,
-                style: const TextStyle(
+                textAlign: TextAlign.center,
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.homeText,
+                  color: context.uiInk,
                 ),
               ),
             ],
@@ -1704,7 +1703,7 @@ class _ServiceButtonState extends State<_ServiceButton> {
               child: Text(
                 AppLocalizations.of(context).comingSoon,
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: AppColors.white,
                 ),

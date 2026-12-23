@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/api_result.dart';
 import '../../../../core/services/api_service.dart';
 import '../../../../global_widgets/app_snackbar.dart';
@@ -115,27 +114,29 @@ class _AdminVisaScreenState extends State<AdminVisaScreen>
       backgroundColor: context.uiPageBackground,
       appBar: AppBar(title: Text(l10n.visaAdminTitle)),
       body: _loading
-          ? const Center(
-              child: CircularProgressIndicator(color: AppColors.primary))
+          ? Center(child: CircularProgressIndicator(color: context.uiPrimary))
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
                   if (_failed)
-                    Column(children: [
-                      Text(l10n.visaLoadFailed),
-                      AppButton(
-                        onPressed: _load,
-                        variant: AppButtonVariant.secondary,
-                        child: Text(l10n.retry),
-                      ),
-                    ])
+                    AppEmptyState(
+                      icon: Icons.cloud_off_rounded,
+                      title: l10n.visaLoadFailed,
+                      isError: true,
+                      actions: [
+                        AppButton.label(
+                          text: l10n.retry,
+                          expand: false,
+                          onPressed: _load,
+                        ),
+                      ],
+                    )
                   else if (_applications.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(l10n.visaAdminEmpty,
-                          textAlign: TextAlign.center),
+                    AppEmptyState(
+                      icon: Icons.assignment_outlined,
+                      title: l10n.visaAdminEmpty,
                     )
                   else
                     for (final application in _applications) ...[

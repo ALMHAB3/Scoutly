@@ -149,7 +149,7 @@ class FlightSeatMapView extends StatelessWidget {
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(
                                       color: AppColors.seatMapMuted,
-                                      fontSize: 11,
+                                      fontSize: 12,
                                       fontWeight: FontWeight.w700)),
                             ),
                           for (final letter in group) seat(row, letter),

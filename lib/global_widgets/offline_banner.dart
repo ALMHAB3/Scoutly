@@ -13,7 +13,8 @@ class OfflineBanner extends StatelessWidget {
     return ListenableBuilder(
       listenable: ConnectivityService.instance,
       builder: (context, _) {
-        if (ConnectivityService.instance.isOnline) return const SizedBox.shrink();
+        if (ConnectivityService.instance.isOnline)
+          return const SizedBox.shrink();
         final l10n = AppLocalizations.of(context);
         return Container(
           width: double.infinity,
@@ -22,9 +23,14 @@ class OfflineBanner extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.wifi_off_rounded, color: AppColors.white, size: 13),
+              const Icon(Icons.wifi_off_rounded,
+                  color: AppColors.white, size: 13),
               const SizedBox(width: 6),
-              Text(l10n.offlineBannerText, style: const TextStyle(color: AppColors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+              Text(l10n.offlineBannerText,
+                  style: const TextStyle(
+                      color: AppColors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600)),
             ],
           ),
         );

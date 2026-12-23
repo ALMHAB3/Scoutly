@@ -58,23 +58,17 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _sessions.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.chat_bubble_outline_rounded,
-                          size: 64, color: AppColors.textHint),
-                      const SizedBox(height: 16),
-                      Text(l10n.noChatHistory,
-                          style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 6),
-                      Text(l10n.noChatHistorySubtitle,
-                          style: const TextStyle(
-                              color: AppColors.textHint, fontSize: 13)),
-                    ],
-                  ),
+              ? AppEmptyState(
+                  icon: Icons.chat_bubble_outline_rounded,
+                  title: l10n.noChatHistory,
+                  body: l10n.noChatHistorySubtitle,
+                  actions: [
+                    AppButton.label(
+                      text: l10n.newChat,
+                      expand: false,
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
                 )
               : ListView.separated(
                   padding: const EdgeInsets.all(16),
@@ -92,8 +86,8 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
                           color: AppColors.accentRed.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: const Icon(Icons.delete_outline_rounded,
-                            color: AppColors.accentRed),
+                        child: Icon(Icons.delete_outline_rounded,
+                            color: context.uiDanger),
                       ),
                       onDismissed: (_) =>
                           ChatbotController.deleteSession(session.id),
@@ -129,15 +123,14 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
                                     const SizedBox(height: 4),
                                     Text(
                                       '${session.messages.length} ${l10n.chatMessagesCount} · ${DateTimeUtils.relativeTime(session.savedAt, locale: Localizations.localeOf(context).languageCode)}',
-                                      style: const TextStyle(
-                                          fontSize: 12,
-                                          color: AppColors.textSecondary),
+                                      style: TextStyle(
+                                          fontSize: 12, color: context.uiMuted),
                                     ),
                                   ],
                                 ),
                               ),
-                              const Icon(Icons.chevron_right_rounded,
-                                  color: AppColors.textHint),
+                              Icon(Icons.chevron_right_rounded,
+                                  color: context.uiMuted),
                             ],
                           ),
                         )

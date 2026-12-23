@@ -461,10 +461,10 @@ class _TransfersScreenState extends State<TransfersScreen> {
                         width: 46,
                         height: 46,
                         alignment: Alignment.topCenter,
-                        child: const Icon(
+                        child: Icon(
                           Icons.location_on_rounded,
                           size: 46,
-                          color: AppColors.accentRed,
+                          color: context.uiDanger,
                         ),
                       ),
                   ],
@@ -557,7 +557,7 @@ class _TransfersScreenState extends State<TransfersScreen> {
               _PointRow(
                 key: const ValueKey('taxi-pickup'),
                 icon: Icons.my_location_rounded,
-                iconColor: AppColors.primary,
+                iconColor: context.uiPrimary,
                 label:
                     _pickupIsCurrent ? l10n.taxiPickupCurrent : l10n.taxiPickup,
                 hint: _locating ? l10n.taxiMyLocation : l10n.taxiPickupHint,
@@ -584,7 +584,7 @@ class _TransfersScreenState extends State<TransfersScreen> {
               _PointRow(
                 key: const ValueKey('taxi-destination'),
                 icon: Icons.location_on_rounded,
-                iconColor: AppColors.accentRed,
+                iconColor: context.uiDanger,
                 label: l10n.taxiDestination,
                 hint: l10n.taxiWhereTo,
                 controller: _toCtrl,
@@ -820,7 +820,7 @@ class _StepDot extends StatelessWidget {
           : Text(
               '$number',
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: 12,
                 fontWeight: FontWeight.w800,
                 color: filled ? AppColors.white : context.uiMuted,
               ),
@@ -859,8 +859,7 @@ class _MapHint extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.touch_app_outlined,
-                size: 16, color: AppColors.primary),
+            Icon(Icons.touch_app_outlined, size: 16, color: context.uiPrimary),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
@@ -917,7 +916,7 @@ class _PointRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(label,
-                    style: TextStyle(fontSize: 11.5, color: context.uiMuted)),
+                    style: TextStyle(fontSize: 12, color: context.uiMuted)),
                 TextField(
                   controller: controller,
                   onChanged: (_) => onChanged(),
@@ -961,9 +960,8 @@ class _InfoChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: context.uiIsDark
-            ? AppColors.darkSurfaceSecondary
-            : AppColors.surfaceSecondary,
+        color:
+            context.uiIsDark ? AppColors.darkSurfaceSecondary : context.uiField,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           onTap: onTap,
@@ -973,7 +971,7 @@ class _InfoChip extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 17, color: AppColors.primary),
+                Icon(icon, size: 17, color: context.uiPrimary),
                 const SizedBox(width: 7),
                 Flexible(
                   child: Text(
@@ -1010,7 +1008,7 @@ class _PassengersChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: context.uiIsDark
               ? AppColors.darkSurfaceSecondary
-              : AppColors.surfaceSecondary,
+              : context.uiField,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Row(
@@ -1018,12 +1016,11 @@ class _PassengersChip extends StatelessWidget {
           children: [
             IconButton(
               tooltip: tooltip,
-              visualDensity: VisualDensity.compact,
               onPressed: count > 1 ? () => onChanged(count - 1) : null,
               icon: const Icon(Icons.remove_rounded, size: 18),
             ),
-            const Icon(Icons.person_outline_rounded,
-                size: 17, color: AppColors.primary),
+            Icon(Icons.person_outline_rounded,
+                size: 17, color: context.uiPrimary),
             const SizedBox(width: 3),
             Text(
               '$count',
@@ -1034,7 +1031,6 @@ class _PassengersChip extends StatelessWidget {
             ),
             IconButton(
               tooltip: tooltip,
-              visualDensity: VisualDensity.compact,
               onPressed: count < 12 ? () => onChanged(count + 1) : null,
               icon: const Icon(Icons.add_rounded, size: 18),
             ),
@@ -1068,9 +1064,8 @@ class _RideOffer extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final who = ride.driverName ?? ride.partnerName ?? ride.providerName;
-    final soft = context.uiIsDark
-        ? AppColors.darkSurfaceSecondary
-        : AppColors.surfaceSecondary;
+    final soft =
+        context.uiIsDark ? AppColors.darkSurfaceSecondary : context.uiField;
     return AppCard(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
@@ -1085,9 +1080,9 @@ class _RideOffer extends StatelessWidget {
                 backgroundColor: AppColors.primary.withValues(alpha: 0.1),
                 child: Text(
                   _initials(who),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
-                    color: AppColors.primary,
+                    color: context.uiPrimary,
                   ),
                 ),
               ),
@@ -1170,7 +1165,7 @@ class _RideOffer extends StatelessWidget {
                         Text(
                           ride.vehicleType.toUpperCase(),
                           style: TextStyle(
-                            fontSize: 10.5,
+                            fontSize: 12,
                             letterSpacing: 1,
                             fontWeight: FontWeight.w700,
                             color: context.uiMuted,
@@ -1192,8 +1187,7 @@ class _RideOffer extends StatelessWidget {
                         '${l10n.carBagsCount(ride.maxLuggage)} · '
                         '${l10n.transferMinutes(ride.durationMinutes)}',
                         maxLines: 2,
-                        style:
-                            TextStyle(fontSize: 11.5, color: context.uiMuted),
+                        style: TextStyle(fontSize: 12, color: context.uiMuted),
                       ),
                     ],
                   ),
@@ -1220,15 +1214,15 @@ class _RideOffer extends StatelessWidget {
                 child: Text(
                   '${l10n.transferRidePriceNote}\n'
                   '${l10n.transferPassengersCount(passengers)}',
-                  style: TextStyle(fontSize: 11.5, color: context.uiMuted),
+                  style: TextStyle(fontSize: 12, color: context.uiMuted),
                 ),
               ),
               CurrencyAmountText(
                 amount: ride.priceUSD,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: 22,
-                  color: AppColors.primary,
+                  color: context.uiPrimary,
                 ),
               ),
             ],
@@ -1251,20 +1245,9 @@ class _EmptyRides extends StatelessWidget {
   const _EmptyRides({required this.message});
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 12),
-        child: Column(
-          children: [
-            const Icon(Icons.local_taxi_rounded,
-                color: AppColors.primary, size: 40),
-            const SizedBox(height: 10),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: context.uiMuted),
-            ),
-          ],
-        ),
+  Widget build(BuildContext context) => AppEmptyState(
+        icon: Icons.local_taxi_rounded,
+        title: message,
       );
 }
 
@@ -1406,7 +1389,7 @@ class TaxiBookingConfirmedScreen extends StatelessWidget {
       provider: AppIconLabel(
         icon: Icons.storefront_rounded,
         text: ride.partnerName ?? ride.providerName,
-        color: AppColors.primary,
+        color: context.uiPrimary,
       ),
       extra: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

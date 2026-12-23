@@ -350,7 +350,7 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
                       children: [
                         Text(l10n.flightBookingReferenceLabel,
                             style: const TextStyle(
-                                color: AppColors.textSecondary, fontSize: 11)),
+                                color: AppColors.textSecondary, fontSize: 12)),
                         Text(confirmation.reference,
                             style: const TextStyle(
                                 color: AppColors.textPrimary,
@@ -365,7 +365,7 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
                       Text(
                         CheckoutLabels(l10n).travellerPrice(travelers.length),
                         style: const TextStyle(
-                            color: AppColors.textSecondary, fontSize: 11),
+                            color: AppColors.textSecondary, fontSize: 12),
                       ),
                       Text(
                         checkoutMoney(
@@ -591,7 +591,7 @@ class FlightTicketCard extends StatelessWidget {
                         _seatClassLabel(seatClass, l10n).toUpperCase(),
                         style: const TextStyle(
                           color: AppColors.white,
-                          fontSize: 10,
+                          fontSize: 12,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.5,
                         ),
@@ -884,7 +884,7 @@ class _TicketRoutePoint extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: AppColors.textSecondary,
-              fontSize: 11,
+              fontSize: 12,
             ),
           ),
         ],
@@ -915,7 +915,7 @@ class _TicketDetail extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: AppColors.textSecondary,
-              fontSize: 10,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -948,7 +948,7 @@ class _TicketFlightLine extends StatelessWidget {
             duration,
             style: const TextStyle(
               color: AppColors.textSecondary,
-              fontSize: 11,
+              fontSize: 12,
             ),
           ),
           const SizedBox(height: 5),
@@ -1104,7 +1104,7 @@ class _ConfirmationError extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(Icons.error_outline_rounded,
-                color: AppColors.accentRed, size: 52),
+                color: AppColors.darkDanger, size: 52),
             const SizedBox(height: 16),
             Text(
               message,
@@ -1122,6 +1122,8 @@ class _ConfirmationError extends StatelessWidget {
               onPressed: onBack,
               child: Text(l10n.flightBackToHome),
               variant: AppButtonVariant.text,
+              style:
+                  TextButton.styleFrom(foregroundColor: AppColors.darkPrimary),
             ),
           ],
         ),

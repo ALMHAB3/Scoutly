@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/currency_service.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../global_widgets/ui/ui.dart';
 
 class CurrencyScreen extends StatelessWidget {
   const CurrencyScreen({super.key});
@@ -32,17 +33,17 @@ class CurrencyScreen extends StatelessWidget {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? AppColors.primarySurface
+                          ? context.uiTint
                           : (isDark
                               ? AppColors.darkSurface
-                              : AppColors.surface),
+                              : context.uiSurface),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                           color: isSelected
                               ? AppColors.primary
                               : (isDark
                                   ? AppColors.darkBorder
-                                  : AppColors.border),
+                                  : context.uiBorder),
                           width: isSelected ? 2 : 1),
                     ),
                     child: Row(
@@ -56,9 +57,9 @@ class CurrencyScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(10)),
                           child: Text(
                             c.code == 'LYD' && !isArabic ? 'LYD' : c.symbol,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w800,
-                              color: AppColors.primary,
+                              color: context.uiPrimary,
                             ),
                           ),
                         ),
@@ -74,25 +75,25 @@ class CurrencyScreen extends StatelessWidget {
                                     fontSize: 15)),
                             Text(
                               isArabic ? c.nameAr : c.nameEn,
-                              style: const TextStyle(
-                                color: AppColors.textSecondary,
+                              style: TextStyle(
+                                color: context.uiMuted,
                                 fontSize: 12,
                               ),
                             ),
                             if (c.code == 'LYD')
                               Text(
                                 AppLocalizations.of(context).lydFixedRate,
-                                style: const TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontSize: 11,
+                                style: TextStyle(
+                                  color: context.uiMuted,
+                                  fontSize: 12,
                                 ),
                               ),
                           ],
                         ),
                         const Spacer(),
                         if (isSelected)
-                          const Icon(Icons.check_circle_rounded,
-                              color: AppColors.primary),
+                          Icon(Icons.check_circle_rounded,
+                              color: context.uiPrimary),
                       ],
                     ),
                   ),

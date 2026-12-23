@@ -104,7 +104,7 @@ class FlightBookingFlowHeader extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: complete || active
                               ? AppColors.primary
-                              : AppColors.border,
+                              : context.uiBorder,
                           borderRadius: BorderRadius.circular(3),
                         ),
                       ),
@@ -112,11 +112,11 @@ class FlightBookingFlowHeader extends StatelessWidget {
                       Row(
                         children: [
                           if (complete)
-                            const Icon(Icons.check_circle_rounded,
-                                size: 12, color: AppColors.primary)
+                            Icon(Icons.check_circle_rounded,
+                                size: 12, color: context.uiPrimary)
                           else if (active)
-                            const Icon(Icons.circle,
-                                size: 11, color: AppColors.primary)
+                            Icon(Icons.circle,
+                                size: 11, color: context.uiPrimary)
                           else
                             const SizedBox(width: 11),
                           const SizedBox(width: 4),
@@ -127,9 +127,9 @@ class FlightBookingFlowHeader extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: active || complete
-                                    ? AppColors.textPrimary
-                                    : AppColors.textHint,
-                                fontSize: 10,
+                                    ? context.uiInk
+                                    : context.uiMuted,
+                                fontSize: 12,
                                 fontWeight: active || complete
                                     ? FontWeight.w700
                                     : FontWeight.w500,
@@ -317,7 +317,7 @@ class CheckoutScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: context.uiPageBackground,
         body: SafeArea(
           child: Column(
             children: [
@@ -374,9 +374,9 @@ class _CheckoutFooterState extends State<CheckoutFooter> {
 
   @override
   Widget build(BuildContext context) => Container(
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          border: Border(top: BorderSide(color: AppColors.border)),
+        decoration: BoxDecoration(
+          color: context.uiSurface,
+          border: Border(top: BorderSide(color: context.uiBorder)),
         ),
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
         child: Center(
@@ -391,15 +391,15 @@ class _CheckoutFooterState extends State<CheckoutFooter> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(widget.total,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 19,
-                              color: AppColors.textPrimary,
+                              color: context.uiInk,
                               fontWeight: FontWeight.w800)),
                       Text(widget.caption,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              color: AppColors.textHint, fontSize: 9)),
+                          style:
+                              TextStyle(color: context.uiMuted, fontSize: 12)),
                     ],
                   ),
                 ),
@@ -448,10 +448,10 @@ class CheckoutIconTile extends StatelessWidget {
         width: 32,
         height: 32,
         decoration: BoxDecoration(
-          color: AppColors.primarySurface,
+          color: context.uiTint,
           borderRadius: BorderRadius.circular(9),
         ),
-        child: Icon(icon, color: AppColors.primary, size: 16),
+        child: Icon(icon, color: context.uiPrimary, size: 16),
       );
 }
 
@@ -474,9 +474,7 @@ class CheckoutDataRow extends StatelessWidget {
             Expanded(
               child: Text(label,
                   style: TextStyle(
-                    color: emphasis
-                        ? AppColors.textPrimary
-                        : AppColors.textSecondary,
+                    color: emphasis ? context.uiInk : context.uiMuted,
                     fontSize: emphasis ? 14 : 11,
                     fontWeight: emphasis ? FontWeight.w800 : FontWeight.w500,
                   )),
@@ -486,7 +484,7 @@ class CheckoutDataRow extends StatelessWidget {
               child: Text(value,
                   textAlign: TextAlign.end,
                   style: TextStyle(
-                    color: emphasis ? AppColors.primary : AppColors.textPrimary,
+                    color: emphasis ? context.uiPrimary : context.uiInk,
                     fontSize: emphasis ? 17 : 11,
                     fontWeight: FontWeight.w700,
                   )),
@@ -503,13 +501,11 @@ class CheckoutEmptyPanel extends StatelessWidget {
   Widget build(BuildContext context) => CheckoutPanel(
         child: Row(
           children: [
-            const Icon(Icons.info_outline_rounded,
-                size: 18, color: AppColors.textHint),
+            Icon(Icons.info_outline_rounded, size: 18, color: context.uiMuted),
             const SizedBox(width: 9),
             Expanded(
               child: Text(message,
-                  style: const TextStyle(
-                      color: AppColors.textSecondary, fontSize: 12)),
+                  style: TextStyle(color: context.uiMuted, fontSize: 12)),
             ),
           ],
         ),
@@ -531,7 +527,7 @@ class CheckoutRouteCaption extends StatelessWidget {
             child: Text(
               '${flight.originCode}  →  ${flight.destinationCode}',
               style: TextStyle(
-                color: AppColors.textSecondary,
+                color: context.uiMuted,
                 fontSize: compact ? 11 : 10,
                 fontWeight: FontWeight.w600,
               ),
@@ -539,9 +535,9 @@ class CheckoutRouteCaption extends StatelessWidget {
           ),
           Text(
             '${flight.duration} · ${checkoutShortDate(flight.departureTime)}',
-            style: const TextStyle(
-                color: AppColors.textHint,
-                fontSize: 10,
+            style: TextStyle(
+                color: context.uiMuted,
+                fontSize: 12,
                 fontWeight: FontWeight.w500),
           ),
         ],
@@ -581,28 +577,28 @@ class CheckoutValueLine extends StatelessWidget {
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
-              style: const TextStyle(color: AppColors.textHint, fontSize: 10)),
+          Text(label, style: TextStyle(color: context.uiMuted, fontSize: 12)),
           const SizedBox(height: 3),
           Text(
             value.isEmpty ? '—' : value,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-                color: AppColors.textPrimary,
+            style: TextStyle(
+                color: context.uiInk,
                 fontWeight: FontWeight.w600,
-                fontSize: 11),
+                fontSize: 12),
           ),
         ],
       );
 }
 
-InputDecoration checkoutInputDecoration(String label, IconData icon) =>
+InputDecoration checkoutInputDecoration(
+        BuildContext context, String label, IconData icon) =>
     InputDecoration(
       labelText: label,
       prefixIcon: Icon(icon, size: 17),
       filled: true,
-      fillColor: AppColors.surfaceSecondary,
+      fillColor: context.uiField,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(11),
@@ -610,11 +606,11 @@ InputDecoration checkoutInputDecoration(String label, IconData icon) =>
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(11),
-        borderSide: const BorderSide(color: AppColors.border),
+        borderSide: BorderSide(color: context.uiBorder),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(11),
-        borderSide: const BorderSide(color: AppColors.primary),
+        borderSide: BorderSide(color: context.uiPrimary),
       ),
     );
 

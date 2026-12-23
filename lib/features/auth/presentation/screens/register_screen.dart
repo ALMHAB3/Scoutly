@@ -202,7 +202,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         hintStyle: GoogleFonts.poppins(fontSize: 13, color: AppColors.authHint),
         errorText: _phoneErr,
         errorStyle:
-            GoogleFonts.poppins(fontSize: 11, color: AppColors.authError),
+            GoogleFonts.poppins(fontSize: 12, color: AppColors.authError),
         prefixIcon: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -283,7 +283,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           const SizedBox(height: 8),
           Text(
             AppLocalizations.of(context).addProfilePhotoOptional,
-            style: GoogleFonts.poppins(fontSize: 11, color: AppColors.authHint),
+            style: GoogleFonts.poppins(fontSize: 12, color: AppColors.authHint),
           ),
           const SizedBox(height: 12),
           AuthTitle(
@@ -371,12 +371,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     TextSpan(
                       text: AppLocalizations.of(context).agreeToThe,
                       style: GoogleFonts.poppins(
-                          fontSize: 11.5, color: AppColors.authHint),
+                          fontSize: 12, color: AppColors.authHint),
                       children: [
                         TextSpan(
                           text: AppLocalizations.of(context).termsOfService,
                           style: GoogleFonts.poppins(
-                              fontSize: 11.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: AppColors.authNavy),
                         ),
@@ -389,7 +389,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         TextSpan(
                           text: AppLocalizations.of(context).privacyPolicy,
                           style: GoogleFonts.poppins(
-                              fontSize: 11.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: AppColors.authNavy),
                         ),
@@ -407,7 +407,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 padding: const EdgeInsetsDirectional.only(top: 4, start: 30),
                 child: Text(_termsErr!,
                     style: GoogleFonts.poppins(
-                        fontSize: 11, color: AppColors.authError)),
+                        fontSize: 12, color: AppColors.authError)),
               ),
             ),
           const SizedBox(height: 18),
@@ -523,7 +523,7 @@ class _StrengthBar extends StatelessWidget {
                   Text(
                     labels[score],
                     style: GoogleFonts.poppins(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w500,
                         color: color),
                   ),

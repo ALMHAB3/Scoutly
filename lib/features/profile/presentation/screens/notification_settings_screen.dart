@@ -104,7 +104,7 @@ class _NotificationSettingsScreenState
                   decoration: BoxDecoration(
                       color: color.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12)),
-                  child: Icon(icon, color: color, size: 20),
+                  child: Icon(icon, color: context.uiAccent(color), size: 20),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -115,14 +115,14 @@ class _NotificationSettingsScreenState
                           style: const TextStyle(
                               fontWeight: FontWeight.w600, fontSize: 14)),
                       Text(subtitle,
-                          style: const TextStyle(
-                              color: AppColors.textSecondary, fontSize: 12)),
+                          style:
+                              TextStyle(color: context.uiMuted, fontSize: 12)),
                     ],
                   ),
                 ),
                 Switch(
                   value: value,
-                  activeThumbColor: color,
+                  activeThumbColor: context.uiAccent(color),
                   onChanged: (v) {
                     onChanged(v);
                     _save(key, v);

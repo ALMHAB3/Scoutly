@@ -185,8 +185,8 @@ class AdminPartnersManagementState extends State<AdminPartnersManagement> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     if (_loading && _partners.isEmpty) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
+      return Center(
+        child: CircularProgressIndicator(color: context.uiPrimary),
       );
     }
     if (_error != null && _partners.isEmpty) {
@@ -321,7 +321,7 @@ class _LegacyAttractionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final statusColor =
-        partner.isActive ? AppColors.accentGreen : AppColors.textSecondary;
+        partner.isActive ? AppColors.accentGreen : context.uiMuted;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -331,10 +331,10 @@ class _LegacyAttractionCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const CircleAvatar(
-                  backgroundColor: AppColors.primarySurface,
+                CircleAvatar(
+                  backgroundColor: context.uiTint,
                   child:
-                      Icon(Icons.attractions_rounded, color: AppColors.primary),
+                      Icon(Icons.attractions_rounded, color: context.uiPrimary),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -446,7 +446,7 @@ class _PartnerCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final statusColor =
-        partner.isActive ? AppColors.accentGreen : AppColors.textSecondary;
+        partner.isActive ? AppColors.accentGreen : context.uiMuted;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -457,10 +457,10 @@ class _PartnerCard extends StatelessWidget {
             Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: AppColors.primarySurface,
+                  backgroundColor: context.uiTint,
                   child: Icon(
                     _serviceIcon(partner.serviceType),
-                    color: AppColors.primary,
+                    color: context.uiPrimary,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -575,10 +575,10 @@ class _PartnerEmptyState extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 72),
         child: Column(
           children: [
-            const Icon(
+            Icon(
               Icons.business_outlined,
               size: 44,
-              color: AppColors.textSecondary,
+              color: context.uiMuted,
             ),
             const SizedBox(height: 12),
             Text(text, textAlign: TextAlign.center),

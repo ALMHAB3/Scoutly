@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../global_widgets/app_network_image.dart';
 import '../../../../models/attraction_model.dart';
+import '../../../../global_widgets/ui/ui.dart';
 
 /// Landmark cards that move on by one card every few seconds and start over
 /// at the end. The movement waits while the user scrolls the cards, and does
@@ -114,10 +115,10 @@ class _HomeMonumentsCarouselState extends State<HomeMonumentsCarousel> {
                               monument.displayName(languageCode),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.homeText,
+                                color: context.uiInk,
                               ),
                             ),
                             const SizedBox(height: 3),
@@ -125,9 +126,9 @@ class _HomeMonumentsCarouselState extends State<HomeMonumentsCarousel> {
                               monument.displayLocation(languageCode),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
-                                color: AppColors.textSecondary,
+                                color: context.uiMuted,
                               ),
                             ),
                           ],

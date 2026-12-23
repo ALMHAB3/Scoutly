@@ -229,7 +229,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
       return Scaffold(
         backgroundColor: Theme.of(context).brightness == Brightness.dark
             ? AppColors.darkBackground
-            : AppColors.background,
+            : context.uiPageBackground,
         bottomNavigationBar: isWide ? null : _mobileNavigation(l10n),
         body: SafeArea(
           child: Row(
@@ -262,10 +262,10 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
       width: 248,
       padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSurface : AppColors.surface,
+        color: isDark ? AppColors.darkSurface : context.uiSurface,
         border: Border(
           right: BorderSide(
-            color: isDark ? AppColors.darkBorder : AppColors.border,
+            color: isDark ? AppColors.darkBorder : context.uiBorder,
           ),
         ),
       ),
@@ -286,7 +286,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                     Text(l10n.partnerWorkspaceLabel,
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          fontSize: 11,
+                          fontSize: 12,
                         )),
                   ],
                 ),
@@ -306,13 +306,13 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
           _navItem(l10n.partnerCustomers, Icons.people_outline_rounded,
               _PartnerSection.customers),
           const Spacer(),
-          Divider(color: isDark ? AppColors.darkBorder : AppColors.divider),
+          Divider(color: isDark ? AppColors.darkBorder : context.uiBorder),
           CircleAvatar(
             radius: 18,
-            backgroundColor: AppColors.primarySurface,
+            backgroundColor: context.uiTint,
             child: Text(name.isEmpty ? 'Z' : name[0].toUpperCase(),
-                style: const TextStyle(
-                    color: AppColors.primary, fontWeight: FontWeight.w800)),
+                style: TextStyle(
+                    color: context.uiPrimary, fontWeight: FontWeight.w800)),
           ),
         ],
       ),
@@ -336,12 +336,12 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
               Icon(icon,
                   size: 20,
                   color: selected
-                      ? AppColors.primary
+                      ? context.uiPrimary
                       : Theme.of(context).colorScheme.onSurfaceVariant),
               const SizedBox(width: 12),
               Text(label,
                   style: TextStyle(
-                    color: selected ? AppColors.primary : null,
+                    color: selected ? context.uiPrimary : null,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   )),
             ],
@@ -377,10 +377,10 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
       height: 72,
       padding: EdgeInsets.symmetric(horizontal: isWide ? 32 : 18),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSurface : AppColors.surface,
+        color: isDark ? AppColors.darkSurface : context.uiSurface,
         border: Border(
           bottom: BorderSide(
-              color: isDark ? AppColors.darkBorder : AppColors.border),
+              color: isDark ? AppColors.darkBorder : context.uiBorder),
         ),
       ),
       child: Row(
@@ -430,15 +430,13 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
 
   Widget _content(AppLocalizations l10n, bool isWide) {
     if (_loading && _dashboard == null) {
-      return const Center(
-          child: CircularProgressIndicator(color: AppColors.primary));
+      return Center(child: CircularProgressIndicator(color: context.uiPrimary));
     }
     if (_error != null && _dashboard == null) {
       return _errorState(l10n.partnerLoadFailed);
     }
     if (_loadingSection) {
-      return const Center(
-          child: CircularProgressIndicator(color: AppColors.primary));
+      return Center(child: CircularProgressIndicator(color: context.uiPrimary));
     }
     if (_error != null) return _errorState(l10n.partnerLoadFailed);
     return SingleChildScrollView(
@@ -625,8 +623,8 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                 child: Text(status,
                     style: TextStyle(
                         color: listing.active
-                            ? AppColors.accentGreen
-                            : AppColors.accentOrange,
+                            ? context.uiSuccess
+                            : context.uiWarning,
                         fontSize: 12,
                         fontWeight: FontWeight.w700)),
               ),
@@ -927,8 +925,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
       return items.isEmpty ? null : items.join(', ');
     }
     if (value is double && !value.isFinite) return null;
-    final text =
-        value is bool
+    final text = value is bool
         ? (value
             ? AppLocalizations.of(context).commonYes
             : AppLocalizations.of(context).commonNo)
@@ -1045,10 +1042,10 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const CircleAvatar(
-                backgroundColor: AppColors.primarySurface,
+            CircleAvatar(
+                backgroundColor: context.uiTint,
                 child:
-                    Icon(Icons.book_online_outlined, color: AppColors.primary)),
+                    Icon(Icons.book_online_outlined, color: context.uiPrimary)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -1140,7 +1137,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                         child: Row(
                           children: [
                             CircleAvatar(
-                              backgroundColor: AppColors.primarySurface,
+                              backgroundColor: context.uiTint,
                               child: Text(customer.name.isEmpty
                                   ? '?'
                                   : customer.name[0].toUpperCase()),
@@ -1161,8 +1158,8 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                               ),
                             ),
                             Text('${customer.reservationCount}',
-                                style: const TextStyle(
-                                    color: AppColors.primary,
+                                style: TextStyle(
+                                    color: context.uiPrimary,
                                     fontWeight: FontWeight.w800)),
                           ],
                         ),
@@ -1690,7 +1687,7 @@ class _PartnerListingDialogState extends State<_PartnerListingDialog> {
               aircraft.seatLayout,
             ),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: context.uiMuted,
                 ),
           ),
         ],
@@ -2209,14 +2206,13 @@ class _PartnerListingDialogState extends State<_PartnerListingDialog> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? AppColors.darkSurfaceSecondary
-                      : AppColors.surfaceSecondary,
+                  color:
+                      isDark ? AppColors.darkSurfaceSecondary : context.uiField,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: field.hasError
                         ? Theme.of(context).colorScheme.error
-                        : (isDark ? AppColors.darkBorder : AppColors.border),
+                        : (isDark ? AppColors.darkBorder : context.uiBorder),
                   ),
                 ),
                 child: Row(
@@ -2225,9 +2221,7 @@ class _PartnerListingDialogState extends State<_PartnerListingDialog> {
                       pin == null
                           ? Icons.location_off_outlined
                           : Icons.location_on_rounded,
-                      color: pin == null
-                          ? AppColors.textSecondary
-                          : AppColors.accentRed,
+                      color: pin == null ? context.uiMuted : context.uiDanger,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -2547,11 +2541,10 @@ class _PartnerListingDialogState extends State<_PartnerListingDialog> {
       );
     }
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final borderColor = isDark ? AppColors.darkBorder : AppColors.border;
+    final borderColor = isDark ? AppColors.darkBorder : context.uiBorder;
     return InputDecoration(
       filled: true,
-      fillColor:
-          isDark ? AppColors.darkSurfaceSecondary : AppColors.surfaceSecondary,
+      fillColor: isDark ? AppColors.darkSurfaceSecondary : context.uiField,
       labelText: labelText,
       helperText: helperText,
       hintText: hintText,
@@ -2931,8 +2924,8 @@ class _PartnerListingDialogState extends State<_PartnerListingDialog> {
       TextSpan(text: value.substring(0, start)),
       TextSpan(
         text: value.substring(start, end),
-        style: const TextStyle(
-          color: AppColors.primary,
+        style: TextStyle(
+          color: context.uiPrimary,
           fontWeight: FontWeight.w800,
         ),
       ),
@@ -3221,7 +3214,7 @@ class _MetricCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, color: color),
+              Icon(icon, color: context.uiAccent(color)),
               const SizedBox(height: 14),
               amount == null
                   ? Text(value,

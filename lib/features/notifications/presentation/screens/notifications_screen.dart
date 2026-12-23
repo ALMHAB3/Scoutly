@@ -54,38 +54,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           final earlier =
               _store.all.where((notification) => notification.isRead).toList();
           if (unread.isEmpty && earlier.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.notifications_none_rounded,
-                      size: 46,
-                      color: isDark
-                          ? AppColors.darkTextSecondary
-                          : AppColors.textSecondary,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      l10n.notifEmptyTitle,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      l10n.notifEmptyHint,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: isDark
-                                ? AppColors.darkTextSecondary
-                                : AppColors.textSecondary,
-                          ),
-                    ),
-                  ],
-                ),
-              ),
+            return AppEmptyState(
+              icon: Icons.notifications_none_rounded,
+              title: l10n.notifEmptyTitle,
+              body: l10n.notifEmptyHint,
             );
           }
 
@@ -112,7 +84,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                           color: isDark
                               ? AppColors.darkTextSecondary
-                              : AppColors.textSecondary,
+                              : context.uiMuted,
                           fontWeight: FontWeight.w700,
                         ),
                   ),
@@ -162,16 +134,14 @@ class _NotificationCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final iconColor = _iconColor(notification.kind);
+    final iconColor = context.uiAccent(_iconColor(notification.kind));
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
         color: notification.isRead
-            ? (isDark ? AppColors.darkSurface : AppColors.surface)
-            : (isDark
-                ? AppColors.darkSurfaceSecondary
-                : AppColors.primarySurface),
+            ? (isDark ? AppColors.darkSurface : context.uiSurface)
+            : (isDark ? AppColors.darkSurfaceSecondary : context.uiTint),
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -181,7 +151,7 @@ class _NotificationCard extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: isDark ? AppColors.darkBorder : AppColors.border,
+                color: isDark ? AppColors.darkBorder : context.uiBorder,
               ),
             ),
             child: Row(
@@ -206,7 +176,7 @@ class _NotificationCard extends StatelessWidget {
                         style: TextStyle(
                           color: isDark
                               ? AppColors.darkTextPrimary
-                              : AppColors.textPrimary,
+                              : context.uiInk,
                           fontWeight: notification.isRead
                               ? FontWeight.w600
                               : FontWeight.w800,
@@ -220,7 +190,7 @@ class _NotificationCard extends StatelessWidget {
                         style: TextStyle(
                           color: isDark
                               ? AppColors.darkTextSecondary
-                              : AppColors.textSecondary,
+                              : context.uiMuted,
                           height: 1.35,
                         ),
                       ),
@@ -230,7 +200,7 @@ class _NotificationCard extends StatelessWidget {
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: isDark
                                   ? AppColors.darkTextSecondary
-                                  : AppColors.textSecondary,
+                                  : context.uiMuted,
                             ),
                       ),
                     ],
@@ -238,10 +208,10 @@ class _NotificationCard extends StatelessWidget {
                 ),
                 if (!notification.isRead) ...[
                   const SizedBox(width: 8),
-                  const Icon(
+                  Icon(
                     Icons.circle,
                     size: 9,
-                    color: AppColors.primary,
+                    color: context.uiPrimary,
                   ),
                 ],
               ],

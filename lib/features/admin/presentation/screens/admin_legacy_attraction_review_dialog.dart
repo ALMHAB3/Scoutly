@@ -102,7 +102,7 @@ class _AdminLegacyAttractionReviewDialogState
                           Card(
                             color: isDark
                                 ? AppColors.darkSurfaceSecondary
-                                : AppColors.surfaceSecondary,
+                                : context.uiField,
                             child: Padding(
                               padding: const EdgeInsets.all(14),
                               child: Column(

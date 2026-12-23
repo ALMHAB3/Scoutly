@@ -11,6 +11,7 @@ import 'chat_history_screen.dart';
 import '../widgets/package_card.dart';
 import '../widgets/scoutly_bot_avatar.dart';
 import 'package_checkout_screen.dart';
+import '../../../../global_widgets/ui/ui.dart';
 
 class ChatbotScreen extends StatefulWidget {
   const ChatbotScreen({super.key});
@@ -119,8 +120,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                   listenable: _chatCtrl,
                   builder: (_, __) {
                     final down = _chatCtrl.errorMessage != null;
-                    final color =
-                        down ? AppColors.accentRed : AppColors.accentGreen;
+                    final color = down ? context.uiDanger : context.uiSuccess;
                     return Row(
                       children: [
                         Container(
@@ -134,7 +134,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                             down
                                 ? l10n.chatUnavailableStatus
                                 : l10n.chatOnlineStatus,
-                            style: TextStyle(fontSize: 11, color: color)),
+                            style: TextStyle(fontSize: 12, color: color)),
                       ],
                     );
                   },
@@ -302,13 +302,13 @@ class _QuickPrompts extends StatelessWidget {
       ),
     ];
     return Container(
-      height: 46,
+      height: 56,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSurface : AppColors.surface,
+        color: isDark ? AppColors.darkSurface : context.uiSurface,
         border: Border(
             bottom: BorderSide(
-                color: isDark ? AppColors.darkBorder : AppColors.divider)),
+                color: isDark ? AppColors.darkBorder : context.uiBorder)),
       ),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
@@ -316,11 +316,12 @@ class _QuickPrompts extends StatelessWidget {
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (_, i) => Center(
           child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
             onTap: isLoading ? null : () => onTap(prompts[i].$2),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: AppColors.primarySurface,
+                color: context.uiTint,
                 borderRadius: BorderRadius.circular(20),
                 border:
                     Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
@@ -328,9 +329,9 @@ class _QuickPrompts extends StatelessWidget {
               child: Opacity(
                 opacity: isLoading ? 0.5 : 1,
                 child: Text(prompts[i].$1,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.primary,
+                        color: context.uiPrimary,
                         fontWeight: FontWeight.w600)),
               ),
             ),
@@ -379,7 +380,7 @@ class _MessageBubble extends StatelessWidget {
         style: TextStyle(
           color: isUser
               ? AppColors.white
-              : (isDark ? AppColors.darkTextPrimary : AppColors.textPrimary),
+              : (isDark ? AppColors.darkTextPrimary : context.uiInk),
           fontSize: 14,
           height: 1.5,
         ),
@@ -491,10 +492,10 @@ class _ChatInputBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSurface : AppColors.surface,
+        color: isDark ? AppColors.darkSurface : context.uiSurface,
         border: Border(
             top: BorderSide(
-                color: isDark ? AppColors.darkBorder : AppColors.divider)),
+                color: isDark ? AppColors.darkBorder : context.uiBorder)),
       ),
       child: SafeArea(
         top: false,
@@ -503,12 +504,11 @@ class _ChatInputBar extends StatelessWidget {
             Expanded(
               child: Container(
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? AppColors.darkSurfaceSecondary
-                      : AppColors.surfaceSecondary,
+                  color:
+                      isDark ? AppColors.darkSurfaceSecondary : context.uiField,
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(
-                      color: isDark ? AppColors.darkBorder : AppColors.border),
+                      color: isDark ? AppColors.darkBorder : context.uiBorder),
                 ),
                 child: TextField(
                   controller: controller,
@@ -579,8 +579,8 @@ class _ReplyFailedNotice extends StatelessWidget {
           ),
           child: Row(
             children: [
-              const Icon(Icons.error_outline_rounded,
-                  color: AppColors.accentRed, size: 20),
+              Icon(Icons.error_outline_rounded,
+                  color: context.uiDanger, size: 20),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(message,
