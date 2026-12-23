@@ -463,6 +463,7 @@ class ApiService {
     required String email,
     required String phone,
     required String password,
+    String? username,
     XFile? photo,
   }) async {
     if (useMockMode) {
@@ -473,6 +474,7 @@ class ApiService {
           name: name,
           email: email,
           phone: phone,
+          username: username,
         );
         await _saveToken('mock-token-${user.id}');
         await _saveUserLocally(user);
@@ -487,6 +489,7 @@ class ApiService {
         'phone': phone,
         'password': password,
         'password_confirmation': password,
+        if (username != null) 'username': username,
         if (photo != null) 'photo': await _profilePhotoPart(photo),
       });
       final res = await _dio.post('/auth/register',

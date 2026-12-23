@@ -488,6 +488,33 @@ class PostgresMigrationIntegrationTest {
     }
 
     @Test
+    void registrationSavesTheUserNameAndATakenOneCreatesNoAccount() throws Exception {
+        String name = "r" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        String email = UUID.randomUUID() + "@example.invalid";
+        http.perform(signUp(email).param("username", name.toUpperCase(java.util.Locale.ROOT)))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.user.username").value(name));
+
+        String second = UUID.randomUUID() + "@example.invalid";
+        http.perform(signUp(second).param("username", name)).andExpect(status().isConflict());
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT count(*) FROM users WHERE email = ?", Integer.class, second));
+        // The same visitor can sign up again without the taken name.
+        http.perform(signUp(second)).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.user.username").isEmpty());
+    }
+
+    private static org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder
+            signUp(String email) {
+        var request = multipart("/api/auth/register");
+        request.param("name", "New Customer").param("email", email).param("phone", "123456789")
+                .param("password", "test-password-123")
+                .param("password_confirmation", "test-password-123");
+        // Its own address, so that other tests do not use up the hourly limit.
+        request.with(r -> { r.setRemoteAddr("192.0.2.77"); return r; });
+        return request;
+    }
+
+    @Test
     void userNameIsSavedOnceAndATakenOneChangesNothing() throws Exception {
         String name = "u" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
         http.perform(multipart("/api/profile").header("Authorization", "Bearer " + token)

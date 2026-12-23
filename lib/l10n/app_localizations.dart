@@ -932,6 +932,12 @@ abstract class AppLocalizations {
   /// **'اسم المستخدم'**
   String get usernameLabel;
 
+  /// No description provided for @usernameOptionalHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم المستخدم (اختياري)'**
+  String get usernameOptionalHint;
+
   /// No description provided for @usernameRules.
   ///
   /// In ar, this message translates to:

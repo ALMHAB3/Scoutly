@@ -436,6 +436,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get usernameLabel => 'اسم المستخدم';
 
   @override
+  String get usernameOptionalHint => 'اسم المستخدم (اختياري)';
+
+  @override
   String get usernameRules =>
       'من 3 إلى 20: حروف إنجليزية وأرقام و _ ، ويبدأ بحرف.';
 

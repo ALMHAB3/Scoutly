@@ -441,6 +441,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usernameLabel => 'Username';
 
   @override
+  String get usernameOptionalHint => 'Username (optional)';
+
+  @override
   String get usernameRules =>
       '3 to 20 characters: English letters, numbers and _, starting with a letter.';
 

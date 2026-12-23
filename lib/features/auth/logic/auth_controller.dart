@@ -45,6 +45,7 @@ class AuthController extends ChangeNotifier {
     required String email,
     required String phone,
     required String password,
+    String? username,
     XFile? photo,
   }) {
     return _run(() async {
@@ -53,6 +54,7 @@ class AuthController extends ChangeNotifier {
           email: email,
           phone: phone,
           password: password,
+          username: username,
           photo: photo);
       if (r.isSuccess) {
         currentUser = r.data;
