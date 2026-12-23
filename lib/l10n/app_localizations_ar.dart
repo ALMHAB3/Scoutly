@@ -440,7 +440,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get usernameRules =>
-      'من 3 إلى 20: حروف إنجليزية وأرقام و _ ، ويبدأ بحرف.';
+      'من 4 إلى 20: حروف إنجليزية وأرقام، والعلامة الوحيدة المسموحة _ ، ويبدأ بحرف.';
 
   @override
   String get usernameTaken => 'اسم المستخدم محجوز. جرّب اسماً آخر.';

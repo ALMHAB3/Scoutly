@@ -1554,7 +1554,7 @@ class ApiControllerTest {
 
         @Test
         void updateProfileRefusesAnInvalidOrNotYetSupportedUserName() {
-                for (String name : List.of("ab", "1ali", "ali saif", "علي")) {
+                for (String name : List.of("ab", "ali", "1ali", "ali saif", "ali.s", "ali-s", "علي")) {
                         ResponseStatusException invalid = assertThrows(ResponseStatusException.class,
                                         () -> controller.updateProfile("Ali", "912345678", name, null,
                                                         authenticatedRequest()));

@@ -941,7 +941,7 @@ abstract class AppLocalizations {
   /// No description provided for @usernameRules.
   ///
   /// In ar, this message translates to:
-  /// **'من 3 إلى 20: حروف إنجليزية وأرقام و _ ، ويبدأ بحرف.'**
+  /// **'من 4 إلى 20: حروف إنجليزية وأرقام، والعلامة الوحيدة المسموحة _ ، ويبدأ بحرف.'**
   String get usernameRules;
 
   /// No description provided for @usernameTaken.

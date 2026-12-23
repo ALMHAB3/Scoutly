@@ -553,7 +553,7 @@ public class ApiController {
 
     /** Mirrors the users_username_format database check. */
     private static final java.util.regex.Pattern USERNAME =
-            java.util.regex.Pattern.compile("[a-z][a-z0-9_]{2,19}");
+            java.util.regex.Pattern.compile("[a-z][a-z0-9_]{3,19}");
 
     /** Transactional, so that a refused user name leaves nothing half-saved. */
     @PostMapping("/profile")

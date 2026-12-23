@@ -445,7 +445,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get usernameRules =>
-      '3 to 20 characters: English letters, numbers and _, starting with a letter.';
+      '4 to 20 characters: English letters and numbers, with _ as the only symbol, starting with a letter.';
 
   @override
   String get usernameTaken => 'This username is taken. Try another one.';

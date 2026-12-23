@@ -16,7 +16,7 @@ $$;
 ALTER TABLE public.users ADD COLUMN IF NOT EXISTS username VARCHAR(20) NULL;
 ALTER TABLE public.users DROP CONSTRAINT IF EXISTS users_username_format;
 ALTER TABLE public.users ADD CONSTRAINT users_username_format
-    CHECK (username ~ '^[a-z][a-z0-9_]{2,19}$');
+    CHECK (username ~ '^[a-z][a-z0-9_]{3,19}$');
 CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON public.users (username);
 
 INSERT INTO public.schema_migrations (version, name)

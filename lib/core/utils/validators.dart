@@ -39,7 +39,7 @@ abstract class Validators {
     return (value) {
       final name = value?.trim() ?? '';
       if (name.isEmpty) return null;
-      return RegExp(r'^[a-zA-Z][a-zA-Z0-9_]{2,19}$').hasMatch(name)
+      return RegExp(r'^[a-zA-Z][a-zA-Z0-9_]{3,19}$').hasMatch(name)
           ? null
           : invalidMsg;
     };
