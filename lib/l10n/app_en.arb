@@ -41,6 +41,8 @@
   "quickActionHotels": "Hotels",
   "quickActionCars": "Cars",
   "quickActionAttractions": "Things to Do",
+  "comingSoon": "Soon",
+  "errorTaxiComingSoon": "Taxi service is coming soon.",
   "quickActionTransfers": "Taxi",
   "upcomingTrip": "Upcoming Trip",
   "noUpcomingTrip": "No upcoming trip yet",

@@ -344,6 +344,18 @@ abstract class AppLocalizations {
   /// **'أنشطة'**
   String get quickActionAttractions;
 
+  /// No description provided for @comingSoon.
+  ///
+  /// In ar, this message translates to:
+  /// **'قريبًا'**
+  String get comingSoon;
+
+  /// No description provided for @errorTaxiComingSoon.
+  ///
+  /// In ar, this message translates to:
+  /// **'خدمة التاكسي قريبًا.'**
+  String get errorTaxiComingSoon;
+
   /// No description provided for @quickActionTransfers.
   ///
   /// In ar, this message translates to:

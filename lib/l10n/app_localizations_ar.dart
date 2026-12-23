@@ -137,6 +137,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get quickActionAttractions => 'أنشطة';
 
   @override
+  String get comingSoon => 'قريبًا';
+
+  @override
+  String get errorTaxiComingSoon => 'خدمة التاكسي قريبًا.';
+
+  @override
   String get quickActionTransfers => 'تاكسي';
 
   @override

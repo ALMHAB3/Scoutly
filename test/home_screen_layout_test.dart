@@ -5,7 +5,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:scoutly/core/services/api_service.dart';
 import 'package:scoutly/core/services/current_location_service.dart';
 import 'package:scoutly/features/home/presentation/screens/home_screen.dart';
-import 'package:scoutly/features/transfers/presentation/screens/transfers_screen.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/routes/app_routes.dart';
 
@@ -110,7 +109,7 @@ void main() {
     expect(find.text(l10n.searchFlightsBtn), findsOneWidget);
   });
 
-  testWidgets('home hotel, car, and transfer actions open existing searches',
+  testWidgets('home hotel and car actions open searches; taxi is coming soon',
       (tester) async {
     tester.view.physicalSize = const Size(393, 852);
     tester.view.devicePixelRatio = 1;
@@ -159,10 +158,10 @@ void main() {
     await tester.ensureVisible(find.text(l10n.quickActionTransfers));
     await tester.tap(find.text(l10n.quickActionTransfers));
     await tester.pumpAndSettle();
-    expect(lastRoute?.name, AppRoutes.transfers);
-    final transferArgs = lastRoute?.arguments as TransferSearchRouteArgs;
-    expect(transferArgs.initialFromLocation, 'Misrata');
-    expect(transferArgs.initialToLocation, 'Tripoli');
+    expect(lastRoute?.name, AppRoutes.carRental,
+        reason: 'taxi is coming soon and must not open');
+    expect(find.byKey(const ValueKey('coming-soon-badge')), findsOneWidget);
+    expect(find.text(l10n.comingSoon), findsOneWidget);
   });
 }
 

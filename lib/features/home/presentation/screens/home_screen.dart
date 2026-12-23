@@ -25,6 +25,7 @@ import '../../../../routes/app_routes.dart';
 import '../widgets/scoutly_fact_buddy.dart';
 import 'packages_list_screen.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/feature_flags.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../core/tour/app_tour.dart';
 
@@ -437,7 +438,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             child: _ServiceButton(
                               icon: Icons.local_taxi_outlined,
                               label: l10n.quickActionTransfers,
-                              onTap: _openTaxi,
+                              onTap: taxiServiceEnabled ? _openTaxi : null,
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -1669,7 +1670,9 @@ class _ServiceButton extends StatefulWidget {
 
   final IconData icon;
   final String label;
-  final VoidCallback onTap;
+
+  /// Null greys the service out and marks it as coming soon.
+  final VoidCallback? onTap;
 
   @override
   State<_ServiceButton> createState() => _ServiceButtonState();
@@ -1680,8 +1683,9 @@ class _ServiceButtonState extends State<_ServiceButton> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _pressed = true),
+    final comingSoon = widget.onTap == null;
+    final button = GestureDetector(
+      onTapDown: comingSoon ? null : (_) => setState(() => _pressed = true),
       onTapCancel: () => setState(() => _pressed = false),
       onTapUp: (_) => setState(() => _pressed = false),
       onTap: widget.onTap,
@@ -1727,6 +1731,48 @@ class _ServiceButtonState extends State<_ServiceButton> {
             ],
           ),
         ),
+      ),
+    );
+    if (!comingSoon) return button;
+    return Semantics(
+      button: true,
+      enabled: false,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.topCenter,
+        children: [
+          SizedBox(
+            width: double.infinity,
+            child: ColorFiltered(
+              colorFilter: const ColorFilter.matrix(<double>[
+                0.2126, 0.7152, 0.0722, 0, 0, //
+                0.2126, 0.7152, 0.0722, 0, 0, //
+                0.2126, 0.7152, 0.0722, 0, 0, //
+                0, 0, 0, 0.5, 0, //
+              ]),
+              child: button,
+            ),
+          ),
+          PositionedDirectional(
+            top: -9,
+            child: Container(
+              key: const ValueKey('coming-soon-badge'),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(
+                color: AppColors.homePrimary,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                AppLocalizations.of(context).comingSoon,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.white,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

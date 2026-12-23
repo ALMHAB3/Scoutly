@@ -2930,6 +2930,7 @@ String? serverErrorText(String message, AppLocalizations l10n) =>
       'Unauthenticated' => l10n.errorSessionExpired,
       'BOOKING_SCHEDULE_CONFLICT' => l10n.bookingScheduleConflict,
       'FLIGHT_SCHEDULE_CONFLICT' => l10n.flightScheduleConflict,
+      'TAXI_COMING_SOON' => l10n.errorTaxiComingSoon,
       'TAXI_SCHEDULE_CONFLICT' => l10n.transferScheduleConflict,
       'CAR_SOLD_OUT' => l10n.errorCarSoldOut,
       'HOTEL_SOLD_OUT' => l10n.errorHotelSoldOut,

@@ -138,6 +138,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickActionAttractions => 'Things to Do';
 
   @override
+  String get comingSoon => 'Soon';
+
+  @override
+  String get errorTaxiComingSoon => 'Taxi service is coming soon.';
+
+  @override
   String get quickActionTransfers => 'Taxi';
 
   @override
