@@ -4930,6 +4930,24 @@ abstract class AppLocalizations {
   /// **'حذف'**
   String get adminDelete;
 
+  /// No description provided for @adminOfferTemplates.
+  ///
+  /// In ar, this message translates to:
+  /// **'قوالب جاهزة'**
+  String get adminOfferTemplates;
+
+  /// No description provided for @adminOfferTemplatesHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'برامج جاهزة لمدن ليبيا بمعالم حقيقية. اختر واحدًا، ثم أضف الرحلة وسعر الفندق واحفظه.'**
+  String get adminOfferTemplatesHint;
+
+  /// No description provided for @adminOfferTemplateAdded.
+  ///
+  /// In ar, this message translates to:
+  /// **'مضاف'**
+  String get adminOfferTemplateAdded;
+
   /// No description provided for @adminAddOffer.
   ///
   /// In ar, this message translates to:
