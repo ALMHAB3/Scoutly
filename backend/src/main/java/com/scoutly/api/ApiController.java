@@ -3144,12 +3144,29 @@ public class ApiController {
                 """, userId));
     }
 
+    /** Off = taxis are "coming soon": no new bookings, existing rides stay. */
+    private boolean taxiEnabled;
+
+    @Value("${scoutly.taxi.enabled:false}")
+    public void setTaxiEnabled(boolean enabled) {
+        this.taxiEnabled = enabled;
+    }
+
+    private void requireTaxiEnabled() {
+        if (!taxiEnabled) {
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE, "TAXI_COMING_SOON");
+        }
+    }
+
+    /** The app asks this before payment, so a closed service never charges. */
     @GetMapping("/transfers/availability")
     public Map<String, Object> transferAvailability(
             @RequestParam("pickup_time") String pickupValue,
             @RequestParam("duration_minutes") int durationMinutes,
             HttpServletRequest request) {
         long userId = requireUserId(request);
+        requireTaxiEnabled();
         validateTransferDuration(durationMinutes);
         OffsetDateTime pickupTime = dateTime(pickupValue);
         return Map.of("available",
@@ -3163,6 +3180,8 @@ public class ApiController {
         long userId = requireUserId(request);
         try {
             Long paymentAttemptId = lockSuccessfulPaymentAttempt(body, userId);
+            // A ride already paid for when the service closed is still honoured.
+            if (paymentAttemptId == null) requireTaxiEnabled();
             OffsetDateTime pickupTime = dateTime(required(body, "pickup_time"));
             int durationMinutes = integer(body.get("duration_minutes"), 0);
             validateTransferDuration(durationMinutes);

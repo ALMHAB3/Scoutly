@@ -41,6 +41,8 @@
   "quickActionHotels": "فنادق",
   "quickActionCars": "تأجير سيارات",
   "quickActionAttractions": "أنشطة",
+  "comingSoon": "قريبًا",
+  "errorTaxiComingSoon": "خدمة التاكسي قريبًا.",
   "quickActionTransfers": "تاكسي",
   "upcomingTrip": "الرحلة القادمة",
   "noUpcomingTrip": "لا توجد رحلة قادمة",

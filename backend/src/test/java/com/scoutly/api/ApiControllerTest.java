@@ -47,6 +47,7 @@ class ApiControllerTest {
 
     @BeforeEach
     void stubExistingBookingForeignKeyTargets() {
+        controller.setTaxiEnabled(true);
         controller.setLandmarkCatalogService(landmarkCatalogService);
         when(landmarkCatalogService.persistAndCanonicalize(any()))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -1142,6 +1143,21 @@ class ApiControllerTest {
         assertEquals(409, exception.getStatusCode().value());
         verify(jdbc, never()).update(contains("UPDATE bookings SET status = 'cancelled'"),
                 eq(18L), eq(7L));
+    }
+
+    @Test
+    void closedTaxiServiceRefusesBookingsBeforePayment() {
+        controller.setTaxiEnabled(false);
+        ResponseStatusException check = assertThrows(ResponseStatusException.class,
+                () -> controller.transferAvailability(
+                        "2026-11-10T10:30:00", 30, authenticatedRequest()));
+        ResponseStatusException booking = assertThrows(ResponseStatusException.class,
+                () -> controller.createTransfer(
+                        Map.of("pickup_time", "2026-11-10T10:30:00"), authenticatedRequest()));
+
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, check.getStatusCode());
+        assertEquals("TAXI_COMING_SOON", check.getReason());
+        assertEquals("TAXI_COMING_SOON", booking.getReason());
     }
 
     @Test
