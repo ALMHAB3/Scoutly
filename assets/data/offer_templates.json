@@ -137,7 +137,8 @@
     "latitude": 32.89139,
     "longitude": 13.18619
    }
-  ]
+  ],
+  "hotel_price_per_night": 60
  },
  {
   "title": "Leptis Magna Discovery Tour",
@@ -235,7 +236,8 @@
     "latitude": 32.63217,
     "longitude": 14.30883
    }
-  ]
+  ],
+  "hotel_price_per_night": 55
  },
  {
   "title": "Sabratha and Farwa Island",
@@ -303,7 +305,8 @@
     "latitude": 33.10889,
     "longitude": 11.74111
    }
-  ]
+  ],
+  "hotel_price_per_night": 50
  },
  {
   "title": "Nafusa Mountain Villages",
@@ -415,7 +418,8 @@
     "latitude": 31.868,
     "longitude": 10.9855
    }
-  ]
+  ],
+  "hotel_price_per_night": 45
  },
  {
   "title": "Ghadames, Pearl of the Desert",
@@ -483,7 +487,8 @@
     "latitude": 31.84813,
     "longitude": 11.3298
    }
-  ]
+  ],
+  "hotel_price_per_night": 50
  },
  {
   "title": "Misrata and the Roman Coast",
@@ -567,7 +572,8 @@
     "latitude": 32.63217,
     "longitude": 14.30883
    }
-  ]
+  ],
+  "hotel_price_per_night": 55
  },
  {
   "title": "Al Jufra Oases",
@@ -619,7 +625,8 @@
     "latitude": 29.12111,
     "longitude": 15.94028
    }
-  ]
+  ],
+  "hotel_price_per_night": 45
  },
  {
   "title": "Benghazi and the Ancient Harbours",
@@ -717,7 +724,8 @@
     "latitude": 32.70878,
     "longitude": 20.95475
    }
-  ]
+  ],
+  "hotel_price_per_night": 60
  },
  {
   "title": "Cyrene and Apollonia",
@@ -801,7 +809,8 @@
     "latitude": 32.90194,
     "longitude": 21.96972
    }
-  ]
+  ],
+  "hotel_price_per_night": 50
  },
  {
   "title": "Green Mountain Nature",
@@ -899,7 +908,8 @@
     "latitude": 32.84111,
     "longitude": 21.52083
    }
-  ]
+  ],
+  "hotel_price_per_night": 50
  },
  {
   "title": "Ras al-Hilal and Athrun Coast",
@@ -967,7 +977,8 @@
     "latitude": 32.8667,
     "longitude": 22.2667
    }
-  ]
+  ],
+  "hotel_price_per_night": 45
  },
  {
   "title": "Tobruk and the Gulf of Bomba",
@@ -1031,7 +1042,8 @@
     "latitude": 32.44161,
     "longitude": 23.15309
    }
-  ]
+  ],
+  "hotel_price_per_night": 50
  },
  {
   "title": "Ubari Lakes and Germa",
@@ -1115,7 +1127,8 @@
     "latitude": 26.544,
     "longitude": 13.064
    }
-  ]
+  ],
+  "hotel_price_per_night": 45
  },
  {
   "title": "Murzuq and Zuwila Heritage",
@@ -1199,7 +1212,8 @@
     "latitude": 25.76338,
     "longitude": 12.17039
    }
-  ]
+  ],
+  "hotel_price_per_night": 40
  },
  {
   "title": "Ghat and the Acacus Mountains",
@@ -1283,6 +1297,7 @@
     "latitude": 25.20971,
     "longitude": 10.22879
    }
-  ]
+  ],
+  "hotel_price_per_night": 45
  }
 ]

@@ -15,7 +15,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('fifteen programs, complete and without prices or ratings', () async {
+  test('fifteen programs, complete, with a starting price and no rating',
+      () async {
     final templates = await loadOfferTemplates();
     expect(templates, hasLength(15));
     expect({for (final t in templates) t.title}, hasLength(15));
@@ -25,7 +26,8 @@ void main() {
       expect(AirportOption.byCode(t.destinationCode), isNotNull,
           reason: t.title);
       expect(t.imageUrl, startsWith('https://'), reason: t.title);
-      expect(t.totalPricePerPerson, 0, reason: t.title);
+      expect(t.hotelPricePerNight, greaterThan(0), reason: t.title);
+      expect(t.flightPricePerPerson, 0, reason: t.title);
       expect(t.flightListingId, isNull, reason: t.title);
       expect(t.rating, 0, reason: t.title);
       expect(t.itinerary, isNotEmpty, reason: t.title);
@@ -50,7 +52,7 @@ void main() {
     }
   });
 
-  testWidgets('a template becomes an offer once flight and price are set',
+  testWidgets('a template becomes an offer once its flight is set',
       (tester) async {
     tester.view.physicalSize = const Size(900, 1600);
     tester.view.devicePixelRatio = 1;
@@ -76,7 +78,7 @@ void main() {
     final save = find.text(l10n.partnerSave);
     await tester.tap(save);
     await _wait(tester);
-    expect(server.saved, isNull, reason: 'no price and no flight yet');
+    expect(server.saved, isNull, reason: 'no flight yet');
 
     final price = find.widgetWithText(TextFormField, l10n.adminHotelPriceNight);
     await tester.scrollUntilVisible(price, 200,
@@ -84,6 +86,7 @@ void main() {
             .descendant(
                 of: find.byType(Dialog), matching: find.byType(Scrollable))
             .first);
+    expect(tester.widget<TextFormField>(price).controller?.text, '60.0');
     await tester.enterText(price, '40');
     final picker = find.byType(DropdownButtonFormField<FlightModel>);
     await tester.scrollUntilVisible(picker, 200,
