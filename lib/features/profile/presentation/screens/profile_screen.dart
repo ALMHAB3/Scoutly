@@ -200,8 +200,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 16),
 
               // ── App version ───────────────────────────────────────────
-              const Text('Scoutly v1.0.0',
-                  style: TextStyle(color: AppColors.textHint, fontSize: 12)),
+              Text('Scoutly v1.0.0',
+                  style: TextStyle(color: context.uiMuted, fontSize: 12)),
               const SizedBox(height: 8),
             ],
           ),
@@ -244,15 +244,27 @@ class _ProfileHeader extends StatelessWidget {
                   : const Icon(Icons.person_rounded,
                       size: 44, color: AppColors.white),
             ),
-            GestureDetector(
-              onTap: onEdit,
-              child: Container(
-                width: 28,
-                height: 28,
-                decoration: const BoxDecoration(
-                    color: AppColors.primary, shape: BoxShape.circle),
-                child: const Icon(Icons.edit_rounded,
-                    color: AppColors.white, size: 14),
+            Semantics(
+              button: true,
+              label: AppLocalizations.of(context).editProfileTitle,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onEdit,
+                child: SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Align(
+                    alignment: AlignmentDirectional.bottomEnd,
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      decoration: const BoxDecoration(
+                          color: AppColors.primary, shape: BoxShape.circle),
+                      child: const Icon(Icons.edit_rounded,
+                          color: AppColors.white, size: 16),
+                    ),
+                  ),
+                ),
               ),
             ),
           ],
@@ -267,8 +279,7 @@ class _ProfileHeader extends StatelessWidget {
             .fade(delay: 200.ms),
         const SizedBox(height: 4),
         Text(user?.email ?? '',
-                style: const TextStyle(
-                    color: AppColors.textSecondary, fontSize: 13))
+                style: TextStyle(color: context.uiMuted, fontSize: 13))
             .animate()
             .fade(delay: 280.ms),
       ],
@@ -332,10 +343,10 @@ class _StatsRowState extends State<_StatsRow> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: widget.isDark ? AppColors.darkSurface : AppColors.surface,
+        color: widget.isDark ? AppColors.darkSurface : context.uiSurface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-            color: widget.isDark ? AppColors.darkBorder : AppColors.border),
+            color: widget.isDark ? AppColors.darkBorder : context.uiBorder),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -349,7 +360,7 @@ class _StatsRowState extends State<_StatsRow> {
           Container(
               width: 1,
               height: 40,
-              color: widget.isDark ? AppColors.darkBorder : AppColors.border),
+              color: widget.isDark ? AppColors.darkBorder : context.uiBorder),
           _StatItem(
             value: _isLoading ? '-' : '${_chatsCount ?? 0}',
             label: l10n.profileStatChats,
@@ -359,7 +370,7 @@ class _StatsRowState extends State<_StatsRow> {
           Container(
               width: 1,
               height: 40,
-              color: widget.isDark ? AppColors.darkBorder : AppColors.border),
+              color: widget.isDark ? AppColors.darkBorder : context.uiBorder),
           ListenableBuilder(
             listenable: FavoritesController.instance,
             builder: (_, __) => _StatItem(
@@ -390,14 +401,14 @@ class _StatItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Icon(icon, color: color, size: 22),
+        Icon(icon, color: context.uiAccent(color), size: 22),
         const SizedBox(height: 6),
         Text(value,
             style: TextStyle(
-                fontSize: 20, fontWeight: FontWeight.w800, color: color)),
-        Text(label,
-            style:
-                const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: context.uiAccent(color))),
+        Text(label, style: TextStyle(fontSize: 12, color: context.uiMuted)),
       ],
     );
   }
@@ -418,10 +429,10 @@ class _MenuSection extends StatelessWidget {
         Padding(
           padding: const EdgeInsetsDirectional.only(bottom: 10, end: 4),
           child: Text(title,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary)),
+                  color: context.uiMuted)),
         ),
         AppCard(
           padding: EdgeInsets.zero,
@@ -435,8 +446,7 @@ class _MenuSection extends StatelessWidget {
                   if (!isLast)
                     Divider(
                         height: 1,
-                        color:
-                            isDark ? AppColors.darkBorder : AppColors.divider,
+                        color: isDark ? AppColors.darkBorder : context.uiBorder,
                         indent: 56),
                 ],
               );
@@ -474,16 +484,16 @@ class _MenuTileWidget extends StatelessWidget {
           decoration: BoxDecoration(
               color: item.color.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10)),
-          child: Icon(item.icon, color: item.color, size: 18),
+          child: Icon(item.icon, color: context.uiAccent(item.color), size: 18),
         ),
         title: Text(item.label,
             style: TextStyle(
               fontWeight: FontWeight.w600,
               fontSize: 14,
-              color: item.isDestructive ? AppColors.accentRed : null,
+              color: item.isDestructive ? context.uiDanger : null,
             )),
-        trailing: const Icon(Icons.chevron_right_rounded,
-            color: AppColors.textHint, size: 18),
+        trailing:
+            Icon(Icons.chevron_right_rounded, color: context.uiMuted, size: 18),
       ),
     );
   }

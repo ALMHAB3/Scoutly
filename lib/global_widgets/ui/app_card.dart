@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/constants/app_colors.dart';
 import 'ui_colors.dart';
 
 /// The app's card / box: surface colour, rounded corners, border and a soft
@@ -49,7 +48,7 @@ class AppCard extends StatelessWidget {
             ? null
             : [
                 BoxShadow(
-                  color: AppColors.textPrimary.withValues(alpha: 0.05),
+                  color: context.uiInk.withValues(alpha: 0.05),
                   blurRadius: 16,
                   offset: const Offset(0, 6),
                 ),

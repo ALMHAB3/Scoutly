@@ -39,15 +39,17 @@ class FlightCabinSelector extends StatelessWidget {
                     Text(cabin.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: AppColors.seatInk,
+                        style: TextStyle(
+                            color: context.uiInk,
                             fontSize: 22,
                             fontWeight: FontWeight.w800)),
                     const SizedBox(height: 2),
                     Text(
-                      '${cabin.availableSeats}/${cabin.totalSeats} available',
-                      style: const TextStyle(
-                          color: AppColors.seatMuted,
+                      Localizations.localeOf(context).languageCode == 'ar'
+                          ? '${cabin.availableSeats} متاح من ${cabin.totalSeats}'
+                          : '${cabin.availableSeats}/${cabin.totalSeats} available',
+                      style: TextStyle(
+                          color: context.uiMuted,
                           fontSize: 13,
                           fontWeight: FontWeight.w600),
                     ),
@@ -101,7 +103,7 @@ class _CabinPill extends StatelessWidget {
         selected: selected,
         label: AppLocalizations.of(context).cabinNumber(number),
         child: Material(
-          color: selected ? AppColors.seatNavy : AppColors.surface,
+          color: selected ? AppColors.seatNavy : context.uiSurface,
           borderRadius: BorderRadius.circular(14),
           child: InkWell(
             onTap: enabled ? onTap : null,
@@ -112,7 +114,7 @@ class _CabinPill extends StatelessWidget {
               child: Center(
                 child: Text(number,
                     style: TextStyle(
-                        color: selected ? AppColors.white : AppColors.seatInk,
+                        color: selected ? AppColors.white : context.uiInk,
                         fontSize: 17,
                         fontWeight: FontWeight.w800)),
               ),
@@ -172,9 +174,9 @@ class _LegendItem extends StatelessWidget {
           ),
           const SizedBox(width: 6),
           Text(label,
-              style: const TextStyle(
-                  color: AppColors.seatMuted,
-                  fontSize: 11,
+              style: TextStyle(
+                  color: context.uiMuted,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600)),
         ],
       );
@@ -198,21 +200,21 @@ class FlightExtrasPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     if (extras.isEmpty) return const SizedBox.shrink();
     return Material(
-      color: AppColors.white,
+      color: context.uiSurface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        side: const BorderSide(color: AppColors.seatLine),
+        side: BorderSide(color: context.uiBorder),
         borderRadius: BorderRadius.circular(18),
       ),
       child: ExpansionTile(
         tilePadding: const EdgeInsets.symmetric(horizontal: 16),
         childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-        iconColor: AppColors.seatNavy,
+        iconColor: context.uiInk,
         title: Text(AppLocalizations.of(context).optionalExtras,
-            style: const TextStyle(
-                color: AppColors.seatInk, fontWeight: FontWeight.w800)),
+            style:
+                TextStyle(color: context.uiInk, fontWeight: FontWeight.w800)),
         subtitle: Text(AppLocalizations.of(context).optionalExtrasSubtitle,
-            style: const TextStyle(color: AppColors.seatMuted, fontSize: 12)),
+            style: TextStyle(color: context.uiMuted, fontSize: 12)),
         children: [
           for (final entry in extras.entries)
             CheckboxListTile(
@@ -301,17 +303,16 @@ class FlightSeatErrorPanel extends StatelessWidget {
   Widget build(BuildContext context) => AppCard(
         padding: const EdgeInsets.all(20),
         radius: 24,
-        borderColor: AppColors.seatLine,
+        borderColor: context.uiBorder,
         shadow: false,
         child: Column(
           children: [
-            const Icon(Icons.event_seat_outlined,
-                color: AppColors.seatMuted, size: 27),
+            Icon(Icons.event_seat_outlined, color: context.uiMuted, size: 27),
             const SizedBox(height: 9),
             Text(message,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                    color: AppColors.seatInk, fontWeight: FontWeight.w600)),
+                style: TextStyle(
+                    color: context.uiInk, fontWeight: FontWeight.w600)),
             if (onRetry != null) ...[
               const SizedBox(height: 8),
               AppButton.icon(

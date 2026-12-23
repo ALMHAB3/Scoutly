@@ -11,6 +11,7 @@ import '../core/live/trip_live_activity.dart';
 import '../core/tour/app_tour.dart';
 import '../l10n/app_localizations.dart';
 import 'offline_banner.dart';
+import 'ui/ui.dart';
 
 /// بيسمح لأي شاشة جوه الـ IndexedStack (زي HomeScreen) إنها "تنادي" على
 /// AppShell وتخليه يبدّل التاب — من غير ما تعمل Navigator.push لصفحة جديدة
@@ -245,15 +246,15 @@ class AppDockBar extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 10,
+                        fontSize: 12,
                         fontWeight: selectedIndex == 2
                             ? FontWeight.w700
                             : FontWeight.w500,
                         color: selectedIndex == 2
-                            ? app_colors.AppColors.primary
+                            ? context.uiPrimary
                             : isDark
                                 ? app_colors.AppColors.darkTextSecondary
-                                : app_colors.AppColors.textSecondary,
+                                : context.uiMuted,
                       ),
                     ),
                   ],
@@ -275,7 +276,9 @@ class AppDockBar extends StatelessWidget {
   }) {
     final isSelected = selectedIndex == index;
     final color = isSelected
-        ? app_colors.AppColors.primary
+        ? (isDark
+            ? app_colors.AppColors.darkPrimary
+            : app_colors.AppColors.primary)
         : isDark
             ? app_colors.AppColors.darkTextSecondary
             : app_colors.AppColors.textSecondary;
@@ -300,7 +303,7 @@ class AppDockBar extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: color,
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),

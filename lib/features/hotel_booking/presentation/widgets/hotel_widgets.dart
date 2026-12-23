@@ -36,10 +36,7 @@ class HotelPhoto extends StatelessWidget {
                     AppColors.darkSurfaceSecondary,
                     AppColors.darkSurface
                   ])
-                : const LinearGradient(colors: [
-                    AppColors.surfaceSecondary,
-                    AppColors.primarySurface
-                  ]),
+                : LinearGradient(colors: [context.uiField, context.uiTint]),
           ),
         ),
       );
@@ -77,7 +74,7 @@ class HotelNightlyPrice extends StatelessWidget {
           style: TextStyle(
             fontSize: priced ? fontSize : 13,
             fontWeight: FontWeight.w800,
-            color: priced ? AppColors.primary : context.uiMuted,
+            color: priced ? context.uiPrimary : context.uiMuted,
           ),
         ),
         if (priced)

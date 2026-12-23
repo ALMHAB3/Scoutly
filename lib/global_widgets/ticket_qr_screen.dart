@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../core/constants/app_colors.dart';
 import '../l10n/app_localizations.dart';
+import 'ui/ui.dart';
 
 /// عرض التذكرة كـ QR Code — يقدر موظف الاستقبال/المطار يمسحه بدل ما
 /// يدوّر على كود الحجز يدويًا. شغالة تمامًا Offline (مفيش نداء API هنا).
@@ -41,18 +42,18 @@ class TicketQrScreen extends StatelessWidget {
               const SizedBox(height: 24),
               Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18), textAlign: TextAlign.center),
               const SizedBox(height: 4),
-              Text(subtitle, style: const TextStyle(color: AppColors.textSecondary), textAlign: TextAlign.center),
+              Text(subtitle, style: TextStyle(color: context.uiMuted), textAlign: TextAlign.center),
               for (final detail in details)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
                     detail,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(color: context.uiMuted),
                   ),
                 ),
               const SizedBox(height: 12),
-              Text(refCode, style: const TextStyle(fontWeight: FontWeight.w700, letterSpacing: 1.2, color: AppColors.primary)),
+              Text(refCode, style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 1.2, color: context.uiPrimary)),
             ],
           ),
         ),

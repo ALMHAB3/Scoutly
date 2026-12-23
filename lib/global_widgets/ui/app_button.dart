@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import 'ui.dart';
 
 enum AppButtonVariant {
   /// Main action: navy gradient (Book Now, Pay, Search...).
@@ -113,7 +114,7 @@ class AppButton extends StatelessWidget {
     final h = customSize
         ? null
         : height ?? (variant == AppButtonVariant.text ? null : defaultHeight);
-    final minimumSize = Size(fullWidth ? double.infinity : 0, h ?? 40);
+    final minimumSize = Size(fullWidth ? double.infinity : 0, h ?? 48);
     const textStyle = TextStyle(fontSize: 15, fontWeight: FontWeight.w700);
 
     Widget button;
@@ -142,7 +143,7 @@ class AppButton extends StatelessWidget {
             : DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: _enabled ? AppColors.primaryGradient : null,
-                  color: _enabled ? null : AppColors.textHint,
+                  color: _enabled ? null : context.uiMuted,
                   borderRadius: BorderRadius.circular(radius),
                   boxShadow: _enabled
                       ? [
@@ -158,11 +159,11 @@ class AppButton extends StatelessWidget {
               );
       case AppButtonVariant.secondary:
         final base = OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primary,
+          foregroundColor: context.uiPrimary,
           side: BorderSide(
             color: _enabled
-                ? AppColors.primary.withValues(alpha: 0.55)
-                : AppColors.textHint,
+                ? context.uiPrimary.withValues(alpha: 0.55)
+                : context.uiMuted,
             width: 1.4,
           ),
           minimumSize: minimumSize,
@@ -173,11 +174,11 @@ class AppButton extends StatelessWidget {
         button = OutlinedButton(
           onPressed: _enabled ? onPressed : null,
           style: style?.merge(base) ?? base,
-          child: _content(AppColors.primary),
+          child: _content(context.uiPrimary),
         );
       case AppButtonVariant.text:
         final base = TextButton.styleFrom(
-          foregroundColor: AppColors.primary,
+          foregroundColor: context.uiPrimary,
           minimumSize: fullWidth ? Size(double.infinity, h ?? 44) : null,
           shape: shape,
           textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
@@ -185,7 +186,7 @@ class AppButton extends StatelessWidget {
         button = TextButton(
           onPressed: _enabled ? onPressed : null,
           style: style?.merge(base) ?? base,
-          child: _content(AppColors.primary),
+          child: _content(context.uiPrimary),
         );
     }
     return h == null || !fullWidth

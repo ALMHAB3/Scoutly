@@ -87,32 +87,30 @@ class _VisaScreenState extends State<VisaScreen> with NoScreenshotMixin {
             ),
             const SizedBox(height: 18),
             if (_loading)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.all(32),
                 child: Center(
-                  child: CircularProgressIndicator(color: AppColors.primary),
+                  child: CircularProgressIndicator(color: context.uiPrimary),
                 ),
               )
             else if (_failed)
-              Column(
-                children: [
-                  Text(l10n.visaLoadFailed, textAlign: TextAlign.center),
-                  const SizedBox(height: 8),
-                  AppButton(
-                    onPressed: _load,
+              AppEmptyState(
+                icon: Icons.cloud_off_rounded,
+                title: l10n.visaLoadFailed,
+                isError: true,
+                actions: [
+                  AppButton.label(
+                    text: l10n.retry,
+                    expand: false,
                     variant: AppButtonVariant.secondary,
-                    child: Text(l10n.retry),
+                    onPressed: _load,
                   ),
                 ],
               )
             else if (_applications.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
-                child: Text(
-                  l10n.visaNoApplications,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: context.uiMuted),
-                ),
+              AppEmptyState(
+                icon: Icons.assignment_outlined,
+                title: l10n.visaNoApplications,
               )
             else
               for (final application in _applications) ...[
@@ -191,7 +189,7 @@ class VisaApplicationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final color = visaStatusColor(application);
+    final color = context.uiAccent(visaStatusColor(application));
     final muted = TextStyle(color: context.uiMuted, fontSize: 12);
     return AppCard(
       child: Column(
@@ -249,7 +247,7 @@ class VisaApplicationCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               l10n.visaRejectedReason(application.reviewNote!),
-              style: const TextStyle(color: AppColors.accentRed, fontSize: 12),
+              style: TextStyle(color: context.uiDanger, fontSize: 12),
             ),
           ],
           if (application.isApproved) ...[
@@ -296,20 +294,20 @@ class _SimCodePanel extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.primarySurface,
+        color: context.uiTint,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         children: [
           Row(
             children: [
-              const Icon(Icons.sim_card_rounded, color: AppColors.primary),
+              Icon(Icons.sim_card_rounded, color: context.uiPrimary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   l10n.visaSimTitle,
-                  style: const TextStyle(
-                    color: AppColors.primary,
+                  style: TextStyle(
+                    color: context.uiPrimary,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -321,8 +319,7 @@ class _SimCodePanel extends StatelessWidget {
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: Text(plan!,
-                  style: const TextStyle(
-                      color: AppColors.textSecondary, fontSize: 12)),
+                  style: TextStyle(color: context.uiMuted, fontSize: 12)),
             ),
           ],
           const SizedBox(height: 12),
@@ -337,8 +334,7 @@ class _SimCodePanel extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(l10n.visaSimCode,
-              style: const TextStyle(
-                  color: AppColors.textSecondary, fontSize: 12)),
+              style: TextStyle(color: context.uiMuted, fontSize: 12)),
           // The code is Latin letters and digits: keep it left-to-right.
           Directionality(
             textDirection: TextDirection.ltr,
@@ -346,8 +342,8 @@ class _SimCodePanel extends StatelessWidget {
               code,
               key: const ValueKey('visa-sim-code'),
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.primary,
+              style: TextStyle(
+                color: context.uiPrimary,
                 fontSize: 18,
                 letterSpacing: 1.2,
                 fontWeight: FontWeight.w800,
@@ -369,8 +365,7 @@ class _SimCodePanel extends StatelessWidget {
           Text(
             l10n.visaSimHint,
             textAlign: TextAlign.center,
-            style:
-                const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+            style: TextStyle(color: context.uiMuted, fontSize: 12),
           ),
         ],
       ),

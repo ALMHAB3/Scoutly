@@ -1,6 +1,7 @@
 import '../../../../l10n/app_localizations.dart';
 
 import 'package:flutter/material.dart';
+import '../../../../core/constants/app_theme.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../widgets/auth_hero_scene.dart';
 import '../../../../core/utils/auth_fonts.dart'
@@ -35,117 +36,125 @@ class AuthScaffold extends StatelessWidget {
     final heroHeight = usableHeight * heroFraction;
     final topPad = mq.padding.top;
 
-    return Scaffold(
-      resizeToAvoidBottomInset: false,
-      backgroundColor: AppColors.white,
-      body: GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onTap: () => FocusScope.of(context).unfocus(),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            // ── Hero: isometric scene (Tripoli, Libya), bus and camels moving ──
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: heroHeight + 40,
-              child: const ColoredBox(
-                color: AppColors.sand,
-                child: AuthHeroScene(),
+    // These screens are always light, so the shared buttons must be too.
+    return Theme(
+      data: AppTheme.lightTheme(
+        isArabic: Localizations.localeOf(context).languageCode == 'ar',
+      ),
+      child: Scaffold(
+        resizeToAvoidBottomInset: false,
+        backgroundColor: AppColors.white,
+        body: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: () => FocusScope.of(context).unfocus(),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // ── Hero: isometric scene (Tripoli, Libya), bus and camels moving ──
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: heroHeight + 40,
+                child: const ColoredBox(
+                  color: AppColors.sand,
+                  child: AuthHeroScene(),
+                ),
               ),
-            ),
 
-            // ── Back button ──
-            if (showBack && Navigator.of(context).canPop())
-              PositionedDirectional(
-                top: topPad + 8,
-                start: 16,
-                child: Material(
-                  color: AppColors.white.withValues(alpha: 0.85),
-                  shape: const CircleBorder(),
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: () => Navigator.of(context).maybePop(),
-                    child: Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: Icon(
-                          Directionality.of(context) == TextDirection.rtl
-                              ? Icons.arrow_forward_ios_rounded
-                              : Icons.arrow_back_ios_new_rounded,
-                          size: 18,
-                          color: AppColors.authText),
+              // ── Back button ──
+              if (showBack && Navigator.of(context).canPop())
+                PositionedDirectional(
+                  top: topPad + 8,
+                  start: 16,
+                  child: Material(
+                    color: AppColors.white.withValues(alpha: 0.85),
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => Navigator.of(context).maybePop(),
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Icon(
+                            Directionality.of(context) == TextDirection.rtl
+                                ? Icons.arrow_forward_ios_rounded
+                                : Icons.arrow_back_ios_new_rounded,
+                            size: 18,
+                            color: AppColors.authText),
+                      ),
                     ),
                   ),
                 ),
-              ),
 
-            // ── Sheet ──
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: mq.viewInsets.bottom,
-              top: heroHeight,
-              child: Container(
-                decoration: const BoxDecoration(
-                  color: AppColors.white,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-                ),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final bottomPadding =
-                        (mq.viewInsets.bottom == 0 ? mq.padding.bottom : 0.0) +
-                            16.0;
-                    const contentTopPadding = 44.0;
-                    final contentHeight = (constraints.maxHeight -
-                            contentTopPadding -
-                            bottomPadding)
-                        .clamp(0.0, double.infinity)
-                        .toDouble();
-                    return Stack(
-                      children: [
-                        Positioned.fill(
-                          child: SingleChildScrollView(
-                            physics: const BouncingScrollPhysics(),
-                            padding: EdgeInsets.fromLTRB(
-                              24,
-                              contentTopPadding,
-                              24,
-                              bottomPadding,
-                            ),
-                            child: ConstrainedBox(
-                              constraints:
-                                  BoxConstraints(minHeight: contentHeight),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.start,
-                                children: [child],
+              // ── Sheet ──
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: mq.viewInsets.bottom,
+                top: heroHeight,
+                child: Container(
+                  decoration: const BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius:
+                        BorderRadius.vertical(top: Radius.circular(28)),
+                  ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final bottomPadding = (mq.viewInsets.bottom == 0
+                              ? mq.padding.bottom
+                              : 0.0) +
+                          16.0;
+                      const contentTopPadding = 44.0;
+                      final contentHeight = (constraints.maxHeight -
+                              contentTopPadding -
+                              bottomPadding)
+                          .clamp(0.0, double.infinity)
+                          .toDouble();
+                      return Stack(
+                        children: [
+                          Positioned.fill(
+                            child: SingleChildScrollView(
+                              physics: const BouncingScrollPhysics(),
+                              padding: EdgeInsets.fromLTRB(
+                                24,
+                                contentTopPadding,
+                                24,
+                                bottomPadding,
+                              ),
+                              child: ConstrainedBox(
+                                constraints:
+                                    BoxConstraints(minHeight: contentHeight),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.start,
+                                  children: [child],
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        Positioned(
-                          top: 12,
-                          left: 0,
-                          right: 0,
-                          child: Center(
-                            child: Container(
-                              key: const Key('auth-sheet-handle'),
-                              width: 36,
-                              height: 4,
-                              decoration: BoxDecoration(
-                                color: AppColors.authSheetHandle,
-                                borderRadius: BorderRadius.circular(4),
+                          Positioned(
+                            top: 12,
+                            left: 0,
+                            right: 0,
+                            child: Center(
+                              child: Container(
+                                key: const Key('auth-sheet-handle'),
+                                width: 36,
+                                height: 4,
+                                decoration: BoxDecoration(
+                                  color: AppColors.authSheetHandle,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
-                    );
-                  },
+                        ],
+                      );
+                    },
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -246,7 +255,7 @@ class AuthInput extends StatelessWidget {
         hintStyle: GoogleFonts.poppins(fontSize: 13, color: AppColors.authHint),
         errorText: errorText,
         errorStyle:
-            GoogleFonts.poppins(fontSize: 11, color: AppColors.authError),
+            GoogleFonts.poppins(fontSize: 12, color: AppColors.authError),
         prefixIcon: Icon(icon, size: 20, color: AppColors.authHint),
         suffixIcon: suffix,
         filled: true,
@@ -298,7 +307,7 @@ class OrDivider extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Text(text ?? AppLocalizations.of(context).orSignUpWith,
               style:
-                  GoogleFonts.poppins(fontSize: 11, color: AppColors.authHint)),
+                  GoogleFonts.poppins(fontSize: 12, color: AppColors.authHint)),
         ),
         const Expanded(child: Divider(color: AppColors.authLine)),
       ],
@@ -320,7 +329,7 @@ class AuthFooterLink extends StatelessWidget {
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(vertical: 14),
         child: Text.rich(
           TextSpan(
             text: '$text ',

@@ -72,8 +72,7 @@ class _TaxiRideScreenState extends State<TaxiRideScreen> {
 
   Future<void> _share(AppLocalizations l10n) async {
     final material = MaterialLocalizations.of(context);
-    final when =
-        '${material.formatShortMonthDay(ride.pickupTime)} · '
+    final when = '${material.formatShortMonthDay(ride.pickupTime)} · '
         '${material.formatTimeOfDay(TimeOfDay.fromDateTime(ride.pickupTime))}';
     final lines = [
       l10n.taxiShareText(ride.pickupLocation, ride.dropoffLocation, when),
@@ -103,7 +102,8 @@ class _TaxiRideScreenState extends State<TaxiRideScreen> {
                 children: [
                   AppIconButton(
                     icon: Icons.arrow_back_rounded,
-                    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                    tooltip:
+                        MaterialLocalizations.of(context).backButtonTooltip,
                     onPressed: () => Navigator.of(context).maybePop(),
                   ),
                   const Spacer(),
@@ -258,7 +258,7 @@ class _RouteMap extends StatelessWidget {
               height: 24,
               child: Container(
                 decoration: BoxDecoration(
-                  color: AppColors.textPrimary,
+                  color: context.uiInk,
                   borderRadius: BorderRadius.circular(4),
                   border: Border.all(color: AppColors.white, width: 4),
                 ),
@@ -292,10 +292,11 @@ class _DriverBlock extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         child: Row(
           children: [
-            const CircleAvatar(
+            CircleAvatar(
               radius: 24,
-              backgroundColor: AppColors.primarySurface,
-              child: Icon(Icons.person_search_rounded, color: AppColors.primary),
+              backgroundColor: context.uiTint,
+              child:
+                  Icon(Icons.person_search_rounded, color: context.uiPrimary),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -337,14 +338,14 @@ class _DriverBlock extends StatelessWidget {
                       fallbackGradient: AppColors.primaryGradient,
                     )
                   : ColoredBox(
-                      color: AppColors.primarySurface,
+                      color: context.uiTint,
                       child: Center(
                         child: Text(
                           _initials(name),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.primary,
+                            color: context.uiPrimary,
                           ),
                         ),
                       ),
@@ -419,7 +420,7 @@ class _DriverBlock extends StatelessWidget {
                   children: [
                     Text(
                       l10n.taxiPlateLabel,
-                      style: TextStyle(fontSize: 9.5, color: context.uiMuted),
+                      style: TextStyle(fontSize: 12, color: context.uiMuted),
                     ),
                     Text(
                       ride.vehiclePlate!,
@@ -501,11 +502,14 @@ class _ActionTile extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
   const _ActionTile(
-      {super.key, required this.icon, required this.label, required this.onTap});
+      {super.key,
+      required this.icon,
+      required this.label,
+      required this.onTap});
 
   @override
   Widget build(BuildContext context) => Material(
-        color: AppColors.primarySurface,
+        color: context.uiTint,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -515,14 +519,14 @@ class _ActionTile extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, color: AppColors.primary),
+                Icon(icon, color: context.uiPrimary),
                 const SizedBox(height: 4),
                 Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
+                    color: context.uiPrimary,
                   ),
                 ),
               ],
@@ -545,8 +549,8 @@ class _Timeline extends StatelessWidget {
     final material = MaterialLocalizations.of(context);
     String time(DateTime value) =>
         material.formatTimeOfDay(TimeOfDay.fromDateTime(value));
-    final dropoffAt = ride.pickupTime.add(
-        Duration(minutes: ride.durationMinutes > 0 ? ride.durationMinutes : 60));
+    final dropoffAt = ride.pickupTime.add(Duration(
+        minutes: ride.durationMinutes > 0 ? ride.durationMinutes : 60));
     final pickedUp =
         phase == TaxiRidePhase.onRide || phase == TaxiRidePhase.finished;
     final steps = [
@@ -668,12 +672,13 @@ class _PaymentRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(
         children: [
-          const Icon(Icons.payments_outlined, color: AppColors.primary),
+          Icon(Icons.payments_outlined, color: context.uiPrimary),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               l10n.taxiPaidLabel,
-              style: TextStyle(fontWeight: FontWeight.w700, color: context.uiInk),
+              style:
+                  TextStyle(fontWeight: FontWeight.w700, color: context.uiInk),
             ),
           ),
           CurrencyAmountText(

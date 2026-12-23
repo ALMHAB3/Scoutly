@@ -96,9 +96,8 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
               title: Text(l10n.tripDetails,
                   style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: isDark
-                          ? AppColors.darkTextPrimary
-                          : AppColors.textPrimary)),
+                      color:
+                          isDark ? AppColors.darkTextPrimary : context.uiInk)),
               background: Container(
                   decoration:
                       const BoxDecoration(gradient: AppColors.primaryGradient)),
@@ -237,15 +236,15 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
                     child: AppButton.icon(
                       onPressed: _isCancelling ? null : _cancelTrip,
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.accentRed,
-                        side: const BorderSide(color: AppColors.accentRed),
+                        foregroundColor: context.uiDanger,
+                        side: BorderSide(color: context.uiDanger),
                       ),
                       icon: _isCancelling
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 16,
                               height: 16,
                               child: CircularProgressIndicator(
-                                  strokeWidth: 2, color: AppColors.accentRed))
+                                  strokeWidth: 2, color: context.uiDanger))
                           : const Icon(Icons.cancel_outlined, size: 16),
                       label: FittedBox(
                         fit: BoxFit.scaleDown,
@@ -291,13 +290,13 @@ class _DetailSection extends StatelessWidget {
           ),
           Divider(
               height: 1,
-              color: isDark ? AppColors.darkBorder : AppColors.divider),
+              color: isDark ? AppColors.darkBorder : context.uiBorder),
           ...children.map((c) => Column(children: [
                 c,
                 if (c != children.last)
                   Divider(
                       height: 1,
-                      color: isDark ? AppColors.darkBorder : AppColors.divider,
+                      color: isDark ? AppColors.darkBorder : context.uiBorder,
                       indent: 52)
               ])),
         ],
@@ -322,15 +321,13 @@ class _DetailRow extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-                color: AppColors.primarySurface,
-                borderRadius: BorderRadius.circular(10)),
-            child: Icon(icon, color: AppColors.primary, size: 18),
+                color: context.uiTint, borderRadius: BorderRadius.circular(10)),
+            child: Icon(icon, color: context.uiPrimary, size: 18),
           ),
           const SizedBox(width: 12),
           Expanded(
               child: Text(label,
-                  style: const TextStyle(
-                      color: AppColors.textSecondary, fontSize: 13))),
+                  style: TextStyle(color: context.uiMuted, fontSize: 13))),
           Text(value,
               style:
                   const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),

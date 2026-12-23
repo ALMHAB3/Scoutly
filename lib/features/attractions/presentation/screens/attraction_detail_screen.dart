@@ -190,8 +190,8 @@ class _AttractionDetailScreenState extends State<AttractionDetailScreen> {
                 ? _OverlayIconButton(
                     // Mirrors automatically in Arabic (RTL).
                     icon: Icons.arrow_back_rounded,
-                    tooltip: MaterialLocalizations.of(context)
-                        .backButtonTooltip,
+                    tooltip:
+                        MaterialLocalizations.of(context).backButtonTooltip,
                     onPressed: () => Navigator.of(context).maybePop(),
                   )
                 : null,
@@ -268,8 +268,8 @@ class _AttractionDetailScreenState extends State<AttractionDetailScreen> {
                         Text(
                             a.displayLocation(
                                 Localizations.localeOf(context).languageCode),
-                            style: const TextStyle(
-                                color: AppColors.textSecondary, fontSize: 13))
+                            style:
+                                TextStyle(color: context.uiMuted, fontSize: 13))
                       ]),
                       if (a.rating > 0 && a.reviewCount > 0)
                         Row(children: [
@@ -318,9 +318,9 @@ class _AttractionDetailScreenState extends State<AttractionDetailScreen> {
                 if (a.sourceAttribution != null) ...[
                   Text(
                     a.sourceAttribution!,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 11,
+                    style: TextStyle(
+                      color: context.uiMuted,
+                      fontSize: 12,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -399,11 +399,13 @@ class _Tag extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: color.withValues(alpha: 0.2))),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, color: color, size: 13),
+        Icon(icon, color: context.uiAccent(color), size: 13),
         const SizedBox(width: 6),
         Text(label,
             style: TextStyle(
-                color: color, fontWeight: FontWeight.w600, fontSize: 12))
+                color: context.uiAccent(color),
+                fontWeight: FontWeight.w600,
+                fontSize: 12))
       ]),
     );
   }
@@ -441,9 +443,7 @@ class _InfoRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 6),
         child:
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text(label,
-              style: const TextStyle(
-                  color: AppColors.textSecondary, fontSize: 13)),
+          Text(label, style: TextStyle(color: context.uiMuted, fontSize: 13)),
           Text(value,
               style:
                   const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),

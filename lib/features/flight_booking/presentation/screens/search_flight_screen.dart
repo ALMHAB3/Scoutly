@@ -170,7 +170,7 @@ class _SearchFlightScreenState extends State<SearchFlightScreen> {
               leading: const Icon(Icons.payments_outlined),
               title: Text(l10n.cheapest),
               trailing: controller.sort == FlightSort.cheapest
-                  ? const Icon(Icons.check_rounded, color: AppColors.primary)
+                  ? Icon(Icons.check_rounded, color: context.uiPrimary)
                   : null,
               onTap: () {
                 controller.setSort(FlightSort.cheapest);
@@ -181,7 +181,7 @@ class _SearchFlightScreenState extends State<SearchFlightScreen> {
               leading: const Icon(Icons.schedule_rounded),
               title: Text(l10n.fastest),
               trailing: controller.sort == FlightSort.fastest
-                  ? const Icon(Icons.check_rounded, color: AppColors.primary)
+                  ? Icon(Icons.check_rounded, color: context.uiPrimary)
                   : null,
               onTap: () {
                 controller.setSort(FlightSort.fastest);
@@ -248,7 +248,7 @@ class _SearchFlightScreenState extends State<SearchFlightScreen> {
       );
     }
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.uiPageBackground,
       appBar: controller == null || _params == null
           ? AppBar(title: Text(l10n.flightSelectTitle))
           : null,
@@ -326,7 +326,7 @@ class _FlightResults extends StatelessWidget {
                           fontWeight: FontWeight.w800,
                           color: isDark
                               ? AppColors.darkTextPrimary
-                              : AppColors.textPrimary,
+                              : context.uiInk,
                         ),
                   ),
                 ),
@@ -340,7 +340,7 @@ class _FlightResults extends StatelessWidget {
                 l10n.flightProviderWarning,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppColors.textSecondary,
+                      color: context.uiMuted,
                     ),
               ),
             ),
@@ -445,7 +445,7 @@ class _SearchSummary extends StatelessWidget {
                     style: IconButton.styleFrom(
                       foregroundColor: AppColors.white,
                       backgroundColor: AppColors.white.withValues(alpha: 0.14),
-                      minimumSize: const Size(38, 38),
+                      minimumSize: const Size(48, 48),
                     ),
                     icon: const Icon(Icons.arrow_back_rounded, size: 18),
                   ),
@@ -465,11 +465,10 @@ class _SearchSummary extends StatelessWidget {
                   IconButton(
                     tooltip: l10n.searchFlights,
                     onPressed: onFilter,
-                    visualDensity: VisualDensity.compact,
                     style: IconButton.styleFrom(
                       foregroundColor: AppColors.white,
                       backgroundColor: AppColors.white.withValues(alpha: 0.14),
-                      minimumSize: const Size(36, 36),
+                      minimumSize: const Size(48, 48),
                     ),
                     icon: const Icon(Icons.tune_rounded, size: 19),
                   ),
@@ -552,7 +551,7 @@ class _RouteEndpoint extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: AppColors.white.withValues(alpha: 0.78),
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -579,7 +578,7 @@ class _RouteArc extends StatelessWidget {
             maxLines: 1,
             style: TextStyle(
               color: AppColors.white.withValues(alpha: 0.78),
-              fontSize: 10,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -726,8 +725,7 @@ class FlightDateSelector extends StatelessWidget {
                   }
                 },
                 style: TextButton.styleFrom(
-                  foregroundColor: AppColors.primary,
-                  visualDensity: VisualDensity.compact,
+                  foregroundColor: context.uiPrimary,
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                 ),
                 child: Text(l10n.flightCalendar),
@@ -816,12 +814,12 @@ class _FlightDateCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(13),
               border: Border.all(
                 color: !enabled
-                    ? (isDark ? AppColors.darkBorder : AppColors.border)
+                    ? (isDark ? AppColors.darkBorder : context.uiBorder)
                     : selected
                         ? AppColors.primaryLight
                         : isDark
                             ? AppColors.darkBorder
-                            : AppColors.border,
+                            : context.uiBorder,
                 width: selected ? 1.4 : 1,
               ),
             ),
@@ -837,8 +835,8 @@ class _FlightDateCard extends StatelessWidget {
                         ? AppColors.white.withValues(alpha: 0.76)
                         : isDark
                             ? AppColors.darkTextSecondary
-                            : AppColors.textSecondary,
-                    fontSize: 10,
+                            : context.uiMuted,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -849,10 +847,10 @@ class _FlightDateCard extends StatelessWidget {
                     color: selected
                         ? AppColors.white
                         : !enabled
-                            ? AppColors.textHint
+                            ? context.uiMuted
                             : isDark
                                 ? AppColors.darkTextPrimary
-                                : AppColors.textPrimary,
+                                : context.uiInk,
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
                   ),
@@ -893,8 +891,8 @@ class _FlightCard extends StatelessWidget {
     ).total;
     final perPerson = total / passengers;
     final available = flight.seatsAvailable >= params.passengers;
-    final surface = isDark ? AppColors.darkSurface : AppColors.surface;
-    final border = isDark ? AppColors.darkBorder : AppColors.border;
+    final surface = isDark ? AppColors.darkSurface : context.uiSurface;
+    final border = isDark ? AppColors.darkBorder : context.uiBorder;
     final locale = Localizations.localeOf(context).toString();
     final date = DateFormat('EEE d MMM', locale)
         .format(flight.departureTime)
@@ -954,16 +952,20 @@ class _FlightCard extends StatelessWidget {
                         height: 34,
                         alignment: Alignment.center,
                         color: AppColors.primary,
-                        child: Text(
-                          date,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.white,
-                            fontSize: 8,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                        child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  date,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: AppColors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ))),
                       ),
                     ],
                   ),
@@ -1013,7 +1015,7 @@ class _FlightCard extends StatelessWidget {
                                   ],
                                 ),
                                 const SizedBox(height: 13),
-                                Container(height: 1, color: AppColors.divider),
+                                Container(height: 1, color: context.uiBorder),
                                 const SizedBox(height: 9),
                                 Row(
                                   children: [
@@ -1052,9 +1054,9 @@ class _FlightCard extends StatelessWidget {
                                 Text(
                                   l10n.flightFare.toUpperCase(),
                                   maxLines: 1,
-                                  style: const TextStyle(
-                                    color: AppColors.textSecondary,
-                                    fontSize: 8,
+                                  style: TextStyle(
+                                    color: context.uiMuted,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -1066,8 +1068,8 @@ class _FlightCard extends StatelessWidget {
                                       perPerson,
                                       from: flight.priceCurrencyCode,
                                     ),
-                                    style: const TextStyle(
-                                      color: AppColors.primary,
+                                    style: TextStyle(
+                                      color: context.uiPrimary,
                                       fontSize: 16,
                                       fontWeight: FontWeight.w800,
                                     ),
@@ -1075,10 +1077,11 @@ class _FlightCard extends StatelessWidget {
                                 ),
                                 Text(
                                   l10n.flightPerPerson,
-                                  maxLines: 1,
-                                  style: const TextStyle(
-                                    color: AppColors.textSecondary,
-                                    fontSize: 8,
+                                  maxLines: 2,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: context.uiMuted,
+                                    fontSize: 12,
                                   ),
                                 ),
                                 const SizedBox(height: 3),
@@ -1126,9 +1129,9 @@ class _AirportTime extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: 7,
+          style: TextStyle(
+            color: context.uiMuted,
+            fontSize: 12,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -1136,8 +1139,8 @@ class _AirportTime extends StatelessWidget {
         Text(
           code,
           maxLines: 1,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
+          style: TextStyle(
+            color: context.uiInk,
             fontSize: 18,
             height: 1,
             fontWeight: FontWeight.w800,
@@ -1147,9 +1150,9 @@ class _AirportTime extends StatelessWidget {
           localizedCityName(city, AppLocalizations.of(context)),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: 8,
+          style: TextStyle(
+            color: context.uiMuted,
+            fontSize: 12,
           ),
         ),
         const SizedBox(height: 4),
@@ -1158,9 +1161,9 @@ class _AirportTime extends StatelessWidget {
           child: Text(
             TimeOfDay.fromDateTime(time).format(context),
             maxLines: 1,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 10,
+            style: TextStyle(
+              color: context.uiInk,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -1193,9 +1196,9 @@ class _FlightTimeline extends StatelessWidget {
           Text(
             duration,
             maxLines: 1,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 8,
+            style: TextStyle(
+              color: context.uiMuted,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -1205,10 +1208,10 @@ class _FlightTimeline extends StatelessWidget {
               Expanded(child: _DashedLine()),
               Transform.rotate(
                 angle: rtl ? 3.141592653589793 : 0,
-                child: const Icon(
+                child: Icon(
                   Icons.flight_rounded,
                   size: 14,
-                  color: AppColors.primary,
+                  color: context.uiPrimary,
                 ),
               ),
               Expanded(child: _DashedLine()),
@@ -1219,9 +1222,9 @@ class _FlightTimeline extends StatelessWidget {
             direct ? l10n.flightDirect : l10n.flightStops(stops),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 7,
+            style: TextStyle(
+              color: context.uiMuted,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -1234,16 +1237,19 @@ class _FlightTimeline extends StatelessWidget {
 class _DashedLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
-        painter: _HorizontalDashPainter(),
+        painter: _HorizontalDashPainter(context.uiBorder),
         child: const SizedBox(height: 1),
       );
 }
 
 class _HorizontalDashPainter extends CustomPainter {
+  const _HorizontalDashPainter(this.color);
+  final Color color;
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = AppColors.border
+      ..color = color
       ..strokeWidth = 1;
     for (var x = 0.0; x < size.width; x += 5) {
       canvas.drawLine(
@@ -1274,9 +1280,9 @@ class _TicketMetadata extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 7,
+              style: TextStyle(
+                color: context.uiMuted,
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -1285,9 +1291,9 @@ class _TicketMetadata extends StatelessWidget {
               value,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 9,
+              style: TextStyle(
+                color: context.uiInk,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -1302,7 +1308,7 @@ class _TicketSeparator extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
         painter: _VerticalTicketSeparator(
-          color: AppColors.border,
+          color: context.uiBorder,
           cutoutColor: Theme.of(context).scaffoldBackgroundColor,
         ),
         child: const SizedBox(width: 12),
@@ -1351,15 +1357,18 @@ class _TicketBarcode extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
         width: 54,
         height: 21,
-        child: CustomPaint(painter: _BarcodePainter()),
+        child: CustomPaint(painter: _BarcodePainter(context.uiInk)),
       );
 }
 
 class _BarcodePainter extends CustomPainter {
+  const _BarcodePainter(this.color);
+  final Color color;
+
   @override
   void paint(Canvas canvas, Size size) {
     const pattern = [1, 2, 1, 1, 3, 1, 2, 1, 1, 3, 1, 2, 2, 1, 1, 3, 2, 1];
-    final paint = Paint()..color = AppColors.textPrimary;
+    final paint = Paint()..color = color;
     var x = 0.0;
     for (var index = 0; index < pattern.length && x < size.width; index++) {
       final width = pattern[index].toDouble();
@@ -1386,11 +1395,11 @@ class _FlightCardSkeleton extends StatelessWidget {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(15),
             child: Shimmer.fromColors(
-              baseColor: AppColors.border,
-              highlightColor: AppColors.surface,
+              baseColor: context.uiBorder,
+              highlightColor: context.uiSurface,
               child: Column(
                 children: [
-                  Container(height: 34, color: AppColors.surfaceSecondary),
+                  Container(height: 34, color: context.uiField),
                   const Expanded(
                     child: Padding(
                       padding: EdgeInsets.all(14),
@@ -1436,7 +1445,7 @@ class _SkeletonBlock extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         height: height,
         decoration: BoxDecoration(
-          color: AppColors.surfaceSecondary,
+          color: context.uiField,
           borderRadius: BorderRadius.circular(6),
         ),
       );
@@ -1456,38 +1465,20 @@ class _NoFlights extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final dateText = MaterialLocalizations.of(context)
         .formatMediumDate(params.departureDate);
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 320),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.flight_rounded,
-                  size: 42, color: AppColors.textHint),
-              const SizedBox(height: 12),
-              Text(
-                l10n.flightNoResultsForSearch(
-                  params.originCode,
-                  params.destinationCode,
-                  dateText,
-                ),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-              ),
-              const SizedBox(height: 10),
-              AppButton(
-                onPressed: onEdit,
-                child: Text(l10n.searchFlightsBtn),
-                variant: AppButtonVariant.text,
-              ),
-            ],
-          ),
-        ),
+    return AppEmptyState(
+      icon: Icons.flight_rounded,
+      title: l10n.flightNoResultsForSearch(
+        params.originCode,
+        params.destinationCode,
+        dateText,
       ),
+      actions: [
+        AppButton.label(
+          text: l10n.searchFlightsBtn,
+          expand: false,
+          onPressed: onEdit,
+        ),
+      ],
     );
   }
 }
@@ -1554,39 +1545,20 @@ class _MessageState extends StatelessWidget {
         builder: (context, constraints) => SingleChildScrollView(
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(28),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(icon, size: 54, color: AppColors.primaryLight),
-                    const SizedBox(height: 16),
-                    Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
-                    const SizedBox(height: 18),
-                    AppButton(
-                      onPressed: onPressed,
-                      child: Text(buttonLabel),
-                      expand: false,
-                    ),
-                    if (secondaryLabel != null &&
-                        onSecondaryPressed != null) ...[
-                      const SizedBox(height: 8),
-                      AppButton(
-                        onPressed: onSecondaryPressed,
-                        child: Text(secondaryLabel!),
-                        variant: AppButtonVariant.text,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
+            child: AppEmptyState(
+              icon: icon,
+              title: title,
+              actions: [
+                AppButton.label(
+                    text: buttonLabel, expand: false, onPressed: onPressed),
+                if (secondaryLabel != null)
+                  AppButton.label(
+                    text: secondaryLabel!,
+                    expand: false,
+                    variant: AppButtonVariant.secondary,
+                    onPressed: onSecondaryPressed,
+                  ),
+              ],
             ),
           ),
         ),

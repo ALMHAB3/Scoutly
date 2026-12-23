@@ -78,7 +78,7 @@ class _PaymentMethodsCardState extends State<PaymentMethodsCard> {
                   const SizedBox(height: 8),
                   Text(
                     l10n.payChooseNextStep,
-                    style: TextStyle(fontSize: 11.5, color: context.uiMuted),
+                    style: TextStyle(fontSize: 12, color: context.uiMuted),
                   ),
                 ],
               );
@@ -93,7 +93,7 @@ class _PaymentMethodsCardState extends State<PaymentMethodsCard> {
               Expanded(
                 child: Text(
                   widget.secureNote,
-                  style: TextStyle(fontSize: 11, color: context.uiMuted),
+                  style: TextStyle(fontSize: 12, color: context.uiMuted),
                 ),
               ),
             ],
@@ -134,14 +134,14 @@ class _PaymentMethodsCardState extends State<PaymentMethodsCard> {
                 const SizedBox(height: 2),
                 Text(
                   note,
-                  style: TextStyle(fontSize: 11.5, color: context.uiMuted),
+                  style: TextStyle(fontSize: 12, color: context.uiMuted),
                 ),
               ],
             ),
           ),
-          const Icon(
+          Icon(
             Icons.radio_button_checked_rounded,
-            color: AppColors.primary,
+            color: context.uiPrimary,
           ),
         ],
       );

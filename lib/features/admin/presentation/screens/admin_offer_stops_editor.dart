@@ -91,9 +91,9 @@ class AdminOfferStopsEditor extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 6, bottom: 6),
                 child: Text(
                   l10n.offerDayN(stop.day),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
-                    color: AppColors.primary,
+                    color: context.uiPrimary,
                   ),
                 ),
               ),
@@ -148,8 +148,8 @@ class AdminOfferStopsEditor extends StatelessWidget {
                         MaterialLocalizations.of(context).deleteButtonTooltip,
                     onPressed: () =>
                         onChanged(List<OfferStop>.of(stops)..removeAt(i)),
-                    icon: const Icon(Icons.delete_outline_rounded,
-                        color: AppColors.accentRed),
+                    icon: Icon(Icons.delete_outline_rounded,
+                        color: context.uiDanger),
                   ),
                 ],
               ),
@@ -372,7 +372,7 @@ class _StopDialogState extends State<_StopDialog> {
                         style: TextStyle(
                           fontSize: 12,
                           color: _point == null
-                              ? AppColors.accentOrange
+                              ? context.uiWarning
                               : context.uiMuted,
                         ),
                       ),

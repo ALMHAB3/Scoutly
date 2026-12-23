@@ -7,6 +7,7 @@ import 'package:showcaseview/showcaseview.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../constants/app_colors.dart';
+import '../../global_widgets/ui/ui.dart';
 
 /// One-time tour on first open of the home tab: flight search, the visa
 /// service, then the Scoutly AI assistant. Seen once per install; skipping
@@ -98,19 +99,21 @@ class TourTarget extends StatelessWidget {
       description: body,
       titleTextAlign: align,
       descriptionTextAlign: align,
-      titleAlignment:
-          rtl ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
-      descriptionAlignment:
-          rtl ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
-      titleTextStyle: const TextStyle(
+      titleAlignment: rtl
+          ? AlignmentDirectional.centerEnd
+          : AlignmentDirectional.centerStart,
+      descriptionAlignment: rtl
+          ? AlignmentDirectional.centerEnd
+          : AlignmentDirectional.centerStart,
+      titleTextStyle: TextStyle(
         fontSize: 16,
         fontWeight: FontWeight.w700,
-        color: AppColors.textPrimary,
+        color: context.uiInk,
       ),
-      descTextStyle: const TextStyle(
+      descTextStyle: TextStyle(
         fontSize: 14,
         height: 1.45,
-        color: AppColors.textSecondary,
+        color: context.uiMuted,
       ),
       tooltipBackgroundColor: AppColors.white,
       targetBorderRadius: BorderRadius.circular(radius),
@@ -126,8 +129,8 @@ class TourTarget extends StatelessWidget {
             type: TooltipDefaultActionType.skip,
             name: l10n.tourSkip,
             backgroundColor: Colors.transparent,
-            textStyle: const TextStyle(
-              color: AppColors.textSecondary,
+            textStyle: TextStyle(
+              color: context.uiMuted,
               fontWeight: FontWeight.w600,
             ),
           ),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/constants/app_colors.dart';
 import 'app_icon_button.dart';
 import 'ui_colors.dart';
 
@@ -31,7 +30,7 @@ class AppCounter extends StatelessWidget {
         child: Row(
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 20, color: AppColors.primary),
+              Icon(icon, size: 20, color: context.uiPrimary),
               const SizedBox(width: 12),
             ],
             Expanded(
@@ -49,7 +48,7 @@ class AppCounter extends StatelessWidget {
                   if (subtitle != null)
                     Text(
                       subtitle!,
-                      style: TextStyle(fontSize: 11.5, color: context.uiMuted),
+                      style: TextStyle(fontSize: 12, color: context.uiMuted),
                     ),
                 ],
               ),

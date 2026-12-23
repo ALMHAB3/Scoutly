@@ -234,11 +234,11 @@ class _Header extends StatelessWidget {
               ),
               Text(
                 package.displayLocation(lang),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 28,
                   height: 1.15,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.primary,
+                  color: context.uiPrimary,
                 ),
               ),
               const SizedBox(height: 4),
@@ -382,10 +382,10 @@ class _TimelineStop extends StatelessWidget {
                             ),
                             child: Text(
                               category,
-                              style: const TextStyle(
-                                fontSize: 10.5,
+                              style: TextStyle(
+                                fontSize: 12,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.primary,
+                                color: context.uiPrimary,
                               ),
                             ),
                           ),
@@ -396,15 +396,15 @@ class _TimelineStop extends StatelessWidget {
                             description,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                                fontSize: 11.5, color: context.uiMuted),
+                            style:
+                                TextStyle(fontSize: 12, color: context.uiMuted),
                           ),
                         ],
                         const SizedBox(height: 4),
                         AppIconLabel(
                           icon: Icons.schedule_rounded,
                           text: _duration(l10n, stop.durationMinutes),
-                          fontSize: 11.5,
+                          fontSize: 12,
                           color: context.uiMuted,
                         ),
                       ],
@@ -445,7 +445,7 @@ class _BottomBar extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(label, style: TextStyle(fontSize: 11, color: context.uiMuted)),
+            Text(label, style: TextStyle(fontSize: 12, color: context.uiMuted)),
             Text(
               value,
               style: TextStyle(
@@ -724,7 +724,7 @@ class _OfferRouteScreenState extends State<OfferRouteScreen> {
                     AppIconLabel(
                       icon: Icons.info_outline_rounded,
                       text: l10n.offerRouteNote,
-                      fontSize: 11.5,
+                      fontSize: 12,
                       color: context.uiMuted,
                       maxLines: 2,
                     ),
@@ -763,7 +763,7 @@ class _SummaryFact extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
         children: [
-          Icon(icon, size: 18, color: AppColors.primary),
+          Icon(icon, size: 18, color: context.uiPrimary),
           const SizedBox(width: 6),
           Flexible(
             child: Column(
@@ -780,7 +780,7 @@ class _SummaryFact extends StatelessWidget {
                 Text(label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 10.5, color: context.uiMuted)),
+                    style: TextStyle(fontSize: 12, color: context.uiMuted)),
               ],
             ),
           ),
@@ -890,7 +890,7 @@ class _RouteMap extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 10.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: context.uiInk,
                             ),

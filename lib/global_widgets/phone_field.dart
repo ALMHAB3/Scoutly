@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/constants/app_colors.dart';
 import '../core/constants/country_codes.dart';
 import '../l10n/app_localizations.dart';
+import 'ui/ui.dart';
 
 /// حقل إدخال رقم هاتف مع اختيار كود الدولة (علم + كود اتصال) من قايمة قابلة
 /// للبحث. القيمة النهائية (كود الدولة + الرقم المحلي) بتتكتب تلقائيًا في
@@ -100,19 +101,17 @@ class _PhoneFieldState extends State<PhoneField> {
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 14,
-                      color: isDark
-                          ? AppColors.darkTextPrimary
-                          : AppColors.textPrimary,
+                      color: isDark ? AppColors.darkTextPrimary : context.uiInk,
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Icon(Icons.expand_more_rounded,
-                      size: 18, color: AppColors.textSecondary),
+                  Icon(Icons.expand_more_rounded,
+                      size: 18, color: context.uiMuted),
                   Container(
                     margin: const EdgeInsetsDirectional.only(start: 8),
                     height: 24,
                     width: 1,
-                    color: isDark ? AppColors.darkBorder : AppColors.border,
+                    color: isDark ? AppColors.darkBorder : context.uiBorder,
                   ),
                 ],
               ),
@@ -163,7 +162,7 @@ class _CountryPickerSheetState extends State<_CountryPickerSheet> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                  color: AppColors.border,
+                  color: context.uiBorder,
                   borderRadius: BorderRadius.circular(2))),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
@@ -173,11 +172,10 @@ class _CountryPickerSheetState extends State<_CountryPickerSheet> {
               decoration: InputDecoration(
                 hintText: AppLocalizations.of(context).phoneCountrySearchHint,
                 prefixIcon:
-                    const Icon(Icons.search_rounded, color: AppColors.primary),
+                    Icon(Icons.search_rounded, color: context.uiPrimary),
                 filled: true,
-                fillColor: isDark
-                    ? AppColors.darkSurfaceSecondary
-                    : AppColors.surfaceSecondary,
+                fillColor:
+                    isDark ? AppColors.darkSurfaceSecondary : context.uiField,
                 border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide.none),
@@ -186,9 +184,9 @@ class _CountryPickerSheetState extends State<_CountryPickerSheet> {
           ),
           Expanded(
             child: results.isEmpty
-                ? const Center(
+                ? Center(
                     child: Icon(Icons.search_off_rounded,
-                        color: AppColors.textHint, size: 32))
+                        color: context.uiMuted, size: 32))
                 : ListView.builder(
                     controller: scrollController,
                     itemCount: results.length,
@@ -200,9 +198,9 @@ class _CountryPickerSheetState extends State<_CountryPickerSheet> {
                             Text(c.flag, style: const TextStyle(fontSize: 22)),
                         title: Text(c.name),
                         trailing: Text(c.dialCode,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.primary)),
+                                color: context.uiPrimary)),
                         selected: isSelected,
                         onTap: () => Navigator.pop(context, c),
                       );

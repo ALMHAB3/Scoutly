@@ -450,8 +450,8 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                                   : review.userName
                                       .substring(0, 1)
                                       .toUpperCase(),
-                              style: const TextStyle(
-                                color: AppColors.primary,
+                              style: TextStyle(
+                                color: context.uiPrimary,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -515,7 +515,7 @@ class _OfferRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Row(
           children: [
-            const Icon(Icons.bed_rounded, size: 18, color: AppColors.primary),
+            Icon(Icons.bed_rounded, size: 18, color: context.uiPrimary),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -530,10 +530,10 @@ class _OfferRow extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               price,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w800,
-                color: AppColors.primary,
+                color: context.uiPrimary,
               ),
             ),
           ],

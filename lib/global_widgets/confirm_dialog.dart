@@ -44,7 +44,7 @@ class _AppConfirmDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surfaceColor = isDark ? AppColors.darkSurface : AppColors.surface;
+    final surfaceColor = isDark ? AppColors.darkSurface : context.uiSurface;
     final confirmColor = isDanger ? AppColors.accentRed : AppColors.primary;
 
     return Dialog(
@@ -64,8 +64,8 @@ class _AppConfirmDialog extends StatelessWidget {
                   color: AppColors.accentRed.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.warning_amber_rounded,
-                    color: AppColors.accentRed, size: 28),
+                child: Icon(Icons.warning_amber_rounded,
+                    color: context.uiDanger, size: 28),
               ),
             Text(
               title,
@@ -91,10 +91,10 @@ class _AppConfirmDialog extends StatelessWidget {
                       minimumSize: const Size(0, 48),
                       foregroundColor: isDark
                           ? AppColors.darkTextSecondary
-                          : AppColors.textSecondary,
+                          : context.uiMuted,
                       side: BorderSide(
                           color:
-                              isDark ? AppColors.darkBorder : AppColors.border),
+                              isDark ? AppColors.darkBorder : context.uiBorder),
                     ),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,

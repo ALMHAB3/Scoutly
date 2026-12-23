@@ -378,10 +378,10 @@ class _HotelBookingScreenState extends State<HotelBookingScreen> {
                     Text(
                       totalText,
                       key: const ValueKey('hotel-total'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 17,
-                        color: AppColors.primary,
+                        color: context.uiPrimary,
                       ),
                     ),
                   ],
@@ -448,7 +448,7 @@ class _Stop extends StatelessWidget {
             const SizedBox(height: 4),
             Row(
               children: [
-                Icon(icon, size: 16, color: AppColors.primary),
+                Icon(icon, size: 16, color: context.uiPrimary),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(

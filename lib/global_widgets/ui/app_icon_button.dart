@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/constants/app_colors.dart';
 import 'ui_colors.dart';
 
 enum AppIconButtonStyle {
@@ -38,13 +37,13 @@ class AppIconButton extends StatelessWidget {
         tooltip: tooltip,
         onPressed: onPressed,
         style: IconButton.styleFrom(
-          backgroundColor: AppColors.primary.withValues(alpha: 0.08),
+          backgroundColor: context.uiPrimary.withValues(alpha: 0.12),
           disabledBackgroundColor: context.uiBorder.withValues(alpha: 0.4),
         ),
         icon: Icon(
           icon,
           size: size,
-          color: enabled ? (color ?? AppColors.primary) : context.uiMuted,
+          color: enabled ? (color ?? context.uiPrimary) : context.uiMuted,
         ),
       );
     }

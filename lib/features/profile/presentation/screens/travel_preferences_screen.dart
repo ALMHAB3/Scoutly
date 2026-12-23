@@ -110,7 +110,7 @@ class _TravelPreferencesScreenState extends State<TravelPreferencesScreen> {
               children: [
                 if (_loadError != null) ...[
                   Text(l10n.travelPreferencesLoadError,
-                      style: const TextStyle(color: AppColors.accentRed)),
+                      style: TextStyle(color: context.uiDanger)),
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: AppButton.icon(
@@ -261,7 +261,7 @@ class _TravelPreferencesScreenState extends State<TravelPreferencesScreen> {
                         selected: selected,
                         backgroundColor: isDark
                             ? AppColors.darkSurfaceSecondary
-                            : AppColors.surfaceSecondary,
+                            : context.uiField,
                         selectedColor: AppColors.primary,
                         checkmarkColor: AppColors.white,
                         labelStyle: TextStyle(
@@ -269,7 +269,7 @@ class _TravelPreferencesScreenState extends State<TravelPreferencesScreen> {
                               ? AppColors.white
                               : isDark
                                   ? AppColors.darkTextPrimary
-                                  : AppColors.textPrimary,
+                                  : context.uiInk,
                         ),
                         onSelected: (value) {
                           final interests = [..._preferences.interests];
@@ -311,9 +311,8 @@ class _TravelPreferencesScreenState extends State<TravelPreferencesScreen> {
       ChoiceChip(
         label: Text(label),
         selected: selectedValue == value,
-        backgroundColor: isDark
-            ? AppColors.darkSurfaceSecondary
-            : AppColors.surfaceSecondary,
+        backgroundColor:
+            isDark ? AppColors.darkSurfaceSecondary : context.uiField,
         selectedColor: AppColors.primary,
         checkmarkColor: AppColors.white,
         labelStyle: TextStyle(
@@ -321,7 +320,7 @@ class _TravelPreferencesScreenState extends State<TravelPreferencesScreen> {
               ? AppColors.white
               : isDark
                   ? AppColors.darkTextPrimary
-                  : AppColors.textPrimary,
+                  : context.uiInk,
         ),
         onSelected: (_) => onSelected(value),
       );

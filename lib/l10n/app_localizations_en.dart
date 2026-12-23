@@ -1408,6 +1408,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transferDropoffLabel => 'Drop-off';
 
   @override
+  String get flightSwapAirports => 'Swap departure and arrival';
+
+  @override
   String get swapLocations => 'Swap pickup and drop-off';
 
   @override

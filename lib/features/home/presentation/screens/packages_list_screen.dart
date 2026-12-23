@@ -111,25 +111,17 @@ class _PackagesListScreenState extends State<PackagesListScreen> {
               height: 52,
               child: ListView.separated(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
                 scrollDirection: Axis.horizontal,
                 itemCount: categories.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 8),
                 itemBuilder: (_, i) {
                   final c = categories[i];
                   final selected = c == _category;
-                  return ChoiceChip(
-                    label: Text(_categoryLabel(l10n, c)),
+                  return AppChip(
+                    label: _categoryLabel(l10n, c),
                     selected: selected,
-                    onSelected: (_) => setState(() => _category = c),
-                    selectedColor: AppColors.primary,
-                    labelStyle: TextStyle(
-                      color:
-                          selected ? AppColors.white : AppColors.textSecondary,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      fontSize: 12,
-                    ),
-                    showCheckmark: false,
+                    onTap: () => setState(() => _category = c),
                   );
                 },
               ),
@@ -159,26 +151,19 @@ class _PackagesListScreenState extends State<PackagesListScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           const SizedBox(height: 120),
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 32),
-              child: Column(
-                children: [
-                  const Icon(Icons.travel_explore_rounded,
-                      size: 64, color: AppColors.textHint),
-                  const SizedBox(height: 16),
-                  Text(message,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: AppColors.textSecondary)),
-                  const SizedBox(height: 16),
-                  AppButton(
-                    onPressed: _reload,
-                    child: Text(l10n.retry),
-                    variant: AppButtonVariant.secondary,
-                  ),
-                ],
+          AppEmptyState(
+            icon: _error != null
+                ? Icons.cloud_off_rounded
+                : Icons.travel_explore_rounded,
+            title: message,
+            isError: _error != null,
+            actions: [
+              AppButton.label(
+                text: l10n.retry,
+                expand: false,
+                onPressed: _reload,
               ),
-            ),
+            ],
           ),
         ],
       );
@@ -291,7 +276,7 @@ class _PackageTile extends StatelessWidget {
                         Text(package.rating.toStringAsFixed(1),
                             style: const TextStyle(
                                 color: AppColors.white,
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w700)),
                         const SizedBox(width: 7),
                         Expanded(
@@ -304,7 +289,7 @@ class _PackageTile extends StatelessWidget {
                               style: TextStyle(
                                   color:
                                       AppColors.white.withValues(alpha: 0.85),
-                                  fontSize: 11)),
+                                  fontSize: 12)),
                         ),
                       ]),
                       const SizedBox(height: 4),
@@ -356,7 +341,7 @@ class _Badge extends StatelessWidget {
         child: Text(text,
             style: const TextStyle(
                 color: AppColors.white,
-                fontSize: 10,
+                fontSize: 12,
                 fontWeight: FontWeight.w700)),
       );
 }

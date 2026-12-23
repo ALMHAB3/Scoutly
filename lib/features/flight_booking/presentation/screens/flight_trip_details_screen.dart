@@ -778,8 +778,8 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
         loading: _submitting,
       ),
       child: _loading && _seatMap == null
-          ? const Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
+          ? Center(
+              child: CircularProgressIndicator(color: context.uiPrimary),
             )
           : Form(
               key: _formKey,
@@ -809,14 +809,13 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(labels.chooseYourFare,
-            style: const TextStyle(
-                color: AppColors.textPrimary,
+            style: TextStyle(
+                color: context.uiInk,
                 fontSize: 22,
                 fontWeight: FontWeight.w800)),
         const SizedBox(height: 3),
         Text(labels.fareSubheading,
-            style:
-                const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+            style: TextStyle(color: context.uiMuted, fontSize: 12)),
         const SizedBox(height: 15),
         if (fares.isEmpty)
           CheckoutEmptyPanel(message: labels.noFareData)
@@ -882,15 +881,14 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(labels.whosFlying,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 22,
                 height: 1.15,
-                color: AppColors.textPrimary,
+                color: context.uiInk,
                 fontWeight: FontWeight.w800)),
         const SizedBox(height: 4),
         Text(labels.passportPrompt,
-            style:
-                const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+            style: TextStyle(color: context.uiMuted, fontSize: 12)),
         const SizedBox(height: 14),
         CheckoutPanel(
           padding: const EdgeInsets.fromLTRB(13, 6, 13, 6),
@@ -966,14 +964,14 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.lock_outline_rounded,
-                  size: 15, color: AppColors.textHint),
+              Icon(Icons.lock_outline_rounded,
+                  size: 15, color: context.uiMuted),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   labels.passportPrivacy,
-                  style: const TextStyle(
-                      color: AppColors.textHint, fontSize: 10, height: 1.4),
+                  style: TextStyle(
+                      color: context.uiMuted, fontSize: 12, height: 1.4),
                 ),
               ),
             ],
@@ -1034,8 +1032,7 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
           if (seated.isNotEmpty)
             Text(
               labels.chooseSeatFor(_travelerTitle(labels, seated[active])),
-              style:
-                  const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              style: TextStyle(color: context.uiMuted, fontSize: 12),
             ),
           const SizedBox(height: 10),
           if (map.cabins.length > 1) ...[
@@ -1050,10 +1047,10 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
             const SizedBox(height: 12),
           ],
           if (_refreshing)
-            const LinearProgressIndicator(
+            LinearProgressIndicator(
               minHeight: 2,
               color: AppColors.primary,
-              backgroundColor: AppColors.border,
+              backgroundColor: context.uiBorder,
             ),
           FlightSeatMapView(
             rows: cabin.rows,
@@ -1080,8 +1077,8 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(labels.chooseSeats,
-            style: const TextStyle(
-                color: AppColors.textPrimary,
+            style: TextStyle(
+                color: context.uiInk,
                 fontSize: 22,
                 fontWeight: FontWeight.w800)),
         const SizedBox(height: 10),
@@ -1226,12 +1223,12 @@ class _TravelerCard extends StatelessWidget {
               Container(
                 width: 37,
                 height: 37,
-                decoration: const BoxDecoration(
-                    color: AppColors.primarySurface, shape: BoxShape.circle),
+                decoration: BoxDecoration(
+                    color: context.uiTint, shape: BoxShape.circle),
                 alignment: Alignment.center,
                 child: Text('$number',
-                    style: const TextStyle(
-                        color: AppColors.primary, fontWeight: FontWeight.w800)),
+                    style: TextStyle(
+                        color: context.uiPrimary, fontWeight: FontWeight.w800)),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -1239,14 +1236,13 @@ class _TravelerCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(title,
-                        style: const TextStyle(
-                            color: AppColors.textHint, fontSize: 10)),
+                        style: TextStyle(color: context.uiMuted, fontSize: 12)),
                     Text(
                       name.isEmpty ? labels.nameLabel : name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          color: AppColors.textPrimary,
+                      style: TextStyle(
+                          color: context.uiInk,
                           fontSize: 14,
                           fontWeight: FontWeight.w700),
                     ),
@@ -1256,8 +1252,8 @@ class _TravelerCard extends StatelessWidget {
               AppButton(
                 onPressed: enabled ? onToggle : null,
                 child: Text(traveler.editing ? l10n.done : l10n.edit,
-                    style: const TextStyle(
-                        color: AppColors.primary, fontWeight: FontWeight.w700)),
+                    style: TextStyle(
+                        color: context.uiPrimary, fontWeight: FontWeight.w700)),
                 variant: AppButtonVariant.text,
               ),
             ],
@@ -1384,18 +1380,19 @@ class _TravelerCard extends StatelessWidget {
   }) =>
       Padding(
         padding: const EdgeInsets.only(bottom: 9),
-        child: TextFormField(
-          key: key,
-          controller: controller,
-          enabled: enabled,
-          keyboardType: keyboardType,
-          textCapitalization: capitalization,
-          inputFormatters: formatters,
-          onChanged: (_) => onChanged(),
-          validator: validator,
-          decoration:
-              checkoutInputDecoration(label, icon).copyWith(errorMaxLines: 2),
-        ),
+        child: Builder(
+            builder: (context) => TextFormField(
+                  key: key,
+                  controller: controller,
+                  enabled: enabled,
+                  keyboardType: keyboardType,
+                  textCapitalization: capitalization,
+                  inputFormatters: formatters,
+                  onChanged: (_) => onChanged(),
+                  validator: validator,
+                  decoration: checkoutInputDecoration(context, label, icon)
+                      .copyWith(errorMaxLines: 2),
+                )),
       );
 
   /// Date fields use a controller so the picked date shows immediately (the
@@ -1439,6 +1436,7 @@ class _TravelerCard extends StatelessWidget {
             onChanged();
           },
           decoration: checkoutInputDecoration(
+            context,
             label,
             Icons.calendar_today_outlined,
           ).copyWith(
@@ -1480,10 +1478,10 @@ class _FareChoiceCard extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 90),
             padding: const EdgeInsets.all(11),
             decoration: BoxDecoration(
-              color: selected ? AppColors.primarySurface : AppColors.surface,
+              color: selected ? context.uiTint : context.uiSurface,
               borderRadius: BorderRadius.circular(13),
               border: Border.all(
-                  color: selected ? AppColors.primary : AppColors.border,
+                  color: selected ? AppColors.primary : context.uiBorder,
                   width: selected ? 1.5 : 1),
             ),
             child: Opacity(
@@ -1499,8 +1497,8 @@ class _FareChoiceCard extends StatelessWidget {
                                 .fareForClass(fare.id),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                color: AppColors.textPrimary,
+                            style: TextStyle(
+                                color: context.uiInk,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 12)),
                       ),
@@ -1508,7 +1506,7 @@ class _FareChoiceCard extends StatelessWidget {
                         selected
                             ? Icons.check_circle_rounded
                             : Icons.circle_outlined,
-                        color: selected ? AppColors.primary : AppColors.border,
+                        color: selected ? context.uiPrimary : context.uiBorder,
                         size: 17,
                       ),
                     ],
@@ -1519,8 +1517,8 @@ class _FareChoiceCard extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     child: Text(
                       price,
-                      style: const TextStyle(
-                          color: AppColors.textPrimary,
+                      style: TextStyle(
+                          color: context.uiInk,
                           fontWeight: FontWeight.w800,
                           fontSize: 16),
                     ),
@@ -1529,8 +1527,7 @@ class _FareChoiceCard extends StatelessWidget {
                   Text(
                     caption,
                     maxLines: 2,
-                    style: const TextStyle(
-                        color: AppColors.textSecondary, fontSize: 10),
+                    style: TextStyle(color: context.uiMuted, fontSize: 12),
                   ),
                 ],
               ),
@@ -1570,15 +1567,12 @@ class _CounterRow extends StatelessWidget {
               width: 32,
               height: 32,
               decoration: BoxDecoration(
-                color: onTap == null
-                    ? AppColors.surfaceSecondary
-                    : AppColors.primarySurface,
+                color: onTap == null ? context.uiField : context.uiTint,
                 borderRadius: BorderRadius.circular(9),
               ),
               child: Icon(icon,
                   size: 17,
-                  color:
-                      onTap == null ? AppColors.textHint : AppColors.primary),
+                  color: onTap == null ? context.uiMuted : context.uiPrimary),
             ),
           ),
         );
@@ -1591,13 +1585,12 @@ class _CounterRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(label,
-                    style: const TextStyle(
-                        color: AppColors.textPrimary,
+                    style: TextStyle(
+                        color: context.uiInk,
                         fontSize: 13,
                         fontWeight: FontWeight.w700)),
                 Text(hint,
-                    style: const TextStyle(
-                        color: AppColors.textHint, fontSize: 10)),
+                    style: TextStyle(color: context.uiMuted, fontSize: 12)),
               ],
             ),
           ),
@@ -1607,8 +1600,8 @@ class _CounterRow extends StatelessWidget {
             child: Text('$value',
                 key: ValueKey('count-$label'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                    color: AppColors.textPrimary,
+                style: TextStyle(
+                    color: context.uiInk,
                     fontWeight: FontWeight.w800,
                     fontSize: 14)),
           ),
@@ -1626,8 +1619,8 @@ class _Note extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 2, bottom: 6),
-        child: Text(text,
-            style: const TextStyle(color: AppColors.textHint, fontSize: 10)),
+        child:
+            Text(text, style: TextStyle(color: context.uiMuted, fontSize: 12)),
       );
 }
 
@@ -1652,16 +1645,16 @@ class _TravelerSeatChip extends StatelessWidget {
           duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           decoration: BoxDecoration(
-            color: selected ? AppColors.primary : AppColors.surface,
+            color: selected ? AppColors.primary : context.uiSurface,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-                color: selected ? AppColors.primary : AppColors.border),
+                color: selected ? AppColors.primary : context.uiBorder),
           ),
           child: Text(
             '$label · ${seat ?? '—'}',
             style: TextStyle(
-              color: selected ? AppColors.white : AppColors.textSecondary,
-              fontSize: 11,
+              color: selected ? AppColors.white : context.uiMuted,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -1676,7 +1669,7 @@ class _FlowError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: context.uiPageBackground,
         appBar: AppBar(
           leading: IconButton(
             onPressed: onBack,
@@ -1690,8 +1683,8 @@ class _FlowError extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.warning_amber_rounded,
-                    color: AppColors.textHint, size: 34),
+                Icon(Icons.warning_amber_rounded,
+                    color: context.uiMuted, size: 34),
                 const SizedBox(height: 12),
                 Text(message, textAlign: TextAlign.center),
               ],

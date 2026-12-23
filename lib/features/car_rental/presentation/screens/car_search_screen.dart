@@ -166,10 +166,10 @@ class _CarSearchScreenState extends State<CarSearchScreen> {
               children: [
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.radio_button_checked_rounded,
                       size: 20,
-                      color: AppColors.primary,
+                      color: context.uiPrimary,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -179,7 +179,7 @@ class _CarSearchScreenState extends State<CarSearchScreen> {
                           Text(
                             labels.pickupLocation,
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               color: context.uiMuted,
                             ),
                           ),
@@ -209,18 +209,18 @@ class _CarSearchScreenState extends State<CarSearchScreen> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.near_me_rounded,
                               size: 13,
-                              color: AppColors.primary,
+                              color: context.uiPrimary,
                             ),
                             const SizedBox(width: 4),
                             Text(
                               labels.yourLocation,
-                              style: const TextStyle(
-                                fontSize: 11,
+                              style: TextStyle(
+                                fontSize: 12,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.primary,
+                                color: context.uiPrimary,
                               ),
                             ),
                           ],
@@ -235,7 +235,7 @@ class _CarSearchScreenState extends State<CarSearchScreen> {
             padding: const EdgeInsetsDirectional.only(start: 6, top: 8),
             child: Text(
               labels.pickupCityNote,
-              style: TextStyle(fontSize: 11.5, color: context.uiMuted),
+              style: TextStyle(fontSize: 12, color: context.uiMuted),
             ),
           ),
           const SizedBox(height: 12),
@@ -406,7 +406,7 @@ class CarDateTimeCard extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: TextStyle(fontSize: 11, color: context.uiMuted),
+                  style: TextStyle(fontSize: 12, color: context.uiMuted),
                 ),
                 const SizedBox(height: 4),
                 Row(
@@ -433,18 +433,18 @@ class CarDateTimeCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.schedule_rounded,
                       size: 14,
-                      color: AppColors.primary,
+                      color: context.uiPrimary,
                     ),
                     const SizedBox(width: 4),
                     Text(
                       time,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.primary,
+                        color: context.uiPrimary,
                       ),
                     ),
                   ],

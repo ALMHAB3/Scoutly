@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import 'scoutly_facts.dart';
+import '../../../../global_widgets/ui/ui.dart';
 
 /// البوت يطل من حافة الشاشة اليمنى وتخرج من فمه سحابة بمعلومة تاريخية عن ليبيا.
 /// الضغط على السحابة أو البوت ينقل إلى المعلومة التالية. زر الإغلاق يطوي
@@ -272,11 +273,11 @@ class _ScoutlyFactBuddyState extends State<ScoutlyFactBuddy>
     return Material(
       type: MaterialType.transparency,
       child: CustomPaint(
-        painter: const _BubblePainter(
+        painter: _BubblePainter(
           tail: ScoutlyFactBuddy._tail,
           tailY: ScoutlyFactBuddy._tailY,
-          color: AppColors.surface,
-          border: AppColors.border,
+          color: context.uiSurface,
+          border: context.uiBorder,
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(10, 2, 10, 9),
@@ -315,11 +316,11 @@ class _ScoutlyFactBuddyState extends State<ScoutlyFactBuddy>
                         Expanded(
                           child: Text(
                             '$label · ${fact.place}',
-                            style: const TextStyle(
-                              fontSize: 11,
+                            style: TextStyle(
+                              fontSize: 12,
                               height: 1.45,
                               fontWeight: FontWeight.w500,
-                              color: AppColors.primary,
+                              color: context.uiPrimary,
                             ),
                           ),
                         ),
@@ -329,13 +330,13 @@ class _ScoutlyFactBuddyState extends State<ScoutlyFactBuddy>
                           child: InkResponse(
                             onTap: _close,
                             radius: 20,
-                            child: const SizedBox(
+                            child: SizedBox(
                               width: 28,
                               height: 28,
                               child: Icon(
                                 Icons.close,
                                 size: 14,
-                                color: AppColors.textSecondary,
+                                color: context.uiMuted,
                               ),
                             ),
                           ),
@@ -344,10 +345,10 @@ class _ScoutlyFactBuddyState extends State<ScoutlyFactBuddy>
                     ),
                     Text(
                       fact.text,
-                      style: const TextStyle(
-                        fontSize: 11,
+                      style: TextStyle(
+                        fontSize: 12,
                         height: 1.55,
-                        color: AppColors.textPrimary,
+                        color: context.uiInk,
                       ),
                     ),
                   ],

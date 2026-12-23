@@ -78,11 +78,11 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                  color: AppColors.primarySurface,
+                  color: context.uiTint,
                   borderRadius: BorderRadius.circular(8)),
               child: Text(package.displayLocation(languageCode),
-                  style: const TextStyle(
-                      color: AppColors.primary,
+                  style: TextStyle(
+                      color: context.uiPrimary,
                       fontWeight: FontWeight.w600,
                       fontSize: 13)),
             ),
@@ -95,8 +95,7 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
             const SizedBox(width: 6),
             Text('${package.rating} (${package.reviewCount})',
                 textDirection: TextDirection.ltr,
-                style: const TextStyle(
-                    fontSize: 12, color: AppColors.textSecondary)),
+                style: TextStyle(fontSize: 12, color: context.uiMuted)),
           ],
         ).animate().fade(duration: 300.ms),
         const SizedBox(height: 20),
@@ -122,10 +121,10 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
                         color: AppColors.accentGreen.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8)),
                     child: Text(l10n.bookThisOffer,
-                        style: const TextStyle(
-                            color: AppColors.accentGreen,
+                        style: TextStyle(
+                            color: context.uiSuccess,
                             fontWeight: FontWeight.w700,
-                            fontSize: 11)),
+                            fontSize: 12)),
                   ),
                 ],
               ),
@@ -135,8 +134,8 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
               if (package.flight case final flight?)
                 Row(
                   children: [
-                    const Icon(Icons.flight_takeoff_rounded,
-                        color: AppColors.primary, size: 18),
+                    Icon(Icons.flight_takeoff_rounded,
+                        color: context.uiPrimary, size: 18),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -158,8 +157,8 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(
                     l10n.flightProviderUnavailable,
-                    style: const TextStyle(
-                      color: AppColors.accentOrange,
+                    style: TextStyle(
+                      color: context.uiWarning,
                       fontSize: 12,
                     ),
                   ),
@@ -187,10 +186,10 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
                   CurrencyAmountText(
                       amount: package.totalPricePerPerson,
                       decimalDigits: 0,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 22,
-                          color: AppColors.primary)),
+                          color: context.uiPrimary)),
                 ],
               ),
             ],
@@ -373,12 +372,11 @@ class _PriceLine extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 16, color: AppColors.textSecondary),
+        Icon(icon, size: 16, color: context.uiMuted),
         const SizedBox(width: 8),
         Expanded(
             child: Text(label,
-                style: const TextStyle(
-                    fontSize: 13, color: AppColors.textSecondary))),
+                style: TextStyle(fontSize: 13, color: context.uiMuted))),
         CurrencyAmountText(
             amount: value,
             decimalDigits: 0,
@@ -450,7 +448,7 @@ class _DestinationInfoRowState extends State<_DestinationInfoRow> {
     if (_weather == null && _visa == null) {
       return Text(
         l10n.destinationInfoUnavailable,
-        style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+        style: TextStyle(color: context.uiMuted, fontSize: 12),
       );
     }
 
@@ -467,15 +465,15 @@ class _DestinationInfoRowState extends State<_DestinationInfoRow> {
                   decoration: BoxDecoration(
                       color: isDark
                           ? AppColors.darkSurfaceSecondary
-                          : AppColors.surfaceSecondary,
+                          : context.uiField,
                       borderRadius: BorderRadius.circular(14)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Row(children: [
-                        const Icon(Icons.wb_sunny_rounded,
-                            color: AppColors.accentOrange, size: 20),
+                        Icon(Icons.wb_sunny_rounded,
+                            color: context.uiWarning, size: 20),
                         const SizedBox(width: 8),
                         Text('${_weather!.tempCelsius.toStringAsFixed(0)}°C',
                             style:
@@ -483,8 +481,8 @@ class _DestinationInfoRowState extends State<_DestinationInfoRow> {
                       ]),
                       if (_weather!.isSample)
                         Text(l10n.sampleDataLabel,
-                            style: const TextStyle(
-                                color: AppColors.textSecondary, fontSize: 10)),
+                            style: TextStyle(
+                                color: context.uiMuted, fontSize: 12)),
                     ],
                   ),
                 ),
@@ -497,15 +495,15 @@ class _DestinationInfoRowState extends State<_DestinationInfoRow> {
                   decoration: BoxDecoration(
                       color: isDark
                           ? AppColors.darkSurfaceSecondary
-                          : AppColors.surfaceSecondary,
+                          : context.uiField,
                       borderRadius: BorderRadius.circular(14)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Row(children: [
-                        const Icon(Icons.badge_outlined,
-                            color: AppColors.primary, size: 20),
+                        Icon(Icons.badge_outlined,
+                            color: context.uiPrimary, size: 20),
                         const SizedBox(width: 8),
                         Expanded(
                             child: Text(_visaLabel(l10n, _visa!.requirement),
@@ -515,8 +513,8 @@ class _DestinationInfoRowState extends State<_DestinationInfoRow> {
                       ]),
                       if (_visa!.isSample)
                         Text(l10n.sampleDataLabel,
-                            style: const TextStyle(
-                                color: AppColors.textSecondary, fontSize: 10)),
+                            style: TextStyle(
+                                color: context.uiMuted, fontSize: 12)),
                     ],
                   ),
                 ),
@@ -528,8 +526,7 @@ class _DestinationInfoRowState extends State<_DestinationInfoRow> {
             padding: const EdgeInsets.only(top: 8),
             child: Text(
               l10n.destinationInfoPartial,
-              style:
-                  const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              style: TextStyle(color: context.uiMuted, fontSize: 12),
             ),
           ),
       ],

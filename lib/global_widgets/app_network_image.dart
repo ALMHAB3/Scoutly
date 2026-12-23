@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../core/constants/app_colors.dart';
+import 'ui/ui.dart';
 
 /// صورة من الشبكة مع حالة تحميل وبديل (Gradient + أيقونة) لو الرابط فاضي
 /// أو فشل التحميل — عشان ما يظهر أبداً مربع أحمر/صورة مكسورة.
@@ -81,7 +82,7 @@ class AppNetworkImage extends StatelessWidget {
           height: height,
           color: Theme.of(context).brightness == Brightness.dark
               ? AppColors.darkSurface
-              : AppColors.primarySurface,
+              : context.uiTint,
           alignment: Alignment.center,
           child: const SizedBox(
             width: 22,

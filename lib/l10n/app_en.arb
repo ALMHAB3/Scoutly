@@ -527,6 +527,7 @@
   "transferRouteTitle": "Where should your taxi pick you up?",
   "transferPickupLabel": "Pickup",
   "transferDropoffLabel": "Drop-off",
+  "flightSwapAirports": "Swap departure and arrival",
   "swapLocations": "Swap pickup and drop-off",
   "transferChooseDate": "Choose date",
   "transferChooseTime": "Choose time",

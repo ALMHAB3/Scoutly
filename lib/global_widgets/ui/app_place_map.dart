@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../core/constants/app_colors.dart';
 import 'app_card.dart';
 import 'ui_colors.dart';
 
@@ -55,8 +54,8 @@ class AppPlaceMap extends StatelessWidget {
                       width: 40,
                       height: 40,
                       alignment: Alignment.topCenter,
-                      child: const Icon(Icons.location_on_rounded,
-                          size: 40, color: AppColors.accentRed),
+                      child: Icon(Icons.location_on_rounded,
+                          size: 40, color: context.uiDanger),
                     ),
                   ]),
                 ],
@@ -68,7 +67,7 @@ class AppPlaceMap extends StatelessWidget {
               padding: const EdgeInsets.all(12),
               child: Row(
                 children: [
-                  Icon(addressIcon, size: 18, color: AppColors.primary),
+                  Icon(addressIcon, size: 18, color: context.uiPrimary),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(

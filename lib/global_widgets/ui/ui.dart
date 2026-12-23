@@ -7,6 +7,7 @@
 /// * AppChip / AppChipRow — selectable chips
 /// * AppCounter — "(-) 2 (+)" counters
 /// * AppSectionTitle — section headings
+/// * AppEmptyState — empty, not-found and error messages
 /// * AppFeatureTile — icon + label tiles
 /// * AppRatingBadge, AppPill, AppIconLabel — small badges and lines
 /// * AppPlaceMap — small map with a pin
@@ -18,6 +19,7 @@ export 'app_button.dart';
 export 'app_card.dart';
 export 'app_chip.dart';
 export 'app_counter.dart';
+export 'app_empty_state.dart';
 export 'app_feature_tile.dart';
 export 'app_icon_button.dart';
 export 'app_place_map.dart';

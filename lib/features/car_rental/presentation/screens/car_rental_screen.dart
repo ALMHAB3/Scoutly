@@ -203,7 +203,7 @@ class _CarRentalScreenState extends State<CarRentalScreen> {
                         TextSpan(text: '${labels.findYour}\n'),
                         TextSpan(
                           text: labels.perfectDrive,
-                          style: const TextStyle(color: AppColors.primary),
+                          style: TextStyle(color: context.uiPrimary),
                         ),
                       ]),
                       style: TextStyle(
@@ -241,10 +241,10 @@ class _CarRentalScreenState extends State<CarRentalScreen> {
                                   ),
                                   child: Row(
                                     children: [
-                                      const Icon(
+                                      Icon(
                                         Icons.location_on_outlined,
                                         size: 20,
-                                        color: AppColors.primary,
+                                        color: context.uiPrimary,
                                       ),
                                       const SizedBox(width: 10),
                                       Expanded(
@@ -528,7 +528,7 @@ class _SearchBar extends StatelessWidget {
               isLabelVisible: filtersActive,
               backgroundColor: AppColors.accentOrange,
               smallSize: 8,
-              child: const Icon(Icons.tune_rounded, color: AppColors.primary),
+              child: Icon(Icons.tune_rounded, color: context.uiPrimary),
             ),
           ),
         ],
@@ -667,12 +667,12 @@ class _Pill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 13, color: AppColors.primary),
+            Icon(icon, size: 13, color: context.uiPrimary),
             const SizedBox(width: 4),
             Text(
               text,
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: context.uiInk,
               ),
@@ -730,25 +730,12 @@ class _Message extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(24, 36, 24, 24),
-        child: Column(
-          children: [
-            Icon(icon, size: 44, color: context.uiMuted),
-            const SizedBox(height: 10),
-            Text(
-              text,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: context.uiMuted, height: 1.4),
-            ),
-            if (action != null) ...[
-              const SizedBox(height: 14),
-              SizedBox(
-                width: 220,
-                child: AppButton.label(text: action!, onPressed: onAction),
-              ),
-            ],
-          ],
-        ),
+  Widget build(BuildContext context) => AppEmptyState(
+        icon: icon,
+        title: text,
+        actions: [
+          if (action != null)
+            AppButton.label(text: action!, expand: false, onPressed: onAction),
+        ],
       );
 }

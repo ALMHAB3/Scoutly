@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../global_widgets/locale_controller.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../global_widgets/ui/ui.dart';
 
 class LanguageScreen extends StatelessWidget {
   const LanguageScreen({super.key});
@@ -36,17 +37,17 @@ class LanguageScreen extends StatelessWidget {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? AppColors.primarySurface
+                          ? context.uiTint
                           : (isDark
                               ? AppColors.darkSurface
-                              : AppColors.surface),
+                              : context.uiSurface),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                           color: isSelected
                               ? AppColors.primary
                               : (isDark
                                   ? AppColors.darkBorder
-                                  : AppColors.border),
+                                  : context.uiBorder),
                           width: isSelected ? 2 : 1),
                     ),
                     child: Row(
@@ -66,8 +67,8 @@ class LanguageScreen extends StatelessWidget {
                         ),
                         const Spacer(),
                         if (isSelected)
-                          const Icon(Icons.check_circle_rounded,
-                              color: AppColors.primary),
+                          Icon(Icons.check_circle_rounded,
+                              color: context.uiPrimary),
                       ],
                     ),
                   ),

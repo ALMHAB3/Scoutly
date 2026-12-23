@@ -279,12 +279,12 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
                                   '${_cityForCode(airport.code, l10n)} [${airport.code}]';
                               return ListTile(
                                 leading: CircleAvatar(
-                                  backgroundColor: AppColors.primarySurface,
+                                  backgroundColor: context.uiTint,
                                   child: Text(
                                     airport.code,
-                                    style: const TextStyle(
-                                      color: AppColors.primary,
-                                      fontSize: 10,
+                                    style: TextStyle(
+                                      color: context.uiPrimary,
+                                      fontSize: 12,
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
@@ -330,8 +330,8 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
       TextSpan(text: value.substring(0, start)),
       TextSpan(
         text: value.substring(start, end),
-        style: const TextStyle(
-          color: AppColors.primary,
+        style: TextStyle(
+          color: context.uiPrimary,
           fontWeight: FontWeight.w800,
         ),
       ),
@@ -401,7 +401,12 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
           SliverAppBar(
             pinned: true,
             expandedHeight: 60,
-            title: Text(l10n.searchFlights),
+            foregroundColor: AppColors.white,
+            title: Text(
+              l10n.searchFlights,
+              style: const TextStyle(
+                  color: AppColors.white, fontWeight: FontWeight.w700),
+            ),
             flexibleSpace: const FlexibleSpaceBar(
                 background: DecoratedBox(
                     decoration:
@@ -451,9 +456,8 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
                           height: 1,
                           indent: 16,
                           endIndent: 60,
-                          color: isDark
-                              ? AppColors.darkBorder
-                              : AppColors.divider),
+                          color:
+                              isDark ? AppColors.darkBorder : context.uiBorder),
                       Stack(
                         alignment: AlignmentDirectional.centerEnd,
                         children: [
@@ -463,18 +467,16 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
                               label: l10n.to,
                               icon: Icons.flight_land_rounded,
                               onTap: () => _pickAirport(isOrigin: false)),
-                          Positioned(
-                            right: 12,
-                            child: GestureDetector(
-                              onTap: _swap,
-                              child: Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: const BoxDecoration(
-                                    gradient: AppColors.primaryGradient,
-                                    shape: BoxShape.circle),
-                                child: const Icon(Icons.swap_vert_rounded,
-                                    color: AppColors.white, size: 18),
+                          PositionedDirectional(
+                            end: 12,
+                            child: IconButton.filled(
+                              tooltip: l10n.flightSwapAirports,
+                              onPressed: _swap,
+                              style: IconButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                foregroundColor: AppColors.white,
                               ),
+                              icon: const Icon(Icons.swap_vert_rounded),
                             ),
                           ),
                         ],
@@ -593,11 +595,11 @@ class _TripTypeChip extends StatelessWidget {
           color: selected ? AppColors.primary : AppColors.transparent,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-              color: selected ? AppColors.primary : AppColors.border),
+              color: selected ? AppColors.primary : context.uiBorder),
         ),
         child: Text(label,
             style: TextStyle(
-                color: selected ? AppColors.white : AppColors.textSecondary,
+                color: selected ? AppColors.white : context.uiMuted,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 fontSize: 14)),
       ),
@@ -627,24 +629,23 @@ class _AirportField extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
-            Icon(icon, color: AppColors.primary, size: 20),
+            Icon(icon, color: context.uiPrimary, size: 20),
             const SizedBox(width: 14),
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(label,
-                  style: const TextStyle(
-                      fontSize: 11, color: AppColors.textSecondary)),
+                  style: TextStyle(fontSize: 12, color: context.uiMuted)),
               const SizedBox(height: 2),
               Row(children: [
                 Text(code,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.primary)),
+                        color: context.uiPrimary)),
                 const SizedBox(width: 8),
                 Text(city,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 13,
-                        color: AppColors.textPrimary,
+                        color: context.uiInk,
                         fontWeight: FontWeight.w500)),
               ]),
             ]),
@@ -681,12 +682,10 @@ class _DateField extends StatelessWidget {
         radius: 14,
         shadow: false,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label,
-              style: const TextStyle(
-                  fontSize: 11, color: AppColors.textSecondary)),
+          Text(label, style: TextStyle(fontSize: 12, color: context.uiMuted)),
           const SizedBox(height: 6),
           Row(children: [
-            Icon(icon, color: AppColors.primary, size: 16),
+            Icon(icon, color: context.uiPrimary, size: 16),
             const SizedBox(width: 6),
             Text(
               date != null
@@ -694,7 +693,7 @@ class _DateField extends StatelessWidget {
                   : l10n.flightSelectDate,
               style: TextStyle(
                   fontWeight: FontWeight.w700,
-                  color: date != null ? null : AppColors.textHint),
+                  color: date != null ? null : context.uiMuted),
             ),
           ]),
         ]),

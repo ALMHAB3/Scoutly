@@ -113,7 +113,7 @@ class _ReviewFormSheetState extends State<ReviewFormSheet> {
               decoration: InputDecoration(
                 hintText: l10n.reviewCommentHint,
                 filled: true,
-                fillColor: AppColors.surfaceSecondary,
+                fillColor: context.uiField,
                 border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide.none),

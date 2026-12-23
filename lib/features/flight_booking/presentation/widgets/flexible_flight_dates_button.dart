@@ -54,7 +54,7 @@ class FlexibleFlightDatesButton extends StatelessWidget {
           maxLines: 1,
         ),
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.primary,
+          foregroundColor: context.uiPrimary,
           padding: EdgeInsets.symmetric(
             horizontal: compact ? 8 : 12,
             vertical: 8,
@@ -268,9 +268,7 @@ class _FlexibleFlightDatesSheetState extends State<_FlexibleFlightDatesSheet> {
               child: Text(
                 l10n.flightSelectUpToMonths,
                 style: TextStyle(
-                  color: isDark
-                      ? AppColors.darkTextSecondary
-                      : AppColors.textSecondary,
+                  color: isDark ? AppColors.darkTextSecondary : context.uiMuted,
                   fontSize: 13,
                 ),
               ),
@@ -307,7 +305,7 @@ class _FlexibleFlightDatesSheetState extends State<_FlexibleFlightDatesSheet> {
                                   ? AppColors.primary
                                   : (isDark
                                       ? AppColors.darkBorder
-                                      : AppColors.border),
+                                      : context.uiBorder),
                               width: selected ? 1.5 : 1,
                             ),
                           ),
@@ -320,15 +318,15 @@ class _FlexibleFlightDatesSheetState extends State<_FlexibleFlightDatesSheet> {
                                     ? Icons.check_circle_rounded
                                     : Icons.calendar_month_rounded,
                                 color: selected
-                                    ? AppColors.primary
-                                    : AppColors.textSecondary,
+                                    ? context.uiPrimary
+                                    : context.uiMuted,
                               ),
                               const SizedBox(height: 12),
                               Text(
                                 localizations.formatMonthYear(month),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  color: selected ? AppColors.primary : null,
+                                  color: selected ? context.uiPrimary : null,
                                   fontWeight: selected
                                       ? FontWeight.w700
                                       : FontWeight.w500,
@@ -383,10 +381,10 @@ class _DurationChoice extends StatelessWidget {
         onSelected: (_) => onTap(),
         selectedColor: AppColors.primary.withValues(alpha: 0.1),
         side: BorderSide(
-          color: selected ? AppColors.primary : AppColors.border,
+          color: selected ? AppColors.primary : context.uiBorder,
         ),
         labelStyle: TextStyle(
-          color: selected ? AppColors.primary : null,
+          color: selected ? context.uiPrimary : null,
           fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
         ),
       );

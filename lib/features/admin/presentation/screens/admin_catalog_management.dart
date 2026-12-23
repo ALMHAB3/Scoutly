@@ -151,8 +151,7 @@ class AdminCatalogManagementState extends State<AdminCatalogManagement> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     if (_loading) {
-      return const Center(
-          child: CircularProgressIndicator(color: AppColors.primary));
+      return Center(child: CircularProgressIndicator(color: context.uiPrimary));
     }
     if (_error != null) {
       return Center(
@@ -355,11 +354,11 @@ class _CatalogCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return Card(
       margin: const EdgeInsets.only(bottom: 14),
-      color: isDark ? AppColors.darkSurface : AppColors.surface,
+      color: isDark ? AppColors.darkSurface : context.uiSurface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
         side:
-            BorderSide(color: isDark ? AppColors.darkBorder : AppColors.border),
+            BorderSide(color: isDark ? AppColors.darkBorder : context.uiBorder),
       ),
       clipBehavior: Clip.antiAlias,
       child: Padding(
@@ -407,8 +406,8 @@ class _CatalogCard extends StatelessWidget {
                             CurrencyAmountText(
                                 amount: price!,
                                 decimalDigits: 0,
-                                style: const TextStyle(
-                                    color: AppColors.primary,
+                                style: TextStyle(
+                                    color: context.uiPrimary,
                                     fontWeight: FontWeight.w800)),
                           ],
                         ],
@@ -472,14 +471,18 @@ class _CatalogBadge extends StatelessWidget {
             ? Text(
                 label,
                 style: TextStyle(
-                    color: color, fontSize: 12, fontWeight: FontWeight.w600),
+                    color: context.uiAccent(color),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600),
               )
             : CurrencyAmountText(
                 amount: amount!,
                 prefix: '$label: ',
                 decimalDigits: 0,
                 style: TextStyle(
-                    color: color, fontSize: 12, fontWeight: FontWeight.w600),
+                    color: context.uiAccent(color),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600),
               ),
       );
 }
@@ -692,14 +695,12 @@ class _CatalogEditorState extends State<_CatalogEditor> {
         decoration: InputDecoration(
           labelText: label,
           filled: true,
-          fillColor: isDark
-              ? AppColors.darkSurfaceSecondary
-              : AppColors.surfaceSecondary,
+          fillColor: isDark ? AppColors.darkSurfaceSecondary : context.uiField,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide(
-                color: isDark ? AppColors.darkBorder : AppColors.border),
+                color: isDark ? AppColors.darkBorder : context.uiBorder),
           ),
         ),
       ),
@@ -723,14 +724,12 @@ class _CatalogEditorState extends State<_CatalogEditor> {
           labelText: l10n.adminLinkedFlight,
           hintText: l10n.adminSelectFlight,
           filled: true,
-          fillColor: isDark
-              ? AppColors.darkSurfaceSecondary
-              : AppColors.surfaceSecondary,
+          fillColor: isDark ? AppColors.darkSurfaceSecondary : context.uiField,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide(
-                color: isDark ? AppColors.darkBorder : AppColors.border),
+                color: isDark ? AppColors.darkBorder : context.uiBorder),
           ),
         ),
         items: widget.flights
@@ -938,8 +937,8 @@ class _CatalogEditorState extends State<_CatalogEditor> {
                                     _int('duration_nights', 7),
                             prefix: '${l10n.adminCalculatedOfferTotal}: ',
                             decimalDigits: 0,
-                            style: const TextStyle(
-                                color: AppColors.primary,
+                            style: TextStyle(
+                                color: context.uiPrimary,
                                 fontWeight: FontWeight.w800),
                           ),
                         ),
@@ -962,7 +961,7 @@ class _CatalogEditorState extends State<_CatalogEditor> {
                               filled: true,
                               fillColor: isDark
                                   ? AppColors.darkSurfaceSecondary
-                                  : AppColors.surfaceSecondary,
+                                  : context.uiField,
                               border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12)),
                             ),
@@ -1009,7 +1008,7 @@ class _CatalogEditorState extends State<_CatalogEditor> {
                                 filled: true,
                                 fillColor: isDark
                                     ? AppColors.darkSurfaceSecondary
-                                    : AppColors.surfaceSecondary,
+                                    : context.uiField,
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),

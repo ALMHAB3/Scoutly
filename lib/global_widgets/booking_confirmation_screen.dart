@@ -214,7 +214,7 @@ class _TicketCard extends StatelessWidget {
                         confirmedLabel.toUpperCase(),
                         style: const TextStyle(
                           color: AppColors.primary,
-                          fontSize: 9,
+                          fontSize: 12,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.6,
                         ),
@@ -352,7 +352,7 @@ class _RoutePoint extends StatelessWidget {
             textAlign: alignEnd ? TextAlign.end : TextAlign.start,
             style: const TextStyle(
               color: AppColors.textSecondary,
-              fontSize: 10,
+              fontSize: 12,
             ),
           ),
         ),
@@ -382,7 +382,7 @@ class _TicketInfo extends StatelessWidget {
           label,
           style: const TextStyle(
             color: AppColors.textSecondary,
-            fontSize: 9,
+            fontSize: 12,
             fontWeight: FontWeight.w600,
             letterSpacing: 0.5,
           ),

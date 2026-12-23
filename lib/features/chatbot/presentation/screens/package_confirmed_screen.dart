@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/api_service.dart';
 import '../../../../core/utils/money_format.dart';
 import '../../../../core/utils/price_format.dart';
@@ -41,20 +40,23 @@ class PackageConfirmedScreen extends StatefulWidget {
 class _PackageConfirmedScreenState extends State<PackageConfirmedScreen> {
   bool _savingPdf = false;
 
-  List<Map<String, dynamic>> get _bookings =>
-      (widget.result['bookings'] is List ? widget.result['bookings'] as List : const [])
-          .whereType<Map>()
-          .map((b) => Map<String, dynamic>.from(b))
-          .toList();
+  List<Map<String, dynamic>> get _bookings => (widget.result['bookings'] is List
+          ? widget.result['bookings'] as List
+          : const [])
+      .whereType<Map>()
+      .map((b) => Map<String, dynamic>.from(b))
+      .toList();
 
-  Future<void> _saveTickets(TravelPackageItem flightItem, String reference) async {
+  Future<void> _saveTickets(
+      TravelPackageItem flightItem, String reference) async {
     if (_savingPdf) return;
     final l10n = AppLocalizations.of(context);
     final labels = CheckoutLabels(l10n);
     final ar = l10n.localeName.startsWith('ar');
     final d = flightItem.details;
     final travelers = widget.travelers['${d['listing_id']}'] ?? const [];
-    final departure = DateTime.tryParse('${d['departure_time']}') ?? DateTime.now();
+    final departure =
+        DateTime.tryParse('${d['departure_time']}') ?? DateTime.now();
     final arrival = DateTime.tryParse('${d['arrival_time']}') ?? departure;
     final flight = FlightModel(
       id: 'partner-${d['listing_id']}',
@@ -107,7 +109,8 @@ class _PackageConfirmedScreenState extends State<PackageConfirmedScreen> {
       await shareTicketsPdf(bytes, reference);
     } catch (_) {
       if (mounted) {
-        AppSnackbar.error(context, ar ? 'تعذّر إنشاء ملف PDF' : 'Could not create the PDF');
+        AppSnackbar.error(
+            context, ar ? 'تعذّر إنشاء ملف PDF' : 'Could not create the PDF');
       }
     } finally {
       if (mounted) setState(() => _savingPdf = false);
@@ -134,13 +137,14 @@ class _PackageConfirmedScreenState extends State<PackageConfirmedScreen> {
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const Icon(Icons.check_circle_rounded,
-                color: AppColors.accentGreen, size: 64),
+            Icon(Icons.check_circle_rounded,
+                color: context.uiSuccess, size: 64),
             const SizedBox(height: 8),
             Text(l10n.packageReference('${widget.result['reference'] ?? ''}'),
                 key: const ValueKey('package-reference'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                style:
+                    const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             const SizedBox(height: 4),
             Text(
               formatCurrencyAmount(widget.paidAmount, widget.paidCurrency,
@@ -154,9 +158,10 @@ class _PackageConfirmedScreenState extends State<PackageConfirmedScreen> {
                 final type = '${booking['type']}';
                 final requested = booking['status'] == 'requested';
                 final reference = '${booking['reference'] ?? ''}';
-                final flightItem = type == 'flight' && flightIndex < flights.length
-                    ? flights[flightIndex++]
-                    : null;
+                final flightItem =
+                    type == 'flight' && flightIndex < flights.length
+                        ? flights[flightIndex++]
+                        : null;
                 final price = booking['price'];
                 return AppCard(
                   key: ValueKey('package-booking-$type'),
@@ -166,22 +171,25 @@ class _PackageConfirmedScreenState extends State<PackageConfirmedScreen> {
                     children: [
                       Row(
                         children: [
-                          Icon(PackageCard.iconFor(type), color: AppColors.primary),
+                          Icon(PackageCard.iconFor(type),
+                              color: context.uiPrimary),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(PackageCard.labelFor(l10n, type),
-                                style: const TextStyle(fontWeight: FontWeight.w800)),
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w800)),
                           ),
                           if (requested)
                             Text(l10n.packageStatusRequested,
-                                style: const TextStyle(
-                                    color: AppColors.accentOrange,
+                                style: TextStyle(
+                                    color: context.uiWarning,
                                     fontWeight: FontWeight.w700)),
                         ],
                       ),
                       const SizedBox(height: 4),
                       Text('${booking['summary'] ?? ''}',
-                          style: TextStyle(color: context.uiMuted, fontSize: 12)),
+                          style:
+                              TextStyle(color: context.uiMuted, fontSize: 12)),
                       const SizedBox(height: 4),
                       Text(
                         '${l10n.packageReference(reference)} · '
@@ -191,7 +199,8 @@ class _PackageConfirmedScreenState extends State<PackageConfirmedScreen> {
                       if (type == 'visa') ...[
                         const SizedBox(height: 6),
                         Text(l10n.packageVisaNote,
-                            style: TextStyle(color: context.uiMuted, fontSize: 11)),
+                            style: TextStyle(
+                                color: context.uiMuted, fontSize: 12)),
                       ],
                       if (flightItem != null)
                         Align(
@@ -200,7 +209,8 @@ class _PackageConfirmedScreenState extends State<PackageConfirmedScreen> {
                             onPressed: _savingPdf
                                 ? null
                                 : () => _saveTickets(flightItem, reference),
-                            icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                            icon: const Icon(Icons.picture_as_pdf_outlined,
+                                size: 18),
                             label: Text(l10n.packageDownloadTickets),
                             variant: AppButtonVariant.text,
                           ),
@@ -216,7 +226,7 @@ class _PackageConfirmedScreenState extends State<PackageConfirmedScreen> {
               builder: (context, live, _) => live == false
                   ? Text(l10n.packageSimulatedPayment,
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: context.uiMuted, fontSize: 11))
+                      style: TextStyle(color: context.uiMuted, fontSize: 12))
                   : const SizedBox.shrink(),
             ),
             const SizedBox(height: 12),

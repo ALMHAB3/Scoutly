@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../global_widgets/theme_controller.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../global_widgets/ui/ui.dart';
 
 class AppearanceScreen extends StatelessWidget {
   const AppearanceScreen({super.key});
@@ -36,24 +37,50 @@ class AppearanceScreen extends StatelessWidget {
                     margin: const EdgeInsets.only(bottom: 12),
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: isSelected ? AppColors.primarySurface : (isDark ? AppColors.darkSurface : AppColors.surface),
+                      color: isSelected
+                          ? context.uiTint
+                          : (isDark
+                              ? AppColors.darkSurface
+                              : context.uiSurface),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: isSelected ? AppColors.primary : (isDark ? AppColors.darkBorder : AppColors.border), width: isSelected ? 2 : 1),
+                      border: Border.all(
+                          color: isSelected
+                              ? AppColors.primary
+                              : (isDark
+                                  ? AppColors.darkBorder
+                                  : context.uiBorder),
+                          width: isSelected ? 2 : 1),
                     ),
                     child: Row(
                       children: [
                         Container(
-                          width: 44, height: 44,
+                          width: 44,
+                          height: 44,
                           decoration: BoxDecoration(
-                            color: isSelected ? AppColors.primary : (isDark ? AppColors.darkSurfaceSecondary : AppColors.surfaceSecondary),
+                            color: isSelected
+                                ? AppColors.primary
+                                : (isDark
+                                    ? AppColors.darkSurfaceSecondary
+                                    : context.uiField),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Icon(icon, color: isSelected ? AppColors.white : AppColors.textSecondary, size: 22),
+                          child: Icon(icon,
+                              color: isSelected
+                                  ? AppColors.white
+                                  : context.uiMuted,
+                              size: 22),
                         ),
                         const SizedBox(width: 14),
-                        Text(label, style: TextStyle(fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500, fontSize: 15)),
+                        Text(label,
+                            style: TextStyle(
+                                fontWeight: isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                fontSize: 15)),
                         const Spacer(),
-                        if (isSelected) const Icon(Icons.check_circle_rounded, color: AppColors.primary),
+                        if (isSelected)
+                          Icon(Icons.check_circle_rounded,
+                              color: context.uiPrimary),
                       ],
                     ),
                   ),

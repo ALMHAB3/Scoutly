@@ -108,12 +108,12 @@ class _AttractionsScreenState extends State<AttractionsScreen> {
                 decoration: BoxDecoration(
                     color: isDark
                         ? AppColors.darkSurfaceSecondary
-                        : AppColors.surfaceSecondary,
+                        : context.uiField,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
                         color: isDark
                             ? AppColors.darkTextSecondary
-                            : AppColors.textSecondary)),
+                            : context.uiMuted)),
                 child: Autocomplete<AttractionPlaceSuggestion>(
                   displayStringForOption: (suggestion) => suggestion.label,
                   optionsBuilder: (value) => _ctrl.suggestionsFor(
@@ -175,16 +175,16 @@ class _AttractionsScreenState extends State<AttractionsScreen> {
                       )),
                       decoration: InputDecoration(
                         hintText: l10n.attractionSearchHint,
-                        prefixIcon: const Icon(Icons.search_rounded,
-                            color: AppColors.textSecondary, size: 20),
+                        prefixIcon: Icon(Icons.search_rounded,
+                            color: context.uiMuted, size: 20),
                         suffixIcon: _searchCtrl.text.isEmpty
                             ? null
                             : IconButton(
                                 tooltip:
                                     AppLocalizations.of(context).clearSearch,
                                 onPressed: _clearSearch,
-                                icon: const Icon(Icons.close_rounded,
-                                    color: AppColors.textSecondary, size: 19),
+                                icon: Icon(Icons.close_rounded,
+                                    color: context.uiMuted, size: 19),
                               ),
                         border: InputBorder.none,
                         filled: false,
@@ -236,7 +236,8 @@ class _AttractionsScreenState extends State<AttractionsScreen> {
                           color: AppColors.accentPurple));
                 }
                 if (_ctrl.hasError) {
-                  return _AttractionsMessage(
+                  return AppEmptyState(
+                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 100),
                     icon: Icons.wifi_off_rounded,
                     title: l10n.attractionCountryLoadError,
                     actions: [
@@ -250,7 +251,8 @@ class _AttractionsScreenState extends State<AttractionsScreen> {
                 }
                 if (_ctrl.results.isEmpty) {
                   if (!_ctrl.cityNotFound && _ctrl.selectedCategory != 'all') {
-                    return _AttractionsMessage(
+                    return AppEmptyState(
+                      padding: const EdgeInsets.fromLTRB(24, 24, 24, 100),
                       icon: attractionCategoryIcon(_ctrl.selectedCategory),
                       title: l10n.attractionNoCategoryTitle,
                       actions: [
@@ -263,7 +265,8 @@ class _AttractionsScreenState extends State<AttractionsScreen> {
                     );
                   }
                   final searched = _ctrl.hasSearched;
-                  return _AttractionsMessage(
+                  return AppEmptyState(
+                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 100),
                     icon: searched
                         ? Icons.search_off_rounded
                         : Icons.explore_outlined,
@@ -350,69 +353,6 @@ class _AttractionsScreenState extends State<AttractionsScreen> {
 }
 
 /// What to do next when there are no landmarks to list.
-class _AttractionsMessage extends StatelessWidget {
-  const _AttractionsMessage({
-    required this.icon,
-    required this.title,
-    required this.actions,
-    this.body,
-  });
-
-  final IconData icon;
-  final String title;
-  final String? body;
-  final List<Widget> actions;
-
-  @override
-  Widget build(BuildContext context) => Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 100),
-          child: Column(
-            children: [
-              Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  color: AppColors.homePrimary.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 36, color: AppColors.homePrimary),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 18,
-                  height: 1.3,
-                  fontWeight: FontWeight.w700,
-                  color: context.uiInk,
-                ),
-              ),
-              if (body != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  body!,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 15,
-                    height: 1.5,
-                    color: context.uiMuted,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 24),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 8,
-                children: actions,
-              ),
-            ],
-          ),
-        ),
-      );
-}
-
 class _AttrCard extends StatelessWidget {
   final AttractionModel attraction;
   final int index;

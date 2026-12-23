@@ -2727,6 +2727,12 @@ abstract class AppLocalizations {
   /// **'الوجهة'**
   String get transferDropoffLabel;
 
+  /// No description provided for @flightSwapAirports.
+  ///
+  /// In ar, this message translates to:
+  /// **'تبديل مطار المغادرة والوصول'**
+  String get flightSwapAirports;
+
   /// No description provided for @swapLocations.
   ///
   /// In ar, this message translates to:

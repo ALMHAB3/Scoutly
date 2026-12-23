@@ -185,7 +185,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       return Scaffold(
         backgroundColor: Theme.of(context).brightness == Brightness.dark
             ? AppColors.darkBackground
-            : AppColors.background,
+            : context.uiPageBackground,
         bottomNavigationBar: isWide ? null : _mobileNavigation(l10n),
         body: SafeArea(
           child: Row(
@@ -221,10 +221,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       width: 248,
       padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSurface : AppColors.surface,
+        color: isDark ? AppColors.darkSurface : context.uiSurface,
         border: Border(
           right: BorderSide(
-            color: isDark ? AppColors.darkBorder : AppColors.border,
+            color: isDark ? AppColors.darkBorder : context.uiBorder,
           ),
         ),
       ),
@@ -248,7 +248,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       l10n.adminWorkspaceLabel,
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        fontSize: 11,
+                        fontSize: 12,
                       ),
                     ),
                   ],
@@ -293,7 +293,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             _AdminSection.customers,
           ),
           const Spacer(),
-          Divider(color: isDark ? AppColors.darkBorder : AppColors.divider),
+          Divider(color: isDark ? AppColors.darkBorder : context.uiBorder),
           _AdminIdentity(name: name),
         ],
       ),
@@ -317,13 +317,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               Icon(icon,
                   size: 20,
                   color: selected
-                      ? AppColors.primary
+                      ? context.uiPrimary
                       : Theme.of(context).colorScheme.onSurfaceVariant),
               const SizedBox(width: 12),
               Text(
                 label,
                 style: TextStyle(
-                  color: selected ? AppColors.primary : null,
+                  color: selected ? context.uiPrimary : null,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
@@ -369,10 +369,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       height: 72,
       padding: EdgeInsets.symmetric(horizontal: isWide ? 32 : 18),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSurface : AppColors.surface,
+        color: isDark ? AppColors.darkSurface : context.uiSurface,
         border: Border(
           bottom: BorderSide(
-            color: isDark ? AppColors.darkBorder : AppColors.border,
+            color: isDark ? AppColors.darkBorder : context.uiBorder,
           ),
         ),
       ),
@@ -425,11 +425,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           const SizedBox(width: 4),
           CircleAvatar(
             radius: 18,
-            backgroundColor: AppColors.primarySurface,
+            backgroundColor: context.uiTint,
             child: Text(
               name.isEmpty ? 'Z' : name[0].toUpperCase(),
-              style: const TextStyle(
-                  color: AppColors.primary, fontWeight: FontWeight.w800),
+              style: TextStyle(
+                  color: context.uiPrimary, fontWeight: FontWeight.w800),
             ),
           ),
         ],
@@ -495,8 +495,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Widget _content(AppLocalizations l10n, bool isWide) {
     if (_loading && _dashboard == null) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
+      return Center(
+        child: CircularProgressIndicator(color: context.uiPrimary),
       );
     }
     if (_error != null && _dashboard == null) {
@@ -509,8 +509,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       );
     }
     if (_loadingSection) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
+      return Center(
+        child: CircularProgressIndicator(color: context.uiPrimary),
       );
     }
     if (_error != null) {
@@ -807,7 +807,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               borderSide: BorderSide(
                 color: Theme.of(context).brightness == Brightness.dark
                     ? AppColors.darkBorder
-                    : AppColors.border,
+                    : context.uiBorder,
               ),
             ),
           ),
@@ -835,11 +835,11 @@ class _AdminIdentity extends StatelessWidget {
       children: [
         CircleAvatar(
           radius: 17,
-          backgroundColor: AppColors.primarySurface,
+          backgroundColor: context.uiTint,
           child: Text(
             name.isEmpty ? 'Z' : name[0].toUpperCase(),
-            style: const TextStyle(
-                color: AppColors.primary, fontWeight: FontWeight.w800),
+            style: TextStyle(
+                color: context.uiPrimary, fontWeight: FontWeight.w800),
           ),
         ),
         const SizedBox(width: 10),
@@ -906,7 +906,7 @@ class _MetricCard extends StatelessWidget {
                     color: color.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(icon, color: color, size: 20),
+                  child: Icon(icon, color: context.uiAccent(color), size: 20),
                 ),
               ],
             ),
@@ -930,12 +930,15 @@ class _MetricCard extends StatelessWidget {
             const SizedBox(height: 10),
             Row(
               children: [
-                Icon(Icons.trending_up_rounded, size: 15, color: color),
+                Icon(Icons.trending_up_rounded,
+                    size: 15, color: context.uiAccent(color)),
                 const SizedBox(width: 4),
                 Text(
                   footnoteValue,
                   style: TextStyle(
-                      color: color, fontSize: 11, fontWeight: FontWeight.w700),
+                      color: context.uiAccent(color),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(width: 5),
                 Expanded(
@@ -944,7 +947,7 @@ class _MetricCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontSize: 10,
+                        fontSize: 12,
                         color: Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
                 ),
@@ -1027,7 +1030,7 @@ class _MixBar extends StatelessWidget {
             value: fraction.clamp(0, 1),
             minHeight: 8,
             backgroundColor: color.withValues(alpha: 0.12),
-            color: color,
+            color: context.uiAccent(color),
           ),
         ),
       ],
@@ -1066,7 +1069,7 @@ class _ReservationTile extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
-              color: isDark ? AppColors.darkBorder : AppColors.divider),
+              color: isDark ? AppColors.darkBorder : context.uiBorder),
         ),
       ),
       child: Row(
@@ -1081,7 +1084,7 @@ class _ReservationTile extends StatelessWidget {
             child: Icon(
               _reservationIcon(reservation.type),
               size: 19,
-              color: AppColors.primary,
+              color: context.uiPrimary,
             ),
           ),
           const SizedBox(width: 12),
@@ -1104,7 +1107,7 @@ class _ReservationTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: 12,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
@@ -1115,7 +1118,7 @@ class _ReservationTile extends StatelessWidget {
             const SizedBox(width: 8),
             Text(date,
                 style: TextStyle(
-                    fontSize: 10,
+                    fontSize: 12,
                     color: Theme.of(context).colorScheme.onSurfaceVariant)),
           ],
           const SizedBox(width: 8),
@@ -1126,7 +1129,7 @@ class _ReservationTile extends StatelessWidget {
                   amount: reservation.amount,
                   decimalDigits: 0,
                   style: const TextStyle(
-                      fontSize: 11, fontWeight: FontWeight.w700)),
+                      fontSize: 12, fontWeight: FontWeight.w700)),
               const SizedBox(height: 5),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -1137,7 +1140,7 @@ class _ReservationTile extends StatelessWidget {
                 child: Text(
                   _statusLabel(l10n, reservation.status),
                   style: TextStyle(
-                    fontSize: 9,
+                    fontSize: 12,
                     color: statusColor,
                     fontWeight: FontWeight.w700,
                   ),
@@ -1194,7 +1197,7 @@ class _CustomerTile extends StatelessWidget {
           bottom: BorderSide(
             color: Theme.of(context).brightness == Brightness.dark
                 ? AppColors.darkBorder
-                : AppColors.divider,
+                : context.uiBorder,
           ),
         ),
       ),
@@ -1202,11 +1205,11 @@ class _CustomerTile extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 19,
-            backgroundColor: AppColors.primarySurface,
+            backgroundColor: context.uiTint,
             child: Text(
               customer.name.isEmpty ? '?' : customer.name[0].toUpperCase(),
-              style: const TextStyle(
-                  color: AppColors.primary, fontWeight: FontWeight.w700),
+              style: TextStyle(
+                  color: context.uiPrimary, fontWeight: FontWeight.w700),
             ),
           ),
           const SizedBox(width: 12),
@@ -1224,7 +1227,7 @@ class _CustomerTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontSize: 10,
+                        fontSize: 12,
                         color: Theme.of(context).colorScheme.onSurfaceVariant)),
               ],
             ),
@@ -1235,13 +1238,13 @@ class _CustomerTile extends StatelessWidget {
             children: [
               Text(joined,
                   style: TextStyle(
-                      fontSize: 10,
+                      fontSize: 12,
                       color: Theme.of(context).colorScheme.onSurfaceVariant)),
               const SizedBox(height: 4),
               Text('${customer.reservationCount}',
-                  style: const TextStyle(
-                      fontSize: 11,
-                      color: AppColors.primary,
+                  style: TextStyle(
+                      fontSize: 12,
+                      color: context.uiPrimary,
                       fontWeight: FontWeight.w700)),
             ],
           ),
@@ -1283,8 +1286,8 @@ class _ErrorState extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.cloud_off_outlined,
-                  color: AppColors.accentOrange, size: 42),
+              Icon(Icons.cloud_off_outlined,
+                  color: context.uiWarning, size: 42),
               const SizedBox(height: 12),
               Text(message, textAlign: TextAlign.center),
               const SizedBox(height: 12),
@@ -1314,8 +1317,8 @@ class _AccessDenied extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.lock_outline_rounded,
-                      color: AppColors.accentOrange, size: 48),
+                  Icon(Icons.lock_outline_rounded,
+                      color: context.uiWarning, size: 48),
                   const SizedBox(height: 14),
                   Text(message, textAlign: TextAlign.center),
                   const SizedBox(height: 18),

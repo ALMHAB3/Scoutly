@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import '../../../../core/constants/app_colors.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../global_widgets/ui/ui.dart';
 
 /// شاشة شروط الاستخدام وسياسة الخصوصية — محتوى ثنائي اللغة حسب لغة التطبيق.
 class TermsScreen extends StatelessWidget {
@@ -32,7 +32,7 @@ class TermsScreen extends StatelessWidget {
                 style: Theme.of(context)
                     .textTheme
                     .bodySmall
-                    ?.copyWith(color: AppColors.textSecondary),
+                    ?.copyWith(color: context.uiMuted),
               ),
             );
           }
@@ -44,7 +44,7 @@ class TermsScreen extends StatelessWidget {
               children: [
                 Text('$i. ${s.$1}',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800, color: AppColors.primary)),
+                        fontWeight: FontWeight.w800, color: context.uiPrimary)),
                 const SizedBox(height: 8),
                 Text(s.$2,
                     style: Theme.of(context)

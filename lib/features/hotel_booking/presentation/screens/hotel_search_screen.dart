@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/current_location_service.dart';
 import '../../../../core/services/location_settings_service.dart';
 import '../../../../global_widgets/booking_loading_overlay.dart';
@@ -331,8 +330,8 @@ class _HotelSearchScreenState extends State<HotelSearchScreen> {
       TextSpan(text: value.substring(0, start)),
       TextSpan(
         text: value.substring(start, end),
-        style: const TextStyle(
-          color: AppColors.primary,
+        style: TextStyle(
+          color: context.uiPrimary,
           fontWeight: FontWeight.w800,
         ),
       ),
@@ -387,7 +386,7 @@ class _HotelSearchScreenState extends State<HotelSearchScreen> {
                 TextSpan(text: '${labels.findYour}\n'),
                 TextSpan(
                   text: labels.perfectStay,
-                  style: const TextStyle(color: AppColors.primary),
+                  style: TextStyle(color: context.uiPrimary),
                 ),
               ]),
               style: TextStyle(
@@ -404,8 +403,8 @@ class _HotelSearchScreenState extends State<HotelSearchScreen> {
               padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
               child: Row(
                 children: [
-                  const Icon(Icons.location_on_outlined,
-                      size: 20, color: AppColors.primary),
+                  Icon(Icons.location_on_outlined,
+                      size: 20, color: context.uiPrimary),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -414,7 +413,7 @@ class _HotelSearchScreenState extends State<HotelSearchScreen> {
                         Text(
                           labels.destination,
                           style:
-                              TextStyle(fontSize: 11, color: context.uiMuted),
+                              TextStyle(fontSize: 12, color: context.uiMuted),
                         ),
                         TextField(
                           controller: _cityCtrl,
@@ -453,8 +452,8 @@ class _HotelSearchScreenState extends State<HotelSearchScreen> {
                       : IconButton(
                           tooltip: l10n.useCurrentLocation,
                           onPressed: _searchNearby,
-                          icon: const Icon(Icons.my_location_rounded,
-                              color: AppColors.primary, size: 20),
+                          icon: Icon(Icons.my_location_rounded,
+                              color: context.uiPrimary, size: 20),
                         ),
                 ],
               ),
@@ -527,8 +526,7 @@ class _HotelSearchScreenState extends State<HotelSearchScreen> {
                 padding: const EdgeInsetsDirectional.only(start: 12, top: 6),
                 child: Text(
                   l10n.hotelSelectDestination,
-                  style:
-                      const TextStyle(color: AppColors.accentRed, fontSize: 12),
+                  style: TextStyle(color: context.uiDanger, fontSize: 12),
                 ),
               ),
             if (_locationMessage != null)
@@ -539,8 +537,7 @@ class _HotelSearchScreenState extends State<HotelSearchScreen> {
                     Expanded(
                       child: Text(
                         _locationMessage!,
-                        style: const TextStyle(
-                            color: AppColors.accentRed, fontSize: 12),
+                        style: TextStyle(color: context.uiDanger, fontSize: 12),
                       ),
                     ),
                     if (_locationError != null)
@@ -608,14 +605,14 @@ class _HotelSearchScreenState extends State<HotelSearchScreen> {
             const SizedBox(height: 12),
             Row(
               children: [
-                const Icon(Icons.nights_stay_rounded,
-                    color: AppColors.primary, size: 18),
+                Icon(Icons.nights_stay_rounded,
+                    color: context.uiPrimary, size: 18),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     labels.stay(_nightCount, _rooms, _guests),
-                    style: const TextStyle(
-                      color: AppColors.primary,
+                    style: TextStyle(
+                      color: context.uiPrimary,
                       fontWeight: FontWeight.w700,
                       fontSize: 13,
                     ),
@@ -699,11 +696,11 @@ class _DateCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(label,
-                    style: TextStyle(fontSize: 11, color: context.uiMuted)),
+                    style: TextStyle(fontSize: 12, color: context.uiMuted)),
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    Icon(icon, size: 16, color: AppColors.primary),
+                    Icon(icon, size: 16, color: context.uiPrimary),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(

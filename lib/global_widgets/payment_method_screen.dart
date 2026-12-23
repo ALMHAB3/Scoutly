@@ -133,10 +133,10 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
                             const SizedBox(width: 12),
                             Text(
                               amountText,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.w800,
                                 fontSize: 16,
-                                color: AppColors.primary,
+                                color: context.uiPrimary,
                               ),
                             ),
                           ],
@@ -199,7 +199,7 @@ class _MethodLogo extends StatelessWidget {
           color: AppColors.primary.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Icon(method.icon, color: AppColors.primary, size: 22),
+        child: Icon(method.icon, color: context.uiPrimary, size: 22),
       );
 }
 
@@ -246,7 +246,7 @@ class _MethodTile extends StatelessWidget {
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Icon(method.icon,
-                            color: AppColors.primary, size: 30),
+                            color: context.uiPrimary, size: 30),
                       ),
                       const SizedBox(height: 10),
                       Text(
@@ -268,8 +268,7 @@ class _MethodTile extends StatelessWidget {
                         textAlign: TextAlign.center,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style:
-                            TextStyle(fontSize: 11.5, color: context.uiMuted),
+                        style: TextStyle(fontSize: 12, color: context.uiMuted),
                       ),
                     ],
                   ),
@@ -283,7 +282,7 @@ class _MethodTile extends StatelessWidget {
                           ? Icons.check_circle_rounded
                           : Icons.radio_button_off_rounded,
                       size: 20,
-                      color: selected ? AppColors.primary : context.uiBorder,
+                      color: selected ? context.uiPrimary : context.uiMuted,
                     ),
                   ),
               ],
@@ -327,7 +326,7 @@ class _PayBar extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(label,
-                      style: TextStyle(fontSize: 11.5, color: context.uiMuted)),
+                      style: TextStyle(fontSize: 12, color: context.uiMuted)),
                   Text(
                     method?.name(arabic) ?? '—',
                     maxLines: 1,
