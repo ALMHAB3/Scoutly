@@ -54,6 +54,7 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
     private static final Duration DETAILS_TTL = Duration.ofDays(7);
     /** How soon a search is repeated when some of its photos could not be read. */
     private static final Duration PHOTOS_PENDING_TTL = Duration.ofMinutes(10);
+    private static final Duration WIKIPEDIA_PAUSE = Duration.ofSeconds(30);
     private static final String PHOTOS_PENDING =
             "Some landmark photos could not be loaded.";
     private static final double LIBYA_CENTER_LATITUDE = 27.0;
@@ -144,13 +145,17 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
             boundedCache(MAX_SUGGESTION_CACHE_ENTRIES);
     private final Object requestGate = new Object();
     private long nextRequestNanos;
+    /** Wikipedia limits requests per server; asking again at once extends it. */
+    private volatile Instant wikipediaPausedUntil = Instant.EPOCH;
 
     @Autowired
     public OpenTripMapAttractionService(
             @Value("${opentripmap.api-key:}") String apiKey,
             @Value("${app.commercial-use:true}") boolean commercialUse,
-            @Value("${opentripmap.free-plan:true}") boolean freePlan) {
-        this(apiKey, commercialUse, freePlan, createClient());
+            @Value("${opentripmap.free-plan:true}") boolean freePlan,
+            @Value("${scoutly.wikipedia.user-agent:}") String wikipediaUserAgent) {
+        this(apiKey, commercialUse, freePlan, createClient(),
+                createWikipediaClient(wikipediaUserAgent));
     }
 
     OpenTripMapAttractionService(
@@ -158,7 +163,7 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
             boolean commercialUse,
             boolean freePlan,
             RestClient client) {
-        this(apiKey, commercialUse, freePlan, client, createWikipediaClient());
+        this(apiKey, commercialUse, freePlan, client, createWikipediaClient(null));
     }
 
     OpenTripMapAttractionService(
@@ -185,7 +190,7 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
                 .build();
     }
 
-    private static RestClient createWikipediaClient() {
+    private static RestClient createWikipediaClient(String userAgent) {
         SimpleClientHttpRequestFactory requestFactory =
                 new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofSeconds(2));
@@ -193,7 +198,7 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
         return RestClient.builder()
                 .requestFactory(requestFactory)
                 // Wikipedia refuses requests that do not identify a client.
-                .defaultHeader("User-Agent", "TravelGuideServer/1.0")
+                .defaultHeader("User-Agent", nonBlank(userAgent, "TravelGuideServer/1.0"))
                 .build();
     }
 
@@ -803,6 +808,9 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
             return cached.value().isBlank() ? null : cached.value();
         }
 
+        if (now.isBefore(wikipediaPausedUntil)) {
+            throw new RestClientException("Wikipedia asked for a pause");
+        }
         String image = null;
         try {
             Map<?, ?> summary = wikipediaClient.get()
@@ -813,6 +821,9 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
                     .body(Map.class);
             if (summary != null) image = summaryImage(summary);
         } catch (RestClientResponseException exception) {
+            if (exception.getStatusCode().value() == 429) {
+                wikipediaPausedUntil = now.plus(WIKIPEDIA_PAUSE);
+            }
             if (exception.getStatusCode().value() != 404) throw exception;
         }
         wikipediaImageCache.put(cacheKey, new TimedEntry<>(
