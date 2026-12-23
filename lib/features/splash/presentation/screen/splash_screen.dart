@@ -91,7 +91,6 @@ class _SplashScreenState extends State<SplashScreen>
         AppRoutes.register,
         AppRoutes.forgotPassword,
         AppRoutes.verifyCode,
-        AppRoutes.resetPassword,
       }.contains(requestedRoute)) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;

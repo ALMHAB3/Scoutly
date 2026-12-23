@@ -326,7 +326,6 @@ const Set<String> _dockFreeRoutes = {
   '/register',
   '/forgot-password',
   '/verify-code',
-  '/reset-password',
   '/admin-dashboard',
   '/partner-dashboard',
 };

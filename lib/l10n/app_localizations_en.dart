@@ -308,47 +308,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resetPasswordTitle => 'Create New Password';
 
   @override
-  String get resetPasswordSubtitle =>
-      'Choose a strong password to protect your account';
-
-  @override
-  String get resetPasswordTitleLine1 => 'Reset';
-
-  @override
-  String get resetPasswordTitleLine2 => 'Password';
-
-  @override
-  String get resetCodeInputHint => 'Enter the 6-digit reset code';
-
-  @override
   String get demoPasswordResetNotice =>
       'Preview demo only: use code 123456. This will not change a real account.';
 
   @override
-  String get resetCodeInvalid => 'Enter the valid 6-digit reset code';
-
-  @override
-  String get resetPasswordFieldsRequired =>
-      'Enter and confirm your new password';
-
-  @override
-  String get resetPasswordMinLength => 'Use at least 8 characters';
-
-  @override
-  String get resetPasswordMismatch => 'Passwords don\'t match';
-
-  @override
-  String get resetPasswordButton => 'Reset Password';
-
-  @override
-  String get passwordResetSuccessTitle => 'Password reset complete';
-
-  @override
   String get demoPasswordResetComplete =>
       'Demo completed. The real account password was not changed.';
-
-  @override
-  String get backToLogin => 'Back to Login';
 
   @override
   String get showPassword => 'Show password';
@@ -393,9 +358,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get codeInvalid => 'The code you entered is incorrect';
-
-  @override
-  String get passwordResetSuccess => 'Password changed successfully';
 
   @override
   String get sessionExpiredMessage =>
@@ -3338,20 +3300,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enterSixDigitCode => 'Enter the 6-digit verification code';
 
   @override
-  String get enterAndConfirmPassword => 'Enter and confirm your new password';
-
-  @override
   String get verifyTitleLine1 => 'Verify Your';
 
   @override
   String get verifyTitleLine2 => 'Email Address';
 
   @override
-  String get verifySubtitle =>
-      'Enter the 6-digit code sent to your email address.';
+  String get verificationCodeHint => 'Enter verification code';
 
   @override
-  String get verificationCodeHint => 'Enter verification code';
+  String resetStepOf(int step, int total) {
+    return 'Step $step of $total';
+  }
+
+  @override
+  String get resetCodeSubtitle =>
+      'If this email is registered, you will get a 6-digit code that is valid for 10 minutes.';
+
+  @override
+  String get resetChangeEmail => 'Change';
+
+  @override
+  String get resetCodeSpamHint => 'Can\'t find it? Check your spam folder.';
+
+  @override
+  String get resetCodeSentAgain =>
+      'New code requested. Use the latest one you receive.';
+
+  @override
+  String get passwordRuleLength => 'At least 8 characters';
+
+  @override
+  String get passwordRuleMatch => 'Both passwords match';
 
   @override
   String get verifyCodeButton => 'Verify Code';

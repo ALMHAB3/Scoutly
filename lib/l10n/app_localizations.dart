@@ -680,83 +680,17 @@ abstract class AppLocalizations {
   /// **'إنشاء كلمة مرور جديدة'**
   String get resetPasswordTitle;
 
-  /// No description provided for @resetPasswordSubtitle.
-  ///
-  /// In ar, this message translates to:
-  /// **'اختر كلمة مرور قوية لحماية حسابك'**
-  String get resetPasswordSubtitle;
-
-  /// No description provided for @resetPasswordTitleLine1.
-  ///
-  /// In ar, this message translates to:
-  /// **'إعادة تعيين'**
-  String get resetPasswordTitleLine1;
-
-  /// No description provided for @resetPasswordTitleLine2.
-  ///
-  /// In ar, this message translates to:
-  /// **'كلمة المرور'**
-  String get resetPasswordTitleLine2;
-
-  /// No description provided for @resetCodeInputHint.
-  ///
-  /// In ar, this message translates to:
-  /// **'أدخل رمز إعادة التعيين المكوّن من 6 أرقام'**
-  String get resetCodeInputHint;
-
   /// No description provided for @demoPasswordResetNotice.
   ///
   /// In ar, this message translates to:
   /// **'للعرض التجريبي فقط: استخدم الرمز 123456. لن تتغير كلمة مرور أي حساب حقيقي.'**
   String get demoPasswordResetNotice;
 
-  /// No description provided for @resetCodeInvalid.
-  ///
-  /// In ar, this message translates to:
-  /// **'أدخل رمز إعادة تعيين صحيحًا مكوّنًا من 6 أرقام'**
-  String get resetCodeInvalid;
-
-  /// No description provided for @resetPasswordFieldsRequired.
-  ///
-  /// In ar, this message translates to:
-  /// **'أدخل كلمة المرور الجديدة وأكدها'**
-  String get resetPasswordFieldsRequired;
-
-  /// No description provided for @resetPasswordMinLength.
-  ///
-  /// In ar, this message translates to:
-  /// **'استخدم 8 أحرف على الأقل'**
-  String get resetPasswordMinLength;
-
-  /// No description provided for @resetPasswordMismatch.
-  ///
-  /// In ar, this message translates to:
-  /// **'كلمتا المرور غير متطابقتين'**
-  String get resetPasswordMismatch;
-
-  /// No description provided for @resetPasswordButton.
-  ///
-  /// In ar, this message translates to:
-  /// **'إعادة تعيين كلمة المرور'**
-  String get resetPasswordButton;
-
-  /// No description provided for @passwordResetSuccessTitle.
-  ///
-  /// In ar, this message translates to:
-  /// **'اكتملت إعادة تعيين كلمة المرور'**
-  String get passwordResetSuccessTitle;
-
   /// No description provided for @demoPasswordResetComplete.
   ///
   /// In ar, this message translates to:
   /// **'اكتمل العرض التجريبي. لم تتغير كلمة مرور أي حساب حقيقي.'**
   String get demoPasswordResetComplete;
-
-  /// No description provided for @backToLogin.
-  ///
-  /// In ar, this message translates to:
-  /// **'العودة إلى تسجيل الدخول'**
-  String get backToLogin;
 
   /// No description provided for @showPassword.
   ///
@@ -841,12 +775,6 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'الرمز الذي أدخلته غير صحيح'**
   String get codeInvalid;
-
-  /// No description provided for @passwordResetSuccess.
-  ///
-  /// In ar, this message translates to:
-  /// **'تم تغيير كلمة المرور بنجاح'**
-  String get passwordResetSuccess;
 
   /// No description provided for @sessionExpiredMessage.
   ///
@@ -6238,12 +6166,6 @@ abstract class AppLocalizations {
   /// **'أدخل رمز التحقق المكوّن من 6 أرقام'**
   String get enterSixDigitCode;
 
-  /// No description provided for @enterAndConfirmPassword.
-  ///
-  /// In ar, this message translates to:
-  /// **'أدخل كلمة المرور الجديدة وأكّدها'**
-  String get enterAndConfirmPassword;
-
   /// No description provided for @verifyTitleLine1.
   ///
   /// In ar, this message translates to:
@@ -6256,17 +6178,53 @@ abstract class AppLocalizations {
   /// **'بريدك الإلكتروني'**
   String get verifyTitleLine2;
 
-  /// No description provided for @verifySubtitle.
-  ///
-  /// In ar, this message translates to:
-  /// **'أدخل الرمز المكوّن من 6 أرقام المرسل إلى بريدك الإلكتروني.'**
-  String get verifySubtitle;
-
   /// No description provided for @verificationCodeHint.
   ///
   /// In ar, this message translates to:
   /// **'أدخل رمز التحقق'**
   String get verificationCodeHint;
+
+  /// No description provided for @resetStepOf.
+  ///
+  /// In ar, this message translates to:
+  /// **'الخطوة {step} من {total}'**
+  String resetStepOf(int step, int total);
+
+  /// No description provided for @resetCodeSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'إذا كان هذا البريد مسجّلًا فسيصلك رمز من 6 أرقام، صالح لمدة 10 دقائق.'**
+  String get resetCodeSubtitle;
+
+  /// No description provided for @resetChangeEmail.
+  ///
+  /// In ar, this message translates to:
+  /// **'تغيير'**
+  String get resetChangeEmail;
+
+  /// No description provided for @resetCodeSpamHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تجده؟ راجع مجلد الرسائل غير المرغوب فيها.'**
+  String get resetCodeSpamHint;
+
+  /// No description provided for @resetCodeSentAgain.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلبنا رمزًا جديدًا. استخدم أحدث رمز يصلك.'**
+  String get resetCodeSentAgain;
+
+  /// No description provided for @passwordRuleLength.
+  ///
+  /// In ar, this message translates to:
+  /// **'8 أحرف على الأقل'**
+  String get passwordRuleLength;
+
+  /// No description provided for @passwordRuleMatch.
+  ///
+  /// In ar, this message translates to:
+  /// **'كلمتا المرور متطابقتان'**
+  String get passwordRuleMatch;
 
   /// No description provided for @verifyCodeButton.
   ///

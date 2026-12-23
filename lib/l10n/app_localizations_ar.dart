@@ -307,46 +307,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get resetPasswordTitle => 'إنشاء كلمة مرور جديدة';
 
   @override
-  String get resetPasswordSubtitle => 'اختر كلمة مرور قوية لحماية حسابك';
-
-  @override
-  String get resetPasswordTitleLine1 => 'إعادة تعيين';
-
-  @override
-  String get resetPasswordTitleLine2 => 'كلمة المرور';
-
-  @override
-  String get resetCodeInputHint => 'أدخل رمز إعادة التعيين المكوّن من 6 أرقام';
-
-  @override
   String get demoPasswordResetNotice =>
       'للعرض التجريبي فقط: استخدم الرمز 123456. لن تتغير كلمة مرور أي حساب حقيقي.';
 
   @override
-  String get resetCodeInvalid =>
-      'أدخل رمز إعادة تعيين صحيحًا مكوّنًا من 6 أرقام';
-
-  @override
-  String get resetPasswordFieldsRequired => 'أدخل كلمة المرور الجديدة وأكدها';
-
-  @override
-  String get resetPasswordMinLength => 'استخدم 8 أحرف على الأقل';
-
-  @override
-  String get resetPasswordMismatch => 'كلمتا المرور غير متطابقتين';
-
-  @override
-  String get resetPasswordButton => 'إعادة تعيين كلمة المرور';
-
-  @override
-  String get passwordResetSuccessTitle => 'اكتملت إعادة تعيين كلمة المرور';
-
-  @override
   String get demoPasswordResetComplete =>
       'اكتمل العرض التجريبي. لم تتغير كلمة مرور أي حساب حقيقي.';
-
-  @override
-  String get backToLogin => 'العودة إلى تسجيل الدخول';
 
   @override
   String get showPassword => 'إظهار كلمة المرور';
@@ -389,9 +355,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get codeInvalid => 'الرمز الذي أدخلته غير صحيح';
-
-  @override
-  String get passwordResetSuccess => 'تم تغيير كلمة المرور بنجاح';
 
   @override
   String get sessionExpiredMessage => 'انتهت جلستك، يرجى تسجيل الدخول مجدداً';
@@ -3328,20 +3291,38 @@ class AppLocalizationsAr extends AppLocalizations {
   String get enterSixDigitCode => 'أدخل رمز التحقق المكوّن من 6 أرقام';
 
   @override
-  String get enterAndConfirmPassword => 'أدخل كلمة المرور الجديدة وأكّدها';
-
-  @override
   String get verifyTitleLine1 => 'تحقّق من';
 
   @override
   String get verifyTitleLine2 => 'بريدك الإلكتروني';
 
   @override
-  String get verifySubtitle =>
-      'أدخل الرمز المكوّن من 6 أرقام المرسل إلى بريدك الإلكتروني.';
+  String get verificationCodeHint => 'أدخل رمز التحقق';
 
   @override
-  String get verificationCodeHint => 'أدخل رمز التحقق';
+  String resetStepOf(int step, int total) {
+    return 'الخطوة $step من $total';
+  }
+
+  @override
+  String get resetCodeSubtitle =>
+      'إذا كان هذا البريد مسجّلًا فسيصلك رمز من 6 أرقام، صالح لمدة 10 دقائق.';
+
+  @override
+  String get resetChangeEmail => 'تغيير';
+
+  @override
+  String get resetCodeSpamHint =>
+      'لم تجده؟ راجع مجلد الرسائل غير المرغوب فيها.';
+
+  @override
+  String get resetCodeSentAgain => 'طلبنا رمزًا جديدًا. استخدم أحدث رمز يصلك.';
+
+  @override
+  String get passwordRuleLength => '8 أحرف على الأقل';
+
+  @override
+  String get passwordRuleMatch => 'كلمتا المرور متطابقتان';
 
   @override
   String get verifyCodeButton => 'تحقّق من الرمز';

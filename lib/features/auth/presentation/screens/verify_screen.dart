@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import '../../../../core/utils/auth_fonts.dart'
     as GoogleFonts; // ignore: library_prefixes
 
+import '../../../../core/services/api_service.dart';
 import '../../../../routes/app_routes.dart';
 import '../../logic/auth_controller.dart';
+import '../widgets/reset_code_field.dart';
 import 'auth_shared.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../global_widgets/ui/ui.dart';
@@ -28,6 +30,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
   final _passwordCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
   String? _error;
+  String? _confirmError;
   bool _loading = false;
   bool _verified = false;
   bool _resetDone = false;
@@ -38,10 +41,17 @@ class _VerifyScreenState extends State<VerifyScreen> {
   Timer? _redirectTimer;
   int _cooldown = 0;
 
+  /// The server ignores a new request within a minute of the last one.
+  static const _resendSeconds = 60;
+
+  bool get _isDemo => ApiService.instance.isDemoPasswordResetEnabled;
+
   @override
   void initState() {
     super.initState();
     _auth = widget.authController ?? AuthController();
+    // A code was sent just before this screen opened.
+    _startCooldown();
   }
 
   @override
@@ -56,10 +66,12 @@ class _VerifyScreenState extends State<VerifyScreen> {
   }
 
   Future<void> _verify() async {
+    if (_loading) return;
     FocusScope.of(context).unfocus();
-    final code = _codeCtrl.text.trim();
-    if (!RegExp(r'^\d{6}$').hasMatch(code)) {
-      setState(() => _error = AppLocalizations.of(context).enterSixDigitCode);
+    final l10n = AppLocalizations.of(context);
+    final code = _codeCtrl.text;
+    if (code.length != ResetCodeField.length) {
+      setState(() => _error = l10n.enterSixDigitCode);
       return;
     }
 
@@ -70,48 +82,55 @@ class _VerifyScreenState extends State<VerifyScreen> {
     final success =
         await _auth.verifyResetCode(email: widget.email, code: code);
     if (!mounted) return;
-    setState(() => _loading = false);
-    if (success) {
-      setState(() => _verified = true);
-    } else {
-      _showError(_auth.errorMessage);
-    }
+    setState(() {
+      _loading = false;
+      _verified = success;
+      if (!success) _error = _failure;
+    });
   }
 
   Future<void> _resetPassword() async {
+    if (_loading) return;
     FocusScope.of(context).unfocus();
-    if (_passwordCtrl.text.isEmpty || _confirmCtrl.text.isEmpty) {
-      setState(
-          () => _error = AppLocalizations.of(context).enterAndConfirmPassword);
-      return;
-    }
-    if (_passwordCtrl.text.length < 8) {
-      setState(() => _error = AppLocalizations.of(context).passwordMinLength);
-      return;
-    }
-    if (_passwordCtrl.text != _confirmCtrl.text) {
-      setState(() => _error = AppLocalizations.of(context).passwordsDontMatch);
-      return;
-    }
-
+    final l10n = AppLocalizations.of(context);
     setState(() {
-      _error = null;
-      _loading = true;
+      _error = _passwordCtrl.text.length < 8 ? l10n.passwordMinLength : null;
+      _confirmError = _error == null && _passwordCtrl.text != _confirmCtrl.text
+          ? l10n.passwordsDontMatch
+          : null;
     });
+    if (_error != null || _confirmError != null) return;
+
+    setState(() => _loading = true);
     final success = await _auth.resetPassword(
       email: widget.email,
-      code: _codeCtrl.text.trim(),
+      code: _codeCtrl.text,
       newPassword: _passwordCtrl.text,
     );
     if (!mounted) return;
-    setState(() => _loading = false);
+    setState(() {
+      _loading = false;
+      _resetDone = success;
+      if (!success) {
+        _error = _failure;
+        // The code ran out while the password was being chosen, so the user
+        // needs the step where a new one can be requested.
+        if (_error == l10n.errorResetCodeInvalid) {
+          _verified = false;
+          _codeCtrl.clear();
+        }
+      }
+    });
     if (success) {
-      setState(() => _resetDone = true);
-      _redirectTimer?.cancel();
       _redirectTimer = Timer(const Duration(seconds: 2), _goToLogin);
-    } else {
-      _showError(_auth.errorMessage);
     }
+  }
+
+  String get _failure {
+    final message = _auth.errorMessage;
+    return message == null || message.isEmpty
+        ? AppLocalizations.of(context).errorRequestFailed
+        : message;
   }
 
   void _goToLogin() {
@@ -125,20 +144,30 @@ class _VerifyScreenState extends State<VerifyScreen> {
 
   Future<void> _resendCode() async {
     if (_loading || _cooldown > 0) return;
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     final success = await _auth.sendResetCode(email: widget.email);
     if (!mounted) return;
-    setState(() => _loading = false);
+    setState(() {
+      _loading = false;
+      if (success) {
+        _codeCtrl.clear();
+      } else {
+        _error = _failure;
+      }
+    });
     if (success) {
       _startCooldown();
-    } else {
-      _showError(_auth.errorMessage);
+      AppSnackbar.success(
+          context, AppLocalizations.of(context).resetCodeSentAgain);
     }
   }
 
   void _startCooldown() {
     _timer?.cancel();
-    setState(() => _cooldown = 30);
+    _cooldown = _resendSeconds;
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_cooldown <= 1) {
         timer.cancel();
@@ -149,15 +178,10 @@ class _VerifyScreenState extends State<VerifyScreen> {
     });
   }
 
-  void _showError(String? message) {
-    if (message == null || message.isEmpty) return;
-    AppSnackbar.error(context, message);
-  }
-
   @override
   Widget build(BuildContext context) {
     return AuthScaffold(
-      heroFraction: 0.40,
+      heroFraction: 0.30,
       signIcon: Icons.verified_user_rounded,
       child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 350),
@@ -182,96 +206,167 @@ class _VerifyScreenState extends State<VerifyScreen> {
   }
 
   Widget _buildVerifyForm() {
+    final l10n = AppLocalizations.of(context);
     return Column(
       key: const ValueKey('verify'),
       children: [
+        const ResetSteps(step: 2),
         AuthTitle(
-          line1: AppLocalizations.of(context).verifyTitleLine1,
-          line2: AppLocalizations.of(context).verifyTitleLine2,
-          subtitle: AppLocalizations.of(context).verifySubtitle,
+          line1: l10n.verifyTitleLine1,
+          line2: l10n.verifyTitleLine2,
+          subtitle: l10n.resetCodeSubtitle,
         ),
-        const SizedBox(height: 8),
-        Text(
-          widget.email,
-          style: GoogleFonts.poppins(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: AppColors.authNavy,
-          ),
-        ),
-        const SizedBox(height: 24),
-        AuthInput(
+        const SizedBox(height: 12),
+        _emailPill(l10n),
+        if (_isDemo) ...[
+          const SizedBox(height: 12),
+          _note(l10n.demoPasswordResetNotice),
+        ],
+        const SizedBox(height: 20),
+        ResetCodeField(
           controller: _codeCtrl,
-          hint: AppLocalizations.of(context).verificationCodeHint,
-          icon: Icons.pin_outlined,
-          keyboardType: TextInputType.number,
-          textInputAction: TextInputAction.done,
+          label: l10n.verificationCodeHint,
           errorText: _error,
+          enabled: !_loading,
           onChanged: (_) {
             if (_error != null) setState(() => _error = null);
           },
+          onCompleted: _verify,
         ),
         const SizedBox(height: 20),
         AppButton.label(
-          text: AppLocalizations.of(context).verifyCodeButton,
+          text: l10n.verifyCodeButton,
           loading: _loading,
           onPressed: _loading ? null : _verify,
         ),
-        const SizedBox(height: 18),
-        AuthFooterLink(
-          text: AppLocalizations.of(context).didntReceiveCode,
-          link: _cooldown > 0
-              ? AppLocalizations.of(context).resendInSeconds(_cooldown)
-              : AppLocalizations.of(context).resendCodeLink,
-          onTap: _resendCode,
-        ),
+        const SizedBox(height: 8),
+        if (_cooldown > 0)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Text(
+              l10n.resendInSeconds(_cooldown),
+              style:
+                  GoogleFonts.poppins(fontSize: 12, color: AppColors.authHint),
+            ),
+          )
+        else
+          AuthFooterLink(
+            text: l10n.didntReceiveCode,
+            link: l10n.resendCodeLink,
+            onTap: _resendCode,
+          ),
+        _note(l10n.resetCodeSpamHint),
       ],
     );
   }
 
+  Widget _note(String text) => Text(
+        text,
+        textAlign: TextAlign.center,
+        style: GoogleFonts.poppins(
+            fontSize: 12, color: AppColors.authHint, height: 1.5),
+      );
+
+  /// The address the code went to, with a way back to correct it.
+  Widget _emailPill(AppLocalizations l10n) => Material(
+        color: AppColors.authNavy.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(24),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(24),
+          onTap: () => Navigator.of(context).maybePop(),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      widget.email,
+                      textDirection: TextDirection.ltr,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.authText,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    l10n.resetChangeEmail,
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.authNavy,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
   Widget _buildResetForm() {
+    final l10n = AppLocalizations.of(context);
+    final password = _passwordCtrl.text;
+    void changed(String _) => setState(() => _error = _confirmError = null);
     return Column(
       key: const ValueKey('reset'),
       children: [
+        const ResetSteps(step: 3),
         AuthTitle(
-          line1: AppLocalizations.of(context).newPasswordTitleLine1,
-          line2: AppLocalizations.of(context).newPasswordTitleLine2,
-          subtitle: AppLocalizations.of(context).newPasswordSubtitle,
+          line1: l10n.newPasswordTitleLine1,
+          line2: l10n.newPasswordTitleLine2,
+          subtitle: l10n.newPasswordSubtitle,
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 20),
         AuthInput(
           controller: _passwordCtrl,
-          hint: AppLocalizations.of(context).newPasswordHint,
+          hint: l10n.newPasswordHint,
           icon: Icons.lock_outline_rounded,
           obscure: _obscurePassword,
           textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.newPassword],
           errorText: _error,
-          onChanged: (_) {
-            if (_error != null) setState(() => _error = null);
-          },
+          onChanged: changed,
           suffix: _eye(
             _obscurePassword,
             () => setState(() => _obscurePassword = !_obscurePassword),
           ),
         ),
+        PasswordStrengthBar(password: password),
         const SizedBox(height: 12),
         AuthInput(
           controller: _confirmCtrl,
-          hint: AppLocalizations.of(context).confirmNewPasswordHint,
+          hint: l10n.confirmNewPasswordHint,
           icon: Icons.verified_user_outlined,
           obscure: _obscureConfirm,
           textInputAction: TextInputAction.done,
-          onChanged: (_) {
-            if (_error != null) setState(() => _error = null);
-          },
+          autofillHints: const [AutofillHints.newPassword],
+          errorText: _confirmError,
+          onChanged: changed,
+          onSubmitted: (_) => _resetPassword(),
           suffix: _eye(
             _obscureConfirm,
             () => setState(() => _obscureConfirm = !_obscureConfirm),
           ),
         ),
+        const SizedBox(height: 4),
+        PasswordRule(
+          text: l10n.passwordRuleLength,
+          met: password.length >= 8,
+        ),
+        PasswordRule(
+          text: l10n.passwordRuleMatch,
+          met: password.isNotEmpty && password == _confirmCtrl.text,
+        ),
         const SizedBox(height: 20),
         AppButton.label(
-          text: AppLocalizations.of(context).resetPasswordAction,
+          text: l10n.resetPasswordAction,
           loading: _loading,
           onPressed: _loading ? null : _resetPassword,
         ),
@@ -309,7 +404,9 @@ class _VerifyScreenState extends State<VerifyScreen> {
             line2: AppLocalizations.of(context).passwordResetTitleLine2),
         const SizedBox(height: 10),
         Text(
-          AppLocalizations.of(context).passwordUpdatedSuccess,
+          _isDemo
+              ? AppLocalizations.of(context).demoPasswordResetComplete
+              : AppLocalizations.of(context).passwordUpdatedSuccess,
           textAlign: TextAlign.center,
           style: GoogleFonts.poppins(
             fontSize: 12.5,
@@ -328,6 +425,9 @@ class _VerifyScreenState extends State<VerifyScreen> {
 
   Widget _eye(bool obscured, VoidCallback onTap) => IconButton(
         splashRadius: 20,
+        tooltip: obscured
+            ? AppLocalizations.of(context).showPassword
+            : AppLocalizations.of(context).hidePassword,
         icon: Icon(
           obscured ? Icons.visibility_off_outlined : Icons.visibility_outlined,
           size: 20,

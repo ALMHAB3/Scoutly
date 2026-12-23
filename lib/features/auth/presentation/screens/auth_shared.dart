@@ -221,6 +221,8 @@ class AuthInput extends StatelessWidget {
   final TextInputAction? textInputAction;
   final String? errorText;
   final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final Iterable<String>? autofillHints;
 
   const AuthInput({
     super.key,
@@ -233,6 +235,8 @@ class AuthInput extends StatelessWidget {
     this.textInputAction,
     this.errorText,
     this.onChanged,
+    this.onSubmitted,
+    this.autofillHints,
   });
 
   OutlineInputBorder _border(Color c, [double w = 0]) => OutlineInputBorder(
@@ -248,6 +252,8 @@ class AuthInput extends StatelessWidget {
       keyboardType: keyboardType,
       textInputAction: textInputAction,
       onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      autofillHints: autofillHints,
       style: GoogleFonts.poppins(fontSize: 14, color: AppColors.authText),
       cursorColor: AppColors.authNavy,
       decoration: InputDecoration(
@@ -347,6 +353,171 @@ class AuthFooterLink extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+// ───────────────────────── Password reset ─────────────────────────
+/// "Step 1 of 3" with a bar that fills as the password reset advances.
+class ResetSteps extends StatelessWidget {
+  static const total = 3;
+
+  /// 1-based.
+  final int step;
+  const ResetSteps({super.key, required this.step});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        children: [
+          ExcludeSemantics(
+            child: SizedBox(
+              width: 132,
+              child: Row(
+                children: [
+                  for (var i = 1; i <= total; i++) ...[
+                    if (i > 1) const SizedBox(width: 6),
+                    Expanded(
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 250),
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: i <= step
+                              ? AppColors.authNavy
+                              : AppColors.strengthEmpty,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            AppLocalizations.of(context).resetStepOf(step, total),
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.authHint,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One condition of the new password, ticked once it is met.
+class PasswordRule extends StatelessWidget {
+  final String text;
+  final bool met;
+  const PasswordRule({super.key, required this.text, required this.met});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = met ? AppColors.authNavy : AppColors.authHint;
+    return Semantics(
+      checked: met,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Row(
+          children: [
+            Icon(
+              met
+                  ? Icons.check_circle_rounded
+                  : Icons.radio_button_unchecked_rounded,
+              size: 18,
+              color: color,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(text,
+                  style: GoogleFonts.poppins(fontSize: 12, color: color)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ───────────────────────── Password strength ─────────────────────────
+class PasswordStrengthBar extends StatelessWidget {
+  final String password;
+  const PasswordStrengthBar({super.key, required this.password});
+
+  /// 0 (too weak) to 4 (strong).
+  static int scoreOf(String password) => [
+        password.length >= 8,
+        RegExp(r'[A-Z]').hasMatch(password),
+        RegExp(r'[0-9]').hasMatch(password),
+        RegExp(r'[^A-Za-z0-9]').hasMatch(password),
+      ].where((met) => met).length;
+
+  @override
+  Widget build(BuildContext context) {
+    final score = scoreOf(password);
+    final l10n = AppLocalizations.of(context);
+    final labels = [
+      l10n.passwordStrengthTooWeak,
+      l10n.passwordStrengthWeak,
+      l10n.passwordStrengthFair,
+      l10n.passwordStrengthGood,
+      l10n.passwordStrengthStrong,
+    ];
+    const colors = [
+      AppColors.strengthWeak,
+      AppColors.strengthWeak,
+      AppColors.strengthFair,
+      AppColors.strengthGood,
+      AppColors.strengthStrong,
+    ];
+    final color = colors[score];
+
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOut,
+      child: password.isNotEmpty
+          ? Padding(
+              padding:
+                  const EdgeInsetsDirectional.only(top: 10, start: 4, end: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Row(
+                      children: List.generate(4, (i) {
+                        return Expanded(
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 250),
+                            height: 4,
+                            margin:
+                                EdgeInsetsDirectional.only(end: i == 3 ? 0 : 5),
+                            decoration: BoxDecoration(
+                              color:
+                                  i < score ? color : AppColors.strengthEmpty,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    labels[score],
+                    style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: color),
+                  ),
+                ],
+              ),
+            )
+          : const SizedBox(width: double.infinity),
     );
   }
 }

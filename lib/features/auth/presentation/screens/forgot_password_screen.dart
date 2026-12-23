@@ -5,7 +5,6 @@ import '../../../../routes/app_routes.dart';
 import '../../logic/auth_controller.dart';
 import 'auth_shared.dart';
 import '../../../../global_widgets/ui/ui.dart';
-import '../../../../global_widgets/app_snackbar.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   final AuthController? authController;
@@ -54,16 +53,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
     if (!mounted) return;
     if (!success) {
-      setState(() => _loading = false);
       final message = _auth.errorMessage;
-      if (message != null && message.isNotEmpty) {
-        AppSnackbar.error(context, message);
-      }
+      setState(() {
+        _loading = false;
+        if (message != null && message.isNotEmpty) _error = message;
+      });
       return;
     }
 
     await Navigator.of(context).pushNamed(
-      AppRoutes.resetPassword,
+      AppRoutes.verifyCode,
       arguments: _emailCtrl.text.trim(),
     );
     if (mounted) setState(() => _loading = false);
@@ -72,7 +71,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthScaffold(
-      heroFraction: 0.40,
+      heroFraction: 0.34,
       signIcon: Icons.lock_reset_rounded,
       child: _buildForm(),
     );
@@ -81,6 +80,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Widget _buildForm() {
     return Column(
       children: [
+        const ResetSteps(step: 1),
         AuthTitle(
           line1: AppLocalizations.of(context).forgotTitleLine1,
           line2: AppLocalizations.of(context).forgotTitleLine2,
@@ -93,6 +93,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           icon: Icons.mail_outline_rounded,
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.done,
+          autofillHints: const [AutofillHints.email],
+          onSubmitted: (_) => _send(),
           errorText: _error,
           onChanged: (_) {
             if (_error != null) setState(() => _error = null);
