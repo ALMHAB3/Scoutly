@@ -488,6 +488,31 @@ class PostgresMigrationIntegrationTest {
     }
 
     @Test
+    void userNameIsSavedOnceAndATakenOneChangesNothing() throws Exception {
+        String name = "u" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        http.perform(multipart("/api/profile").header("Authorization", "Bearer " + token)
+                        .param("name", "First").param("phone", "912345678")
+                        .param("username", " " + name.toUpperCase(java.util.Locale.ROOT) + " "))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.user.username").value(name));
+        // An app version without user names keeps the saved one.
+        http.perform(multipart("/api/profile").header("Authorization", "Bearer " + token)
+                        .param("name", "First").param("phone", "912345678"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.user.username").value(name));
+
+        long first = userId;
+        customer();
+        http.perform(multipart("/api/profile").header("Authorization", "Bearer " + token)
+                        .param("name", "Changed").param("phone", "912345678")
+                        .param("username", name))
+                .andExpect(status().isConflict());
+        assertNotEquals(first, userId);
+        assertEquals("Migration Test", jdbc.queryForObject(
+                "SELECT name FROM users WHERE id = ?", String.class, userId));
+        http.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.user.username").isEmpty());
+    }
+
+    @Test
     void loginTrimsAndMatchesEmailWithoutCaseSensitivity() throws Exception {
         String password = UUID.randomUUID().toString();
         String email = jdbc.queryForObject(

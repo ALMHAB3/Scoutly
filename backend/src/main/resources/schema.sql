@@ -22,9 +22,12 @@ CREATE TABLE IF NOT EXISTS users (
     remember_token VARCHAR(100) NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    username VARCHAR(20) NULL,
+    CONSTRAINT users_username_format CHECK (username ~ '^[a-z][a-z0-9_]{2,19}$'),
     CONSTRAINT users_partner_id_foreign FOREIGN KEY (partner_id) REFERENCES partners(id) ON DELETE SET NULL
 );
 CREATE INDEX IF NOT EXISTS users_partner_id_index ON users (partner_id);
+CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users (username);
 
 CREATE TABLE IF NOT EXISTS password_reset_codes (
     email VARCHAR(255) NOT NULL PRIMARY KEY,
