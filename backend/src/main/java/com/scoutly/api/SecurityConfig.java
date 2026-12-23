@@ -56,6 +56,8 @@ public class SecurityConfig {
                 .requestMatchers(
                     "/api/auth/register",
                     "/api/auth/login",
+                    // The refresh token itself is the proof; the access token has expired.
+                    "/api/auth/refresh",
                     "/api/auth/forgot-password",
                     "/api/auth/verify-code",
                     "/api/auth/reset-password",

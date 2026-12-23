@@ -110,12 +110,15 @@ public class ApiController {
         return sharedLimits == null || sharedLimits.allowed(scope, key, window, max);
     }
 
+    private final SessionTokenService sessionTokens;
+
     public ApiController(JdbcTemplate jdbc,
                          @Value("${serpapi.key:}") String serpApiKey,
                          ProfilePhotoStorage profilePhotoStorage,
                          PasswordResetService passwordResetService,
                            LandmarkProvider openTripMapAttractionService) {
         this.jdbc = jdbc;
+        this.sessionTokens = new SessionTokenService(jdbc);
         this.serpApiKey = serpApiKey;
         this.profilePhotoStorage = profilePhotoStorage;
         this.passwordResetService = passwordResetService;
@@ -567,7 +570,7 @@ public class ApiController {
                 passwords.encode(newPassword), userId);
         String currentTokenHash = (String) request.getAttribute("authTokenHash");
         if (currentTokenHash != null) {
-            jdbc.update("DELETE FROM api_tokens WHERE user_id = ? AND token_hash <> ?", userId, currentTokenHash);
+            sessionTokens.revokeOtherSessions(userId, currentTokenHash);
         }
         return ResponseEntity.ok(Map.of("message", "Password updated successfully"));
     }
@@ -576,8 +579,26 @@ public class ApiController {
     public Map<String, String> logout(HttpServletRequest request) {
         String tokenHash = (String) request.getAttribute("authTokenHash");
         requireUserId(request);
-        jdbc.update("DELETE FROM api_tokens WHERE token_hash = ?", tokenHash);
+        sessionTokens.revokeSession(tokenHash);
         return Map.of("message", "Logged out successfully");
+    }
+
+    /**
+     * Trades a refresh token for a new access and refresh token. Tokens are
+     * 256 random bits, so guessing needs no attempt limit.
+     */
+    @PostMapping("/auth/refresh")
+    public ResponseEntity<Map<String, Object>> refreshSession(@RequestBody Map<String, Object> body) {
+        SessionTokenService.Refreshed result =
+                sessionTokens.refresh(text(body.get("refresh_token")));
+        if (result.issued() == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
+                    "code", result.failure(),
+                    "message", "Please sign in again."));
+        }
+        return ResponseEntity.ok()
+                .header("Cache-Control", "no-store")
+                .body(result.issued().toMap());
     }
 
     @PostMapping("/reviews")
@@ -3805,10 +3826,10 @@ public class ApiController {
                 : "";
         setLocalRlsSetting("app.partner_id", partnerId);
 
-        String token = UUID.randomUUID().toString().replace("-", "") + UUID.randomUUID().toString().replace("-", "");
-        jdbc.update("INSERT INTO api_tokens (user_id, token_hash, expires_at) VALUES (?, ?, ?)",
-                userId, TokenAuthFilter.sha256(token), Timestamp.from(Instant.now().plusSeconds(60L * 60 * 24 * 30)));
-        return Map.of("user", userPayload(userId, request), "token", token);
+        Map<String, Object> payload = new LinkedHashMap<>(sessionTokens.issue(
+                userId, "1".equals(request.getHeader("X-Session-Refresh"))).toMap());
+        payload.put("user", userPayload(userId, request));
+        return payload;
     }
 
     private void setLocalRlsSetting(String name, String value) {

@@ -658,10 +658,23 @@ CREATE TABLE IF NOT EXISTS api_tokens (
     user_id BIGINT NOT NULL,
     token_hash CHAR(64) NOT NULL UNIQUE,
     expires_at TIMESTAMPTZ NOT NULL,
+    refresh_family_id UUID NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT api_tokens_user_id_foreign FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS api_tokens_user_id_index ON api_tokens (user_id);
+
+CREATE TABLE IF NOT EXISTS api_refresh_tokens (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    family_id UUID NOT NULL,
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at TIMESTAMPTZ NOT NULL,
+    used_at TIMESTAMPTZ NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS api_refresh_tokens_user_index ON api_refresh_tokens (user_id);
+CREATE INDEX IF NOT EXISTS api_refresh_tokens_family_index ON api_refresh_tokens (family_id);
 
 CREATE TABLE IF NOT EXISTS hotel_destinations (
     destination_type VARCHAR(16) NOT NULL
