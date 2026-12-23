@@ -25,7 +25,7 @@ public class WebConfig {
             CorsConfiguration api = new CorsConfiguration();
             api.setAllowedOrigins(exactOrigins);
             api.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-            api.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+            api.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Session-Refresh"));
             api.setAllowCredentials(false);
             api.setMaxAge(3600L);
             source.registerCorsConfiguration("/api/**", api);
@@ -33,7 +33,7 @@ public class WebConfig {
             CorsConfiguration uploads = new CorsConfiguration();
             uploads.setAllowedOrigins(exactOrigins);
             uploads.setAllowedMethods(List.of("GET", "OPTIONS"));
-            uploads.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+            uploads.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Session-Refresh"));
             uploads.setAllowCredentials(false);
             uploads.setMaxAge(3600L);
             source.registerCorsConfiguration("/uploads/**", uploads);

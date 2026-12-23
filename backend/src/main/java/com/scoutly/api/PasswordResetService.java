@@ -176,6 +176,7 @@ public class PasswordResetService {
         }
         jdbc.update("DELETE FROM api_tokens WHERE user_id = (SELECT id FROM users WHERE email = ?)",
                 normalizedEmail);
+        new SessionTokenService(jdbc).revokeRefreshTokens(userId);
         deleteCode(normalizedEmail);
         return true;
     }

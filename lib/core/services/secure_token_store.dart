@@ -18,6 +18,53 @@ class SecureTokenStore {
   /// Where the token lived before; also the key in the secure store.
   static const String key = 'auth_token';
 
+  static const String _refreshKey = 'auth_refresh_token';
+  static const String _expiryKey = 'auth_token_expires_at';
+
+  /// Saves a sign-in or a renewal. A server without refresh tokens sends
+  /// only [token]; then nothing of an earlier session may stay behind.
+  Future<void> writeSession(String token,
+      {String? refreshToken, DateTime? expiresAt}) async {
+    // The refresh token first: if the app dies in between, the old access
+    // token with the new refresh token can still be renewed.
+    await _writeOrDelete(_refreshKey, refreshToken);
+    await _writeOrDelete(_expiryKey,
+        refreshToken == null ? null : expiresAt?.toUtc().toIso8601String());
+    await write(token);
+  }
+
+  /// Null when the session can't be renewed.
+  Future<String?> readRefreshToken() => _readExtra(_refreshKey);
+
+  Future<DateTime?> readExpiry() async =>
+      DateTime.tryParse(await _readExtra(_expiryKey) ?? '');
+
+  /// Drops a refresh token the server no longer accepts.
+  Future<void> forgetRefreshToken() async {
+    await _deleteSecure(_refreshKey);
+    await _deleteSecure(_expiryKey);
+  }
+
+  Future<String?> _readExtra(String name) async {
+    try {
+      return await _storage.read(key: name);
+    } on MissingPluginException {
+      return null;
+    } on PlatformException catch (error) {
+      debugPrint('Secure token read failed: $error');
+      return null;
+    }
+  }
+
+  Future<void> _writeOrDelete(String name, String? value) async {
+    if (value == null) return _deleteSecure(name);
+    try {
+      await _storage.write(key: name, value: value);
+    } on MissingPluginException {
+      // Without a secure store the session simply can't be renewed.
+    }
+  }
+
   Future<String?> read() async {
     try {
       final stored = await _storage.read(key: key);
@@ -29,7 +76,7 @@ class SecureTokenStore {
       // A corrupted keystore entry (for example after a backup restore on a
       // new device) can't be decrypted. Drop it; the user signs in again.
       debugPrint('Secure token read failed: $error');
-      await _deleteSecure();
+      await _deleteSecure(key);
       return null;
     }
   }
@@ -46,7 +93,8 @@ class SecureTokenStore {
   }
 
   Future<void> clear() async {
-    await _deleteSecure();
+    await forgetRefreshToken();
+    await _deleteSecure(key);
     await _removePreferences();
   }
 
@@ -68,9 +116,9 @@ class SecureTokenStore {
     await prefs.remove(key);
   }
 
-  Future<void> _deleteSecure() async {
+  Future<void> _deleteSecure(String name) async {
     try {
-      await _storage.delete(key: key);
+      await _storage.delete(key: name);
     } on MissingPluginException {
       // Nothing to delete without a secure store.
     } on PlatformException catch (error) {

@@ -247,20 +247,113 @@ class ApiService {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
-          final token = await _getToken();
+          if (options.path == _refreshPath) return handler.next(options);
+          final token = await _currentToken();
           if (token != null) options.headers['Authorization'] = 'Bearer $token';
           handler.next(options);
         },
-        onError: (e, handler) {
-          final hadAuthenticatedSession =
-              e.requestOptions.headers['Authorization'] != null;
-          if (e.response?.statusCode == 401 && hadAuthenticatedSession) {
-            _clearToken();
-            onSessionExpired?.call();
+        onError: (e, handler) async {
+          final sent = e.requestOptions.headers['Authorization'];
+          if (e.response?.statusCode != 401 || sent == null) {
+            return handler.next(e);
           }
+          if (e.requestOptions.extra[_retriedKey] != true) {
+            final renewal = await _renewAfter401(sent.toString());
+            if (renewal == _Renewal.renewed) {
+              try {
+                return handler.resolve(await _retry(e.requestOptions));
+              } on DioException catch (retryError) {
+                return handler.next(retryError);
+              }
+            }
+            // No answer about the session: keep it for the next attempt.
+            if (renewal == _Renewal.unreachable) return handler.next(e);
+          }
+          await _clearToken();
+          onSessionExpired?.call();
           handler.next(e);
         },
       ),
+    );
+  }
+
+  // ── Session renewal ───────────────────────────────────────────────────────
+
+  static const _refreshPath = '/auth/refresh';
+  static const _retriedKey = 'retriedAfterRefresh';
+
+  /// Tells the server this app version can renew its session, so sign-in may
+  /// answer with a short access token and a refresh token.
+  static final _signInOptions = Options(headers: {'X-Session-Refresh': '1'});
+
+  /// The one renewal in flight. A refresh token works once, so requests that
+  /// expire together must share it.
+  Future<_Renewal>? _renewing;
+
+  /// The access token, renewed first when it is about to expire. Public
+  /// endpoints answer an expired token as a guest instead of with 401, so
+  /// waiting for a 401 is not enough.
+  Future<String?> _currentToken() async {
+    final expiry = await _tokens.readExpiry();
+    if (expiry != null &&
+        DateTime.now().isAfter(expiry.subtract(const Duration(minutes: 1)))) {
+      await _renew();
+    }
+    return _getToken();
+  }
+
+  Future<_Renewal> _renewAfter401(String sentAuthorization) async {
+    final current = await _getToken();
+    // Another request has renewed the session in the meantime.
+    if (current != null && 'Bearer $current' != sentAuthorization) {
+      return _Renewal.renewed;
+    }
+    return _renew();
+  }
+
+  Future<_Renewal> _renew() =>
+      _renewing ??= _requestRenewal().whenComplete(() => _renewing = null);
+
+  Future<_Renewal> _requestRenewal() async {
+    final refreshToken = await _tokens.readRefreshToken();
+    if (refreshToken == null) return _Renewal.rejected;
+    try {
+      final res =
+          await _dio.post(_refreshPath, data: {'refresh_token': refreshToken});
+      // Signed out, or in as someone else, while waiting: drop the answer.
+      if (await _tokens.readRefreshToken() != refreshToken) {
+        return _Renewal.rejected;
+      }
+      await _saveSession(res.data as Map<String, dynamic>);
+      return _Renewal.renewed;
+    } on DioException catch (error) {
+      if (error.response?.statusCode != 401) return _Renewal.unreachable;
+      if (await _tokens.readRefreshToken() == refreshToken) {
+        await _tokens.forgetRefreshToken();
+      }
+      return _Renewal.rejected;
+    } catch (error) {
+      debugPrint('Session renewal failed: $error');
+      return _Renewal.unreachable;
+    }
+  }
+
+  Future<Response<dynamic>> _retry(RequestOptions options) {
+    options.extra[_retriedKey] = true;
+    final data = options.data;
+    // A form can be sent only once.
+    if (data is FormData) options.data = data.clone();
+    return _dio.fetch(options);
+  }
+
+  Future<void> _saveSession(Map<String, dynamic> data) {
+    final seconds = data['expires_in'];
+    return _tokens.writeSession(
+      data['token'] as String,
+      refreshToken: data['refresh_token'] as String?,
+      expiresAt: seconds is num
+          ? DateTime.now().add(Duration(seconds: seconds.toInt()))
+          : null,
     );
   }
 
@@ -284,9 +377,10 @@ class ApiService {
       final res = await _dio.post(
         '/auth/login',
         data: {'email': email, 'password': password},
+        options: _signInOptions,
       );
       final user = UserModel.fromJson(res.data['user'] as Map<String, dynamic>);
-      await _saveToken(res.data['token'] as String);
+      await _saveSession(res.data as Map<String, dynamic>);
       await _saveUserLocally(user);
       currentUser = user;
       return user;
@@ -318,7 +412,7 @@ class ApiService {
         data: {'provider': provider, 'id_token': idToken},
       );
       final user = UserModel.fromJson(res.data['user'] as Map<String, dynamic>);
-      await _saveToken(res.data['token'] as String);
+      await _saveSession(res.data as Map<String, dynamic>);
       await _saveUserLocally(user);
       currentUser = user;
       return user;
@@ -396,9 +490,10 @@ class ApiService {
         'password_confirmation': password,
         if (photo != null) 'photo': await _profilePhotoPart(photo),
       });
-      final res = await _dio.post('/auth/register', data: formData);
+      final res = await _dio.post('/auth/register',
+          data: formData, options: _signInOptions);
       final user = UserModel.fromJson(res.data['user'] as Map<String, dynamic>);
-      await _saveToken(res.data['token'] as String);
+      await _saveSession(res.data as Map<String, dynamic>);
       await _saveUserLocally(user);
       currentUser = user;
       return user;
@@ -515,8 +610,11 @@ class ApiService {
         res.data['user'] as Map<String, dynamic>,
       );
       return true;
+    } on DioException catch (error) {
+      // Only the server can end the session; being offline must not.
+      if (error.response?.statusCode == 401) await _clearToken();
+      return false;
     } catch (_) {
-      await _clearToken();
       return false;
     }
   }
@@ -2802,6 +2900,9 @@ class ApiService {
     return null;
   }
 }
+
+/// What came of trying to renew the session.
+enum _Renewal { renewed, rejected, unreachable }
 
 // Typedef لـ onSessionExpired callback (اسم مختلف عن VoidCallback بتاع Flutter
 // عشان مايحصلش تعارض في الملفات اللي بتعمل import للاتنين مع بعض).
