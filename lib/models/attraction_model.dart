@@ -23,6 +23,12 @@ class AttractionModel {
   final String? partnerName;
   final String? sourceProvider;
   final String? sourceAttribution;
+
+  /// Photographer and license, for photos that must be credited.
+  final String? imageCredit;
+  final String? imageLicenseUrl;
+  final String? imageSourceUrl;
+  final String? descriptionAr;
   final String? wikidataId;
   final String? wikipediaUrl;
   final String? nameEn;
@@ -54,6 +60,10 @@ class AttractionModel {
     this.partnerName,
     this.sourceProvider,
     this.sourceAttribution,
+    this.imageCredit,
+    this.imageLicenseUrl,
+    this.imageSourceUrl,
+    this.descriptionAr,
     this.wikidataId,
     this.wikipediaUrl,
     this.nameEn,
@@ -104,6 +114,12 @@ class AttractionModel {
     if (arabicName?.trim().isNotEmpty == true) return arabicName!.trim();
     return _arabicPlaceNames[name.trim().toLowerCase()] ?? name;
   }
+
+  String displayDescription(String languageCode) =>
+      languageCode.toLowerCase().startsWith('ar') &&
+              descriptionAr?.trim().isNotEmpty == true
+          ? descriptionAr!.trim()
+          : description;
 
   String displayCity(String languageCode) {
     if (!languageCode.toLowerCase().startsWith('ar')) return city;
@@ -245,6 +261,10 @@ class AttractionModel {
       partnerName: json['partner_name']?.toString(),
       sourceProvider: json['source_provider']?.toString(),
       sourceAttribution: json['source_attribution']?.toString(),
+      imageCredit: json['image_credit']?.toString(),
+      imageLicenseUrl: json['image_license_url']?.toString(),
+      imageSourceUrl: json['image_source_url']?.toString(),
+      descriptionAr: json['description_ar']?.toString(),
       wikidataId: json['wikidata_id']?.toString(),
       wikipediaUrl: json['wikipedia_url']?.toString(),
       nameEn: json['name_en']?.toString(),
@@ -270,6 +290,10 @@ class AttractionModel {
         'tags': tags,
         if (sourceProvider != null) 'source_provider': sourceProvider,
         if (sourceAttribution != null) 'source_attribution': sourceAttribution,
+        if (imageCredit != null) 'image_credit': imageCredit,
+        if (imageLicenseUrl != null) 'image_license_url': imageLicenseUrl,
+        if (imageSourceUrl != null) 'image_source_url': imageSourceUrl,
+        if (descriptionAr != null) 'description_ar': descriptionAr,
         if (wikidataId != null) 'wikidata_id': wikidataId,
         if (wikipediaUrl != null) 'wikipedia_url': wikipediaUrl,
         if (nameEn != null) 'name_en': nameEn,

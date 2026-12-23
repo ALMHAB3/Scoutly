@@ -1,26 +1,19 @@
 package com.scoutly.api;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.BadSqlGrammarException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.sql.SQLException;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.regex.Pattern;
 
 @Service
 public class AirportDirectoryService {
-    private static final Logger LOG = LoggerFactory.getLogger(AirportDirectoryService.class);
     private static final int DEFAULT_LIMIT = 50;
     private static final int COUNTRY_LIMIT = 1_000;
     private static final int NEAREST_LIMIT = 5;
@@ -45,29 +38,19 @@ public class AirportDirectoryService {
 
     private final JdbcTemplate jdbc;
     private final GeoapifyAirportService geoapifyAirportService;
-    private final LandmarkProvider openTripMapAttractionService;
 
     public AirportDirectoryService(
             JdbcTemplate jdbc,
-            GeoapifyAirportService geoapifyAirportService,
-            LandmarkProvider openTripMapAttractionService) {
+            GeoapifyAirportService geoapifyAirportService) {
         this.jdbc = jdbc;
         this.geoapifyAirportService = geoapifyAirportService;
-        this.openTripMapAttractionService = openTripMapAttractionService;
     }
 
     public Map<String, Object> search(String requestedQuery) {
         String query = requestedQuery == null ? "" : requestedQuery.trim();
-        ParsedCategory parsedCategory = parseCategory(query);
-        if (parsedCategory.isCategoryOnly()) {
-            return response(query, "category", List.of(), List.of(),
-                    "Add a city or place, for example “Nature in Ghadames, Libya”.", 0);
-        }
-
-        String searchText = parsedCategory.locationQuery();
         Map<String, Object> result;
         try {
-            result = searchDirectory(query, searchText, parsedCategory.category());
+            result = searchDirectory(query);
         } catch (BadSqlGrammarException exception) {
             if (!isMissingDirectorySchema(exception)) throw exception;
             result = legacyFallback(query);
@@ -92,7 +75,7 @@ public class AirportDirectoryService {
         }
     }
 
-    /** Drops any airport or landmark outside Libya from a directory response. */
+    /** Drops any airport outside Libya from a directory response. */
     @SuppressWarnings("unchecked")
     private static Map<String, Object> libyaOnly(Map<String, Object> result) {
         Map<String, Object> filtered = new LinkedHashMap<>(result);
@@ -108,19 +91,11 @@ public class AirportDirectoryService {
             }
             filtered.put("airports", kept);
         }
-        if (result.get("landmarks") instanceof List<?> landmarks) {
-            filtered.put("landmarks", landmarks.stream()
-                    .filter(Map.class::isInstance)
-                    .map(landmark -> (Map<String, Object>) landmark)
-                    .filter(landmark -> !LibyaScope.isKnownOutside(landmark))
-                    .toList());
-        }
         if (result.get("resolved_location") instanceof Map<?, ?> location
                 && LibyaScope.isKnownOutside(location)) {
             filtered.remove("resolved_location");
         }
-        boolean empty = filtered.get("airports") instanceof List<?> a && a.isEmpty()
-                && filtered.get("landmarks") instanceof List<?> l && l.isEmpty();
+        boolean empty = filtered.get("airports") instanceof List<?> a && a.isEmpty();
         if (empty && !filtered.containsKey("message")) {
             filtered.put("message", LibyaScope.OUTSIDE_LIBYA_MESSAGE);
         }
@@ -140,12 +115,9 @@ public class AirportDirectoryService {
         return true;
     }
 
-    private Map<String, Object> searchDirectory(
-            String originalQuery, String searchText, String requestedCategory) {
+    private Map<String, Object> searchDirectory(String searchText) {
         List<Map<String, Object>> airports;
         String queryType;
-        String city = "";
-        String country = "";
 
         if (searchText.isBlank()) {
             airports = jdbc.queryForList("""
@@ -163,47 +135,28 @@ public class AirportDirectoryService {
             queryType = "airport_code";
         } else {
             String[] cityAndCountry = splitCityCountry(searchText);
-            city = cityAndCountry[0];
-            country = cityAndCountry[1];
+            String city = cityAndCountry[0];
+            String country = cityAndCountry[1];
             if (isCountryQuery(searchText)) {
                 airports = countryAirports(searchText, COUNTRY_LIMIT);
                 queryType = "country";
             } else if (isCityQuery(city, country)) {
                 airports = cityAirports(city, country, COUNTRY_LIMIT);
-                queryType = requestedCategory == null ? "city" : "category";
+                queryType = "city";
             } else {
                 airports = fuzzyAirports(searchText, DEFAULT_LIMIT);
                 queryType = isAirportNameQuery(airports) ? "airport_name" : "search";
             }
         }
 
-        if (requestedCategory != null) {
-            return categorySearch(
-                    originalQuery, searchText, requestedCategory, airports, queryType);
-        }
-
         if (airports.isEmpty()) {
-            return landmarkSearch(originalQuery, searchText);
+            return airportsNearPlace(searchText);
         }
 
-        List<Map<String, Object>> landmarks = List.of();
-        String landmarkWarning = null;
-        if ("city".equals(queryType)) {
-            try {
-                landmarks = cityLandmarks(city, country, airports, null);
-            } catch (ResponseStatusException exception) {
-                if (exception.getStatusCode().value() != 503) throw exception;
-                LOG.warn("OpenTripMap landmarks unavailable in airport search (HTTP 503)");
-                landmarkWarning = "Landmark results are temporarily unavailable.";
-            }
-        }
         int total = isCountryQuery(searchText)
                 ? Math.max(airports.size(), countryCount(searchText))
                 : airports.size();
-        Map<String, Object> result =
-                response(originalQuery, queryType, airports, landmarks, null, total);
-        if (landmarkWarning != null) result.put("landmark_warning", landmarkWarning);
-        return result;
+        return response(searchText, queryType, airports, null, total);
     }
 
     private List<Map<String, Object>> exactAirport(String query) {
@@ -358,34 +311,15 @@ public class AirportDirectoryService {
                 });
     }
 
-    private Map<String, Object> landmarkSearch(String originalQuery, String searchText) {
-        GeoapifyAirportService.GeocodedPlace location =
-                resolvePlace(searchText);
+    /** The airports closest to a town or place that has none of its own. */
+    private Map<String, Object> airportsNearPlace(String searchText) {
+        GeoapifyAirportService.GeocodedPlace location = resolvePlace(searchText);
         if (location == null) {
-            return response(originalQuery, "no_match", List.of(), List.of(),
-                    "No matching airport, city, country, or landmark was found.", 0);
+            return response(searchText, "no_match", List.of(),
+                    "No matching airport, city, or country was found.", 0);
         }
-
         List<Map<String, Object>> nearest =
                 nearestAirports(location.latitude(), location.longitude(), NEAREST_LIMIT);
-        List<Map<String, Object>> landmarks = new ArrayList<>();
-        if (hasText(location.city()) && hasText(location.country())) {
-            List<Map<String, Object>> places = openTripMapAttractionService.searchAtCoordinates(
-                    location.latitude(), location.longitude(),
-                    location.city(), location.country(), "en");
-            String normalizedSearch = normalize(originalQuery);
-            places.stream()
-                    .filter(place -> normalize(String.valueOf(place.get("name")))
-                            .contains(normalizedSearch)
-                            || normalizedSearch.contains(
-                                    normalize(String.valueOf(place.get("name")))))
-                    .limit(1)
-                    .map(place -> withNearestAirport(
-                            place, nearestAirports(
-                                    number(place.get("latitude")), number(place.get("longitude")), 1)))
-                    .forEach(landmarks::add);
-        }
-
         Map<String, Object> resolvedLocation = new LinkedHashMap<>();
         resolvedLocation.put("name", location.name());
         resolvedLocation.put("city", location.city());
@@ -394,94 +328,10 @@ public class AirportDirectoryService {
         resolvedLocation.put("longitude", location.longitude());
         resolvedLocation.put("result_type", location.resultType());
         resolvedLocation.put("wikidata_id", location.wikidataId());
-        return response(originalQuery, "landmark", nearest, landmarks, null,
-                nearest.size(), resolvedLocation);
-    }
-
-    private Map<String, Object> categorySearch(
-            String originalQuery,
-            String searchText,
-            String category,
-            List<Map<String, Object>> cityAirports,
-            String originalType) {
-        GeoapifyAirportService.GeocodedPlace location =
-                resolvePlace(searchText);
-        if (location == null || !hasText(location.country())) {
-            return response(originalQuery, "category", List.of(), List.of(),
-                    "Add a city or place after the category.", 0);
-        }
-
-        List<Map<String, Object>> places = openTripMapAttractionService.searchAtCoordinates(
-                location.latitude(), location.longitude(),
-                hasText(location.city()) ? location.city()
-                        : splitCityCountry(searchText)[0], location.country(), "en",
-                openTripMapCategory(category));
-        List<Map<String, Object>> landmarks = places.stream()
-                .filter(place -> matchesHighlightCategory(place, category))
-                .limit(12)
-                .map(place -> withNearestAirport(
-                        place, nearestAirports(
-                                number(place.get("latitude")), number(place.get("longitude")), 1)))
-                .toList();
-
-        Map<String, Map<String, Object>> uniqueAirports = new LinkedHashMap<>();
-        for (Map<String, Object> landmark : landmarks) {
-            Object nearest = landmark.get("nearest_airport");
-            if (nearest instanceof Map<?, ?> airport) {
-                uniqueAirports.putIfAbsent(
-                        String.valueOf(airport.get("code")),
-                        new LinkedHashMap<>((Map<String, Object>) airport));
-            }
-        }
-        if (uniqueAirports.isEmpty()) {
-            List<Map<String, Object>> nearest =
-                    nearestAirports(location.latitude(), location.longitude(), 1);
-            nearest.forEach(airport -> uniqueAirports.putIfAbsent(
-                    String.valueOf(airport.get("code")), airport));
-        }
-        if (uniqueAirports.isEmpty()) {
-            cityAirports.stream().limit(NEAREST_LIMIT).forEach(airport ->
-                    uniqueAirports.putIfAbsent(
-                            String.valueOf(airport.get("code")), airport));
-        }
-        return response(originalQuery, "category",
-                List.copyOf(uniqueAirports.values()), landmarks,
-                landmarks.isEmpty()
-                        ? "No photo-verified landmarks matched that category in this location."
-                        : null,
-                uniqueAirports.size());
-    }
-
-    private List<Map<String, Object>> cityLandmarks(
-            String city,
-            String country,
-            List<Map<String, Object>> airports,
-            String category) {
-        Set<String> destinations = new LinkedHashSet<>();
-        for (Map<String, Object> airport : airports) {
-            destinations.add(String.valueOf(airport.get("city")) + "\u001f"
-                    + String.valueOf(airport.get("country")));
-        }
-
-        List<Map<String, Object>> landmarks = new ArrayList<>();
-        for (String destination : destinations.stream().limit(3).toList()) {
-            String[] parts = destination.split("\u001f", 2);
-            String resolvedCity = parts[0];
-            String resolvedCountry = parts.length > 1 ? parts[1] : country;
-            if (!country.isBlank() && !matchesCountry(resolvedCountry, country)) continue;
-            List<Map<String, Object>> places =
-                    openTripMapAttractionService.searchAttractions(
-                            resolvedCity, resolvedCountry, "en");
-            places.stream()
-                    .filter(place -> category == null
-                            || matchesHighlightCategory(place, category))
-                    .limit(4)
-                    .map(place -> withNearestAirport(
-                            place, nearestAirports(
-                                    number(place.get("latitude")), number(place.get("longitude")), 1)))
-                    .forEach(landmarks::add);
-        }
-        return List.copyOf(landmarks);
+        Map<String, Object> result =
+                response(searchText, "nearest", nearest, null, nearest.size());
+        result.put("resolved_location", resolvedLocation);
+        return result;
     }
 
     private List<Map<String, Object>> nearestAirports(
@@ -506,49 +356,6 @@ public class AirportDirectoryService {
                 """.formatted(AIRPORT_COLUMNS), latitude, latitude, longitude, limit));
     }
 
-    private static Map<String, Object> withNearestAirport(
-            Map<String, Object> place, List<Map<String, Object>> nearestAirports) {
-        Map<String, Object> result = new LinkedHashMap<>(place);
-        result.put("highlight_category",
-                place.getOrDefault("highlight_category", "Family & Culture"));
-        result.put("nearest_airport",
-                nearestAirports.isEmpty() ? null : nearestAirports.getFirst());
-        return result;
-    }
-
-    private static boolean matchesHighlightCategory(
-            Map<String, Object> place, String category) {
-        String requested = normalize(category).replace("&", "")
-                .replace(" and ", " ").replaceAll("\\s+", " ");
-        String actual = normalize(String.valueOf(place.get("category")))
-                .replace("&", "").replace(" and ", " ").replaceAll("\\s+", " ");
-        return switch (requested) {
-            case "historical", "history" -> actual.equals("historical");
-            case "nature", "natural" -> actual.equals("natural");
-            case "shopping", "shops" -> false;
-            case "architecture", "architectural" -> actual.equals("architecture");
-            case "family culture", "culture", "family" ->
-                    Set.of("historical", "museum", "architecture").contains(actual);
-            default -> false;
-        };
-    }
-
-    private static String openTripMapCategory(String category) {
-        return switch (normalize(category)) {
-            case "historical", "history" -> "historical";
-            case "nature", "natural" -> "natural";
-            case "architecture", "architectural" -> "architecture";
-            case "family culture", "culture", "family" -> "cultural";
-            case "shopping", "shops" -> "shopping";
-            default -> null;
-        };
-    }
-
-    private static boolean matchesCountry(String actual, String requested) {
-        return normalize(actual).equals(normalize(requested))
-                || countryCodeAlias(actual).equalsIgnoreCase(countryCodeAlias(requested));
-    }
-
     private static String[] splitCityCountry(String query) {
         String[] parts = query.split(",", 2);
         return parts.length == 1
@@ -566,40 +373,6 @@ public class AirportDirectoryService {
         };
     }
 
-    private static ParsedCategory parseCategory(String query) {
-        String normalized = query.trim().toLowerCase(Locale.ROOT);
-        Map<String, String> categories = Map.of(
-                "historical", "Historical",
-                "history", "Historical",
-                "nature", "Nature",
-                "natural", "Nature",
-                "shopping", "Shopping",
-                "architecture", "Architecture",
-                "family & culture", "Family & Culture",
-                "family and culture", "Family & Culture",
-                "culture", "Family & Culture");
-        for (Map.Entry<String, String> entry : categories.entrySet()) {
-            if (normalized.equals(entry.getKey())) {
-                return new ParsedCategory(entry.getValue(), "", true);
-            }
-            String prefix = entry.getKey() + " in ";
-            if (normalized.startsWith(prefix)) {
-                return new ParsedCategory(
-                        entry.getValue(), query.substring(prefix.length()).trim(), false);
-            }
-        }
-        return new ParsedCategory(null, query, false);
-    }
-
-    private static String normalize(String value) {
-        return value == null ? "" : value.trim().toLowerCase(Locale.ROOT)
-                .replaceAll("\\s+", " ");
-    }
-
-    private static boolean hasText(String value) {
-        return value != null && !value.isBlank();
-    }
-
     private GeoapifyAirportService.GeocodedPlace resolvePlace(String requestedText) {
         String[] parts = splitCityCountry(requestedText);
         if (!parts[1].isBlank() && !LibyaScope.isLibya(parts[1])) return null;
@@ -610,18 +383,6 @@ public class AirportDirectoryService {
             return null;
         }
         return place;
-    }
-
-    private static Double number(Object value) {
-        if (value instanceof Number number) return number.doubleValue();
-        if (value instanceof String string) {
-            try {
-                return Double.parseDouble(string);
-            } catch (NumberFormatException ignored) {
-                return Double.NaN;
-            }
-        }
-        return Double.NaN;
     }
 
     private static List<Map<String, Object>> decorate(
@@ -658,7 +419,7 @@ public class AirportDirectoryService {
         if (airports.isEmpty() && query.length() >= 2) {
             airports = geoapifyAirportService.search(query);
         }
-        return response(query, "search", airports, List.of(), null, airports.size());
+        return response(query, "search", airports, null, airports.size());
     }
 
     private static boolean isMissingDirectorySchema(Throwable exception) {
@@ -676,36 +437,19 @@ public class AirportDirectoryService {
             String query,
             String queryType,
             List<Map<String, Object>> airports,
-            List<Map<String, Object>> landmarks,
             String message,
             int total) {
-        return response(query, queryType, airports, landmarks, message, total, null);
-    }
-
-    private static Map<String, Object> response(
-            String query,
-            String queryType,
-            List<Map<String, Object>> airports,
-            List<Map<String, Object>> landmarks,
-            String message,
-            int total,
-            Map<String, Object> resolvedLocation) {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("query", query);
         result.put("query_type", queryType);
         result.put("airports", airports);
-        result.put("landmarks", landmarks);
+        // Landmarks have their own search; app versions before that read this list.
+        result.put("landmarks", List.of());
         result.put("total", total);
         result.put("has_more", total > airports.size());
         result.put("source", "OurAirports");
         result.put("airport_attribution", "OurAirports public-domain airport data");
-        result.put("landmark_attribution",
-                "OpenTripMap · follow each place’s source and image attribution.");
         if (message != null) result.put("message", message);
-        if (resolvedLocation != null) result.put("resolved_location", resolvedLocation);
         return result;
     }
-
-    private record ParsedCategory(
-            String category, String locationQuery, boolean isCategoryOnly) {}
 }

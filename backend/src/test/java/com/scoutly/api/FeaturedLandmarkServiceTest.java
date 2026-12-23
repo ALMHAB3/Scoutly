@@ -31,7 +31,7 @@ class FeaturedLandmarkServiceTest {
             mock(OpenTripMapAttractionService.class);
     private final LandmarkCatalogService catalog = mock(LandmarkCatalogService.class);
     private final FeaturedLandmarkService service = new FeaturedLandmarkService(
-            provider, catalog, false, Duration.ofSeconds(5),
+            provider, catalog, LandmarkDataset.empty(), false, Duration.ofSeconds(5),
             new FeaturedLandmarkService.DatabaseAccess() {
                 @Override
                 public <T> T run(java.util.function.Supplier<T> work) {
@@ -133,5 +133,29 @@ class FeaturedLandmarkServiceTest {
         assertEquals(1, places.size());
         assertEquals("قورينا", places.getFirst().get("name_ar"));
         verify(catalog, never()).cacheArea(any(), any(), any());
+    }
+
+    @Test
+    void theDatasetFillsTheMixWhileTheProviderIsUnavailable() {
+        FeaturedLandmarkService withDataset = new FeaturedLandmarkService(
+                provider, catalog, new LandmarkDataset(), false, Duration.ofMillis(10),
+                new FeaturedLandmarkService.DatabaseAccess() {
+                    @Override
+                    public <T> T run(java.util.function.Supplier<T> work) {
+                        return work.get();
+                    }
+                });
+        when(provider.topLandmarksNear(anyDouble(), anyDouble()))
+                .thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE));
+
+        List<Map<String, Object>> places = withDataset.featured(20, List.of());
+
+        assertEquals(20, places.size());
+        Set<Object> cities = new HashSet<>();
+        places.forEach(place -> {
+            cities.add(place.get("city"));
+            assertTrue(place.get("image_url") != null);
+        });
+        assertEquals(20, cities.size());
     }
 }

@@ -14,7 +14,7 @@ import java.util.Objects;
  *
  * <p>The landmark provider answers only in English, so Arabic searches and
  * partial names are resolved here first. This is a name-to-location index
- * only: every landmark shown to users still comes from the provider.
+ * only: the landmarks shown come from the provider and {@link LandmarkDataset}.
  */
 public final class LibyanPlaces {
     /** Places farther than this from every known city keep an empty city. */
@@ -261,7 +261,7 @@ public final class LibyanPlaces {
         return meters(place.latitude(), place.longitude(), latitude, longitude);
     }
 
-    private static double meters(
+    static double meters(
             double fromLatitude, double fromLongitude, double latitude, double longitude) {
         double x = Math.toRadians(longitude - fromLongitude)
                 * Math.cos(Math.toRadians((latitude + fromLatitude) / 2));

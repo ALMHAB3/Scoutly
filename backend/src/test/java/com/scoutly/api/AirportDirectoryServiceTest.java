@@ -14,15 +14,19 @@ import static org.mockito.Mockito.*;
 class AirportDirectoryServiceTest {
     private final JdbcTemplate jdbc = mock(JdbcTemplate.class);
     private final GeoapifyAirportService geocoder = mock(GeoapifyAirportService.class);
-    private final AirportDirectoryService directory = new AirportDirectoryService(
-            jdbc, geocoder, mock(OpenTripMapAttractionService.class));
+    private final AirportDirectoryService directory = new AirportDirectoryService(jdbc, geocoder);
 
     @Test
-    void categoryWithoutLocationDoesNotQueryExternalServices() {
-        Map<String, Object> result = directory.search("Nature");
-        assertEquals("category", result.get("query_type"));
-        assertEquals(List.of(), result.get("airports"));
-        verifyNoInteractions(jdbc, geocoder);
+    void aCitySearchReturnsItsAirportsAndNoLandmarks() {
+        when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class)))
+                .thenReturn(0, 1);
+        when(jdbc.queryForList(anyString(), any(Object[].class))).thenReturn(
+                List.of(Map.of("code", "GHT", "city", "Ghat", "iso_country", "LY")));
+        Map<String, Object> result = directory.search("Ghat City");
+        assertEquals("city", result.get("query_type"));
+        assertEquals(1, ((List<?>) result.get("airports")).size());
+        assertEquals(List.of(), result.get("landmarks"));
+        verifyNoInteractions(geocoder);
     }
 
     @Test

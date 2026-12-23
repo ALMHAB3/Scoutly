@@ -8,7 +8,6 @@ import '../../../core/services/current_location_service.dart';
 import '../../../models/attraction_model.dart';
 import '../../../models/attraction_place_suggestion.dart';
 import '../../../models/attraction_search_page.dart';
-import '../../../models/attraction_recent_destination.dart';
 
 typedef AttractionSearchFunction = Future<List<AttractionModel>> Function({
   required String city,
@@ -39,8 +38,6 @@ typedef AttractionSuggestionsFunction = Future<List<AttractionPlaceSuggestion>>
 typedef FeaturedAttractionsLoader = Future<List<AttractionModel>> Function();
 typedef CurrentPlaceLoader = Future<CurrentPlace> Function();
 typedef AttractionPreferencesLoader = Future<SharedPreferences> Function();
-typedef RecentAttractionDestinationLoader = Future<AttractionRecentDestination?>
-    Function();
 
 class AttractionsController extends ChangeNotifier {
   AttractionsController({
@@ -49,7 +46,6 @@ class AttractionsController extends ChangeNotifier {
     AttractionSuggestionsFunction? searchSuggestions,
     CurrentPlaceLoader? loadCurrentPlace,
     AttractionPreferencesLoader? loadPreferences,
-    RecentAttractionDestinationLoader? loadRecentDestination,
     FeaturedAttractionsLoader? loadFeatured,
   })  : _supportsPaging = searchAttractions == null || searchPage != null,
         _searchPage = searchPage ??
@@ -86,10 +82,6 @@ class AttractionsController extends ChangeNotifier {
         _loadCurrentPlace = loadCurrentPlace ??
             (() => const CurrentLocationService().getCurrentPlace()),
         _loadPreferences = loadPreferences ?? SharedPreferences.getInstance,
-        _loadRecentDestination = loadRecentDestination ??
-            (searchAttractions != null || searchPage != null
-                ? () async => null
-                : ApiService.instance.recentAttractionDestination),
         _loadFeatured = loadFeatured ??
             (searchAttractions != null || searchPage != null
                 ? () async => const []
@@ -98,7 +90,10 @@ class AttractionsController extends ChangeNotifier {
   static const _lastCityKey = 'attraction_last_city';
   static const _lastCountryKey = 'attraction_last_country';
   static const _lastDisplayKey = 'attraction_last_display';
-  static const _lastSearchAtKey = 'attraction_last_search_at';
+
+  /// Earlier versions also stored trip and booking destinations under the keys
+  /// above; only a place the user searched for sets this one.
+  static const _lastIsSearchKey = 'attraction_last_is_search';
   static const _suggestionDebounce = Duration(milliseconds: 400);
   static const _pageSize = 40;
 
@@ -107,7 +102,6 @@ class AttractionsController extends ChangeNotifier {
   final AttractionSuggestionsFunction? _searchSuggestions;
   final CurrentPlaceLoader _loadCurrentPlace;
   final AttractionPreferencesLoader _loadPreferences;
-  final RecentAttractionDestinationLoader _loadRecentDestination;
   final FeaturedAttractionsLoader _loadFeatured;
 
   List<AttractionModel> _all = [];
@@ -163,7 +157,8 @@ class AttractionsController extends ChangeNotifier {
   static bool isMonument(AttractionModel attraction) =>
       monumentCategories.contains(attraction.category.toLowerCase());
 
-  /// Reuses the most recent search or saved trip/booking before geolocation.
+  /// Opens on the user's last landmark search, then places near them, then a
+  /// mix from all cities. Trips, bookings and airports play no part.
   Future<String?> loadDefault({String language = 'en'}) async {
     final generation = ++_requestGeneration;
     isLoading = true;
@@ -175,49 +170,19 @@ class AttractionsController extends ChangeNotifier {
     String lastCity = '';
     String lastCountry = '';
     String lastDisplay = '';
-    DateTime? lastSearchAt;
     try {
       final preferences = await _loadPreferences();
-      lastCity = preferences.getString(_lastCityKey) ?? '';
-      lastCountry = preferences.getString(_lastCountryKey) ?? '';
-      lastDisplay = preferences.getString(_lastDisplayKey) ?? '';
-      lastSearchAt = DateTime.tryParse(
-        preferences.getString(_lastSearchAtKey) ?? '',
-      );
+      if (preferences.getBool(_lastIsSearchKey) ?? false) {
+        lastCity = preferences.getString(_lastCityKey) ?? '';
+        lastCountry = preferences.getString(_lastCountryKey) ?? '';
+        lastDisplay = preferences.getString(_lastDisplayKey) ?? '';
+      }
     } catch (_) {
       // Preferences are optional; without them the screen remains empty.
     }
 
     if (generation != _requestGeneration) return null;
-    AttractionRecentDestination? recent;
-    try {
-      recent =
-          await _loadRecentDestination().timeout(const Duration(seconds: 5));
-    } catch (_) {
-      // Recent trip/booking lookup is optional; local history still works.
-    }
-    if (generation != _requestGeneration) return null;
-
-    final hasLocalDestination =
-        lastCity.trim().isNotEmpty || lastCountry.trim().isNotEmpty;
-    final hasRecentDestination = recent != null && recent.city.isNotEmpty;
-    final recentAt = recent?.createdAt;
-    final preferRecent = hasRecentDestination &&
-        (!hasLocalDestination ||
-            recentAt == null ||
-            lastSearchAt == null ||
-            recentAt.isAfter(lastSearchAt));
-    if (preferRecent) {
-      await load(
-        city: recent.city,
-        country: recent.country,
-        language: language,
-        displayQuery: recent.city,
-      );
-      return recent.city;
-    }
-
-    if (hasLocalDestination) {
+    if (lastCity.trim().isNotEmpty || lastCountry.trim().isNotEmpty) {
       final display =
           lastDisplay.trim().isNotEmpty ? lastDisplay.trim() : lastCity.trim();
       await load(
@@ -239,6 +204,7 @@ class AttractionsController extends ChangeNotifier {
           country: currentPlace.country,
           language: language,
           displayQuery: city,
+          remember: false,
         );
         return city;
       }
@@ -277,6 +243,7 @@ class AttractionsController extends ChangeNotifier {
     double? east,
     String? placeId,
     String? query,
+    bool remember = true,
   }) async {
     final requestGeneration = ++_requestGeneration;
     isLoading = true;
@@ -323,11 +290,13 @@ class AttractionsController extends ChangeNotifier {
       _offset = page.attractions.length;
       hasMore = _supportsPaging && page.hasMore;
       warnings = page.warnings;
-      _persistLastSearch(
-        city: city ?? '',
-        country: country ?? '',
-        display: displayQuery ?? city ?? '',
-      );
+      if (remember) {
+        _persistLastSearch(
+          city: city ?? '',
+          country: country ?? '',
+          display: displayQuery ?? city ?? '',
+        );
+      }
     } on AttractionCityNotFoundException {
       if (requestGeneration != _requestGeneration) return;
       _all = [];
@@ -544,10 +513,7 @@ class AttractionsController extends ChangeNotifier {
         await preferences.setString(_lastCityKey, city.trim());
         await preferences.setString(_lastCountryKey, country.trim());
         await preferences.setString(_lastDisplayKey, display.trim());
-        await preferences.setString(
-          _lastSearchAtKey,
-          DateTime.now().toUtc().toIso8601String(),
-        );
+        await preferences.setBool(_lastIsSearchKey, true);
       } catch (_) {
         // The screen remains functional if local persistence is unavailable.
       }
@@ -555,48 +521,12 @@ class AttractionsController extends ChangeNotifier {
   }
 
   /// Landmarks for the home page from all Libyan cities, mixed anew each time.
-  /// If the server cannot provide them, the given city's places are used.
   static Future<List<AttractionModel>> loadFeaturedMonuments({
     int limit = 20,
-    required String city,
-    required String country,
-    String language = 'en',
-    double? latitude,
-    double? longitude,
   }) async {
-    try {
-      final featured =
-          await ApiService.instance.featuredAttractions(limit: limit);
-      final monuments = featured.where(isMonument).toList();
-      if (monuments.isNotEmpty) return monuments;
-    } catch (error) {
-      debugPrint('Featured landmarks unavailable; using $city: $error');
-    }
-    final all = await ApiService.instance.searchAttractions(
-      city: city,
-      country: country,
-      language: language,
-      latitude: latitude,
-      longitude: longitude,
-    );
-    return rankFeaturedMonuments(all);
-  }
-
-  @visibleForTesting
-  static List<AttractionModel> rankFeaturedMonuments(
-    Iterable<AttractionModel> attractions, {
-    int limit = 8,
-  }) {
-    final monuments = attractions.where(isMonument).toList()
-      ..sort((a, b) {
-        final visits = b.visitCount.compareTo(a.visitCount);
-        if (visits != 0) return visits;
-        final ratings = b.rating.compareTo(a.rating);
-        if (ratings != 0) return ratings;
-        return (a.distanceKm ?? double.infinity)
-            .compareTo(b.distanceKm ?? double.infinity);
-      });
-    return monuments.take(limit).toList();
+    final featured =
+        await ApiService.instance.featuredAttractions(limit: limit);
+    return featured.where(isMonument).toList();
   }
 
   @override

@@ -112,7 +112,6 @@ public class SecurityConfig {
                     "/api/attractions/nearby",
                     "/api/attractions/map",
                     "/api/attractions/suggestions",
-                    "/api/attractions/recent-destination",
                     "/api/exchange-rates",
                     "/api/exchange-rates/lyd",
                     "/api/routes/driving"

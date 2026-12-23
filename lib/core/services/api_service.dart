@@ -27,7 +27,6 @@ import '../../models/attraction_model.dart';
 import '../../models/attraction_place_suggestion.dart';
 import '../../models/attraction_search_page.dart';
 import '../../models/attraction_map_viewport.dart';
-import '../../models/attraction_recent_destination.dart';
 import '../../models/transfer_model.dart';
 import '../../models/trip_model.dart';
 import '../../models/user_model.dart';
@@ -2324,17 +2323,6 @@ class ApiService {
         _attractionMapCancelToken = null;
       }
     }
-  }
-
-  Future<AttractionRecentDestination?> recentAttractionDestination() async {
-    if (useMockMode) return null;
-    final response = await _dio.get('/attractions/recent-destination');
-    final data = response.data;
-    if (data is! Map || data['destination'] is! Map) return null;
-    final destination = AttractionRecentDestination.fromJson(
-      Map<String, dynamic>.from(data['destination'] as Map),
-    );
-    return destination.city.isEmpty ? null : destination;
   }
 
   bool _isLandmarkCategory(AttractionModel attraction) => const {

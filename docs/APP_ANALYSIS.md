@@ -81,7 +81,6 @@ Roles below describe the Spring Security rule currently applied. “Public” me
 | `GET /api/attractions/nearby` | Public; outbound OpenTripMap calls are paced and cached |
 | `GET /api/attractions/suggestions` | Public |
 | `GET /api/attractions/map` | Public |
-| `GET /api/attractions/recent-destination` | Public |
 | `GET /api/exchange-rates` | Public |
 
 ### Customer endpoints

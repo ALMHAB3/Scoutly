@@ -2871,6 +2871,24 @@ abstract class AppLocalizations {
   /// **'عن المكان'**
   String get attractionAbout;
 
+  /// No description provided for @photoCredit.
+  ///
+  /// In ar, this message translates to:
+  /// **'الصورة: {credit}'**
+  String photoCredit(String credit);
+
+  /// No description provided for @photoSourcePage.
+  ///
+  /// In ar, this message translates to:
+  /// **'صفحة الصورة'**
+  String get photoSourcePage;
+
+  /// No description provided for @photoLicense.
+  ///
+  /// In ar, this message translates to:
+  /// **'الترخيص'**
+  String get photoLicense;
+
   /// No description provided for @attractionVisitingHours.
   ///
   /// In ar, this message translates to:
@@ -5781,18 +5799,6 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'مطار إقليمي'**
   String get airportMinorLabel;
-
-  /// No description provided for @airportNearestLabel.
-  ///
-  /// In ar, this message translates to:
-  /// **'أقرب مطار'**
-  String get airportNearestLabel;
-
-  /// No description provided for @airportCategoryAddLocation.
-  ///
-  /// In ar, this message translates to:
-  /// **'أضف مدينة أو مكاناً، مثل الطبيعة في بالي، إندونيسيا.'**
-  String get airportCategoryAddLocation;
 
   /// No description provided for @compareIn.
   ///
