@@ -10,13 +10,15 @@ import '../../../../models/flight_model.dart';
 import '../../../../routes/app_routes.dart';
 import '../../../notifications/presentation/screens/notifications_screen.dart';
 import '../../logic/car_controller.dart';
+import '../../logic/car_text_search.dart';
 import '../car_labels.dart';
 import '../widgets/car_widgets.dart';
 import 'car_search_screen.dart';
 import '../../../../global_widgets/ui/ui.dart';
 
 /// Car rental home: "Find Your Perfect Drive" with the cars of the city the
-/// customer is in (never other cities), nearest first.
+/// customer is in, nearest first. The search field finds cars by name and
+/// switches to another city.
 class CarRentalScreen extends StatefulWidget {
   final CurrentLocationService locationService;
 
@@ -33,6 +35,14 @@ class _CarRentalScreenState extends State<CarRentalScreen> {
   final _ctrl = CarController();
   bool _locating = false;
   String? _locationError;
+  final _search = TextEditingController();
+  final _searchFocus = FocusNode();
+
+  /// Where the customer is, once found.
+  CustomerLocation? _home;
+
+  /// The city picked in the search field; null = the customer's own.
+  String? _pickedCity;
 
   @override
   void initState() {
@@ -42,6 +52,8 @@ class _CarRentalScreenState extends State<CarRentalScreen> {
 
   @override
   void dispose() {
+    _search.dispose();
+    _searchFocus.dispose();
     _ctrl.dispose();
     super.dispose();
   }
@@ -65,11 +77,14 @@ class _CarRentalScreenState extends State<CarRentalScreen> {
         return;
       }
       setState(() => _locating = false);
-      await _ctrl.loadFor(CustomerLocation(
+      final home = CustomerLocation(
         city: city,
         latitude: position.latitude,
         longitude: position.longitude,
-      ));
+      );
+      _home = home;
+      // A city picked while locating stays.
+      if (_pickedCity == null) await _ctrl.loadFor(home);
     } on CurrentLocationException catch (error) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context);
@@ -88,7 +103,43 @@ class _CarRentalScreenState extends State<CarRentalScreen> {
     }
   }
 
-  Future<void> _openSearch() async {
+  void _pickCity(String city) {
+    _searchFocus.unfocus();
+    _search.text = CarLabels(AppLocalizations.of(context)).city(city);
+    _ctrl.setQuery('');
+    setState(() => _pickedCity = city);
+    if (_ctrl.customer?.city == city && !_ctrl.loadFailed) return;
+    _ctrl.loadFor(CustomerLocation(
+      city: city,
+      latitude: _home?.latitude,
+      longitude: _home?.longitude,
+    ));
+  }
+
+  void _submitSearch(String text) {
+    final cities = carCitiesMatching(text);
+    if (cities.isNotEmpty && _ctrl.searchedResults.isEmpty) {
+      _pickCity(cities.first);
+    } else if (text.trim().isEmpty) {
+      _clearSearch();
+    }
+  }
+
+  /// Empties the field and returns to the customer's own city.
+  void _clearSearch() {
+    _search.clear();
+    _ctrl.setQuery('');
+    if (_pickedCity == null) return;
+    setState(() => _pickedCity = null);
+    final home = _home;
+    if (home == null) {
+      _ctrl.clearLocation();
+    } else if (_ctrl.customer?.city != home.city) {
+      _ctrl.loadFor(home);
+    }
+  }
+
+  Future<void> _openFilters() async {
     final customer = _ctrl.customer;
     if (customer == null) {
       _locate();
@@ -101,7 +152,11 @@ class _CarRentalScreenState extends State<CarRentalScreen> {
           city: customer.city,
           params: _ctrl.searchParams,
           filters: _ctrl.filters,
-          cars: _ctrl.results,
+          // A half-typed city matches no car; filter the whole list then.
+          cars: _ctrl.searchedResults.isEmpty
+              ? _ctrl.results
+              : _ctrl.searchedResults,
+          isCustomerCity: customer.city == _home?.city,
         ),
       ),
     );
@@ -126,6 +181,8 @@ class _CarRentalScreenState extends State<CarRentalScreen> {
           builder: (context, _) {
             final cars = _ctrl.filteredResults;
             final city = _ctrl.customer?.city;
+            final query = _ctrl.query.trim();
+            final cities = carCitiesMatching(query);
             return CustomScrollView(
               slivers: [
                 SliverPadding(
@@ -159,10 +216,55 @@ class _CarRentalScreenState extends State<CarRentalScreen> {
                     const SizedBox(height: 18),
                     _SearchBar(
                       labels: labels,
-                      city: city,
+                      controller: _search,
+                      focusNode: _searchFocus,
                       filtersActive: _filtersActive,
-                      onTap: _openSearch,
+                      onChanged: _ctrl.setQuery,
+                      onSubmitted: _submitSearch,
+                      onClear: _clearSearch,
+                      onFilters: _openFilters,
                     ),
+                    if (cities.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      AppCard(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Column(
+                          children: [
+                            for (final option in cities)
+                              InkWell(
+                                key: ValueKey('car-city-$option'),
+                                onTap: () => _pickCity(option),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 12,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.location_on_outlined,
+                                        size: 20,
+                                        color: AppColors.primary,
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text(
+                                          labels.city(option),
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w600,
+                                            color: context.uiInk,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 22),
                     Row(
                       children: [
@@ -213,14 +315,14 @@ class _CarRentalScreenState extends State<CarRentalScreen> {
                     const SizedBox(height: 16),
                   ]),
                 ),
-                if (_locating || _ctrl.isLoading)
+                if ((_locating && _ctrl.customer == null) || _ctrl.isLoading)
                   SliverPadding(
                     padding: const EdgeInsets.only(top: 40),
                     sliver: SliverToBoxAdapter(
                       child: Column(
                         children: [
                           const CircularProgressIndicator(),
-                          if (_locating) ...[
+                          if (!_ctrl.isLoading) ...[
                             const SizedBox(height: 12),
                             Text(
                               labels.locating,
@@ -231,7 +333,7 @@ class _CarRentalScreenState extends State<CarRentalScreen> {
                       ),
                     ),
                   )
-                else if (_locationError != null || _ctrl.customer == null)
+                else if (_ctrl.customer == null)
                   SliverToBoxAdapter(
                     child: _Message(
                       icon: Icons.location_off_outlined,
@@ -248,6 +350,18 @@ class _CarRentalScreenState extends State<CarRentalScreen> {
                       action: labels.retry,
                       onAction: () => _ctrl.loadFor(_ctrl.customer!),
                     ),
+                  )
+                else if (cars.isEmpty && query.isNotEmpty)
+                  SliverToBoxAdapter(
+                    // A typed city is offered above; it is not a failed search.
+                    child: cities.isNotEmpty
+                        ? const SizedBox.shrink()
+                        : _Message(
+                            icon: Icons.search_off_rounded,
+                            text: labels.noMatches(query),
+                            action: labels.clearSearch,
+                            onAction: _clearSearch,
+                          ),
                   )
                 else if (cars.isEmpty)
                   SliverToBoxAdapter(
@@ -332,67 +446,92 @@ class _TopBar extends StatelessWidget {
 
 class _SearchBar extends StatelessWidget {
   final CarLabels labels;
-  final String? city;
+  final TextEditingController controller;
+  final FocusNode focusNode;
   final bool filtersActive;
-  final VoidCallback onTap;
+  final ValueChanged<String> onChanged;
+  final ValueChanged<String> onSubmitted;
+  final VoidCallback onClear;
+  final VoidCallback onFilters;
 
   const _SearchBar({
     required this.labels,
-    required this.city,
+    required this.controller,
+    required this.focusNode,
     required this.filtersActive,
-    required this.onTap,
+    required this.onChanged,
+    required this.onSubmitted,
+    required this.onClear,
+    required this.onFilters,
   });
 
   @override
   Widget build(BuildContext context) {
-    final text = city == null ? labels.searchHint : labels.carsIn(city!);
-    return Semantics(
-      button: true,
-      label: text,
-      excludeSemantics: true,
-      child: InkWell(
-        key: const ValueKey('car-search-bar'),
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: AppCard(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-          child: Row(
-            children: [
-              Icon(Icons.search_rounded, color: context.uiMuted),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  text,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: city == null ? context.uiMuted : context.uiInk,
-                    fontWeight: city == null ? null : FontWeight.w600,
-                  ),
+    return AppCard(
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 4, 4, 4),
+      child: Row(
+        children: [
+          Icon(Icons.search_rounded, color: context.uiMuted),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              key: const ValueKey('car-search-field'),
+              controller: controller,
+              focusNode: focusNode,
+              onChanged: onChanged,
+              onSubmitted: onSubmitted,
+              textInputAction: TextInputAction.search,
+              maxLength: 60,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: context.uiInk,
+              ),
+              decoration: InputDecoration(
+                isDense: true,
+                counterText: '',
+                filled: false,
+                hintText: labels.searchHint,
+                hintStyle: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w400,
+                  color: context.uiMuted,
                 ),
+                contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
               ),
-              Container(
-                width: 1,
-                height: 26,
-                color: context.uiBorder,
-                margin: const EdgeInsets.symmetric(horizontal: 8),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Badge(
-                  isLabelVisible: filtersActive,
-                  backgroundColor: AppColors.accentOrange,
-                  smallSize: 8,
-                  child: const Icon(
-                    Icons.tune_rounded,
-                    color: AppColors.primary,
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+          ValueListenableBuilder(
+            valueListenable: controller,
+            builder: (context, value, _) => value.text.isEmpty
+                ? const SizedBox.shrink()
+                : IconButton(
+                    key: const ValueKey('car-search-clear'),
+                    tooltip: labels.clearSearch,
+                    onPressed: onClear,
+                    icon: Icon(
+                      Icons.close_rounded,
+                      size: 20,
+                      color: context.uiMuted,
+                    ),
+                  ),
+          ),
+          Container(width: 1, height: 26, color: context.uiBorder),
+          IconButton(
+            key: const ValueKey('car-filters-button'),
+            tooltip: labels.filters,
+            onPressed: onFilters,
+            icon: Badge(
+              isLabelVisible: filtersActive,
+              backgroundColor: AppColors.accentOrange,
+              smallSize: 8,
+              child: const Icon(Icons.tune_rounded, color: AppColors.primary),
+            ),
+          ),
+        ],
       ),
     );
   }

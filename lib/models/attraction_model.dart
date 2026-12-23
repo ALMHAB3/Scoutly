@@ -163,6 +163,12 @@ class AttractionModel {
     'malé': 'ماليه',
     'tunis': 'تونس',
     'khoms': 'الخمس',
+    'al bayda': 'البيضاء',
+    'tobruk': 'طبرق',
+    'ghat': 'غات',
+    'kufra': 'الكفرة',
+    'sirte': 'سرت',
+    'ghadames': 'غدامس',
   };
 
   static const Map<String, String> _arabicCountryNames = {

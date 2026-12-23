@@ -13,7 +13,6 @@ class CarBookingConfirmedScreen extends StatelessWidget {
   final CarSearchParams params;
   final String reference;
   final String pickupLocation;
-  final String dropoffLocation;
   final String paidText;
 
   const CarBookingConfirmedScreen({
@@ -22,7 +21,6 @@ class CarBookingConfirmedScreen extends StatelessWidget {
     required this.params,
     required this.reference,
     required this.pickupLocation,
-    required this.dropoffLocation,
     required this.paidText,
   });
 
@@ -52,12 +50,7 @@ class CarBookingConfirmedScreen extends StatelessWidget {
               '${labels.dayMonth(params.returnDate)} '
               '${labels.time(params.returnDate)}',
         ),
-        (
-          Icons.location_on_outlined,
-          dropoffLocation == pickupLocation
-              ? pickupLocation
-              : '$pickupLocation → $dropoffLocation',
-        ),
+        (Icons.location_on_outlined, pickupLocation),
         (Icons.payments_outlined, paidText),
       ],
       provider: CarProviderLine(car: car, labels: labels),
