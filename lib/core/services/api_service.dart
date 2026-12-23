@@ -2944,6 +2944,7 @@ String? serverErrorText(String message, AppLocalizations l10n) =>
       'Unauthenticated' => l10n.errorSessionExpired,
       'BOOKING_SCHEDULE_CONFLICT' => l10n.bookingScheduleConflict,
       'FLIGHT_SCHEDULE_CONFLICT' => l10n.flightScheduleConflict,
+      'The code is invalid or expired.' => l10n.errorResetCodeInvalid,
       'USERNAME_TAKEN' => l10n.usernameTaken,
       'USERNAME_INVALID' => l10n.usernameRules,
       'USERNAME_UNAVAILABLE' => l10n.usernameUnavailable,

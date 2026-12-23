@@ -59,17 +59,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  // 0..4
-  int get _strength {
-    final p = _passCtrl.text;
-    int s = 0;
-    if (p.length >= 8) s++;
-    if (RegExp(r'[A-Z]').hasMatch(p)) s++;
-    if (RegExp(r'[0-9]').hasMatch(p)) s++;
-    if (RegExp(r'[^A-Za-z0-9]').hasMatch(p)) s++;
-    return s;
-  }
-
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
 
@@ -358,7 +347,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             suffix: _eye(_obscurePass,
                 () => setState(() => _obscurePass = !_obscurePass)),
           ),
-          _StrengthBar(score: _strength, visible: _passCtrl.text.isNotEmpty),
+          PasswordStrengthBar(password: _passCtrl.text),
           const SizedBox(height: 12),
           AuthInput(
             controller: _confirmCtrl,
@@ -498,73 +487,4 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
         onPressed: onTap,
       );
-}
-
-// ───────────────────────── Password strength ─────────────────────────
-class _StrengthBar extends StatelessWidget {
-  final int score; // 0..4
-  final bool visible;
-  const _StrengthBar({required this.score, required this.visible});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final labels = [
-      l10n.passwordStrengthTooWeak,
-      l10n.passwordStrengthWeak,
-      l10n.passwordStrengthFair,
-      l10n.passwordStrengthGood,
-      l10n.passwordStrengthStrong,
-    ];
-    const colors = [
-      AppColors.strengthWeak,
-      AppColors.strengthWeak,
-      AppColors.strengthFair,
-      AppColors.strengthGood,
-      AppColors.strengthStrong,
-    ];
-    final color = colors[score];
-
-    return AnimatedSize(
-      duration: const Duration(milliseconds: 250),
-      curve: Curves.easeOut,
-      child: visible
-          ? Padding(
-              padding:
-                  const EdgeInsetsDirectional.only(top: 10, start: 4, end: 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Row(
-                      children: List.generate(4, (i) {
-                        return Expanded(
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 250),
-                            height: 4,
-                            margin:
-                                EdgeInsetsDirectional.only(end: i == 3 ? 0 : 5),
-                            decoration: BoxDecoration(
-                              color:
-                                  i < score ? color : AppColors.strengthEmpty,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                          ),
-                        );
-                      }),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    labels[score],
-                    style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: color),
-                  ),
-                ],
-              ),
-            )
-          : const SizedBox(width: double.infinity),
-    );
-  }
 }
