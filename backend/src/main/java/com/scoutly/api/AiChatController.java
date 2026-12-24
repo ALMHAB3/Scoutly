@@ -198,6 +198,8 @@ public class AiChatController {
         return ResponseEntity.ok()
                 .contentType(MediaType.TEXT_EVENT_STREAM)
                 .header("Cache-Control", "no-cache, no-transform")
+                // Shows in the browser's network tab that this server has the language check.
+                .header("X-Scoutly-Reply-Language", toolLanguage(turns, language))
                 .body(responseBody);
     }
 

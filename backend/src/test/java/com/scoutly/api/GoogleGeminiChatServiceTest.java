@@ -76,7 +76,8 @@ class GoogleGeminiChatServiceTest {
                 "budget level=budget",
                 chunks::add);
 
-        assertEquals(List.of("Hello", " from Scoutly"), chunks);
+        // Held together until the language check, which a short reply reaches at its end.
+        assertEquals(List.of("Hello from Scoutly"), chunks);
         server.verify();
     }
 
@@ -284,6 +285,64 @@ class GoogleGeminiChatServiceTest {
         }
         assertEquals("", GoogleGeminiChatService.messageLanguage("Ghadames", "ar"));
         assertEquals("en", GoogleGeminiChatService.messageLanguage("Ghadames", "en"));
+    }
+
+    private static final String ARABIC_REPLY =
+            "اليوم الأول: الوصول إلى غدامس والتسجيل في الفندق ثم جولة سيرا على الأقدام "
+                    + "في المدينة العتيقة المسجلة في اليونسكو والتعرف على هندستها";
+
+    private static String chunk(String text) {
+        return "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"" + text
+                + "\"}],\"role\":\"model\"}}]}\n\n";
+    }
+
+    private static List<String> replyTo(
+            String message, String app, String first, String second) {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo(GEMINI_STREAM_URL))
+                .andRespond(withSuccess(first, MediaType.TEXT_EVENT_STREAM));
+        if (second != null) {
+            server.expect(requestTo(GEMINI_STREAM_URL))
+                    .andExpect(jsonPath("$.contents[2].parts[0].text",
+                            org.hamcrest.Matchers.containsString("wrong language")))
+                    .andRespond(withSuccess(second, MediaType.TEXT_EVENT_STREAM));
+        }
+        List<String> chunks = new ArrayList<>();
+        new GoogleGeminiChatService(builder.build(), "test-gemini-key", "gemini-flash-lite-latest")
+                .streamReply(List.of(new GoogleGeminiChatService.ChatTurn("user", message)),
+                        app, "", chunks::add);
+        server.verify();
+        return chunks;
+    }
+
+    @Test
+    void anArabicReplyToAnEnglishMessageIsNeverShownAndIsAskedForAgain() {
+        assertEquals(List.of("Day 1 | Arrival"), replyTo(
+                "I want a full 3-day travel itinerary for Ghadames", "en",
+                chunk(ARABIC_REPLY), chunk("Day 1 | Arrival")));
+        // A reply too short to fill the sample is judged when it ends.
+        assertEquals(List.of("Hello!"), replyTo(
+                "Hello there", "en", chunk("مرحبا بك"), chunk("Hello!")));
+    }
+
+    @Test
+    void repliesInTheRightLanguagePassWithoutASecondRequest() {
+        assertEquals(List.of(ARABIC_REPLY),
+                replyTo("أريد برنامج 3 أيام في غدامس", "en", chunk(ARABIC_REPLY), null));
+        assertEquals(List.of("Visit Ghadames (غدامس), the old oasis town"),
+                replyTo("Where should I go?", "ar",
+                        chunk("Visit Ghadames (غدامس), the old oasis town"), null));
+        assertEquals(List.of(ARABIC_REPLY),
+                replyTo("Plan Ghadames, answer in Arabic", "en", chunk(ARABIC_REPLY), null));
+    }
+
+    @Test
+    void anEnglishRequestCarriesNoArabicSamples() {
+        String instruction = GoogleGeminiChatService.withoutOtherExamples(
+                GoogleGeminiChatService.systemInstruction("en", "", true), "en");
+        assertTrue(instruction.codePoints().noneMatch(point ->
+                Character.UnicodeScript.of(point) == Character.UnicodeScript.ARABIC));
     }
 
     @Test
