@@ -201,6 +201,14 @@ public class AiChatController {
                 .body(responseBody);
     }
 
+    /** The package card and price note follow the message, like the reply. */
+    private static String toolLanguage(
+            List<GoogleGeminiChatService.ChatTurn> turns, String appLanguage) {
+        String detected = GoogleGeminiChatService.messageLanguage(
+                turns.get(turns.size() - 1).text(), appLanguage);
+        return detected.isEmpty() ? appLanguage : detected;
+    }
+
     private final class ChatStreamResponse implements StreamingResponseBody {
         private final long userId;
         private final String sessionId;
@@ -259,7 +267,8 @@ public class AiChatController {
                 STREAM_HEARTBEAT_INTERVAL_SECONDS,
                 TimeUnit.SECONDS);
         ZenTravelTools.Session tools =
-                travelTools == null ? null : travelTools.session(userId, language);
+                travelTools == null ? null : travelTools.session(
+                        userId, toolLanguage(turns, language));
         try {
             java.util.function.Consumer<String> onDelta = delta -> {
                 if (outputFailed.get()) {
