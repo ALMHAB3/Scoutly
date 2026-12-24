@@ -135,18 +135,26 @@ public class GoogleGeminiChatService {
                     "Scoutly AI is not configured. Add GEMINI_API_KEY from Google AI Studio to Replit Secrets.");
         }
 
-        List<Map<String, Object>> contents = new ArrayList<>();
-        for (ChatTurn turn : history) {
-            String role = "model".equalsIgnoreCase(turn.role()) ? "model" : "user";
-            contents.add(Map.of(
-                    "role", role,
-                    "parts", List.of(Map.of("text", turn.text()))));
-        }
         String latestMessage = "";
         for (ChatTurn turn : history) {
             if (!"model".equalsIgnoreCase(turn.role())) latestMessage = turn.text();
         }
-        String instruction = systemInstruction(language, preferenceContext, tools != null)
+        String expectedLanguage = ReplyLanguageGate.expected(
+                history, messageLanguage(latestMessage, language));
+        List<Map<String, Object>> contents = new ArrayList<>();
+        for (int i = 0; i < history.size(); i++) {
+            ChatTurn turn = history.get(i);
+            String role = "model".equalsIgnoreCase(turn.role()) ? "model" : "user";
+            List<Object> parts = new ArrayList<>();
+            parts.add(Map.of("text", turn.text()));
+            // Beside the message itself, where a small model heeds it most.
+            if (i == history.size() - 1 && !expectedLanguage.isEmpty()) {
+                parts.add(Map.of("text", "[" + correction(expectedLanguage) + "]"));
+            }
+            contents.add(Map.of("role", role, "parts", parts));
+        }
+        String instruction = withoutOtherExamples(
+                systemInstruction(language, preferenceContext, tools != null), expectedLanguage)
                 + languageRule(latestMessage, language);
         boolean[] hasContent = {false};
         StringBuilder fullText = new StringBuilder();
@@ -163,7 +171,28 @@ public class GoogleGeminiChatService {
                         request(instruction, contents, tools, finalRound);
                 List<Object> modelParts = new ArrayList<>();
                 List<JsonNode> calls = new ArrayList<>();
-                streamWithFallback(request, onDelta, hasContent, modelParts, calls);
+                ReplyLanguageGate gate = new ReplyLanguageGate(expectedLanguage, onDelta);
+                try {
+                    streamWithFallback(request, gate, hasContent, modelParts, calls);
+                    gate.finish();
+                } catch (ReplyLanguageGate.WrongLanguageException exception) {
+                    hasContent[0] = !fullText.isEmpty();
+                    if (calls.isEmpty()) {
+                        LOG.warn("Scoutly AI reply was not in the expected language ({}); asking again",
+                                expectedLanguage);
+                        List<Map<String, Object>> corrected = new ArrayList<>(contents);
+                        corrected.add(Map.of("role", "model",
+                                "parts", List.of(Map.of("text", gate.heldText()))));
+                        corrected.add(Map.of("role", "user", "parts", List.of(Map.of("text",
+                                "That reply is in the wrong language. "
+                                        + correction(expectedLanguage)
+                                        + " Answer my request again from the start, without apologizing."))));
+                        modelParts.clear();
+                        streamWithFallback(request(instruction, corrected, tools, finalRound),
+                                onDelta, hasContent, modelParts, calls);
+                    }
+                    // With tool calls, only the unseen lead-in text is dropped.
+                }
                 if (tools == null || calls.isEmpty() || finalRound) break;
 
                 contents.add(Map.of("role", "model", "parts", modelParts));
@@ -534,6 +563,21 @@ public class GoogleGeminiChatService {
         if (arabic) return "ar";
         boolean oneWord = message.trim().split("\\s+").length == 1;
         return oneWord && "ar".equals(appLanguage) ? "" : "en";
+    }
+
+    private static String correction(String expectedLanguage) {
+        return "ar".equals(expectedLanguage)
+                ? "اكتب الرد كله باللغة العربية."
+                : "Write the whole reply in the language of my message (English if it is in English), "
+                        + "not in Arabic.";
+    }
+
+    /** Arabic samples in the instruction pull a small model towards Arabic. */
+    static String withoutOtherExamples(String instruction, String expectedLanguage) {
+        if (!"en".equals(expectedLanguage)) return instruction;
+        return instruction
+                .replace(" in English or 'اليوم 1 | العنوان' in Arabic", "")
+                .replace(" (in Arabic: \"هل أنت متأكد أن هذه اختياراتك؟\")", "");
     }
 
     /** Comes last in the instruction, so nothing before it outweighs it. */
