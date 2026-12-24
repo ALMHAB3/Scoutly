@@ -53,7 +53,8 @@ class GoogleGeminiChatServiceTest {
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(header("x-goog-api-key", "test-gemini-key"))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.systemInstruction.parts[0].text").exists())
+                .andExpect(jsonPath("$.systemInstruction.parts[0].text",
+                        org.hamcrest.Matchers.containsString("not in Arabic")))
                 .andExpect(jsonPath("$.contents[0].role").value("user"))
                 .andExpect(jsonPath("$.contents[1].role").value("model"))
                 .andExpect(jsonPath("$.generationConfig.maxOutputTokens").value(1024))
@@ -264,6 +265,33 @@ class GoogleGeminiChatServiceTest {
         assertTrue(instruction.contains("Keep answers concise by default"));
         assertTrue(instruction.contains("اليوم 1 | العنوان"));
         assertTrue(instruction.contains("Day 1 | Title"));
+    }
+
+    @Test
+    void systemInstructionDoesNotPreferArabicOverTheUsersLanguage() {
+        assertTrue(!GoogleGeminiChatService.systemInstruction("en").contains("Always answer in"));
+    }
+
+    @Test
+    void messageLanguageComesFromTheLettersNotTheAppLanguage() {
+        String english = "I want a full 3-day travel itinerary for Ghadames";
+        String arabic = "أريد برنامج سفر كامل 3 أيام إلى غدامس";
+        for (String app : List.of("ar", "en")) {
+            assertEquals("en", GoogleGeminiChatService.messageLanguage(english, app));
+            assertEquals("ar", GoogleGeminiChatService.messageLanguage(arabic, app));
+            assertEquals("", GoogleGeminiChatService.messageLanguage("3 ✨", app));
+            assertEquals("", GoogleGeminiChatService.messageLanguage("احجز Corinthia Hotel", app));
+        }
+        assertEquals("", GoogleGeminiChatService.messageLanguage("Ghadames", "ar"));
+        assertEquals("en", GoogleGeminiChatService.messageLanguage("Ghadames", "en"));
+    }
+
+    @Test
+    void languageRuleNamesTheReplyLanguage() {
+        assertTrue(GoogleGeminiChatService.languageRule("Plan a trip to Ghat", "ar")
+                .contains("not in Arabic"));
+        assertTrue(GoogleGeminiChatService.languageRule("خطط لي رحلة إلى غات", "en")
+                .contains("Write the whole reply in Arabic"));
     }
 
     @Test
