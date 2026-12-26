@@ -1,7 +1,10 @@
 package com.scoutly.api;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -10,16 +13,22 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.io.IOException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * The announcement board on the home screen. Everyone reads what is current;
@@ -31,6 +40,8 @@ public class AnnouncementController {
     private static final Set<String> TARGETS =
             Set.of("none", "offers", "hotels", "cars", "attractions", "visa", "url");
     private static final int SHOWN_AT_ONCE = 10;
+    private static final int MAX_IMAGE_BYTES = 3 * 1024 * 1024;
+    private static final String IMAGE_PATH = "/api/announcements/images/";
     private static final String COLUMNS = """
             id, title, title_ar, body, body_ar, image_url, target, link_url,
             starts_on::text AS starts_on, ends_on::text AS ends_on, is_active, sort_order
@@ -109,10 +120,61 @@ public class AnnouncementController {
         requireFound(jdbc.update("DELETE FROM announcements WHERE id = ?", id));
     }
 
+    /** Stores a picture; an announcement then uses the returned address. */
+    @PostMapping("/admin/announcement-images")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Map<String, Object> uploadImage(@RequestParam("image") MultipartFile image)
+            throws IOException {
+        requireInstalled();
+        if (image.getSize() > MAX_IMAGE_BYTES) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY, "ANNOUNCEMENT_IMAGE_TOO_LARGE");
+        }
+        byte[] content = image.getBytes();
+        String type = imageType(content);
+        if (type == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY, "ANNOUNCEMENT_IMAGE_TYPE");
+        }
+        // Pictures uploaded but never saved, or replaced since.
+        jdbc.update("""
+                DELETE FROM announcement_images i
+                WHERE created_at < NOW() - INTERVAL '1 day' AND NOT EXISTS (
+                    SELECT 1 FROM announcements a WHERE a.image_url = ? || i.id::text)
+                """, IMAGE_PATH);
+        UUID id = UUID.randomUUID();
+        jdbc.update("INSERT INTO announcement_images (id, content_type, content) VALUES (?, ?, ?)",
+                id, type, content);
+        return Map.of("image_url", IMAGE_PATH + id);
+    }
+
+    @GetMapping("/announcements/images/{id}")
+    public ResponseEntity<byte[]> image(@PathVariable UUID id) {
+        List<Map<String, Object>> rows = installed() ? jdbc.queryForList(
+                "SELECT content_type, content FROM announcement_images WHERE id = ?", id) : List.of();
+        if (rows.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Image not found");
+        }
+        // A picture never changes: a new one gets a new address.
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(30)).cachePublic().immutable())
+                .contentType(MediaType.parseMediaType((String) rows.getFirst().get("content_type")))
+                .body((byte[]) rows.getFirst().get("content"));
+    }
+
+    /** Read from the file's first bytes, not from what the sender claims. */
+    static String imageType(byte[] content) {
+        String head = new String(content, 0, Math.min(content.length, 12), StandardCharsets.ISO_8859_1);
+        if (head.startsWith("\u00ff\u00d8\u00ff")) return "image/jpeg";
+        if (head.startsWith("\u0089PNG\r\n\u001a\n")) return "image/png";
+        if (head.startsWith("RIFF") && head.startsWith("WEBP", 8)) return "image/webp";
+        return null;
+    }
+
     /** Asked first: a failed query would abort the request's transaction. */
     private boolean installed() {
         return Boolean.TRUE.equals(jdbc.queryForObject(
-                "SELECT to_regclass('public.announcements') IS NOT NULL", Boolean.class));
+                "SELECT to_regclass('public.announcement_images') IS NOT NULL", Boolean.class));
     }
 
     private void requireInstalled() {
@@ -147,7 +209,7 @@ public class AnnouncementController {
             }
             Object order = raw.get("sort_order");
             return new Announcement(title, titleAr, text(raw, "body", 1000),
-                    text(raw, "body_ar", 1000), httpsLink(raw, "image_url"), target, link,
+                    text(raw, "body_ar", 1000), imageAddress(raw), target, link,
                     starts, ends, !Boolean.FALSE.equals(raw.get("is_active")),
                     order instanceof Number number ? number.intValue() : 0);
         }
@@ -156,6 +218,11 @@ public class AnnouncementController {
             String value = raw.get(key) == null ? "" : raw.get(key).toString().trim();
             if (value.length() > max) throw invalid(key + " must be " + max + " characters or fewer");
             return value;
+        }
+
+        private static String imageAddress(Map<String, Object> raw) {
+            String value = text(raw, "image_url", 2048);
+            return value.matches(IMAGE_PATH + "[0-9a-f-]{36}") ? value : httpsLink(raw, "image_url");
         }
 
         private static String httpsLink(Map<String, Object> raw, String key) {

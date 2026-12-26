@@ -2713,8 +2713,30 @@ class AppLocalizationsAr extends AppLocalizations {
   String get announcementBodyEnglish => 'النص بالإنجليزية (اختياري)';
 
   @override
-  String get announcementImageHint =>
-      'اختياري. رابط صورة عريضة يبدأ بـ https://';
+  String get announcementImage => 'صورة الإعلان (اختيارية)';
+
+  @override
+  String get announcementImagePick => 'اختر صورة من جهازك';
+
+  @override
+  String get announcementImageReplace => 'غيّر الصورة';
+
+  @override
+  String get announcementImageRemove => 'إزالة الصورة';
+
+  @override
+  String get announcementImageLink => 'أو رابط صورة';
+
+  @override
+  String get announcementImageFailed =>
+      'تعذر فتح الصور. اسمح للتطبيق بالوصول إليها ثم حاول مجددًا.';
+
+  @override
+  String get announcementImageTooLarge =>
+      'الصورة كبيرة. اختر صورة أصغر من 3 ميغابايت.';
+
+  @override
+  String get announcementImageHint => 'يبدأ بـ https://، والأفضل صورة عريضة.';
 
   @override
   String get announcementTarget => 'زر الإعلان';
@@ -4339,11 +4361,11 @@ class AppLocalizationsAr extends AppLocalizations {
       'رمز الاستعادة غير صحيح أو منتهي الصلاحية.';
 
   @override
-  String get errorPhotoType => 'اختر صورة شخصية بصيغة JPEG أو PNG أو WebP.';
+  String get errorPhotoType => 'اختر صورة بصيغة JPEG أو PNG أو WebP.';
 
   @override
   String get errorPhotoTooLarge =>
-      'يجب ألا يتجاوز حجم الصورة الشخصية 5 ميغابايت.';
+      'يجب ألا يتجاوز حجم الصورة 5 ميغابايت.';
 
   @override
   String get errorWeatherUnavailable => 'بيانات الطقس المباشرة غير متاحة.';

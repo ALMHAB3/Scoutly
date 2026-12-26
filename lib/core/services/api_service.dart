@@ -1431,6 +1431,22 @@ class ApiService {
     });
   }
 
+  /// Stores a picture for an announcement; returns its address on the server.
+  Future<ApiResult<String>> uploadAnnouncementImage(XFile photo) {
+    return _request(() async {
+      final response = await _dio.post(
+        '/admin/announcement-images',
+        data: FormData.fromMap({'image': await _profilePhotoPart(photo)}),
+      );
+      return response.data['image_url'] as String;
+    });
+  }
+
+  /// A full link for an address on our server (`/api/...`); others unchanged.
+  static String absoluteUrl(String url) => url.startsWith('/')
+      ? Uri.base.resolve(baseUrl).resolve(url).toString()
+      : url;
+
   Future<ApiResult<void>> deleteAdminAnnouncement(String id) {
     return _request(() async {
       await _dio.delete('/admin/announcements/$id');
@@ -2981,6 +2997,8 @@ String? serverErrorText(String message, AppLocalizations l10n) =>
       'FLIGHT_SCHEDULE_CONFLICT' => l10n.flightScheduleConflict,
       'The code is invalid or expired.' => l10n.errorResetCodeInvalid,
       'ANNOUNCEMENTS_NOT_INSTALLED' => l10n.announcementNotInstalled,
+      'ANNOUNCEMENT_IMAGE_TOO_LARGE' => l10n.announcementImageTooLarge,
+      'ANNOUNCEMENT_IMAGE_TYPE' => l10n.errorPhotoType,
       'USERNAME_TAKEN' => l10n.usernameTaken,
       'USERNAME_INVALID' => l10n.usernameRules,
       'USERNAME_UNAVAILABLE' => l10n.usernameUnavailable,

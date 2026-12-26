@@ -5056,10 +5056,52 @@ abstract class AppLocalizations {
   /// **'النص بالإنجليزية (اختياري)'**
   String get announcementBodyEnglish;
 
+  /// No description provided for @announcementImage.
+  ///
+  /// In ar, this message translates to:
+  /// **'صورة الإعلان (اختيارية)'**
+  String get announcementImage;
+
+  /// No description provided for @announcementImagePick.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر صورة من جهازك'**
+  String get announcementImagePick;
+
+  /// No description provided for @announcementImageReplace.
+  ///
+  /// In ar, this message translates to:
+  /// **'غيّر الصورة'**
+  String get announcementImageReplace;
+
+  /// No description provided for @announcementImageRemove.
+  ///
+  /// In ar, this message translates to:
+  /// **'إزالة الصورة'**
+  String get announcementImageRemove;
+
+  /// No description provided for @announcementImageLink.
+  ///
+  /// In ar, this message translates to:
+  /// **'أو رابط صورة'**
+  String get announcementImageLink;
+
+  /// No description provided for @announcementImageFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر فتح الصور. اسمح للتطبيق بالوصول إليها ثم حاول مجددًا.'**
+  String get announcementImageFailed;
+
+  /// No description provided for @announcementImageTooLarge.
+  ///
+  /// In ar, this message translates to:
+  /// **'الصورة كبيرة. اختر صورة أصغر من 3 ميغابايت.'**
+  String get announcementImageTooLarge;
+
   /// No description provided for @announcementImageHint.
   ///
   /// In ar, this message translates to:
-  /// **'اختياري. رابط صورة عريضة يبدأ بـ https://'**
+  /// **'يبدأ بـ https://، والأفضل صورة عريضة.'**
   String get announcementImageHint;
 
   /// No description provided for @announcementTarget.
@@ -8071,13 +8113,13 @@ abstract class AppLocalizations {
   /// No description provided for @errorPhotoType.
   ///
   /// In ar, this message translates to:
-  /// **'اختر صورة شخصية بصيغة JPEG أو PNG أو WebP.'**
+  /// **'اختر صورة بصيغة JPEG أو PNG أو WebP.'**
   String get errorPhotoType;
 
   /// No description provided for @errorPhotoTooLarge.
   ///
   /// In ar, this message translates to:
-  /// **'يجب ألا يتجاوز حجم الصورة الشخصية 5 ميغابايت.'**
+  /// **'يجب ألا يتجاوز حجم الصورة 5 ميغابايت.'**
   String get errorPhotoTooLarge;
 
   /// No description provided for @errorWeatherUnavailable.

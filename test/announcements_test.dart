@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:scoutly/core/services/api_service.dart';
 import 'package:scoutly/features/admin/presentation/screens/admin_announcements.dart';
 import 'package:scoutly/features/home/presentation/widgets/announcement_board.dart';
@@ -37,6 +38,13 @@ void main() {
     expect(item.toJson()['ends_on'], isNull);
     expect(Announcement.fromJson({'target': 'new-kind'}).target,
         AnnouncementTarget.none);
+  });
+
+  test('uploaded pictures get a full link, others keep theirs', () {
+    expect(ApiService.absoluteUrl('https://example.com/a.jpg'),
+        'https://example.com/a.jpg');
+    expect(ApiService.absoluteUrl(_Server.image),
+        allOf(startsWith('http'), endsWith(_Server.image)));
   });
 
   testWidgets('the board moves on, and its button opens the target',
@@ -92,7 +100,13 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final server = _Server();
     ApiService.instance.httpClientAdapterForTesting = server;
-    await tester.pumpWidget(_app(const AdminAnnouncements()));
+    await tester.pumpWidget(_app(AdminAnnouncements(
+      pickImage: () async => XFile.fromData(
+        Uint8List.fromList([1, 2, 3]),
+        name: 'a.png',
+        mimeType: 'image/png',
+      ),
+    )));
     await _wait(tester);
     expect(find.text(ar.announcementEmptyTitle), findsOneWidget);
     await tester.tap(find.text(ar.announcementAdd));
@@ -104,15 +118,21 @@ void main() {
 
     Finder field(String label) => find.widgetWithText(TextFormField, label);
     await tester.enterText(field(ar.announcementTitleArabic), 'خصم الشتاء');
-    await tester.enterText(field(ar.adminImageUrl), 'http://example.com/a.jpg');
+    await tester.enterText(
+        field(ar.announcementImageLink), 'http://example.com/a.jpg');
     await tester.tap(find.text(ar.announcementSave));
     await _wait(tester);
     expect(find.text(ar.announcementLinkInvalid), findsOneWidget);
 
-    await tester.enterText(field(ar.adminImageUrl), '');
+    await tester.ensureVisible(find.text(ar.announcementImagePick));
+    await tester.tap(find.text(ar.announcementImagePick));
+    await _wait(tester);
+    // The upload replaces the link, so its error is gone.
+    expect(field(ar.announcementImageLink), findsNothing);
     await tester.tap(find.text(ar.announcementSave));
     await _wait(tester);
     expect(server.saved?['title_ar'], 'خصم الشتاء');
+    expect(server.saved?['image_url'], _Server.image);
     expect(server.saved?['target'], 'none');
     expect(server.saved?['is_active'], true);
     // The list was loaded again and shows it.
@@ -132,16 +152,18 @@ Future<void> _wait(WidgetTester tester) async {
 }
 
 class _Server implements HttpClientAdapter {
+  static const image = '/api/announcements/images/x';
   Map<String, dynamic>? saved;
 
   @override
   Future<ResponseBody> fetch(RequestOptions options,
       Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
-    if (options.method == 'POST') {
+    if (options.method == 'POST' && options.data is! FormData) {
       saved = Map<String, dynamic>.from(options.data as Map);
     }
     return ResponseBody.fromString(
       jsonEncode({
+        'image_url': image,
         'announcements': [
           if (saved != null) {...saved!, 'id': 1, 'status': 'live'},
         ],

@@ -195,7 +195,8 @@ BEGIN
     IF NOT (SELECT relrowsecurity FROM pg_class
             WHERE oid = to_regclass('public.announcements'))
        OR has_table_privilege('anon', 'public.announcements', 'SELECT')
-       OR has_table_privilege('authenticated', 'public.announcements', 'SELECT') THEN
+       OR has_table_privilege('authenticated', 'public.announcements', 'SELECT')
+       OR has_table_privilege('anon', 'public.announcement_images', 'SELECT') THEN
         RAISE EXCEPTION 'announcements must only be reachable through the API role';
     END IF;
     FOREACH role_name IN ARRAY ARRAY['anon', 'authenticated'] LOOP

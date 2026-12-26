@@ -23,6 +23,7 @@ class AnnouncementControllerTest {
                 Map.of("title", "A", "target", "url"),
                 Map.of("title", "A", "target", "url", "link_url", "javascript:alert(1)"),
                 Map.of("title", "A", "image_url", "http://example.com/a.jpg"),
+                Map.of("title", "A", "image_url", "/api/announcements/images/../../admin"),
                 Map.of("title", "A", "starts_on", "2027-01-02", "ends_on", "2027-01-01"),
                 Map.of("title", "A", "starts_on", "01/02"),
                 Map.of("title", "x".repeat(121)))) {

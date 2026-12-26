@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
 import '../../../../core/services/api_service.dart';
@@ -12,7 +13,18 @@ import '../../../home/presentation/widgets/announcement_board.dart';
 
 /// Catalog tab where the admin writes the home screen's announcements.
 class AdminAnnouncements extends StatefulWidget {
-  const AdminAnnouncements({super.key});
+  const AdminAnnouncements({super.key, this.pickImage = _pickFromGallery});
+
+  /// Asks for a picture from the device; null when none was chosen.
+  final Future<XFile?> Function() pickImage;
+
+  /// Made smaller on the device: the board never shows it wider than this.
+  static Future<XFile?> _pickFromGallery() => ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 82,
+      );
 
   @override
   State<AdminAnnouncements> createState() => AdminAnnouncementsState();
@@ -46,7 +58,10 @@ class AdminAnnouncementsState extends State<AdminAnnouncements> {
   Future<void> _edit([Announcement? item]) async {
     final saved = await showDialog<bool>(
       context: context,
-      builder: (_) => _AnnouncementEditor(item: item),
+      builder: (_) => _AnnouncementEditor(
+        item: item,
+        pickImage: widget.pickImage,
+      ),
     );
     if (saved != true || !mounted) return;
     AppSnackbar.success(
@@ -184,7 +199,7 @@ class _AdminAnnouncementCard extends StatelessWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
                 child: AppNetworkImage(
-                  url: item.imageUrl,
+                  url: ApiService.absoluteUrl(item.imageUrl),
                   fallbackIcon: Icons.campaign_outlined,
                   width: 72,
                   height: 72,
@@ -261,9 +276,10 @@ class _AdminAnnouncementCard extends StatelessWidget {
 /// Writes one announcement and saves it; pops true once it is stored, so a
 /// failed save never loses what was typed.
 class _AnnouncementEditor extends StatefulWidget {
-  const _AnnouncementEditor({this.item});
+  const _AnnouncementEditor({this.item, required this.pickImage});
 
   final Announcement? item;
+  final Future<XFile?> Function() pickImage;
 
   @override
   State<_AnnouncementEditor> createState() => _AnnouncementEditorState();
@@ -276,7 +292,13 @@ class _AnnouncementEditorState extends State<_AnnouncementEditor> {
   late final _title = TextEditingController(text: _item.title);
   late final _bodyAr = TextEditingController(text: _item.bodyAr);
   late final _body = TextEditingController(text: _item.body);
-  late final _image = TextEditingController(text: _item.imageUrl);
+  late final _image = TextEditingController(
+      text: _item.imageUrl.startsWith('/') ? '' : _item.imageUrl);
+
+  /// Address of the uploaded picture; empty when a link (or none) is used.
+  late String _uploaded = _item.imageUrl.startsWith('/') ? _item.imageUrl : '';
+  bool _uploading = false;
+  String? _imageError;
   late final _link = TextEditingController(text: _item.linkUrl);
   late final _order = TextEditingController(text: '${_item.sortOrder}');
   late AnnouncementTarget _target = _item.target;
@@ -300,6 +322,104 @@ class _AnnouncementEditorState extends State<_AnnouncementEditor> {
       controller.dispose();
     }
     super.dispose();
+  }
+
+  Future<void> _chooseImage() async {
+    final l10n = AppLocalizations.of(context);
+    final XFile? photo;
+    try {
+      photo = await widget.pickImage();
+    } catch (_) {
+      if (mounted) setState(() => _imageError = l10n.announcementImageFailed);
+      return;
+    }
+    if (photo == null || !mounted) return;
+    setState(() {
+      _uploading = true;
+      _imageError = null;
+    });
+    final result = await ApiService.instance.uploadAnnouncementImage(photo);
+    if (!mounted) return;
+    setState(() {
+      _uploading = false;
+      if (result.data case final url?) {
+        _uploaded = url;
+      } else {
+        _imageError = result.errorMessage ?? l10n.genericError;
+      }
+    });
+  }
+
+  /// The picture as customers will see it, or the ways to add one.
+  Widget _imageSection(AppLocalizations l10n) {
+    final link = _image.text.trim();
+    final shown = _uploaded.isNotEmpty
+        ? _uploaded
+        : _https(link, required: true) == null
+            ? link
+            : '';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          l10n.announcementImage,
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: context.uiInk,
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (shown.isNotEmpty) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: AppNetworkImage(
+              url: ApiService.absoluteUrl(shown),
+              fallbackIcon: Icons.broken_image_outlined,
+              height: 160,
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+        AppButton.icon(
+          onPressed: _chooseImage,
+          loading: _uploading,
+          icon: const Icon(Icons.add_photo_alternate_outlined),
+          label: Text(shown.isEmpty
+              ? l10n.announcementImagePick
+              : l10n.announcementImageReplace),
+          variant: AppButtonVariant.secondary,
+        ),
+        if (shown.isNotEmpty)
+          AppButton.icon(
+            onPressed: _uploading
+                ? null
+                : () => setState(() {
+                      _uploaded = '';
+                      _image.clear();
+                    }),
+            icon: const Icon(Icons.delete_outline_rounded),
+            label: Text(l10n.announcementImageRemove),
+            variant: AppButtonVariant.text,
+          ),
+        if (_imageError != null) ...[
+          const SizedBox(height: 8),
+          Text(_imageError!,
+              style: TextStyle(color: context.uiDanger, fontSize: 14)),
+        ],
+        const SizedBox(height: 16),
+        if (_uploaded.isEmpty)
+          _field(
+            _image,
+            l10n.announcementImageLink,
+            direction: TextDirection.ltr,
+            keyboard: TextInputType.url,
+            helper: l10n.announcementImageHint,
+            validator: (value) => _https(value, required: false),
+            onChanged: (_) => setState(() {}),
+          ),
+      ],
+    );
   }
 
   Future<void> _pickDate({required bool start}) async {
@@ -347,7 +467,7 @@ class _AnnouncementEditorState extends State<_AnnouncementEditor> {
         titleAr: _titleAr.text.trim(),
         body: _body.text.trim(),
         bodyAr: _bodyAr.text.trim(),
-        imageUrl: _image.text.trim(),
+        imageUrl: _uploaded.isNotEmpty ? _uploaded : _image.text.trim(),
         target: _target,
         linkUrl: _target == AnnouncementTarget.url ? _link.text.trim() : '',
         startsOn: _startsOn,
@@ -376,11 +496,13 @@ class _AnnouncementEditorState extends State<_AnnouncementEditor> {
     TextDirection? direction,
     TextInputType? keyboard,
     String? helper,
+    ValueChanged<String>? onChanged,
   }) =>
       Padding(
         padding: const EdgeInsets.only(bottom: 16),
         child: TextFormField(
           controller: controller,
+          onChanged: onChanged,
           validator: validator,
           minLines: lines,
           maxLines: lines,
@@ -492,14 +614,7 @@ class _AnnouncementEditorState extends State<_AnnouncementEditor> {
                           lines: 3,
                           maxLength: 1000,
                           direction: TextDirection.ltr),
-                      _field(
-                        _image,
-                        l10n.adminImageUrl,
-                        direction: TextDirection.ltr,
-                        keyboard: TextInputType.url,
-                        helper: l10n.announcementImageHint,
-                        validator: (value) => _https(value, required: false),
-                      ),
+                      _imageSection(l10n),
                       DropdownButtonFormField<AnnouncementTarget>(
                         initialValue: _target,
                         isExpanded: true,
@@ -564,7 +679,7 @@ class _AnnouncementEditorState extends State<_AnnouncementEditor> {
                     const SizedBox(height: 8),
                   ],
                   AppButton(
-                    onPressed: _save,
+                    onPressed: _uploading ? null : _save,
                     loading: _saving,
                     child: Text(l10n.announcementSave),
                   ),

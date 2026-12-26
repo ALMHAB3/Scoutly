@@ -330,6 +330,42 @@ class PostgresMigrationIntegrationTest {
         jdbc.update("DELETE FROM announcements");
     }
 
+    @Test
+    void anUploadedAnnouncementPictureIsStoredAndPublic() throws Exception {
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 1, 2, 3, 4};
+        var upload = new org.springframework.mock.web.MockMultipartFile(
+                "image", "a.png", "image/png", png);
+        http.perform(multipart("/api/admin/announcement-images").file(upload)
+                .header("Authorization", "Bearer " + token)).andExpect(status().isForbidden());
+        jdbc.update("UPDATE users SET role = 'admin' WHERE id = ?", userId);
+        String[] urls = new String[2];
+        for (int i = 0; i < 2; i++) {
+            urls[i] = json.readTree(http.perform(multipart("/api/admin/announcement-images")
+                    .file(upload).header("Authorization", "Bearer " + token))
+                    .andExpect(status().isCreated()).andReturn().getResponse()
+                    .getContentAsString()).path("image_url").asText();
+        }
+        http.perform(multipart("/api/admin/announcement-images")
+                .file(new org.springframework.mock.web.MockMultipartFile(
+                        "image", "a.png", "image/png", "<svg onload=x>".getBytes()))
+                .header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnprocessableEntity());
+        announce(Map.of("title", "With picture", "image_url", urls[0]));
+        http.perform(get(urls[0])).andExpect(status().isOk())
+                .andExpect(content().contentType("image/png")).andExpect(content().bytes(png))
+                .andExpect(header().string("Cache-Control",
+                        org.hamcrest.Matchers.containsString("immutable")));
+
+        // The next upload clears old pictures no announcement uses.
+        jdbc.update("UPDATE announcement_images SET created_at = NOW() - INTERVAL '2 days'");
+        http.perform(multipart("/api/admin/announcement-images").file(upload)
+                .header("Authorization", "Bearer " + token)).andExpect(status().isCreated());
+        http.perform(get(urls[0])).andExpect(status().isOk());
+        http.perform(get(urls[1])).andExpect(status().isNotFound());
+        jdbc.update("DELETE FROM announcements");
+        jdbc.update("DELETE FROM announcement_images");
+    }
+
     private long announce(Map<String, Object> body) throws Exception {
         return json.readTree(http.perform(post("/api/admin/announcements")
                 .header("Authorization", "Bearer " + token).contentType("application/json")

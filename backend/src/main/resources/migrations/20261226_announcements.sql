@@ -54,6 +54,34 @@ CREATE POLICY announcements_admin
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.announcements TO zentrip_api_runtime;
 REVOKE ALL ON public.announcements FROM PUBLIC, anon, authenticated;
 
+-- Pictures the admin uploads. Kept here because files beside the server are
+-- lost when it is deployed again.
+CREATE TABLE IF NOT EXISTS public.announcement_images (
+    id UUID PRIMARY KEY,
+    content_type VARCHAR(20) NOT NULL
+        CHECK (content_type IN ('image/jpeg', 'image/png', 'image/webp')),
+    content BYTEA NOT NULL CHECK (octet_length(content) BETWEEN 1 AND 3145728),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.announcement_images ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS announcement_images_read ON public.announcement_images;
+CREATE POLICY announcement_images_read
+    ON public.announcement_images
+    FOR SELECT TO zentrip_api_runtime
+    USING (TRUE);
+
+DROP POLICY IF EXISTS announcement_images_admin ON public.announcement_images;
+CREATE POLICY announcement_images_admin
+    ON public.announcement_images
+    FOR ALL TO zentrip_api_runtime
+    USING (public.zentrip_rls_role() = 'admin')
+    WITH CHECK (public.zentrip_rls_role() = 'admin');
+
+GRANT SELECT, INSERT, DELETE ON public.announcement_images TO zentrip_api_runtime;
+REVOKE ALL ON public.announcement_images FROM PUBLIC, anon, authenticated;
+
 INSERT INTO public.schema_migrations (version, name)
 VALUES ('20261226_announcements', 'announcements')
 ON CONFLICT (version) DO NOTHING;

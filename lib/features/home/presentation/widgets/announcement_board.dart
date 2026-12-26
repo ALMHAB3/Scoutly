@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/services/api_service.dart';
 import '../../../../global_widgets/app_network_image.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -171,7 +172,7 @@ class _AnnouncementCard extends StatelessWidget {
           children: [
             if (announcement.imageUrl.isNotEmpty) ...[
               AppNetworkImage(
-                url: announcement.imageUrl,
+                url: ApiService.absoluteUrl(announcement.imageUrl),
                 fallbackIcon: Icons.campaign_outlined,
               ),
               // Keeps white text readable on any photo.
@@ -181,8 +182,8 @@ class _AnnouncementCard extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      AppColors.black.withValues(alpha: .15),
-                      AppColors.black.withValues(alpha: .78),
+                      AppColors.black.withValues(alpha: .3),
+                      AppColors.black.withValues(alpha: .85),
                     ],
                   ),
                 ),
@@ -260,7 +261,7 @@ class _AnnouncementSheet extends StatelessWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(16),
                 child: AppNetworkImage(
-                  url: announcement.imageUrl,
+                  url: ApiService.absoluteUrl(announcement.imageUrl),
                   fallbackIcon: Icons.campaign_outlined,
                   height: 190,
                 ),

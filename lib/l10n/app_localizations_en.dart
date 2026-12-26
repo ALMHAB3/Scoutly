@@ -2717,8 +2717,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get announcementBodyEnglish => 'Text in English (optional)';
 
   @override
+  String get announcementImage => 'Picture (optional)';
+
+  @override
+  String get announcementImagePick => 'Choose a picture from your device';
+
+  @override
+  String get announcementImageReplace => 'Change picture';
+
+  @override
+  String get announcementImageRemove => 'Remove picture';
+
+  @override
+  String get announcementImageLink => 'Or a picture link';
+
+  @override
+  String get announcementImageFailed =>
+      'Could not open your pictures. Allow access to them, then try again.';
+
+  @override
+  String get announcementImageTooLarge =>
+      'The picture is too large. Choose one under 3 MB.';
+
+  @override
   String get announcementImageHint =>
-      'Optional. A link to a wide picture, starting with https://';
+      'Starts with https://. A wide picture works best.';
 
   @override
   String get announcementTarget => 'Announcement button';
@@ -4365,10 +4388,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorResetCodeInvalid => 'The reset code is invalid or expired.';
 
   @override
-  String get errorPhotoType => 'Choose a JPEG, PNG, or WebP profile photo.';
+  String get errorPhotoType => 'Choose a JPEG, PNG, or WebP photo.';
 
   @override
-  String get errorPhotoTooLarge => 'Profile photos must be 5 MB or smaller.';
+  String get errorPhotoTooLarge => 'Photos must be 5 MB or smaller.';
 
   @override
   String get errorWeatherUnavailable => 'Live weather data isn\'t available.';
