@@ -235,7 +235,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         children: [
           Row(
             children: [
-              const AppLogo(size: 42, showBackground: true),
+              const AppLogo(size: 48),
               const SizedBox(width: 11),
               Expanded(
                 child: Column(
@@ -381,7 +381,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       child: Row(
         children: [
           if (!isWide) ...[
-            const AppLogo(size: 38, showBackground: true),
+            const AppLogo(size: 44),
             const SizedBox(width: 10),
           ],
           Expanded(
