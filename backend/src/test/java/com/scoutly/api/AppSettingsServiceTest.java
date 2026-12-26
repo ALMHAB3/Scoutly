@@ -40,6 +40,16 @@ class AppSettingsServiceTest {
     }
 
     @Test
+    void aFailedReadKeepsTheAdminRate() {
+        when(jdbc.queryForList(anyString(), eq(AppSettingsService.LYD_RATE_KEY)))
+                .thenReturn(List.of(Map.of("value", "7.25")))
+                .thenThrow(new DataAccessResourceFailureException("connection lost"));
+        assertEquals(new BigDecimal("7.25"), settings.lydPerUsd());
+        org.springframework.test.util.ReflectionTestUtils.setField(settings, "cachedAt", 0L);
+        assertEquals(new BigDecimal("7.25"), settings.lydPerUsd());
+    }
+
+    @Test
     void rejectsOutOfRangeOrInvalidRates() {
         assertEquals(422, assertThrows(ResponseStatusException.class,
                 () -> settings.updateLydPerUsd("0", 1L)).getStatusCode().value());

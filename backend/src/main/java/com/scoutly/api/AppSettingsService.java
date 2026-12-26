@@ -101,8 +101,13 @@ public class AppSettingsService {
                 }
             }
         } catch (DataAccessException | NumberFormatException exception) {
-            // Table missing (migration not applied) or bad value: keep the default.
-            LOG.warn("Using default USD->LYD rate: {}", exception.getMessage());
+            // Never swap the admin's rate for the default because of a failed
+            // read: keep the last known one, and read again on the next call.
+            if (cachedLydRate == null) cachedLydRate = DEFAULT_LYD_PER_USD;
+            LOG.warn("USD->LYD rate could not be read, using {}: {}",
+                    cachedLydRate, exception.getMessage());
+            cachedAt = 0;
+            return;
         }
         cachedLydRate = rate;
         cachedUpdatedAt = updatedAt;

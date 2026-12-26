@@ -710,7 +710,7 @@ public class ApiController {
                     updated_at = NOW()
                 """, userId, itemId, itemType, rating, comment);
         Map<String, Object> review = jdbc.queryForMap("""
-                SELECT CAST(r.id AS CHAR) AS id, r.item_id, r.item_type,
+                SELECT r.id::text AS id, r.item_id, r.item_type,
                        u.name AS user_name, r.rating, r.comment, r.created_at
                 FROM user_reviews r
                 JOIN users u ON u.id = r.user_id
@@ -750,16 +750,18 @@ public class ApiController {
         }
     }
 
+    /**
+     * Public. Row security hides other customers' accounts, so their reviews
+     * come without a name instead of being left out.
+     */
     @GetMapping("/reviews")
-    public Map<String, Object> reviews(
-            @RequestParam("item_id") String itemId,
-            HttpServletRequest request) {
-        requireUserId(request);
+    public Map<String, Object> reviews(@RequestParam("item_id") String itemId) {
         List<Map<String, Object>> reviews = jdbc.queryForList("""
-                SELECT CAST(r.id AS CHAR) AS id, r.item_id, r.item_type,
-                       u.name AS user_name, r.rating, r.comment, r.created_at
+                SELECT r.id::text AS id, r.item_id, r.item_type,
+                       COALESCE(u.name, '') AS user_name,
+                       r.rating, r.comment, r.created_at
                 FROM user_reviews r
-                JOIN users u ON u.id = r.user_id
+                LEFT JOIN users u ON u.id = r.user_id
                 WHERE r.item_id = ?
                 ORDER BY r.created_at DESC, r.id DESC
                 """, itemId);
@@ -1402,19 +1404,17 @@ public class ApiController {
         response.put("warnings", outcome.warnings());
         response.put("candidate_count", outcome.candidateCount());
         response.put("city_found", outcome.cityFound());
-        {
-            response.put("dropped_items", outcome.droppedItems().stream()
-                    .map(item -> {
-                        Map<String, Object> rejected = new LinkedHashMap<>();
-                        rejected.put("name", item.name());
-                        rejected.put("id", item.id());
-                        rejected.put("category", item.category());
-                        rejected.put("source", item.source());
-                        rejected.put("reason", item.reason());
-                        return rejected;
-                    })
-                    .toList());
-        }
+        response.put("dropped_items", outcome.droppedItems().stream()
+                .map(item -> {
+                    Map<String, Object> rejected = new LinkedHashMap<>();
+                    rejected.put("name", item.name());
+                    rejected.put("id", item.id());
+                    rejected.put("category", item.category());
+                    rejected.put("source", item.source());
+                    rejected.put("reason", item.reason());
+                    return rejected;
+                })
+                .toList());
         if (landmarkCatalogService != null && cacheKey != null
                 && !OpenTripMapAttractionService.photosPending(outcome)) {
             landmarkCatalogService.cacheArea(cacheKey, cacheRequest, response);
@@ -1990,8 +1990,8 @@ public class ApiController {
         String originCity = required(body, "origin_city");
         String destinationCode = required(body, "destination_code");
         String destinationCity = required(body, "destination_city");
-        OffsetDateTime departure = flightDateTime(required(body, "departure_date"));
-        OffsetDateTime arrival = flightDateTime(required(body, "arrival_date"));
+        OffsetDateTime departure = dateTime(required(body, "departure_date"));
+        OffsetDateTime arrival = dateTime(required(body, "arrival_date"));
         OffsetDateTime returnDate = nullableFlightDateTime(body.get("return_date"));
         if (!arrival.isAfter(departure)) {
             throw new ResponseStatusException(
@@ -2212,9 +2212,9 @@ public class ApiController {
         String originCity = requiredAttribute(attributes, "origin_city");
         String destinationCode = requiredAttribute(attributes, "destination_code");
         String destinationCity = requiredAttribute(attributes, "destination_city");
-        OffsetDateTime departure = flightDateTime(
+        OffsetDateTime departure = dateTime(
                 requiredAttribute(attributes, "departure_time"));
-        OffsetDateTime arrival = flightDateTime(
+        OffsetDateTime arrival = dateTime(
                 requiredAttribute(attributes, "arrival_time"));
         OffsetDateTime returnDate = nullableFlightDateTime(body.get("return_date"));
         if (!arrival.isAfter(departure)) {
@@ -2708,8 +2708,8 @@ public class ApiController {
             @RequestParam(value = "return_date", required = false) String returnValue,
             HttpServletRequest request) {
         long userId = requireUserId(request);
-        OffsetDateTime departure = flightDateTime(departureValue);
-        OffsetDateTime arrival = flightDateTime(arrivalValue);
+        OffsetDateTime departure = dateTime(departureValue);
+        OffsetDateTime arrival = dateTime(arrivalValue);
         OffsetDateTime returnDate = nullableFlightDateTime(returnValue);
         if (!arrival.isAfter(departure)) {
             throw new ResponseStatusException(
@@ -2766,7 +2766,7 @@ public class ApiController {
     }
 
     private static OffsetDateTime nullableFlightDateTime(Object value) {
-        return value == null || text(value).isBlank() ? null : flightDateTime(text(value));
+        return value == null || text(value).isBlank() ? null : dateTime(text(value));
     }
 
     private static OffsetDateTime storedFlightDateTime(Object value) {
@@ -2784,7 +2784,7 @@ public class ApiController {
         }
         if (value == null || text(value).isBlank()) return null;
         try {
-            return flightDateTime(text(value));
+            return dateTime(text(value));
         } catch (ResponseStatusException exception) {
             return null;
         }
@@ -2845,7 +2845,10 @@ public class ApiController {
     @DeleteMapping("/trips/{id}")
     @Transactional
     public ResponseEntity<?> deleteTrip(@PathVariable long id, HttpServletRequest request) {
-        long userId = requireUserId(request);
+        return ResponseEntity.ok(cancelTrip(id, requireUserId(request)));
+    }
+
+    private Map<String, Object> cancelTrip(long id, long userId) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
                 SELECT id, status, partner_listing_id,
                        details ->> 'passenger_count' AS passenger_count,
@@ -2857,6 +2860,10 @@ public class ApiController {
 
         Map<String, Object> trip = rows.getFirst();
         String status = value(trip.get("status"), "upcoming");
+        if ("completed".equalsIgnoreCase(status)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Completed trips cannot be cancelled");
+        }
         boolean alreadyCancelled = "cancelled".equalsIgnoreCase(status);
         if (!alreadyCancelled) {
             int updated = jdbc.update("""
@@ -2878,14 +2885,14 @@ public class ApiController {
                     id);
         }
 
-        return ResponseEntity.ok(Map.of(
+        return Map.of(
                 "status", "cancelled",
             "refund_status", alreadyCancelled
                 ? value(trip.get("refund_status"), "pending_airline_review")
                 : "pending_airline_review",
             "refund_method", alreadyCancelled
                 ? value(trip.get("refund_method"), "original_payment_method")
-                : "original_payment_method"));
+                : "original_payment_method");
     }
 
     @GetMapping("/bookings")
@@ -2918,8 +2925,8 @@ public class ApiController {
             HttpServletRequest request) {
         long userId = requireUserId(request);
         String normalizedType = supportedBookingType(type);
-        OffsetDateTime start = flightDateTime(startValue);
-        OffsetDateTime end = flightDateTime(endValue);
+        OffsetDateTime start = dateTime(startValue);
+        OffsetDateTime end = dateTime(endValue);
         if (!end.isAfter(start)) {
             throw new ResponseStatusException(
                     HttpStatus.UNPROCESSABLE_ENTITY, "end_date must be after start_date");
@@ -2950,7 +2957,7 @@ public class ApiController {
         try {
             String title = required(body, "title");
             String subtitle = required(body, "subtitle");
-            OffsetDateTime start = flightDateTime(required(body, "date"));
+            OffsetDateTime start = dateTime(required(body, "date"));
             OffsetDateTime end = nullableFlightDateTime(body.get("end_date"));
             if (end == null) end = start.plusDays(1);
             if (!end.isAfter(start)) {
@@ -3064,7 +3071,11 @@ public class ApiController {
     @Transactional
     public ResponseEntity<?> cancelBooking(
             @PathVariable long id, HttpServletRequest request) {
-        long userId = requireUserId(request);
+        cancelBooking(id, requireUserId(request));
+        return ResponseEntity.ok(Map.of("status", "cancelled"));
+    }
+
+    private void cancelBooking(long id, long userId) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
                 SELECT status, type, partner_listing_id,
                        COALESCE((details ->> 'hotel_rooms_reserved')::integer, 0) AS hotel_rooms_reserved,
@@ -3099,8 +3110,34 @@ public class ApiController {
                     && integer(booking.get("car_vehicle_reserved"), 0) > 0) {
                 restoreCar(booking.get("partner_listing_id"));
             }
+            if ("package".equalsIgnoreCase(text(booking.get("type")))) {
+                cancelPackageItems(id, userId);
+            }
         }
-        return ResponseEntity.ok(Map.of("status", "cancelled"));
+    }
+
+    /** Cancels the flights, stay, car and visa request booked with a package. */
+    private void cancelPackageItems(long packageBookingId, long userId) {
+        List<Map<String, Object>> items = jdbc.queryForList("""
+                SELECT t.id AS trip_id, b.id AS booking_id
+                FROM bookings p
+                CROSS JOIN LATERAL jsonb_array_elements(
+                    CASE WHEN jsonb_typeof(p.details -> 'items') = 'array'
+                         THEN p.details -> 'items' ELSE '[]'::jsonb END) item
+                LEFT JOIN trips t
+                    ON t.id::text = item ->> 'trip_id' AND t.user_id = p.user_id
+                       AND LOWER(t.status) <> 'completed'
+                LEFT JOIN bookings b
+                    ON b.id::text = item ->> 'booking_id' AND b.user_id = p.user_id
+                       AND LOWER(b.status) <> 'completed' AND b.id <> p.id
+                WHERE p.id = ? AND p.user_id = ?
+                """, packageBookingId, userId);
+        for (Map<String, Object> item : items) {
+            if (item.get("trip_id") != null) cancelTrip(number(item.get("trip_id")), userId);
+            if (item.get("booking_id") != null) {
+                cancelBooking(number(item.get("booking_id")), userId);
+            }
+        }
     }
 
     /** JSON in bookings.details: dates, hotel room count, and an optional HTTP(S) cover image. */
@@ -3780,9 +3817,7 @@ public class ApiController {
             perUsd = appSettings == null ? null : appSettings.lydPerUsd();
         } else if (exchangeRates != null) {
             try {
-                Object rates = exchangeRates.latest().get("rates");
-                Object rate = rates instanceof Map<?, ?> map ? map.get(code) : null;
-                if (rate != null) perUsd = new BigDecimal(rate.toString());
+                perUsd = exchangeRates.perUsd(code);
             } catch (RuntimeException exception) {
                 LOG.warn("Exchange rates unavailable for {}: {}", code, exception.toString());
             }
@@ -4253,8 +4288,9 @@ public class ApiController {
     }
 
     private void restoreCar(Object rawListingId) {
-        if (rawListingId != null) {
-            adjustListingInventory(number(rawListingId), "car_vehicles", 1, true);
+        if (rawListingId != null
+                && !adjustListingInventory(number(rawListingId), "car_vehicles", 1, true)) {
+            LOG.warn("Could not return the car of listing {} to its inventory", rawListingId);
         }
     }
 
@@ -4548,18 +4584,6 @@ public class ApiController {
 
     private static OffsetDateTime dateTime(String value) {
         try {
-            return OffsetDateTime.parse(value).withOffsetSameInstant(ZoneOffset.UTC);
-        } catch (DateTimeParseException ignored) {
-            try {
-                return LocalDateTime.parse(value).atOffset(ZoneOffset.UTC);
-            } catch (DateTimeParseException exception) {
-                return LocalDate.parse(value).atStartOfDay().atOffset(ZoneOffset.UTC);
-            }
-        }
-    }
-
-    private static OffsetDateTime flightDateTime(String value) {
-        try {
             return OffsetDateTime.parse(value)
                     .withOffsetSameInstant(ZoneOffset.UTC);
         } catch (DateTimeParseException ignored) {
@@ -4570,13 +4594,9 @@ public class ApiController {
                     return LocalDate.parse(value).atStartOfDay().atOffset(ZoneOffset.UTC);
                 } catch (DateTimeParseException invalidDate) {
                     throw new ResponseStatusException(
-                            HttpStatus.UNPROCESSABLE_ENTITY, "Invalid flight schedule time");
+                            HttpStatus.UNPROCESSABLE_ENTITY, "Invalid date or time");
                 }
             }
         }
-    }
-
-    private static OffsetDateTime nullableDateTime(Object value) {
-        return value == null || text(value).isBlank() ? null : dateTime(text(value));
     }
 }

@@ -7,6 +7,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -713,25 +715,26 @@ public class PartnerController {
             @RequestParam(required = false) String city) {
         String normalizedType = normalizeListingType(type);
         String normalizedCity = city == null ? "" : city.trim();
-        String hotelReviewJoin = "hotel".equals(normalizedType) ? """
+        boolean reviewed = Set.of("hotel", "car").contains(normalizedType);
+        String reviewJoin = reviewed ? """
                 LEFT JOIN (
                     SELECT item_id, AVG(rating) AS aggregated_rating,
                            COUNT(*) AS aggregated_review_count
                     FROM user_reviews
-                    WHERE item_type = 'hotel'
+                    WHERE item_type = '%s'
                     GROUP BY item_id
                 ) review_summary ON review_summary.item_id = CONCAT('partner-', l.id)
-                """ : "";
-        String hotelReviewColumns = "hotel".equals(normalizedType)
+                """.formatted(normalizedType) : "";
+        String reviewColumns = reviewed
                 ? ", COALESCE(review_summary.aggregated_rating, 0) AS aggregated_rating, "
                         + "COALESCE(review_summary.aggregated_review_count, 0) AS aggregated_review_count\n"
                 : "";
         String sql = """
                 SELECT l.*, p.name AS partner_name, p.slug AS partner_slug
-                """ + hotelReviewColumns + """
+                """ + reviewColumns + """
                 FROM partner_listings l
                 JOIN partners p ON p.id = l.partner_id AND p.status = 'active'
-                """ + hotelReviewJoin + """
+                """ + reviewJoin + """
                 WHERE l.type = ? AND l.active = TRUE
                 """ + (normalizedCity.isEmpty()
                         ? " ORDER BY l.updated_at DESC"
@@ -1310,17 +1313,27 @@ public class PartnerController {
             @RequestParam(value = "lng", required = false) Double lng,
             @RequestParam(value = "lon", required = false) Double lon,
             @RequestParam(defaultValue = "50000") double radius,
-            @RequestParam(defaultValue = "all") String carType) {
-        double normalizedLng = lng != null ? lng : (lon != null ? lon : 0.0);
+            @RequestParam(value = "car_type", defaultValue = "all") String carType) {
+        double normalizedLng = lng != null ? lng : (lon != null ? lon : Double.NaN);
         if (!validCoordinate(lat, -90, 90) || !validCoordinate(normalizedLng, -180, 180)
                 || !Double.isFinite(radius) || radius <= 0 || radius > 100_000) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Invalid coordinates or search radius");
         }
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT l.*, p.name AS partner_name, p.slug AS partner_slug
+                SELECT l.*, p.name AS partner_name, p.slug AS partner_slug,
+                       COALESCE(review_summary.aggregated_rating, 0) AS aggregated_rating,
+                       COALESCE(review_summary.aggregated_review_count, 0)
+                           AS aggregated_review_count
                 FROM partner_listings l
                 JOIN partners p ON p.id = l.partner_id AND p.status = 'active'
+                LEFT JOIN (
+                    SELECT item_id, AVG(rating) AS aggregated_rating,
+                           COUNT(*) AS aggregated_review_count
+                    FROM user_reviews
+                    WHERE item_type = 'car'
+                    GROUP BY item_id
+                ) review_summary ON review_summary.item_id = CONCAT('partner-', l.id)
                 WHERE l.type = 'car' AND l.active = TRUE
                 ORDER BY l.updated_at DESC
                 """);
@@ -1679,19 +1692,33 @@ public class PartnerController {
                 "UPDATE partner_listings SET attributes = " + merged
                         + " WHERE id = ? AND partner_id = ?",
                 serializeAttributes(listingAttributes), id, partner.id());
-        googlePlacesRatingSync.refreshAsync(
-                id,
-                title,
-                text(listingAttributes.get("location_name")),
-                text(listingAttributes.get("google_maps_url")),
-                text(listingAttributes.get("place_id")));
-        LOG.info(
-                "Saved hotel listing {} and queued Google Places rating sync "
-                        + "(mapsUrlPresent={}, placeIdPresent={})",
-                id,
-                !text(listingAttributes.get("google_maps_url")).isBlank(),
-                !text(listingAttributes.get("place_id")).isBlank());
+        if ("hotel".equals(type)) {
+            refreshGoogleRatingAfterCommit(
+                    id,
+                    title,
+                    text(listingAttributes.get("location_name")),
+                    text(listingAttributes.get("google_maps_url")),
+                    text(listingAttributes.get("place_id")));
+        }
+        LOG.info("Saved {} listing {}", type, id);
         return Map.of("listing", findListing(partner.id(), id));
+    }
+
+    /** The background refresh needs the saved listing, so it waits for the commit. */
+    private void refreshGoogleRatingAfterCommit(
+            long id, String title, String locationName, String mapsUrl, String placeId) {
+        Runnable refresh = () -> googlePlacesRatingSync.refreshAsync(
+                id, title, locationName, mapsUrl, placeId);
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            refresh.run();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                refresh.run();
+            }
+        });
     }
 
     @PutMapping("/partner/listings/{id}")
@@ -1808,7 +1835,7 @@ public class PartnerController {
                     HttpStatus.FORBIDDEN, "This listing is not managed by your partner account");
         }
         if (refreshGoogleRating) {
-            googlePlacesRatingSync.refreshAsync(
+            refreshGoogleRatingAfterCommit(
                     id,
                     value(body, "title", text(existing.get("title"))),
                     text(listingAttributes.get("location_name")),

@@ -74,6 +74,17 @@ public class ExchangeRateService {
                 "rates", cached);
     }
 
+    /** Units of the currency for one US dollar, or null when it has no rate. */
+    public BigDecimal perUsd(String currency) {
+        return latest().get("rates") instanceof List<?> rates
+                ? rates.stream()
+                        .filter(Map.class::isInstance).map(Map.class::cast)
+                        .filter(row -> currency.equals(row.get("quote")))
+                        .map(row -> new BigDecimal(row.get("rate").toString()))
+                        .findFirst().orElse(null)
+                : null;
+    }
+
     static List<Map<String, Object>> validate(JsonNode body, LocalDate today) {
         var rows = new ArrayList<Map<String, Object>>();
         var seen = new java.util.HashSet<String>();

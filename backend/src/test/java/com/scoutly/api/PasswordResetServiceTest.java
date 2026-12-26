@@ -45,7 +45,7 @@ class PasswordResetServiceTest {
     void resetRequestSendsCodeAndPasswordCanBeChangedOnlyOnce() {
         when(jdbc.queryForObject(contains("password_reset_codes"), eq(Integer.class), eq(EMAIL)))
                 .thenReturn(0);
-        when(jdbc.queryForObject(contains("FROM users WHERE email"), eq(Integer.class), eq(EMAIL)))
+        when(jdbc.queryForObject(contains("FROM users WHERE LOWER(email)"), eq(Integer.class), eq(EMAIL)))
                 .thenReturn(1);
 
         service.requestCode(EMAIL);
@@ -78,7 +78,7 @@ class PasswordResetServiceTest {
                 .thenReturn(List.of(resetRow));
         when(jdbc.queryForObject(contains("SELECT id FROM users"), eq(Long.class), eq(EMAIL)))
                 .thenReturn(1L);
-        when(jdbc.update(contains("UPDATE users SET password"), anyString(), eq(EMAIL)))
+        when(jdbc.update(contains("UPDATE users SET password"), anyString(), eq(1L)))
                 .thenReturn(1);
 
         assertTrue(service.resetPassword(EMAIL, code, "new-password"));
@@ -86,10 +86,10 @@ class PasswordResetServiceTest {
         verify(jdbc).update(
                 contains("UPDATE users SET password"),
                 passwordCaptor.capture(),
-                eq(EMAIL));
+                eq(1L));
         assertNotEquals("new-password", passwordCaptor.getValue());
         assertTrue(new BCryptPasswordEncoder().matches("new-password", passwordCaptor.getValue()));
-        verify(jdbc).update(contains("DELETE FROM api_tokens"), eq(EMAIL));
+        verify(jdbc).update(contains("DELETE FROM api_tokens"), eq(1L));
         verify(jdbc).update("DELETE FROM password_reset_codes WHERE email = ?", EMAIL);
     }
 
@@ -105,7 +105,7 @@ class PasswordResetServiceTest {
         verify(jdbc).update("UPDATE password_reset_codes SET attempts = attempts + 1 WHERE email = ?", EMAIL);
 
         // After the resend interval the owner gets a new code with fresh guesses.
-        when(jdbc.queryForObject(contains("FROM users WHERE email"), eq(Integer.class), eq(EMAIL)))
+        when(jdbc.queryForObject(contains("FROM users WHERE LOWER(email)"), eq(Integer.class), eq(EMAIL)))
                 .thenReturn(1);
         service.requestCode(EMAIL);
 
@@ -115,7 +115,7 @@ class PasswordResetServiceTest {
 
     @Test
     void codesPerEmailAreCappedPerDay() {
-        when(jdbc.queryForObject(contains("FROM users WHERE email"), eq(Integer.class), eq(EMAIL)))
+        when(jdbc.queryForObject(contains("FROM users WHERE LOWER(email)"), eq(Integer.class), eq(EMAIL)))
                 .thenReturn(1);
         for (int i = 0; i < PasswordResetService.DAILY_CODE_LIMIT + 3; i++) {
             service.requestCode(EMAIL);
@@ -128,7 +128,7 @@ class PasswordResetServiceTest {
     void unknownEmailDoesNotSendEmail() {
         when(jdbc.queryForObject(contains("password_reset_codes"), eq(Integer.class), eq(EMAIL)))
                 .thenReturn(0);
-        when(jdbc.queryForObject(contains("FROM users WHERE email"), eq(Integer.class), eq(EMAIL)))
+        when(jdbc.queryForObject(contains("FROM users WHERE LOWER(email)"), eq(Integer.class), eq(EMAIL)))
                 .thenReturn(0);
 
         service.requestCode(EMAIL);

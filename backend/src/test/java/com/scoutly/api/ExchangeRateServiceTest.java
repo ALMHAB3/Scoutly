@@ -45,6 +45,9 @@ class ExchangeRateServiceTest {
         assertEquals("USD", first.get("base"));
         assertEquals(2, ((List<?>) first.get("rates")).size());
         assertEquals(false, service.latest().get("refresh_failed"));
+        var quoted = (java.util.Map<?, ?>) ((List<?>) first.get("rates")).getFirst();
+        assertEquals(quoted.get("rate"), service.perUsd((String) quoted.get("quote")));
+        org.junit.jupiter.api.Assertions.assertNull(service.perUsd("XXX"));
         clock.now = clock.now.plus(Duration.ofHours(7));
         var stale = service.latest();
         assertEquals(true, stale.get("refresh_failed"));
