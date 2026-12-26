@@ -2657,6 +2657,124 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adminOfferTemplateAdded => 'مضاف';
 
   @override
+  String get adminAnnouncements => 'الإعلانات';
+
+  @override
+  String get announcementAdd => 'إضافة إعلان';
+
+  @override
+  String get announcementEdit => 'تعديل الإعلان';
+
+  @override
+  String get announcementSave => 'حفظ الإعلان';
+
+  @override
+  String get announcementSaved => 'تم حفظ الإعلان.';
+
+  @override
+  String get announcementDeleted => 'تم حذف الإعلان.';
+
+  @override
+  String get announcementDeleteTitle => 'حذف هذا الإعلان؟';
+
+  @override
+  String get announcementEmptyTitle => 'لا توجد إعلانات بعد';
+
+  @override
+  String get announcementEmptyBody =>
+      'ما تضيفه هنا يظهر للعملاء في الصفحة الرئيسية.';
+
+  @override
+  String get announcementStatusLive => 'ظاهر الآن';
+
+  @override
+  String get announcementStatusScheduled => 'مجدول';
+
+  @override
+  String get announcementStatusEnded => 'منتهٍ';
+
+  @override
+  String get announcementStatusHidden => 'مخفي';
+
+  @override
+  String get announcementTitleArabic => 'العنوان بالعربية';
+
+  @override
+  String get announcementTitleEnglish => 'العنوان بالإنجليزية';
+
+  @override
+  String get announcementTitleHint =>
+      'يكفي عنوان بلغة واحدة، ويظهر للغتين إن تركت الأخرى فارغة.';
+
+  @override
+  String get announcementBodyArabic => 'النص بالعربية (اختياري)';
+
+  @override
+  String get announcementBodyEnglish => 'النص بالإنجليزية (اختياري)';
+
+  @override
+  String get announcementImageHint =>
+      'اختياري. رابط صورة عريضة يبدأ بـ https://';
+
+  @override
+  String get announcementTarget => 'زر الإعلان';
+
+  @override
+  String get announcementTargetNone => 'بدون زر';
+
+  @override
+  String get announcementTargetOffers => 'شاهد العروض';
+
+  @override
+  String get announcementTargetHotels => 'ابحث عن فندق';
+
+  @override
+  String get announcementTargetCars => 'استأجر سيارة';
+
+  @override
+  String get announcementTargetAttractions => 'اكتشف المعالم';
+
+  @override
+  String get announcementTargetVisa => 'طلب تأشيرة';
+
+  @override
+  String get announcementTargetUrl => 'افتح الرابط';
+
+  @override
+  String get announcementLink => 'الرابط';
+
+  @override
+  String get announcementLinkInvalid => 'اكتب رابطًا كاملًا يبدأ بـ https://';
+
+  @override
+  String get announcementStartsOn => 'أول يوم للعرض';
+
+  @override
+  String get announcementEndsOn => 'آخر يوم للعرض';
+
+  @override
+  String get announcementNoLimit => 'بدون تحديد';
+
+  @override
+  String get announcementClearDate => 'إزالة التاريخ';
+
+  @override
+  String get announcementDatesInvalid => 'آخر يوم يجب ألا يسبق أول يوم.';
+
+  @override
+  String get announcementOrder => 'الترتيب';
+
+  @override
+  String get announcementOrderHint => 'الرقم الأصغر يظهر أولًا.';
+
+  @override
+  String get announcementActive => 'إظهار الإعلان للعملاء';
+
+  @override
+  String get announcementNotInstalled =>
+      'لوحة الإعلانات غير مفعّلة في قاعدة البيانات بعد. طبّق الملف 20261226_announcements.sql أولًا.';
+
+  @override
   String get adminAddOffer => 'إضافة عرض';
 
   @override

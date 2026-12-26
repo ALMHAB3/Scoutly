@@ -21,6 +21,8 @@ import '../../../../models/attraction_model.dart';
 import '../../../../models/flight_model.dart';
 import '../../../../models/travel_package_model.dart';
 import '../../../../routes/app_routes.dart';
+import '../../../../models/announcement_model.dart';
+import '../widgets/announcement_board.dart';
 import '../widgets/home_monuments_carousel.dart';
 import '../widgets/scoutly_fact_buddy.dart';
 import 'packages_list_screen.dart';
@@ -56,6 +58,7 @@ class _HomeScreenState extends State<HomeScreen> {
   List<AirportOption> _airports = AirportOption.supported;
   List<TravelPackage> _offers = [];
   List<AttractionModel> _monuments = [];
+  List<Announcement> _announcements = [];
   bool _offersLoading = true;
   bool _monumentsLoading = true;
   bool _offersFailed = false;
@@ -114,8 +117,45 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _loadHomeSections() async {
-    await Future.wait([_loadOffers(), _loadMonuments()]);
+    await Future.wait([
+      _loadOffers(),
+      _loadMonuments(),
+      _loadAnnouncements(),
+    ]);
   }
+
+  /// The board is extra: when it cannot be loaded, Home keeps what it had.
+  Future<void> _loadAnnouncements() async {
+    final result = await ApiService.instance.getAnnouncements();
+    if (!mounted || result.data == null) return;
+    setState(() => _announcements = result.data!);
+  }
+
+  void _openAnnouncementTarget(AnnouncementTarget target) {
+    switch (target) {
+      case AnnouncementTarget.offers:
+        _openOffers();
+      case AnnouncementTarget.hotels:
+        _openHotels();
+      case AnnouncementTarget.cars:
+        _openCars();
+      case AnnouncementTarget.attractions:
+        Navigator.pushNamed(context, AppRoutes.attractions);
+      case AnnouncementTarget.visa:
+        Navigator.pushNamed(context, AppRoutes.visa);
+      case AnnouncementTarget.none || AnnouncementTarget.url:
+        break;
+    }
+  }
+
+  void _openOffers() => Navigator.pushNamed(
+        context,
+        AppRoutes.packagesList,
+        arguments: PackagesListArgs(
+          kind: PackagesListKind.deals,
+          packages: _offers,
+        ),
+      );
 
   Future<void> _loadOffers() async {
     try {
@@ -448,6 +488,14 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     // ----------------------------------------------------
 
+                    if (_announcements.isNotEmpty) ...[
+                      const SizedBox(height: 24),
+                      AnnouncementBoard(
+                        announcements: _announcements,
+                        onOpenTarget: _openAnnouncementTarget,
+                      ),
+                    ],
+
                     const SizedBox(height: 24),
                     _HomeSectionHeader(
                       title: l10n.homeMonuments,
@@ -469,14 +517,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 24),
                     _HomeSectionHeader(
                       title: l10n.homeOffers,
-                      onViewAll: () => Navigator.pushNamed(
-                        context,
-                        AppRoutes.packagesList,
-                        arguments: PackagesListArgs(
-                          kind: PackagesListKind.deals,
-                          packages: _offers,
-                        ),
-                      ),
+                      onViewAll: _openOffers,
                     ),
                     const SizedBox(height: 12),
                     _HomeOffersSection(

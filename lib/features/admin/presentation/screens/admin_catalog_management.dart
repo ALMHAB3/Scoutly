@@ -14,7 +14,8 @@ import '../../../../models/flight_model.dart';
 import '../../../../models/travel_package_model.dart';
 import '../../../../global_widgets/ui/ui.dart';
 
-enum AdminCatalogKind { monuments, offers }
+/// The catalog tabs. Announcements have a screen of their own.
+enum AdminCatalogKind { monuments, offers, announcements }
 
 class AdminCatalogManagement extends StatefulWidget {
   final AdminCatalogKind kind;
