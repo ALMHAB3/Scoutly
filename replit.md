@@ -61,7 +61,7 @@ configuration must be reported explicitly, not replaced with invented credential
 or simulated success.
 
 Payments in the imported project are mock payments, not real charges.
-Profile photos use `backend/uploads`; durable production storage needs a separate review.
+Account and partner photos are kept in the database (`uploaded_images`, migration `20261227_uploaded_images.sql`) and served at `/uploads/...`. Files already in `backend/uploads` are copied there when the server starts.
 
 ### Comparison exchange rates
 

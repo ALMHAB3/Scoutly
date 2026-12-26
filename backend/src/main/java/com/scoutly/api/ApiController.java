@@ -581,7 +581,11 @@ public class ApiController {
         String photoUrl = profilePhotoStorage.store(photo);
         jdbc.update("UPDATE users SET name = ?, phone = ?, updated_at = NOW() WHERE id = ?",
                 normalizedName, normalizedPhone, userId);
-        if (photoUrl != null) saveProfilePhotoUrl(userId, photoUrl);
+        if (photoUrl != null) {
+            jdbc.queryForList("SELECT photo_url FROM user_profiles WHERE user_id = ?",
+                    String.class, userId).forEach(profilePhotoStorage::deleteReplaced);
+            saveProfilePhotoUrl(userId, photoUrl);
+        }
         return ResponseEntity.ok(Map.of("user", userPayload(userId, request)));
     }
 

@@ -21,7 +21,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -131,7 +130,7 @@ public class AnnouncementController {
                     HttpStatus.UNPROCESSABLE_ENTITY, "ANNOUNCEMENT_IMAGE_TOO_LARGE");
         }
         byte[] content = image.getBytes();
-        String type = imageType(content);
+        String type = ProfilePhotoStorage.imageType(content);
         if (type == null) {
             throw new ResponseStatusException(
                     HttpStatus.UNPROCESSABLE_ENTITY, "ANNOUNCEMENT_IMAGE_TYPE");
@@ -160,15 +159,6 @@ public class AnnouncementController {
                 .cacheControl(CacheControl.maxAge(Duration.ofDays(30)).cachePublic().immutable())
                 .contentType(MediaType.parseMediaType((String) rows.getFirst().get("content_type")))
                 .body((byte[]) rows.getFirst().get("content"));
-    }
-
-    /** Read from the file's first bytes, not from what the sender claims. */
-    static String imageType(byte[] content) {
-        String head = new String(content, 0, Math.min(content.length, 12), StandardCharsets.ISO_8859_1);
-        if (head.startsWith("\u00ff\u00d8\u00ff")) return "image/jpeg";
-        if (head.startsWith("\u0089PNG\r\n\u001a\n")) return "image/png";
-        if (head.startsWith("RIFF") && head.startsWith("WEBP", 8)) return "image/webp";
-        return null;
     }
 
     /** Asked first: a failed query would abort the request's transaction. */

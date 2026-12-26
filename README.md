@@ -45,6 +45,7 @@ For an existing database, first run the read-only schema/policy inspection query
 19. `backend/src/main/resources/migrations/20261223_refresh_tokens.sql` — refresh tokens for app sessions and the function that rotates them. With it, sign-in from an app version that supports renewal gives a 1-hour access token and a 60-day refresh token; without it, sign-in keeps giving a 30-day access token. Not included in the shortcut script below.
 20. `backend/src/main/resources/migrations/20261224_usernames.sql` — the optional user name shown in the profile. Without it everything else in the profile still saves, and choosing a user name answers `USERNAME_UNAVAILABLE`. Not included in the shortcut script below.
 21. `backend/src/main/resources/migrations/20261226_announcements.sql` — the announcement board on the home screen. Without it the home screen shows no board and the admin tab answers `ANNOUNCEMENTS_NOT_INSTALLED`. Not included in the shortcut script below.
+22. `backend/src/main/resources/migrations/20261227_uploaded_images.sql` — account photos and partners' hotel and car photos. Without it they are still written to `backend/uploads`, which a new deployment can erase. After it is applied, start the server again: it copies the files it finds there, and their links stay the same.
 
 Shortcut: `backend/scripts/supabase_sync_to_project.sql` contains steps 1–15 (and the payment migrations) plus a guarded cleanup, in this order, and is safe to rerun. Paste it into SQL Editor after taking a backup; its last result must show `OK` on every row.
 

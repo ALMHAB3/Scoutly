@@ -366,6 +366,75 @@ class PostgresMigrationIntegrationTest {
         jdbc.update("DELETE FROM announcement_images");
     }
 
+    @Test
+    void accountAndPartnerPhotosAreKeptInTheDatabase(
+            @org.junit.jupiter.api.io.TempDir java.nio.file.Path disk,
+            @Autowired org.springframework.beans.factory.ObjectProvider<
+                    org.springframework.transaction.PlatformTransactionManager> managers)
+            throws Exception {
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 1, 2, 3, 4};
+        var photo = new org.springframework.mock.web.MockMultipartFile(
+                "photo", "a.png", "image/png", png);
+
+        // Signing up with a photo, then replacing it.
+        String email = "photo-" + UUID.randomUUID() + "@example.invalid";
+        String signUp = http.perform(multipart("/api/auth/register").file(photo)
+                .param("name", "Photo Test").param("email", email).param("phone", "0910000000")
+                .param("password", "long-enough-1").param("password_confirmation", "long-enough-1"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String first = java.net.URI.create(json.readTree(signUp).path("user")
+                .path("photo_url").asText()).getPath();
+        http.perform(get(first)).andExpect(status().isOk())
+                .andExpect(content().contentType("image/png")).andExpect(content().bytes(png));
+        String changed = http.perform(multipart("/api/profile").file(photo)
+                .param("name", "Photo Test").param("phone", "0910000000")
+                .header("Authorization", "Bearer " + json.readTree(signUp).path("token").asText()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String second = java.net.URI.create(json.readTree(changed).path("user")
+                .path("photo_url").asText()).getPath();
+        http.perform(get(second)).andExpect(status().isOk());
+        http.perform(get(first)).andExpect(status().isNotFound());
+
+        // Someone else's photo cannot be removed under the runtime role.
+        var transaction = new org.springframework.transaction.support.TransactionTemplate(
+                managers.getObject());
+        assertEquals(0, transaction.<Integer>execute(status -> {
+            jdbc.execute("SET LOCAL ROLE zentrip_api_runtime");
+            jdbc.queryForObject("SELECT set_config('app.user_id', ?, true)",
+                    String.class, Long.toString(userId));
+            return jdbc.update("DELETE FROM uploaded_images");
+        }));
+
+        // A partner's car photo.
+        Long partnerId = jdbc.queryForObject("INSERT INTO partners (name, slug, service_type, status)"
+                + " VALUES ('Photo cars', ?, 'car', 'active') RETURNING id", Long.class,
+                "photo-cars-" + userId);
+        jdbc.update("UPDATE users SET role = 'partner', partner_id = ? WHERE id = ?",
+                partnerId, userId);
+        String car = http.perform(multipart("/api/partner/car-images")
+                .file(new org.springframework.mock.web.MockMultipartFile(
+                        "image", "car.png", "image/png", png))
+                .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        http.perform(get(java.net.URI.create(json.readTree(car).path("image_url").asText())
+                .getPath())).andExpect(status().isOk()).andExpect(content().bytes(png));
+
+        // Older files are copied under the same name; other files are left alone.
+        String old = UUID.randomUUID() + ".png";
+        String broken = UUID.randomUUID() + ".jpg";
+        java.nio.file.Files.write(disk.resolve(old), png);
+        java.nio.file.Files.write(disk.resolve(broken), new byte[] {1, 2, 3});
+        java.nio.file.Files.write(disk.resolve("notes.txt"), new byte[] {1});
+        ProfilePhotoStorage storage = new ProfilePhotoStorage(disk.toString(), jdbc, managers);
+        storage.copyFilesToDatabase();
+        storage.copyFilesToDatabase();
+        http.perform(get("/uploads/" + old)).andExpect(status().isOk())
+                .andExpect(content().bytes(png));
+        http.perform(get("/uploads/" + broken)).andExpect(status().isNotFound());
+        assertTrue(java.nio.file.Files.exists(disk.resolve(old)));
+        jdbc.update("DELETE FROM uploaded_images");
+    }
+
     private long announce(Map<String, Object> body) throws Exception {
         return json.readTree(http.perform(post("/api/admin/announcements")
                 .header("Authorization", "Bearer " + token).contentType("application/json")
