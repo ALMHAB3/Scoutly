@@ -173,6 +173,9 @@ for run in 1 2; do
   psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
     -f backend/src/main/resources/migrations/20261226_announcements.sql \
     > "$cluster/announcements-migration-$run.log"
+  psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
+    -f backend/src/main/resources/migrations/20261227_uploaded_images.sql \
+    > "$cluster/uploaded-images-migration-$run.log"
 done
 psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test <<'SQL'
 DO $$
@@ -180,8 +183,8 @@ DECLARE
     table_name TEXT;
     role_name TEXT;
 BEGIN
-    IF (SELECT COUNT(*) FROM public.schema_migrations) <> 19 THEN
-        RAISE EXCEPTION 'Expected all 19 SQL migrations to be tracked';
+    IF (SELECT COUNT(*) FROM public.schema_migrations) <> 20 THEN
+        RAISE EXCEPTION 'Expected all 20 SQL migrations to be tracked';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_attribute
                    WHERE attrelid = to_regclass('public.ai_chat_messages')
@@ -198,6 +201,12 @@ BEGIN
        OR has_table_privilege('authenticated', 'public.announcements', 'SELECT')
        OR has_table_privilege('anon', 'public.announcement_images', 'SELECT') THEN
         RAISE EXCEPTION 'announcements must only be reachable through the API role';
+    END IF;
+    IF NOT (SELECT relrowsecurity FROM pg_class
+            WHERE oid = to_regclass('public.uploaded_images'))
+       OR has_table_privilege('anon', 'public.uploaded_images', 'SELECT')
+       OR has_table_privilege('authenticated', 'public.uploaded_images', 'SELECT') THEN
+        RAISE EXCEPTION 'uploaded_images must only be reachable through the API role';
     END IF;
     FOREACH role_name IN ARRAY ARRAY['anon', 'authenticated'] LOOP
         IF has_table_privilege(role_name, 'public.visa_applications', 'SELECT')
