@@ -2,7 +2,6 @@ package com.scoutly.api;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.sql.SQLException;
 import java.text.Normalizer;
@@ -146,10 +145,10 @@ public class LandmarkCatalogService {
                     value(request, "area_kind", "search"),
                     value(request, "query", value(request, "city", "")),
                     value(request, "lang", "en"),
-                    number(request.get("south")),
-                    number(request.get("west")),
-                    number(request.get("north")),
-                    number(request.get("east")),
+                    ProviderValues.number(request.get("south")),
+                    ProviderValues.number(request.get("west")),
+                    ProviderValues.number(request.get("north")),
+                    ProviderValues.number(request.get("east")),
                     json(request),
                     json(response));
         } catch (DataAccessException exception) {
@@ -449,8 +448,8 @@ public class LandmarkCatalogService {
                     .toLowerCase(Locale.ROOT);
             String providerId = value(place, "xid", value(place, "id", ""));
             String name = value(place, "name_en", value(place, "name", ""));
-            Double latitude = number(place.get("latitude"));
-            Double longitude = number(place.get("longitude"));
+            Double latitude = ProviderValues.number(place.get("latitude"));
+            Double longitude = ProviderValues.number(place.get("longitude"));
             if (!normalizedSource.equals(recordSource)
                     || !PROVIDER_ID.matcher(providerId).matches()
                     || name.isBlank() || name.length() > 500
@@ -473,8 +472,8 @@ public class LandmarkCatalogService {
         Map<String, Object> incoming = new LinkedHashMap<>(input);
         String xid = value(incoming, "xid", value(incoming, "id", ""));
         String provider = value(incoming, "source_provider", "opentripmap");
-        Double latitude = number(incoming.get("latitude"));
-        Double longitude = number(incoming.get("longitude"));
+        Double latitude = ProviderValues.number(incoming.get("latitude"));
+        Double longitude = ProviderValues.number(incoming.get("longitude"));
         if (!"opentripmap".equals(provider) || !PROVIDER_ID.matcher(xid).matches()
                 || latitude == null || longitude == null
                 || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
@@ -642,7 +641,7 @@ public class LandmarkCatalogService {
                     CatalogPlace place = catalogPlace(row);
                     double distance = distanceMeters(
                             latitude, longitude,
-                            number(row.get("latitude")), number(row.get("longitude")));
+                            ProviderValues.number(row.get("latitude")), ProviderValues.number(row.get("longitude")));
                     return new NearbyPlace(place, distance);
                 })
                 .filter(place -> place.distanceMeters() <= NEARBY_CANDIDATE_METERS)
@@ -689,7 +688,7 @@ public class LandmarkCatalogService {
                 """,
                 sourceId.toString(), canonical.id().toString(), provider, xid,
                 value(source, "wikidata_id", ""),
-                number(source.get("latitude")), number(source.get("longitude")),
+                ProviderValues.number(source.get("latitude")), ProviderValues.number(source.get("longitude")),
                 value(source, "category", "landmark"), intValue(source.get("rating")),
                 value(source, "city", ""), value(source, "country", ""),
                 value(source, "image_url", ""), json(names(source)),
@@ -745,8 +744,8 @@ public class LandmarkCatalogService {
                         "candidate_city", value(incoming, "city", ""),
                         "candidate_country", value(incoming, "country", ""),
                         "candidate_category", value(incoming, "category", ""),
-                        "candidate_latitude", number(incoming.get("latitude")),
-                        "candidate_longitude", number(incoming.get("longitude")),
+                        "candidate_latitude", ProviderValues.number(incoming.get("latitude")),
+                        "candidate_longitude", ProviderValues.number(incoming.get("longitude")),
                         "reason", confidence == null
                                 ? "verifier_unavailable_or_failed" : "verifier_decision")),
                 status);
@@ -921,20 +920,8 @@ public class LandmarkCatalogService {
         return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
-    private static Double number(Object value) {
-        if (value instanceof Number number) return number.doubleValue();
-        if (value instanceof String string) {
-            try {
-                return Double.parseDouble(string);
-            } catch (NumberFormatException ignored) {
-                return null;
-            }
-        }
-        return null;
-    }
-
     private static int intValue(Object value) {
-        Double parsed = number(value);
+        Double parsed = ProviderValues.number(value);
         return parsed == null ? 0 : Math.max(0, Math.min(3, parsed.intValue()));
     }
 

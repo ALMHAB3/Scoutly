@@ -1,6 +1,5 @@
 package com.scoutly.api;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -637,7 +636,7 @@ public class AdminController {
     @GetMapping("/offers")
     public Map<String, Object> offers(HttpServletRequest request) {
         requireAdminId(request);
-        boolean flightLinkSchemaReady = hasOfferFlightLinkColumn();
+        boolean flightLinkSchemaReady = OfferSchema.hasFlightLinkColumn(jdbc);
         String linkedFlightColumn = flightLinkSchemaReady
                 ? "o.flight_listing_id" : "NULL::BIGINT";
         String flightJoin = flightLinkSchemaReady
@@ -703,7 +702,7 @@ public class AdminController {
         ResponseEntity<Map<String, Object>> itineraryConflict =
                 itineraryMigrationConflict(offer);
         if (itineraryConflict != null) return itineraryConflict;
-        if (!hasOfferFlightLinkColumn()) {
+        if (!OfferSchema.hasFlightLinkColumn(jdbc)) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("message", OFFER_FLIGHT_MIGRATION_REQUIRED));
         }
@@ -792,7 +791,7 @@ public class AdminController {
         ResponseEntity<Map<String, Object>> itineraryConflict =
                 itineraryMigrationConflict(offer);
         if (itineraryConflict != null) return itineraryConflict;
-        if (!hasOfferFlightLinkColumn()) {
+        if (!OfferSchema.hasFlightLinkColumn(jdbc)) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("message", OFFER_FLIGHT_MIGRATION_REQUIRED));
         }
@@ -1536,19 +1535,6 @@ public class AdminController {
     private boolean catalogItemExists(String query, String id) {
         Integer count = jdbc.queryForObject(query, Integer.class, id);
         return count != null && count > 0;
-    }
-
-    private boolean hasOfferFlightLinkColumn() {
-        Boolean exists = jdbc.queryForObject("""
-                SELECT EXISTS (
-                    SELECT 1
-                    FROM pg_attribute
-                    WHERE attrelid = to_regclass('public.offers')
-                      AND attname = 'flight_listing_id'
-                      AND NOT attisdropped
-                )
-                """, Boolean.class);
-        return Boolean.TRUE.equals(exists);
     }
 
     private boolean hasOfferArabicColumns() {

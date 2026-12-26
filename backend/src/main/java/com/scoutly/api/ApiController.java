@@ -7,7 +7,6 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.text.Normalizer;
 import java.sql.PreparedStatement;
-import java.sql.Statement;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
@@ -38,7 +37,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.BadSqlGrammarException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.PreparedStatementCreator;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -770,7 +768,7 @@ public class ApiController {
 
     @GetMapping("/offers")
     public Map<String, Object> offers() {
-        boolean flightLinkSchemaReady = hasOfferFlightLinkColumn();
+        boolean flightLinkSchemaReady = OfferSchema.hasFlightLinkColumn(jdbc);
         String linkedFlightColumn = flightLinkSchemaReady
                 ? "o.flight_listing_id" : "NULL::BIGINT";
         String flightJoin = flightLinkSchemaReady
@@ -2438,7 +2436,7 @@ public class ApiController {
     }
 
     private Map<String, Object> packageOfferForFlight(String offerId, long flightId) {
-        if (!hasOfferFlightLinkColumn()) {
+        if (!OfferSchema.hasFlightLinkColumn(jdbc)) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "Apply migration 20261107_offer_flight_link.sql before booking a linked offer");
@@ -2462,19 +2460,6 @@ public class ApiController {
                     "The selected flight is not linked to this offer");
         }
         return offer;
-    }
-
-    private boolean hasOfferFlightLinkColumn() {
-        Boolean exists = jdbc.queryForObject("""
-                SELECT EXISTS (
-                    SELECT 1
-                    FROM pg_attribute
-                    WHERE attrelid = to_regclass('public.offers')
-                      AND attname = 'flight_listing_id'
-                      AND NOT attisdropped
-                )
-                """, Boolean.class);
-        return Boolean.TRUE.equals(exists);
     }
 
     private ResponseEntity<?> existingSeatConfirmation(
