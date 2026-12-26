@@ -2511,7 +2511,8 @@ public class ApiController {
                         "seats", seats,
                         "total_price", decimal(existing.get("price")),
                         "extras", existingExtras instanceof List<?> ? existingExtras : List.of()),
-                "trip", tripRow(existingTripId)));
+                "trip", tripRow(existingTripId),
+                "trip_id", existingTripId));
     }
 
     private Map<String, Object> flightListing(long flightId, boolean lock) {
@@ -2883,6 +2884,12 @@ public class ApiController {
             jdbc.update(
                     "DELETE FROM flight_seat_holds WHERE trip_id = ? AND status = 'confirmed'",
                     id);
+            // An offer package is a trip plus a booking for the stay.
+            jdbc.update("""
+                    UPDATE bookings SET status = 'cancelled', updated_at = NOW()
+                    WHERE trip_id = ? AND user_id = ? AND type = 'package'
+                      AND LOWER(status) NOT IN ('cancelled', 'completed')
+                    """, id, userId);
         }
 
         return Map.of(
@@ -3131,7 +3138,12 @@ public class ApiController {
                     ON b.id::text = item ->> 'booking_id' AND b.user_id = p.user_id
                        AND LOWER(b.status) <> 'completed' AND b.id <> p.id
                 WHERE p.id = ? AND p.user_id = ?
-                """, packageBookingId, userId);
+                UNION ALL
+                SELECT t.id, NULL
+                FROM bookings p
+                JOIN trips t ON t.id = p.trip_id AND t.user_id = p.user_id
+                WHERE p.id = ? AND p.user_id = ? AND LOWER(t.status) <> 'completed'
+                """, packageBookingId, userId, packageBookingId, userId);
         for (Map<String, Object> item : items) {
             if (item.get("trip_id") != null) cancelTrip(number(item.get("trip_id")), userId);
             if (item.get("booking_id") != null) {

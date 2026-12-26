@@ -785,8 +785,9 @@ public class LandmarkCatalogService {
                            AND to_regclass('public.landmark_merge_candidates') IS NOT NULL
                         """, Boolean.class));
             } catch (DataAccessException exception) {
-                schemaAvailable = false;
+                // Not remembered: one failed check must not turn the catalog off for good.
                 LOG.warn("Landmark database cache unavailable; live provider search remains enabled");
+                return false;
             }
             if (!schemaAvailable && missingSchemaLogged.compareAndSet(false, true)) {
                 LOG.warn("Landmark catalog migration is not installed; using live OpenTripMap results");

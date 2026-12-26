@@ -1481,6 +1481,19 @@ class PostgresMigrationIntegrationTest {
                 SELECT COUNT(*) FROM user_notifications
                 WHERE user_id = ? AND event_key = ? AND target_type = 'booking'
                 """, Integer.class, userId, "package-booking:" + packageBookingId));
+
+        // The trip and the stay are one purchase: cancelling either cancels both.
+        http.perform(delete("/api/trips/" + tripId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+        assertEquals("cancelled", jdbc.queryForObject(
+                "SELECT status FROM bookings WHERE id = ?", String.class, packageBookingId));
+        jdbc.update("UPDATE bookings SET status = 'upcoming' WHERE id = ?", packageBookingId);
+        jdbc.update("UPDATE trips SET status = 'upcoming' WHERE id = ?", tripId);
+        http.perform(delete("/api/bookings/" + packageBookingId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+        assertEquals("cancelled", jdbc.queryForObject(
+                "SELECT status FROM trips WHERE id = ?", String.class, tripId));
     }
 
     @Test

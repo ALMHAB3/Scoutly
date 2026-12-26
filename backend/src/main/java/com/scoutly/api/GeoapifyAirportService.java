@@ -20,6 +20,8 @@ import org.springframework.web.client.RestClientResponseException;
 @Service
 public class GeoapifyAirportService {
     private static final Logger LOG = LoggerFactory.getLogger(GeoapifyAirportService.class);
+    /** Short, because an unanswered lookup also ends up here. */
+    private static final Duration EMPTY_CACHE_TTL = Duration.ofMinutes(1);
     private static final Duration CACHE_TTL = Duration.ofMinutes(30);
     private static final int SEARCH_RADIUS_METERS = 50_000;
 
@@ -53,7 +55,7 @@ public class GeoapifyAirportService {
         try {
             GeocodedPlace geocoded = resolveLocation(query);
             if (geocoded == null) {
-                cache.put(cacheKey, new CacheEntry(List.of(), now.plus(CACHE_TTL)));
+                cache.put(cacheKey, new CacheEntry(List.of(), now.plus(EMPTY_CACHE_TTL)));
                 return List.of();
             }
             double latitude = geocoded.latitude();
