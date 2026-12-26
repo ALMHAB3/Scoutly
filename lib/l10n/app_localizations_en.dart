@@ -2661,6 +2661,149 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminOfferTemplateAdded => 'Added';
 
   @override
+  String get adminAnnouncements => 'Announcements';
+
+  @override
+  String get announcementAdd => 'Add announcement';
+
+  @override
+  String get announcementEdit => 'Edit announcement';
+
+  @override
+  String get announcementSave => 'Save announcement';
+
+  @override
+  String get announcementSaved => 'Announcement saved.';
+
+  @override
+  String get announcementDeleted => 'Announcement deleted.';
+
+  @override
+  String get announcementDeleteTitle => 'Delete this announcement?';
+
+  @override
+  String get announcementEmptyTitle => 'No announcements yet';
+
+  @override
+  String get announcementEmptyBody =>
+      'What you add here appears to customers on the home screen.';
+
+  @override
+  String get announcementStatusLive => 'Showing now';
+
+  @override
+  String get announcementStatusScheduled => 'Scheduled';
+
+  @override
+  String get announcementStatusEnded => 'Ended';
+
+  @override
+  String get announcementStatusHidden => 'Hidden';
+
+  @override
+  String get announcementTitleArabic => 'Title in Arabic';
+
+  @override
+  String get announcementTitleEnglish => 'Title in English';
+
+  @override
+  String get announcementTitleHint =>
+      'One language is enough; it is shown for both if the other is empty.';
+
+  @override
+  String get announcementBodyArabic => 'Text in Arabic (optional)';
+
+  @override
+  String get announcementBodyEnglish => 'Text in English (optional)';
+
+  @override
+  String get announcementImage => 'Picture (optional)';
+
+  @override
+  String get announcementImagePick => 'Choose a picture from your device';
+
+  @override
+  String get announcementImageReplace => 'Change picture';
+
+  @override
+  String get announcementImageRemove => 'Remove picture';
+
+  @override
+  String get announcementImageLink => 'Or a picture link';
+
+  @override
+  String get announcementImageFailed =>
+      'Could not open your pictures. Allow access to them, then try again.';
+
+  @override
+  String get announcementImageTooLarge =>
+      'The picture is too large. Choose one under 3 MB.';
+
+  @override
+  String get announcementImageHint =>
+      'Starts with https://. A wide picture works best.';
+
+  @override
+  String get announcementTarget => 'Announcement button';
+
+  @override
+  String get announcementTargetNone => 'No button';
+
+  @override
+  String get announcementTargetOffers => 'See offers';
+
+  @override
+  String get announcementTargetHotels => 'Find a hotel';
+
+  @override
+  String get announcementTargetCars => 'Rent a car';
+
+  @override
+  String get announcementTargetAttractions => 'Explore attractions';
+
+  @override
+  String get announcementTargetVisa => 'Apply for a visa';
+
+  @override
+  String get announcementTargetUrl => 'Open link';
+
+  @override
+  String get announcementLink => 'Link';
+
+  @override
+  String get announcementLinkInvalid =>
+      'Enter a full link starting with https://';
+
+  @override
+  String get announcementStartsOn => 'First day shown';
+
+  @override
+  String get announcementEndsOn => 'Last day shown';
+
+  @override
+  String get announcementNoLimit => 'No limit';
+
+  @override
+  String get announcementClearDate => 'Clear date';
+
+  @override
+  String get announcementDatesInvalid =>
+      'The last day must not be before the first day.';
+
+  @override
+  String get announcementOrder => 'Order';
+
+  @override
+  String get announcementOrderHint => 'The smallest number comes first.';
+
+  @override
+  String get announcementActive => 'Show to customers';
+
+  @override
+  String get announcementNotInstalled =>
+      'The announcement board is not set up in the database yet. Apply 20261226_announcements.sql first.';
+
+  @override
   String get adminAddOffer => 'Add offer';
 
   @override
@@ -4245,10 +4388,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorResetCodeInvalid => 'The reset code is invalid or expired.';
 
   @override
-  String get errorPhotoType => 'Choose a JPEG, PNG, or WebP profile photo.';
+  String get errorPhotoType => 'Choose a JPEG, PNG, or WebP photo.';
 
   @override
-  String get errorPhotoTooLarge => 'Profile photos must be 5 MB or smaller.';
+  String get errorPhotoTooLarge => 'Photos must be 5 MB or smaller.';
 
   @override
   String get errorWeatherUnavailable => 'Live weather data isn\'t available.';

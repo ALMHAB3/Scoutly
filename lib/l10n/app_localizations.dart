@@ -4948,6 +4948,276 @@ abstract class AppLocalizations {
   /// **'مضاف'**
   String get adminOfferTemplateAdded;
 
+  /// No description provided for @adminAnnouncements.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإعلانات'**
+  String get adminAnnouncements;
+
+  /// No description provided for @announcementAdd.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة إعلان'**
+  String get announcementAdd;
+
+  /// No description provided for @announcementEdit.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل الإعلان'**
+  String get announcementEdit;
+
+  /// No description provided for @announcementSave.
+  ///
+  /// In ar, this message translates to:
+  /// **'حفظ الإعلان'**
+  String get announcementSave;
+
+  /// No description provided for @announcementSaved.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم حفظ الإعلان.'**
+  String get announcementSaved;
+
+  /// No description provided for @announcementDeleted.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم حذف الإعلان.'**
+  String get announcementDeleted;
+
+  /// No description provided for @announcementDeleteTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'حذف هذا الإعلان؟'**
+  String get announcementDeleteTitle;
+
+  /// No description provided for @announcementEmptyTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد إعلانات بعد'**
+  String get announcementEmptyTitle;
+
+  /// No description provided for @announcementEmptyBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما تضيفه هنا يظهر للعملاء في الصفحة الرئيسية.'**
+  String get announcementEmptyBody;
+
+  /// No description provided for @announcementStatusLive.
+  ///
+  /// In ar, this message translates to:
+  /// **'ظاهر الآن'**
+  String get announcementStatusLive;
+
+  /// No description provided for @announcementStatusScheduled.
+  ///
+  /// In ar, this message translates to:
+  /// **'مجدول'**
+  String get announcementStatusScheduled;
+
+  /// No description provided for @announcementStatusEnded.
+  ///
+  /// In ar, this message translates to:
+  /// **'منتهٍ'**
+  String get announcementStatusEnded;
+
+  /// No description provided for @announcementStatusHidden.
+  ///
+  /// In ar, this message translates to:
+  /// **'مخفي'**
+  String get announcementStatusHidden;
+
+  /// No description provided for @announcementTitleArabic.
+  ///
+  /// In ar, this message translates to:
+  /// **'العنوان بالعربية'**
+  String get announcementTitleArabic;
+
+  /// No description provided for @announcementTitleEnglish.
+  ///
+  /// In ar, this message translates to:
+  /// **'العنوان بالإنجليزية'**
+  String get announcementTitleEnglish;
+
+  /// No description provided for @announcementTitleHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'يكفي عنوان بلغة واحدة، ويظهر للغتين إن تركت الأخرى فارغة.'**
+  String get announcementTitleHint;
+
+  /// No description provided for @announcementBodyArabic.
+  ///
+  /// In ar, this message translates to:
+  /// **'النص بالعربية (اختياري)'**
+  String get announcementBodyArabic;
+
+  /// No description provided for @announcementBodyEnglish.
+  ///
+  /// In ar, this message translates to:
+  /// **'النص بالإنجليزية (اختياري)'**
+  String get announcementBodyEnglish;
+
+  /// No description provided for @announcementImage.
+  ///
+  /// In ar, this message translates to:
+  /// **'صورة الإعلان (اختيارية)'**
+  String get announcementImage;
+
+  /// No description provided for @announcementImagePick.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر صورة من جهازك'**
+  String get announcementImagePick;
+
+  /// No description provided for @announcementImageReplace.
+  ///
+  /// In ar, this message translates to:
+  /// **'غيّر الصورة'**
+  String get announcementImageReplace;
+
+  /// No description provided for @announcementImageRemove.
+  ///
+  /// In ar, this message translates to:
+  /// **'إزالة الصورة'**
+  String get announcementImageRemove;
+
+  /// No description provided for @announcementImageLink.
+  ///
+  /// In ar, this message translates to:
+  /// **'أو رابط صورة'**
+  String get announcementImageLink;
+
+  /// No description provided for @announcementImageFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر فتح الصور. اسمح للتطبيق بالوصول إليها ثم حاول مجددًا.'**
+  String get announcementImageFailed;
+
+  /// No description provided for @announcementImageTooLarge.
+  ///
+  /// In ar, this message translates to:
+  /// **'الصورة كبيرة. اختر صورة أصغر من 3 ميغابايت.'**
+  String get announcementImageTooLarge;
+
+  /// No description provided for @announcementImageHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'يبدأ بـ https://، والأفضل صورة عريضة.'**
+  String get announcementImageHint;
+
+  /// No description provided for @announcementTarget.
+  ///
+  /// In ar, this message translates to:
+  /// **'زر الإعلان'**
+  String get announcementTarget;
+
+  /// No description provided for @announcementTargetNone.
+  ///
+  /// In ar, this message translates to:
+  /// **'بدون زر'**
+  String get announcementTargetNone;
+
+  /// No description provided for @announcementTargetOffers.
+  ///
+  /// In ar, this message translates to:
+  /// **'شاهد العروض'**
+  String get announcementTargetOffers;
+
+  /// No description provided for @announcementTargetHotels.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابحث عن فندق'**
+  String get announcementTargetHotels;
+
+  /// No description provided for @announcementTargetCars.
+  ///
+  /// In ar, this message translates to:
+  /// **'استأجر سيارة'**
+  String get announcementTargetCars;
+
+  /// No description provided for @announcementTargetAttractions.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتشف المعالم'**
+  String get announcementTargetAttractions;
+
+  /// No description provided for @announcementTargetVisa.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلب تأشيرة'**
+  String get announcementTargetVisa;
+
+  /// No description provided for @announcementTargetUrl.
+  ///
+  /// In ar, this message translates to:
+  /// **'افتح الرابط'**
+  String get announcementTargetUrl;
+
+  /// No description provided for @announcementLink.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرابط'**
+  String get announcementLink;
+
+  /// No description provided for @announcementLinkInvalid.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب رابطًا كاملًا يبدأ بـ https://'**
+  String get announcementLinkInvalid;
+
+  /// No description provided for @announcementStartsOn.
+  ///
+  /// In ar, this message translates to:
+  /// **'أول يوم للعرض'**
+  String get announcementStartsOn;
+
+  /// No description provided for @announcementEndsOn.
+  ///
+  /// In ar, this message translates to:
+  /// **'آخر يوم للعرض'**
+  String get announcementEndsOn;
+
+  /// No description provided for @announcementNoLimit.
+  ///
+  /// In ar, this message translates to:
+  /// **'بدون تحديد'**
+  String get announcementNoLimit;
+
+  /// No description provided for @announcementClearDate.
+  ///
+  /// In ar, this message translates to:
+  /// **'إزالة التاريخ'**
+  String get announcementClearDate;
+
+  /// No description provided for @announcementDatesInvalid.
+  ///
+  /// In ar, this message translates to:
+  /// **'آخر يوم يجب ألا يسبق أول يوم.'**
+  String get announcementDatesInvalid;
+
+  /// No description provided for @announcementOrder.
+  ///
+  /// In ar, this message translates to:
+  /// **'الترتيب'**
+  String get announcementOrder;
+
+  /// No description provided for @announcementOrderHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرقم الأصغر يظهر أولًا.'**
+  String get announcementOrderHint;
+
+  /// No description provided for @announcementActive.
+  ///
+  /// In ar, this message translates to:
+  /// **'إظهار الإعلان للعملاء'**
+  String get announcementActive;
+
+  /// No description provided for @announcementNotInstalled.
+  ///
+  /// In ar, this message translates to:
+  /// **'لوحة الإعلانات غير مفعّلة في قاعدة البيانات بعد. طبّق الملف 20261226_announcements.sql أولًا.'**
+  String get announcementNotInstalled;
+
   /// No description provided for @adminAddOffer.
   ///
   /// In ar, this message translates to:
@@ -7843,13 +8113,13 @@ abstract class AppLocalizations {
   /// No description provided for @errorPhotoType.
   ///
   /// In ar, this message translates to:
-  /// **'اختر صورة شخصية بصيغة JPEG أو PNG أو WebP.'**
+  /// **'اختر صورة بصيغة JPEG أو PNG أو WebP.'**
   String get errorPhotoType;
 
   /// No description provided for @errorPhotoTooLarge.
   ///
   /// In ar, this message translates to:
-  /// **'يجب ألا يتجاوز حجم الصورة الشخصية 5 ميغابايت.'**
+  /// **'يجب ألا يتجاوز حجم الصورة 5 ميغابايت.'**
   String get errorPhotoTooLarge;
 
   /// No description provided for @errorWeatherUnavailable.

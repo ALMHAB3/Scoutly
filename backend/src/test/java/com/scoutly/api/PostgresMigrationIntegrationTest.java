@@ -292,6 +292,88 @@ class PostgresMigrationIntegrationTest {
     }
 
     @Test
+    void announcementsAreManagedByAdminsAndOnlyCurrentOnesAreShown() throws Exception {
+        java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.of("Africa/Tripoli"));
+        String content = json.writeValueAsString(Map.of("title_ar", "إعلان"));
+        http.perform(post("/api/admin/announcements").header("Authorization", "Bearer " + token)
+                .contentType("application/json").content(content)).andExpect(status().isForbidden());
+
+        jdbc.update("UPDATE users SET role = 'admin' WHERE id = ?", userId);
+        long live = announce(Map.of("title_ar", "ساري", "target", "offers",
+                "starts_on", today.toString(), "ends_on", today.toString()));
+        announce(Map.of("title", "Ended", "ends_on", today.minusDays(1).toString()));
+        announce(Map.of("title", "Later", "starts_on", today.plusDays(1).toString()));
+        announce(Map.of("title", "Hidden", "is_active", false));
+
+        http.perform(get("/api/announcements")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.announcements.length()").value(1))
+                .andExpect(jsonPath("$.announcements[0].title_ar").value("ساري"))
+                .andExpect(jsonPath("$.announcements[0].ends_on").value(today.toString()));
+        http.perform(get("/api/admin/announcements").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.announcements[*].status", org.hamcrest.Matchers.contains(
+                        "hidden", "scheduled", "ended", "live")));
+
+        http.perform(put("/api/admin/announcements/" + live)
+                .header("Authorization", "Bearer " + token).contentType("application/json")
+                .content(json.writeValueAsString(Map.of("title", "Site", "target", "url",
+                        "link_url", "https://example.com/a"))))
+                .andExpect(status().isOk());
+        http.perform(get("/api/announcements"))
+                .andExpect(jsonPath("$.announcements[0].link_url").value("https://example.com/a"));
+        for (int expected : new int[]{204, 404}) {
+            http.perform(delete("/api/admin/announcements/" + live)
+                    .header("Authorization", "Bearer " + token)).andExpect(status().is(expected));
+        }
+        http.perform(get("/api/announcements"))
+                .andExpect(jsonPath("$.announcements.length()").value(0));
+        jdbc.update("DELETE FROM announcements");
+    }
+
+    @Test
+    void anUploadedAnnouncementPictureIsStoredAndPublic() throws Exception {
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 1, 2, 3, 4};
+        var upload = new org.springframework.mock.web.MockMultipartFile(
+                "image", "a.png", "image/png", png);
+        http.perform(multipart("/api/admin/announcement-images").file(upload)
+                .header("Authorization", "Bearer " + token)).andExpect(status().isForbidden());
+        jdbc.update("UPDATE users SET role = 'admin' WHERE id = ?", userId);
+        String[] urls = new String[2];
+        for (int i = 0; i < 2; i++) {
+            urls[i] = json.readTree(http.perform(multipart("/api/admin/announcement-images")
+                    .file(upload).header("Authorization", "Bearer " + token))
+                    .andExpect(status().isCreated()).andReturn().getResponse()
+                    .getContentAsString()).path("image_url").asText();
+        }
+        http.perform(multipart("/api/admin/announcement-images")
+                .file(new org.springframework.mock.web.MockMultipartFile(
+                        "image", "a.png", "image/png", "<svg onload=x>".getBytes()))
+                .header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnprocessableEntity());
+        announce(Map.of("title", "With picture", "image_url", urls[0]));
+        http.perform(get(urls[0])).andExpect(status().isOk())
+                .andExpect(content().contentType("image/png")).andExpect(content().bytes(png))
+                .andExpect(header().string("Cache-Control",
+                        org.hamcrest.Matchers.containsString("immutable")));
+
+        // The next upload clears old pictures no announcement uses.
+        jdbc.update("UPDATE announcement_images SET created_at = NOW() - INTERVAL '2 days'");
+        http.perform(multipart("/api/admin/announcement-images").file(upload)
+                .header("Authorization", "Bearer " + token)).andExpect(status().isCreated());
+        http.perform(get(urls[0])).andExpect(status().isOk());
+        http.perform(get(urls[1])).andExpect(status().isNotFound());
+        jdbc.update("DELETE FROM announcements");
+        jdbc.update("DELETE FROM announcement_images");
+    }
+
+    private long announce(Map<String, Object> body) throws Exception {
+        return json.readTree(http.perform(post("/api/admin/announcements")
+                .header("Authorization", "Bearer " + token).contentType("application/json")
+                .content(json.writeValueAsString(body))).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString()).path("id").asLong();
+    }
+
+    @Test
     void adminPartnerChangesCanBeReversedWithoutDeletingTheirHistory() throws Exception {
         jdbc.update("UPDATE users SET role = 'admin' WHERE id = ?", userId);
         String ownerToken = UUID.randomUUID().toString();

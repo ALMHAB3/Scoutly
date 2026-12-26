@@ -10,6 +10,7 @@ import '../../../../global_widgets/currency_amount_text.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/admin_dashboard_model.dart';
 import '../../../../routes/app_routes.dart';
+import 'admin_announcements.dart';
 import 'admin_catalog_management.dart';
 import 'admin_partners_management.dart';
 import '../../../visa/presentation/screens/admin_visa_screen.dart';
@@ -43,6 +44,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   String _customerQuery = '';
   final _partnersKey = GlobalKey<AdminPartnersManagementState>();
   final _catalogKey = GlobalKey<AdminCatalogManagementState>();
+  final _announcementsKey = GlobalKey<AdminAnnouncementsState>();
   AdminCatalogKind _catalogKind = AdminCatalogKind.offers;
 
   @override
@@ -152,8 +154,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       final state = _partnersKey.currentState;
       if (state != null) await state.reload();
     } else if (_section == _AdminSection.offers) {
-      final state = _catalogKey.currentState;
-      if (state != null) await state.reload();
+      await _catalogKey.currentState?.reload();
+      await _announcementsKey.currentState?.reload();
     }
   }
 
@@ -459,33 +461,44 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
                         child: Align(
                           alignment: AlignmentDirectional.centerStart,
-                          child: SegmentedButton<AdminCatalogKind>(
-                            segments: [
-                              ButtonSegment(
-                                value: AdminCatalogKind.monuments,
-                                icon: const Icon(Icons.place_outlined),
-                                label: Text(
-                                    AppLocalizations.of(context).adminPlaces),
-                              ),
-                              ButtonSegment(
-                                value: AdminCatalogKind.offers,
-                                icon: const Icon(Icons.local_offer_outlined),
-                                label: Text(
-                                    AppLocalizations.of(context).adminOffers),
-                              ),
-                            ],
-                            selected: {_catalogKind},
-                            onSelectionChanged: (selection) {
-                              setState(() => _catalogKind = selection.first);
-                            },
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: SegmentedButton<AdminCatalogKind>(
+                              segments: [
+                                ButtonSegment(
+                                  value: AdminCatalogKind.monuments,
+                                  icon: const Icon(Icons.place_outlined),
+                                  label: Text(
+                                      AppLocalizations.of(context).adminPlaces),
+                                ),
+                                ButtonSegment(
+                                  value: AdminCatalogKind.offers,
+                                  icon: const Icon(Icons.local_offer_outlined),
+                                  label: Text(
+                                      AppLocalizations.of(context).adminOffers),
+                                ),
+                                ButtonSegment(
+                                  value: AdminCatalogKind.announcements,
+                                  icon: const Icon(Icons.campaign_outlined),
+                                  label: Text(AppLocalizations.of(context)
+                                      .adminAnnouncements),
+                                ),
+                              ],
+                              selected: {_catalogKind},
+                              onSelectionChanged: (selection) {
+                                setState(() => _catalogKind = selection.first);
+                              },
+                            ),
                           ),
                         ),
                       ),
                       Expanded(
-                        child: AdminCatalogManagement(
-                          key: _catalogKey,
-                          kind: _catalogKind,
-                        ),
+                        child: _catalogKind == AdminCatalogKind.announcements
+                            ? AdminAnnouncements(key: _announcementsKey)
+                            : AdminCatalogManagement(
+                                key: _catalogKey,
+                                kind: _catalogKind,
+                              ),
                       ),
                     ],
                   ),

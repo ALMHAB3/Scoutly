@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'secure_token_store.dart';
 import 'secure_local_store.dart';
 
+import '../../models/announcement_model.dart';
 import '../../models/payment_method_option.dart';
 import '../../models/payment_session.dart';
 import '../../models/payment_attempt_receipt.dart';
@@ -1399,6 +1400,56 @@ class ApiService {
   Future<ApiResult<void>> deleteAdminOffer(String id) {
     return _request(() async {
       await _dio.delete('/admin/offers/$id');
+    });
+  }
+
+  /// What the home screen's announcement board shows now.
+  Future<ApiResult<List<Announcement>>> getAnnouncements() =>
+      _announcements('/announcements');
+
+  Future<ApiResult<List<Announcement>>> getAdminAnnouncements() =>
+      _announcements('/admin/announcements');
+
+  Future<ApiResult<List<Announcement>>> _announcements(String path) {
+    return _request(() async {
+      final response = await _dio.get(path);
+      return (response.data['announcements'] as List)
+          .map((item) => Announcement.fromJson(item as Map<String, dynamic>))
+          .toList();
+    });
+  }
+
+  /// Adds the announcement, or replaces the one with its id.
+  Future<ApiResult<void>> saveAdminAnnouncement(Announcement announcement) {
+    return _request(() async {
+      final data = announcement.toJson();
+      if (announcement.id.isEmpty) {
+        await _dio.post('/admin/announcements', data: data);
+      } else {
+        await _dio.put('/admin/announcements/${announcement.id}', data: data);
+      }
+    });
+  }
+
+  /// Stores a picture for an announcement; returns its address on the server.
+  Future<ApiResult<String>> uploadAnnouncementImage(XFile photo) {
+    return _request(() async {
+      final response = await _dio.post(
+        '/admin/announcement-images',
+        data: FormData.fromMap({'image': await _profilePhotoPart(photo)}),
+      );
+      return response.data['image_url'] as String;
+    });
+  }
+
+  /// A full link for an address on our server (`/api/...`); others unchanged.
+  static String absoluteUrl(String url) => url.startsWith('/')
+      ? Uri.base.resolve(baseUrl).resolve(url).toString()
+      : url;
+
+  Future<ApiResult<void>> deleteAdminAnnouncement(String id) {
+    return _request(() async {
+      await _dio.delete('/admin/announcements/$id');
     });
   }
 
@@ -2945,6 +2996,9 @@ String? serverErrorText(String message, AppLocalizations l10n) =>
       'BOOKING_SCHEDULE_CONFLICT' => l10n.bookingScheduleConflict,
       'FLIGHT_SCHEDULE_CONFLICT' => l10n.flightScheduleConflict,
       'The code is invalid or expired.' => l10n.errorResetCodeInvalid,
+      'ANNOUNCEMENTS_NOT_INSTALLED' => l10n.announcementNotInstalled,
+      'ANNOUNCEMENT_IMAGE_TOO_LARGE' => l10n.announcementImageTooLarge,
+      'ANNOUNCEMENT_IMAGE_TYPE' => l10n.errorPhotoType,
       'USERNAME_TAKEN' => l10n.usernameTaken,
       'USERNAME_INVALID' => l10n.usernameRules,
       'USERNAME_UNAVAILABLE' => l10n.usernameUnavailable,

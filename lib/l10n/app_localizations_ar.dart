@@ -2657,6 +2657,146 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adminOfferTemplateAdded => 'مضاف';
 
   @override
+  String get adminAnnouncements => 'الإعلانات';
+
+  @override
+  String get announcementAdd => 'إضافة إعلان';
+
+  @override
+  String get announcementEdit => 'تعديل الإعلان';
+
+  @override
+  String get announcementSave => 'حفظ الإعلان';
+
+  @override
+  String get announcementSaved => 'تم حفظ الإعلان.';
+
+  @override
+  String get announcementDeleted => 'تم حذف الإعلان.';
+
+  @override
+  String get announcementDeleteTitle => 'حذف هذا الإعلان؟';
+
+  @override
+  String get announcementEmptyTitle => 'لا توجد إعلانات بعد';
+
+  @override
+  String get announcementEmptyBody =>
+      'ما تضيفه هنا يظهر للعملاء في الصفحة الرئيسية.';
+
+  @override
+  String get announcementStatusLive => 'ظاهر الآن';
+
+  @override
+  String get announcementStatusScheduled => 'مجدول';
+
+  @override
+  String get announcementStatusEnded => 'منتهٍ';
+
+  @override
+  String get announcementStatusHidden => 'مخفي';
+
+  @override
+  String get announcementTitleArabic => 'العنوان بالعربية';
+
+  @override
+  String get announcementTitleEnglish => 'العنوان بالإنجليزية';
+
+  @override
+  String get announcementTitleHint =>
+      'يكفي عنوان بلغة واحدة، ويظهر للغتين إن تركت الأخرى فارغة.';
+
+  @override
+  String get announcementBodyArabic => 'النص بالعربية (اختياري)';
+
+  @override
+  String get announcementBodyEnglish => 'النص بالإنجليزية (اختياري)';
+
+  @override
+  String get announcementImage => 'صورة الإعلان (اختيارية)';
+
+  @override
+  String get announcementImagePick => 'اختر صورة من جهازك';
+
+  @override
+  String get announcementImageReplace => 'غيّر الصورة';
+
+  @override
+  String get announcementImageRemove => 'إزالة الصورة';
+
+  @override
+  String get announcementImageLink => 'أو رابط صورة';
+
+  @override
+  String get announcementImageFailed =>
+      'تعذر فتح الصور. اسمح للتطبيق بالوصول إليها ثم حاول مجددًا.';
+
+  @override
+  String get announcementImageTooLarge =>
+      'الصورة كبيرة. اختر صورة أصغر من 3 ميغابايت.';
+
+  @override
+  String get announcementImageHint => 'يبدأ بـ https://، والأفضل صورة عريضة.';
+
+  @override
+  String get announcementTarget => 'زر الإعلان';
+
+  @override
+  String get announcementTargetNone => 'بدون زر';
+
+  @override
+  String get announcementTargetOffers => 'شاهد العروض';
+
+  @override
+  String get announcementTargetHotels => 'ابحث عن فندق';
+
+  @override
+  String get announcementTargetCars => 'استأجر سيارة';
+
+  @override
+  String get announcementTargetAttractions => 'اكتشف المعالم';
+
+  @override
+  String get announcementTargetVisa => 'طلب تأشيرة';
+
+  @override
+  String get announcementTargetUrl => 'افتح الرابط';
+
+  @override
+  String get announcementLink => 'الرابط';
+
+  @override
+  String get announcementLinkInvalid => 'اكتب رابطًا كاملًا يبدأ بـ https://';
+
+  @override
+  String get announcementStartsOn => 'أول يوم للعرض';
+
+  @override
+  String get announcementEndsOn => 'آخر يوم للعرض';
+
+  @override
+  String get announcementNoLimit => 'بدون تحديد';
+
+  @override
+  String get announcementClearDate => 'إزالة التاريخ';
+
+  @override
+  String get announcementDatesInvalid => 'آخر يوم يجب ألا يسبق أول يوم.';
+
+  @override
+  String get announcementOrder => 'الترتيب';
+
+  @override
+  String get announcementOrderHint => 'الرقم الأصغر يظهر أولًا.';
+
+  @override
+  String get announcementActive => 'إظهار الإعلان للعملاء';
+
+  @override
+  String get announcementNotInstalled =>
+      'لوحة الإعلانات غير مفعّلة في قاعدة البيانات بعد. طبّق الملف 20261226_announcements.sql أولًا.';
+
+  @override
   String get adminAddOffer => 'إضافة عرض';
 
   @override
@@ -4221,11 +4361,11 @@ class AppLocalizationsAr extends AppLocalizations {
       'رمز الاستعادة غير صحيح أو منتهي الصلاحية.';
 
   @override
-  String get errorPhotoType => 'اختر صورة شخصية بصيغة JPEG أو PNG أو WebP.';
+  String get errorPhotoType => 'اختر صورة بصيغة JPEG أو PNG أو WebP.';
 
   @override
   String get errorPhotoTooLarge =>
-      'يجب ألا يتجاوز حجم الصورة الشخصية 5 ميغابايت.';
+      'يجب ألا يتجاوز حجم الصورة 5 ميغابايت.';
 
   @override
   String get errorWeatherUnavailable => 'بيانات الطقس المباشرة غير متاحة.';
