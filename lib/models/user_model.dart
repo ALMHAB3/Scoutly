@@ -1,3 +1,5 @@
+import '../core/utils/json_values.dart';
+
 class UserModel {
   final int id;
   final String name;
@@ -27,39 +29,22 @@ class UserModel {
     this.token,
   });
 
-  static int _intFromDynamic(dynamic value, [int fallback = 0]) {
-    if (value == null) return fallback;
-    if (value is int) return value;
-    if (value is num) return value.toInt();
-    if (value is String) {
-      return int.tryParse(value) ?? double.tryParse(value)?.toInt() ?? fallback;
-    }
-    return fallback;
-  }
-
-  static String _stringFromDynamic(dynamic value, [String fallback = '']) {
-    if (value == null) return fallback;
-    if (value is String) return value;
-    if (value is num || value is bool) return value.toString();
-    return value.toString();
-  }
-
   factory UserModel.fromJson(Map<String, dynamic> json) => UserModel(
-        id: _intFromDynamic(json['id']),
-        name: _stringFromDynamic(json['name']),
-        email: _stringFromDynamic(json['email']),
+        id: intFromDynamic(json['id']),
+        name: stringFromDynamic(json['name']),
+        email: stringFromDynamic(json['email']),
         username: json['username']?.toString(),
-        phone: _stringFromDynamic(json['phone']),
-        role: _stringFromDynamic(json['role'], 'customer'),
+        phone: stringFromDynamic(json['phone']),
+        role: stringFromDynamic(json['role'], 'customer'),
         partnerId: json['partner_id'] == null
             ? null
-            : _intFromDynamic(json['partner_id']),
+            : intFromDynamic(json['partner_id']),
         partnerName: json['partner_name']?.toString(),
         partnerServiceType: json['partner_service_type']?.toString(),
         photoUrl: json['photo_url'] == null
             ? null
-            : _stringFromDynamic(json['photo_url']),
-        token: json['token'] == null ? null : _stringFromDynamic(json['token']),
+            : stringFromDynamic(json['photo_url']),
+        token: json['token'] == null ? null : stringFromDynamic(json['token']),
       );
 
   Map<String, dynamic> toJson() => {

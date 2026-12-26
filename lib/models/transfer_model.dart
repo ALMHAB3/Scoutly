@@ -1,3 +1,5 @@
+import '../core/utils/json_values.dart';
+
 class TransferModel {
   final String id;
   final String vehicleType; // 'sedan' | 'minivan' | 'bus' | 'luxury'
@@ -118,32 +120,6 @@ class TransferModel {
     return double.tryParse(value.toString());
   }
 
-  static String _stringFromDynamic(dynamic value, [String fallback = '']) {
-    if (value == null) return fallback;
-    if (value is String) return value;
-    if (value is num || value is bool) return value.toString();
-    return value.toString();
-  }
-
-  static int _intFromDynamic(dynamic value, [int fallback = 0]) {
-    if (value == null) return fallback;
-    if (value is int) return value;
-    if (value is num) return value.toInt();
-    if (value is String) {
-      return int.tryParse(value) ?? double.tryParse(value)?.toInt() ?? fallback;
-    }
-    return fallback;
-  }
-
-  static double _doubleFromDynamic(dynamic value, [double fallback = 0]) {
-    if (value == null) return fallback;
-    if (value is num) return value.toDouble();
-    if (value is String) {
-      return double.tryParse(value) ?? fallback;
-    }
-    return fallback;
-  }
-
   static DateTime _parseDateTime(dynamic value) {
     if (value is DateTime) return value;
     if (value is String) {
@@ -154,38 +130,38 @@ class TransferModel {
   }
 
   factory TransferModel.fromJson(Map<String, dynamic> json) => TransferModel(
-        id: _stringFromDynamic(json['id']),
-        vehicleType: _stringFromDynamic(json['vehicle_type']),
-        vehicleName: _stringFromDynamic(json['vehicle_name']),
-        maxPassengers: _intFromDynamic(json['max_passengers'], 1),
-        maxLuggage: _intFromDynamic(json['max_luggage'], 0),
-        price: _doubleFromDynamic(json['price']),
-        pickupLocation: _stringFromDynamic(json['pickup_location']),
-        dropoffLocation: _stringFromDynamic(json['dropoff_location']),
+        id: stringFromDynamic(json['id']),
+        vehicleType: stringFromDynamic(json['vehicle_type']),
+        vehicleName: stringFromDynamic(json['vehicle_name']),
+        maxPassengers: intFromDynamic(json['max_passengers'], 1),
+        maxLuggage: intFromDynamic(json['max_luggage'], 0),
+        price: doubleFromDynamic(json['price']),
+        pickupLocation: stringFromDynamic(json['pickup_location']),
+        dropoffLocation: stringFromDynamic(json['dropoff_location']),
         pickupTime: _parseDateTime(json['pickup_time']),
-        durationMinutes: _intFromDynamic(json['duration_minutes'], 0),
-        driverName: _stringFromDynamic(json['driver_name'], 'null') == 'null'
+        durationMinutes: intFromDynamic(json['duration_minutes'], 0),
+        driverName: stringFromDynamic(json['driver_name'], 'null') == 'null'
             ? null
-            : _stringFromDynamic(json['driver_name']),
-        driverPhone: _stringFromDynamic(json['driver_phone'], 'null') == 'null'
+            : stringFromDynamic(json['driver_name']),
+        driverPhone: stringFromDynamic(json['driver_phone'], 'null') == 'null'
             ? null
-            : _stringFromDynamic(json['driver_phone']),
+            : stringFromDynamic(json['driver_phone']),
         driverRating: json['driver_rating'] == null
             ? null
-            : _doubleFromDynamic(json['driver_rating']),
+            : doubleFromDynamic(json['driver_rating']),
         vehicleImageUrl:
-            _stringFromDynamic(json['vehicle_image_url'], 'null') == 'null'
+            stringFromDynamic(json['vehicle_image_url'], 'null') == 'null'
                 ? null
-                : _stringFromDynamic(json['vehicle_image_url']),
-        status: _stringFromDynamic(json['status'], 'pending'),
+                : stringFromDynamic(json['vehicle_image_url']),
+        status: stringFromDynamic(json['status'], 'pending'),
         providerName:
-            _stringFromDynamic(json['provider_name'], 'Scoutly Transfers'),
+            stringFromDynamic(json['provider_name'], 'Scoutly Transfers'),
         includedServices: (json['included_services'] as List<dynamic>? ?? [])
             .map((e) => e.toString())
             .toList(),
         partnerListingId: json['partner_listing_id'] == null
             ? null
-            : _intFromDynamic(json['partner_listing_id']),
+            : intFromDynamic(json['partner_listing_id']),
         partnerName: json['partner_name']?.toString(),
         driverPhotoUrl: _optionalText(json['driver_photo_url']),
         vehiclePlate: _optionalText(json['vehicle_plate']),

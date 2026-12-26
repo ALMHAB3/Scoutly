@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import '../core/utils/json_values.dart';
+
 class AirportOption {
   final String code;
   final String icaoCode;
@@ -359,64 +361,28 @@ class FlightModel {
 
   /// Provider duration, or arrival − departure when the API omits it.
   static int _durationMinutes(Map<String, dynamic> json) {
-    final reported = _intFromDynamic(json['duration_minutes']);
+    final reported = intFromDynamic(json['duration_minutes']);
     if (reported > 0) return reported;
     final departure =
-        DateTime.tryParse(_stringFromDynamic(json['departure_time']));
-    final arrival = DateTime.tryParse(_stringFromDynamic(json['arrival_time']));
+        DateTime.tryParse(stringFromDynamic(json['departure_time']));
+    final arrival = DateTime.tryParse(stringFromDynamic(json['arrival_time']));
     if (departure == null || arrival == null) return reported;
     final minutes = arrival.difference(departure).inMinutes;
     return minutes > 0 ? minutes : reported;
   }
 
-  static String _stringFromDynamic(dynamic value, [String fallback = '']) {
-    if (value == null) return fallback;
-    if (value is String) return value;
-    if (value is num || value is bool) return value.toString();
-    return value.toString();
-  }
-
-  static int _intFromDynamic(dynamic value, [int fallback = 0]) {
-    if (value == null) return fallback;
-    if (value is int) return value;
-    if (value is num) return value.toInt();
-    if (value is String) {
-      return int.tryParse(value) ?? double.tryParse(value)?.toInt() ?? fallback;
-    }
-    return fallback;
-  }
-
-  static double _doubleFromDynamic(dynamic value, [double fallback = 0]) {
-    if (value == null) return fallback;
-    if (value is num) return value.toDouble();
-    if (value is String) return double.tryParse(value) ?? fallback;
-    return fallback;
-  }
-
-  static bool _boolFromDynamic(dynamic value, [bool fallback = false]) {
-    if (value == null) return fallback;
-    if (value is bool) return value;
-    if (value is String) {
-      final text = value.trim().toLowerCase();
-      if (text == '1' || text == 'true' || text == 'yes') return true;
-      if (text == '0' || text == 'false' || text == 'no') return false;
-    }
-    if (value is num) return value != 0;
-    return fallback;
-  }
-
   static String _airportCode(dynamic code, dynamic city) {
-    final value = _stringFromDynamic(code).trim();
+    final value = stringFromDynamic(code).trim();
     return value.isNotEmpty
         ? value
-        : AirportOption.byCity(_stringFromDynamic(city))?.code ?? '';
+        : AirportOption.byCity(stringFromDynamic(city))?.code ?? '';
   }
 
   static String _airportCity(dynamic city, dynamic code) {
-    final value = _stringFromDynamic(city).trim();
+    final value = stringFromDynamic(city).trim();
     return value.isNotEmpty
         ? value
-        : AirportOption.byCode(_stringFromDynamic(code).trim().toUpperCase())
+        : AirportOption.byCode(stringFromDynamic(code).trim().toUpperCase())
                 ?.city ??
             '';
   }
@@ -428,14 +394,14 @@ class FlightModel {
   }
 
   factory FlightModel.fromJson(Map<String, dynamic> json) {
-    final source = _stringFromDynamic(json['source'], 'partner');
-    final seatLayout = _stringFromDynamic(
+    final source = stringFromDynamic(json['source'], 'partner');
+    final seatLayout = stringFromDynamic(
       json['seat_layout'] ??
           json['seat_configuration'] ??
           json['aircraft_layout'],
       '3-3',
     );
-    final aircraftName = _stringFromDynamic(
+    final aircraftName = stringFromDynamic(
       json['aircraft_name'] ?? json['aircraft_model'],
       RegExp(r'^2\s*[-x×+]\s*2$').hasMatch(seatLayout.trim().toLowerCase())
           ? 'ATR 72'
@@ -446,10 +412,10 @@ class FlightModel {
             ? 16
             : 30;
     return FlightModel(
-      id: _stringFromDynamic(json['id']),
-      airline: _stringFromDynamic(json['airline']),
-      airlineCode: _stringFromDynamic(json['airline_code']),
-      flightNumber: _stringFromDynamic(json['flight_number']),
+      id: stringFromDynamic(json['id']),
+      airline: stringFromDynamic(json['airline']),
+      airlineCode: stringFromDynamic(json['airline_code']),
+      flightNumber: stringFromDynamic(json['flight_number']),
       originCode: _airportCode(json['origin_code'], json['origin_city']),
       originCity: _airportCity(json['origin_city'], json['origin_code']),
       destinationCode:
@@ -457,49 +423,48 @@ class FlightModel {
       destinationCity:
           _airportCity(json['destination_city'], json['destination_code']),
       departureTime:
-          DateTime.tryParse(_stringFromDynamic(json['departure_time'])) ??
+          DateTime.tryParse(stringFromDynamic(json['departure_time'])) ??
               DateTime.now(),
-      arrivalTime:
-          DateTime.tryParse(_stringFromDynamic(json['arrival_time'])) ??
-              DateTime.now(),
+      arrivalTime: DateTime.tryParse(stringFromDynamic(json['arrival_time'])) ??
+          DateTime.now(),
       // Partner listings do not send duration_minutes: derive it from the
       // departure/arrival times instead of showing "0h 0m".
       durationMinutes: _durationMinutes(json),
-      isDirect: _boolFromDynamic(json['is_direct'], true),
-      stops: _intFromDynamic(json['stops'], 0),
-      economyPrice: _doubleFromDynamic(json['economy_price']),
+      isDirect: boolFromDynamic(json['is_direct'], true),
+      stops: intFromDynamic(json['stops'], 0),
+      economyPrice: doubleFromDynamic(json['economy_price']),
       businessPrice: json['business_price'] == null
           ? null
-          : _doubleFromDynamic(json['business_price']),
+          : doubleFromDynamic(json['business_price']),
       firstPrice: json['first_price'] == null
           ? null
-          : _doubleFromDynamic(json['first_price']),
-      seatsAvailable: _intFromDynamic(json['seats_available'], 0),
+          : doubleFromDynamic(json['first_price']),
+      seatsAvailable: intFromDynamic(json['seats_available'], 0),
       airlineLogoUrl: json['airline_logo_url'] == null
           ? null
-          : _stringFromDynamic(json['airline_logo_url']),
+          : stringFromDynamic(json['airline_logo_url']),
       partnerListingId: json['partner_listing_id'] == null
           ? null
-          : _intFromDynamic(json['partner_listing_id']),
-      isActive: _boolFromDynamic(
+          : intFromDynamic(json['partner_listing_id']),
+      isActive: boolFromDynamic(
             json['is_active'] ?? json['active'],
             !_isInactiveStatus(json['status']),
           ) &&
           !_isInactiveStatus(json['status']),
       aircraftName: aircraftName,
       seatLayout: seatLayout,
-      seatRows: _intFromDynamic(
+      seatRows: intFromDynamic(
         json['seat_rows'] ?? json['row_count'],
         defaultSeatRows,
       ),
       source: source,
       priceCurrencyCode:
-          _stringFromDynamic(json['price_currency'], 'USD').toUpperCase(),
+          stringFromDynamic(json['price_currency'], 'USD').toUpperCase(),
     );
   }
 
   static bool _isInactiveStatus(dynamic value) {
-    final status = _stringFromDynamic(value).trim().toLowerCase();
+    final status = stringFromDynamic(value).trim().toLowerCase();
     return const {'inactive', 'paused', 'draft', 'cancelled', 'canceled'}
         .contains(status);
   }

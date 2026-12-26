@@ -1,3 +1,5 @@
+import '../core/utils/json_values.dart';
+
 class WeatherInfo {
   final double tempCelsius;
   final String condition; // 'sunny' | 'cloudy' | 'rainy' | 'clear'
@@ -10,15 +12,8 @@ class WeatherInfo {
       required this.cityName,
       this.isSample = false});
 
-  static double _doubleFromDynamic(dynamic value, [double fallback = 0]) {
-    if (value == null) return fallback;
-    if (value is num) return value.toDouble();
-    if (value is String) return double.tryParse(value) ?? fallback;
-    return fallback;
-  }
-
   factory WeatherInfo.fromJson(Map<String, dynamic> j) => WeatherInfo(
-        tempCelsius: _doubleFromDynamic(j['temp_c']),
+        tempCelsius: doubleFromDynamic(j['temp_c']),
         condition: (j['condition'] ?? '').toString(),
         cityName: (j['city'] ?? '').toString(),
         isSample: j['is_sample'] == true,

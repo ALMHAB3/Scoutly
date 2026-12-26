@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
+import '../widgets/confirm_logout.dart';
+import '../../../../core/utils/highlight_match.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/api_service.dart';
 import '../../../aircraft/aircraft.dart';
@@ -18,13 +20,11 @@ import '../../../../core/services/current_location_service.dart';
 import '../../../../global_widgets/app_logo.dart';
 import '../../../../global_widgets/app_network_image.dart';
 import '../../../../global_widgets/app_snackbar.dart';
-import '../../../../global_widgets/confirm_dialog.dart';
 import '../../../../global_widgets/currency_amount_text.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/admin_dashboard_model.dart';
 import '../../../../models/flight_model.dart';
 import '../../../../models/partner_dashboard_model.dart';
-import '../../../../routes/app_routes.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../widgets/transfer_driver_sheet.dart';
 
@@ -199,21 +199,6 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
         });
         break;
     }
-  }
-
-  Future<void> _logout() async {
-    final l10n = AppLocalizations.of(context);
-    final confirmed = await showAppConfirmDialog(
-      context,
-      title: l10n.logoutConfirmTitle,
-      message: l10n.logoutConfirmMessage,
-      confirmLabel: l10n.logout,
-      isDanger: true,
-    );
-    if (!confirmed || !mounted) return;
-    await ApiService.instance.logout();
-    if (!mounted) return;
-    Navigator.pushNamedAndRemoveUntil(context, AppRoutes.auth, (_) => false);
   }
 
   @override
@@ -413,7 +398,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
               icon: const Icon(Icons.refresh_rounded)),
           IconButton(
             tooltip: l10n.logout,
-            onPressed: _logout,
+            onPressed: () => confirmLogout(context),
             icon: const Icon(Icons.logout_rounded),
           ),
         ],
@@ -2839,9 +2824,10 @@ class _PartnerListingDialogState extends State<_PartnerListingDialog> {
               shrinkWrap: true,
               children: options
                   .map((airport) => ListTile(
-                        title: Text.rich(_highlightMatch(airport.label, query)),
-                        subtitle: Text.rich(
-                            _highlightMatch(airport.airportName, query)),
+                        title: Text.rich(highlightMatch(
+                            airport.label, query, context.uiPrimary)),
+                        subtitle: Text.rich(highlightMatch(
+                            airport.airportName, query, context.uiPrimary)),
                         onTap: () => onSelected(airport),
                       ))
                   .toList(),
@@ -2900,10 +2886,10 @@ class _PartnerListingDialogState extends State<_PartnerListingDialog> {
                 shrinkWrap: true,
                 children: options
                     .map((airport) => ListTile(
-                          title:
-                              Text.rich(_highlightMatch(airport.label, query)),
-                          subtitle: Text.rich(
-                              _highlightMatch(airport.airportName, query)),
+                          title: Text.rich(highlightMatch(
+                              airport.label, query, context.uiPrimary)),
+                          subtitle: Text.rich(highlightMatch(
+                              airport.airportName, query, context.uiPrimary)),
                           onTap: () => onSelected(airport),
                         ))
                     .toList(),
@@ -2913,24 +2899,6 @@ class _PartnerListingDialogState extends State<_PartnerListingDialog> {
         ),
       ),
     );
-  }
-
-  TextSpan _highlightMatch(String value, String query) {
-    final normalizedQuery = query.trim();
-    final start = value.toLowerCase().indexOf(normalizedQuery.toLowerCase());
-    if (normalizedQuery.isEmpty || start < 0) return TextSpan(text: value);
-    final end = start + normalizedQuery.length;
-    return TextSpan(children: [
-      TextSpan(text: value.substring(0, start)),
-      TextSpan(
-        text: value.substring(start, end),
-        style: TextStyle(
-          color: context.uiPrimary,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-      TextSpan(text: value.substring(end)),
-    ]);
   }
 
   Future<void> _pickDateTime(TextEditingController controller) async {

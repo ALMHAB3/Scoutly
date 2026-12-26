@@ -2,10 +2,10 @@ import 'admin_lyd_rate_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../widgets/confirm_logout.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/api_service.dart';
 import '../../../../global_widgets/app_logo.dart';
-import '../../../../global_widgets/confirm_dialog.dart';
 import '../../../../global_widgets/currency_amount_text.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/admin_dashboard_model.dart';
@@ -157,21 +157,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       await _catalogKey.currentState?.reload();
       await _announcementsKey.currentState?.reload();
     }
-  }
-
-  Future<void> _logout() async {
-    final l10n = AppLocalizations.of(context);
-    final confirmed = await showAppConfirmDialog(
-      context,
-      title: l10n.logoutConfirmTitle,
-      message: l10n.logoutConfirmMessage,
-      confirmLabel: l10n.logout,
-      isDanger: true,
-    );
-    if (!confirmed || !mounted) return;
-    await ApiService.instance.logout();
-    if (!mounted) return;
-    Navigator.pushNamedAndRemoveUntil(context, AppRoutes.auth, (_) => false);
   }
 
   @override
@@ -421,7 +406,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           ),
           IconButton(
             tooltip: l10n.logout,
-            onPressed: _logout,
+            onPressed: () => confirmLogout(context),
             icon: const Icon(Icons.logout_rounded),
           ),
           const SizedBox(width: 4),

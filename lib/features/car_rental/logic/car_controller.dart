@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../../../core/services/api_service.dart';
-import '../../../core/utils/car_geo.dart';
+import '../../../core/utils/geo_distance.dart';
 import '../../../models/car_model.dart';
 import 'car_text_search.dart';
 
@@ -202,7 +202,7 @@ class CarController extends ChangeNotifier {
       final carCity =
           (car.city.isNotEmpty ? car.city : car.pickupLocation).trim();
       if (carCity.toLowerCase() != city) continue;
-      final distance = carDistanceMeters(
+      final distance = distanceMeters(
         fromLatitude: location.latitude,
         fromLongitude: location.longitude,
         toLatitude: car.latitude,

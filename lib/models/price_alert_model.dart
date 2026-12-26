@@ -1,3 +1,5 @@
+import '../core/utils/json_values.dart';
+
 class PriceAlert {
   final String id;
   final String originCode;
@@ -14,13 +16,6 @@ class PriceAlert {
     required this.referencePriceUsd,
     required this.createdAt,
   });
-
-  static double _doubleFromDynamic(dynamic value, [double fallback = 0]) {
-    if (value == null) return fallback;
-    if (value is num) return value.toDouble();
-    if (value is String) return double.tryParse(value) ?? fallback;
-    return fallback;
-  }
 
   PriceAlert copyWith({double? referencePriceUsd}) => PriceAlert(
         id: id,
@@ -47,8 +42,8 @@ class PriceAlert {
         departureDate:
             DateTime.tryParse((j['departure_date'] ?? '').toString()) ??
                 DateTime.now(),
-        referencePriceUsd: _doubleFromDynamic(
-            j['reference_price_usd'] ?? j['reference_price']),
+        referencePriceUsd:
+            doubleFromDynamic(j['reference_price_usd'] ?? j['reference_price']),
         createdAt: DateTime.tryParse((j['created_at'] ?? '').toString()) ??
             DateTime.now(),
       );

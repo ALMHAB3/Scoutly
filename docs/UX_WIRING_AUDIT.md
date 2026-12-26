@@ -133,7 +133,7 @@ The AppShell tab widgets are `HomeScreen`, `NearbyScreen` (`lib/features/nearby/
 | Admin/partner management dialogs | Add/edit forms, dropdowns, date/time pickers, activate/delete/review confirmations | Model tests; dialogs not widget-tested |
 | Itinerary screen (`lib/features/trips/presentation/screens/itinerary_screen.dart`) | Refresh, flight/booking list items, detail navigation | Code-read only |
 | Payment checkout (`lib/global_widgets/payment_checkout_screen.dart`) | Open/cancel checkout, simulator success/failure choices, back | Flight simulator success/failure widget-tested; no external payment |
-| Booking completion/ticket (`lib/global_widgets/booking_confirmation_screen.dart`, `ticket_qr_screen.dart`; `lib/features/flight_booking/presentation/screens/booking_confirmed_screen.dart`) | Return home/trips, open ticket/QR | Widget/model tests; no signed-in browser flow |
+| Booking completion/ticket (`lib/global_widgets/ticket_qr_screen.dart`; `lib/features/flight_booking/presentation/screens/booking_confirmed_screen.dart`) | Return home/trips, open ticket/QR | Widget/model tests; no signed-in browser flow |
 | Review sheet (`lib/global_widgets/review_form_sheet.dart`) | Star rating, comment, submit, dismiss | Code-read only |
 | Offline/error views (`lib/global_widgets/no_internet_view.dart`, `booking_load_error.dart`, `booking_loading_overlay.dart`) | Retry/back or automatic loading/dismiss | Code-read only |
 

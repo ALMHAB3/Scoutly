@@ -1,3 +1,5 @@
+import '../core/utils/json_values.dart';
+
 /// نوع الحجز — الطيران بيستخدم TripModel المخصص له (شكله مختلف تمامًا:
 /// مطارات، رقم رحلة..الخ)، والموديل ده بيغطي الباقي (فندق/سيارة/نشاط)
 /// اللي بينفعهم شكل عام موحّد.
@@ -47,53 +49,39 @@ class BookingModel {
           ? bookingCurrencyCode!
           : 'USD';
 
-  static String _stringFromDynamic(dynamic value, [String fallback = '']) {
-    if (value == null) return fallback;
-    if (value is String) return value;
-    if (value is num || value is bool) return value.toString();
-    return value.toString();
-  }
-
-  static double _doubleFromDynamic(dynamic value, [double fallback = 0]) {
-    if (value == null) return fallback;
-    if (value is num) return value.toDouble();
-    if (value is String) return double.tryParse(value) ?? fallback;
-    return fallback;
-  }
-
   factory BookingModel.fromJson(Map<String, dynamic> json) => BookingModel(
-        id: _stringFromDynamic(json['id']),
+        id: stringFromDynamic(json['id']),
         type: BookingType.values.firstWhere(
-          (t) => t.name == _stringFromDynamic(json['type']),
+          (t) => t.name == stringFromDynamic(json['type']),
           orElse: () => BookingType.hotel,
         ),
-        title: _stringFromDynamic(json['title']),
-        subtitle: _stringFromDynamic(json['subtitle']),
-        date: DateTime.tryParse(_stringFromDynamic(json['date'])) ??
+        title: stringFromDynamic(json['title']),
+        subtitle: stringFromDynamic(json['subtitle']),
+        date: DateTime.tryParse(stringFromDynamic(json['date'])) ??
             DateTime.now(),
         endDate: json['end_date'] == null ||
-                _stringFromDynamic(json['end_date']).isEmpty
+                stringFromDynamic(json['end_date']).isEmpty
             ? null
-            : DateTime.tryParse(_stringFromDynamic(json['end_date'])),
-        price: json['price'] == null ? null : _doubleFromDynamic(json['price']),
+            : DateTime.tryParse(stringFromDynamic(json['end_date'])),
+        price: json['price'] == null ? null : doubleFromDynamic(json['price']),
         refCode: json['ref_code'] == null
             ? null
-            : _stringFromDynamic(json['ref_code']),
-        status: _stringFromDynamic(json['status'], 'upcoming'),
+            : stringFromDynamic(json['ref_code']),
+        status: stringFromDynamic(json['status'], 'upcoming'),
         imageUrl: json['image_url'] == null ||
-                _stringFromDynamic(json['image_url']).isEmpty
+                stringFromDynamic(json['image_url']).isEmpty
             ? null
-            : _stringFromDynamic(json['image_url']),
+            : stringFromDynamic(json['image_url']),
         partnerListingId: json['partner_listing_id'] == null
             ? null
             : int.tryParse(json['partner_listing_id'].toString()),
         rooms: int.tryParse('${json['rooms'] ?? 1}') ?? 1,
         bookingCurrencyCode: json['booking_currency'] == null
             ? null
-            : _stringFromDynamic(json['booking_currency']).toUpperCase(),
+            : stringFromDynamic(json['booking_currency']).toUpperCase(),
         bookingDisplayAmount: json['booking_display_amount'] == null
             ? null
-            : _doubleFromDynamic(json['booking_display_amount']),
+            : doubleFromDynamic(json['booking_display_amount']),
       );
 
   Map<String, dynamic> toJson() => {

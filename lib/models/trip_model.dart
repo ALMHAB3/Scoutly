@@ -1,3 +1,5 @@
+import '../core/utils/json_values.dart';
+
 class TripModel {
   final int id;
   final String originCode;
@@ -57,37 +59,8 @@ class TripModel {
     this.extras = const [],
   }) : bookingCurrencyCode = bookingCurrencyCode ?? priceCurrencyCode;
 
-  static int _intFromDynamic(dynamic value, [int fallback = 0]) {
-    if (value == null) return fallback;
-    if (value is int) return value;
-    if (value is num) return value.toInt();
-    if (value is String) {
-      return int.tryParse(value) ?? double.tryParse(value)?.toInt() ?? fallback;
-    }
-    return fallback;
-  }
-
-  static double _doubleFromDynamic(dynamic value, [double fallback = 0]) {
-    if (value == null) return fallback;
-    if (value is num) return value.toDouble();
-    if (value is String) return double.tryParse(value) ?? fallback;
-    return fallback;
-  }
-
-  static bool _boolFromDynamic(dynamic value, [bool fallback = true]) {
-    if (value == null) return fallback;
-    if (value is bool) return value;
-    if (value is String) {
-      final text = value.trim().toLowerCase();
-      if (text == '1' || text == 'true' || text == 'yes') return true;
-      if (text == '0' || text == 'false' || text == 'no') return false;
-    }
-    if (value is num) return value != 0;
-    return fallback;
-  }
-
   factory TripModel.fromJson(Map<String, dynamic> json) => TripModel(
-        id: _intFromDynamic(json['id']),
+        id: intFromDynamic(json['id']),
         originCode: (json['origin_code'] ?? '').toString(),
         originCity: (json['origin_city'] ?? '').toString(),
         destinationCode: (json['destination_code'] ?? '').toString(),
@@ -106,28 +79,28 @@ class TripModel {
         flightNumber: (json['flight_number'] ?? '').toString(),
         airline: json['airline']?.toString(),
         airlineLogoUrl: json['airline_logo_url']?.toString(),
-        isDirect: _boolFromDynamic(json['is_direct'], true),
+        isDirect: boolFromDynamic(json['is_direct'], true),
         seatClass: json['seat_class']?.toString() ?? 'Economy',
-        price: json['price'] == null ? null : _doubleFromDynamic(json['price']),
+        price: json['price'] == null ? null : doubleFromDynamic(json['price']),
         bookingRef: json['booking_ref']?.toString(),
         status: (json['status'] ?? 'upcoming').toString(),
         refundStatus: json['refund_status']?.toString(),
         refundMethod: json['refund_method']?.toString(),
         partnerListingId: json['partner_listing_id'] == null
             ? null
-            : _intFromDynamic(json['partner_listing_id']),
-        passengerCount: _intFromDynamic(json['passenger_count'], 1),
+            : intFromDynamic(json['partner_listing_id']),
+        passengerCount: intFromDynamic(json['passenger_count'], 1),
         source: (json['source'] ?? 'partner').toString(),
         priceCurrencyCode:
             (json['price_currency'] ?? 'USD').toString().toUpperCase(),
         bookingDisplayAmount: json['booking_display_amount'] == null
             ? null
-            : _doubleFromDynamic(json['booking_display_amount']),
+            : doubleFromDynamic(json['booking_display_amount']),
         bookingCurrencyCode:
             (json['booking_currency'] ?? json['price_currency'] ?? 'USD')
                 .toString()
                 .toUpperCase(),
-        isSimulated: _boolFromDynamic(json['is_simulated'], false),
+        isSimulated: boolFromDynamic(json['is_simulated'], false),
         selectedSeats: _stringList(json['selected_seats']),
         extras: _stringList(json['extras']),
       );
