@@ -77,6 +77,20 @@ class LandmarkDatasetTest {
     }
 
     @Test
+    void aMapIsNotShownAsAPhoto() {
+        List<Map<String, Object>> places = dataset.complete(List.of(
+                place("Some Oasis", 24.18, 23.31, "https://upload.wikimedia.org/wikipedia/"
+                        + "commons/thumb/a/ab/Libya_-_Kufra.svg/640px-Libya_-_Kufra.svg.png"),
+                place("Marcus Aurelius Arch", 32.8998, 13.1759,
+                        "https://commons.wikimedia.org/wiki/Special:FilePath/Map.svg?width=960")),
+                null, "", false);
+
+        assertTrue(places.getFirst().get("image_url").toString().contains("wikimedia"));
+        assertFalse(places.getFirst().get("image_url").toString().contains("svg"));
+        assertFalse(LandmarkDataset.hasPhoto(places.getLast()));
+    }
+
+    @Test
     void aProviderPhotoIsKept() {
         String photo = "https://example.com/arch.jpg";
         List<Map<String, Object>> places = dataset.complete(
