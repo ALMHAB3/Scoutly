@@ -1035,7 +1035,9 @@ public class ApiController {
                     // Only places confirmed to be in Libya (by coordinates or
                     // country); places with no location at all are dropped.
                     .filter(item -> item instanceof Map<?, ?> place
-                            && LibyaScope.containsPlace(place))
+                            && LibyaScope.containsPlace(place)
+                            // Cached results can still hold battles and conflicts.
+                            && ("results".equals(key) || !HistoricalEvents.isEvent(place)))
                     .map(item -> (Object) item)
                     .toList();
             int removed = items.size() - kept.size();

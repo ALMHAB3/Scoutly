@@ -603,7 +603,7 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
             Double north,
             Double east) {
         if (candidate == null) return Validation.reject("type");
-        if (isHistoricalEvent(candidate)) return Validation.reject("event");
+        if (HistoricalEvents.isEvent(candidate.name())) return Validation.reject("event");
         if (isBusiness(candidate)) return Validation.reject("business");
         String category = categoryForKinds(candidate.kinds());
         if (category == null) return Validation.reject("type");
@@ -1129,7 +1129,7 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
             Double north,
             Double east) {
         if (candidate == null) return "type";
-        if (isHistoricalEvent(candidate)) return "event";
+        if (HistoricalEvents.isEvent(candidate.name())) return "event";
         if (isBusiness(candidate)) return "business";
         if (categoryForKinds(candidate.kinds()) == null) return "type";
         String name = clean(candidate.name());
@@ -1158,15 +1158,6 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
                 + "bank|pharmacy|clinic|school|gas station|parking|gym|salon|bar|club|"
                 + "office|company|companies|business|service|apartment|residential|"
                 + "bus stop|street|neighborhood|district)\\b.*");
-    }
-
-    private static boolean isHistoricalEvent(Candidate candidate) {
-        Set<String> kinds = new LinkedHashSet<>(splitKinds(candidate.kinds()));
-        return kinds.contains("battlefields")
-                && normalize(candidate.name()).matches(
-                        "^(?:the )?(?:(?:first|second|third|fourth|fifth|sixth|"
-                                + "seventh|eighth|ninth|tenth|\\d+(?:st|nd|rd|th)) )?"
-                                + "(?:battle|action|siege) of\\b.*");
     }
 
     private static String categoryForKinds(String kindsValue) {

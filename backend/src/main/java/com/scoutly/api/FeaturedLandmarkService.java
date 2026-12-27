@@ -155,7 +155,7 @@ public class FeaturedLandmarkService {
 
     private static void add(
             Map<String, List<Map<String, Object>>> byCity, Map<String, Object> source) {
-        if (!LibyaScope.containsPlace(source)) return;
+        if (!LibyaScope.containsPlace(source) || HistoricalEvents.isEvent(source)) return;
         Map<String, Object> place = LibyanPlaces.withLocalNames(source);
         String city = LibyanPlaces.key(String.valueOf(place.getOrDefault("city", "")));
         byCity.computeIfAbsent(city, ignored -> new ArrayList<>()).add(place);

@@ -13,6 +13,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -83,8 +84,10 @@ public class LandmarkDataset {
      * have no photo come last.
      */
     List<Map<String, Object>> complete(
-            Collection<Map<String, Object>> places, Area area, String category,
+            Collection<Map<String, Object>> found, Area area, String category,
             boolean addMissing) {
+        List<Map<String, Object>> places =
+                found.stream().map(LandmarkDataset::withoutDrawing).toList();
         Set<String> shownPhotos = new HashSet<>();
         places.forEach(place -> {
             if (hasPhoto(place)) shownPhotos.add(photoFile(place.get("image_url")));
@@ -369,6 +372,16 @@ public class LandmarkDataset {
             // Not percent-encoded; compared as it is.
         }
         return file.replaceFirst("(?i)^file:", "").replace('_', ' ');
+    }
+
+    /** An SVG is a map, flag or diagram, never a photo of the landmark. */
+    private static Map<String, Object> withoutDrawing(Map<String, Object> source) {
+        if (!photoFile(source.get("image_url")).toLowerCase(Locale.ROOT).endsWith(".svg")) {
+            return source;
+        }
+        Map<String, Object> place = new LinkedHashMap<>(source);
+        place.put("image_url", null);
+        return place;
     }
 
     static boolean hasPhoto(Map<String, Object> place) {
