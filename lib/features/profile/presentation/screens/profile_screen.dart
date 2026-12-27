@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/api_service.dart';
+import '../../../../global_widgets/app_shell.dart';
 import '../../../../global_widgets/confirm_dialog.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/user_model.dart';
 import '../../../../routes/app_routes.dart';
 import '../../../favorites/presentation/screens/favorites_screen.dart';
 import '../../../favorites/logic/favorites_controller.dart';
+import '../../../auth/logic/auth_controller.dart';
 import '../../../chatbot/presentation/screens/chat_history_screen.dart';
 import '../../../chatbot/logic/chatbot_controller.dart';
 import '../../logic/profile_controller.dart';
@@ -42,7 +44,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final ok = await showAppConfirmDialog(context,
         title: l10n.logoutConfirmTitle, message: l10n.logoutConfirmMessage);
     if (!ok || !mounted) return;
-    await ApiService.instance.logout();
+    await AuthController().logout();
     if (!mounted) return;
     Navigator.pushNamedAndRemoveUntil(context, AppRoutes.auth, (_) => false);
   }
@@ -95,7 +97,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         Icons.card_travel_rounded,
                         l10n.myTrips,
                         AppColors.primary,
-                        () => Navigator.pushNamed(context, AppRoutes.home)),
+                        () => AppShellTabController.goToTab(3)),
                     _MenuItem(
                         Icons.bookmark_rounded,
                         l10n.favorites,

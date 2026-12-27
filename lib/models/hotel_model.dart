@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../core/utils/json_values.dart';
+
 class HotelModel {
   static const _fallbackImageUrl =
       'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=900&auto=format&fit=crop';
@@ -90,23 +92,6 @@ class HotelModel {
           ? pricePerNight
           : null;
 
-  static String _stringFromDynamic(dynamic value, [String fallback = '']) {
-    if (value == null) return fallback;
-    if (value is String) return value;
-    if (value is num || value is bool) return value.toString();
-    return value.toString();
-  }
-
-  static int _intFromDynamic(dynamic value, [int fallback = 0]) {
-    if (value == null) return fallback;
-    if (value is int) return value;
-    if (value is num) return value.toInt();
-    if (value is String) {
-      return int.tryParse(value) ?? double.tryParse(value)?.toInt() ?? fallback;
-    }
-    return fallback;
-  }
-
   static double _doubleFromDynamic(dynamic value, [double fallback = 0]) {
     if (value == null) return fallback;
     final parsed = value is num
@@ -139,24 +124,6 @@ class HotelModel {
         .map((item) => item.toString().trim())
         .where((item) => item.isNotEmpty)
         .toList();
-  }
-
-  static bool _boolFromDynamic(dynamic value, [bool fallback = false]) {
-    if (value is bool) return value;
-    if (value is num) return value != 0;
-    if (value is String) {
-      switch (value.trim().toLowerCase()) {
-        case '1':
-        case 'true':
-        case 'yes':
-          return true;
-        case '0':
-        case 'false':
-        case 'no':
-          return false;
-      }
-    }
-    return fallback;
   }
 
   static List<Map<String, dynamic>> _objectList(dynamic value) {
@@ -325,7 +292,7 @@ class HotelModel {
 
   factory HotelModel.fromJson(Map<String, dynamic> json) {
     final attributes = _attributesFrom(json);
-    final locationInput = _stringFromDynamic(
+    final locationInput = stringFromDynamic(
       json['google_maps_url'] ??
           json['location_input'] ??
           attributes['google_maps_url'] ??
@@ -339,14 +306,14 @@ class HotelModel {
         _coordinateFrom(json['longitude'] ?? attributes['longitude']) ??
             parsedCoordinates.$2;
     final status =
-        _stringFromDynamic(json['status'] ?? attributes['status'], 'published');
+        stringFromDynamic(json['status'] ?? attributes['status'], 'published');
     final activeValue = json['active'] ??
         json['is_active'] ??
         attributes['active'] ??
         attributes['is_active'];
-    final locationName = _stringFromDynamic(
+    final locationName = stringFromDynamic(
       json['location_name'] ?? attributes['location_name'],
-      _stringFromDynamic(
+      stringFromDynamic(
         json['address'] ?? attributes['address'],
         [
           json['neighborhood'] ?? attributes['neighborhood'],
@@ -361,8 +328,8 @@ class HotelModel {
         attributes['google_review_count'] ??
         json['review_count'];
     final googleRating = _doubleFromDynamic(rawGoogleRating);
-    final googleReviewCount = _intFromDynamic(rawGoogleReviewCount);
-    if (kDebugMode && _stringFromDynamic(json['id']).startsWith('partner-')) {
+    final googleReviewCount = intFromDynamic(rawGoogleReviewCount);
+    if (kDebugMode && stringFromDynamic(json['id']).startsWith('partner-')) {
       debugPrint(
         '[HotelModel] Google rating parse for ${json['id']}: '
         'rating=$rawGoogleRating (${rawGoogleRating.runtimeType}) '
@@ -372,10 +339,10 @@ class HotelModel {
     }
 
     return HotelModel(
-      id: _stringFromDynamic(json['id']),
-      name: _stringFromDynamic(json['name'] ?? json['title']),
-      city: _stringFromDynamic(json['city']),
-      country: _stringFromDynamic(json['country']),
+      id: stringFromDynamic(json['id']),
+      name: stringFromDynamic(json['name'] ?? json['title']),
+      city: stringFromDynamic(json['city']),
+      country: stringFromDynamic(json['country']),
       locationName: locationName,
       googleMapsUrl: _nullableString(
         json['google_maps_url'] ??
@@ -401,24 +368,24 @@ class HotelModel {
             attributes['tax_and_fees_percentage'],
         12,
       ),
-      availableRooms: _intFromDynamic(
+      availableRooms: intFromDynamic(
         json['available_rooms'] ?? attributes['available_rooms'],
       ),
       imageUrl: json['image_url'] == null ||
-              _stringFromDynamic(json['image_url']).trim().isEmpty
+              stringFromDynamic(json['image_url']).trim().isEmpty
           ? _fallbackImageUrl
-          : _stringFromDynamic(json['image_url']),
+          : stringFromDynamic(json['image_url']),
       galleryImages: _stringList(
         json['gallery_images'] ?? attributes['gallery_images'],
       ),
       amenities: _stringList(json['amenities'] ?? attributes['amenities']),
-      description: _stringFromDynamic(json['description']),
-      stars: _intFromDynamic(json['stars'] ?? attributes['stars']),
+      description: stringFromDynamic(json['description']),
+      stars: intFromDynamic(json['stars'] ?? attributes['stars']),
       latitude: latitude,
       longitude: longitude,
       partnerListingId: json['partner_listing_id'] == null
           ? null
-          : _intFromDynamic(json['partner_listing_id']),
+          : intFromDynamic(json['partner_listing_id']),
       partnerName: json['partner_name']?.toString(),
       distanceMeters: json['distance_meters'] == null
           ? null
@@ -428,13 +395,13 @@ class HotelModel {
         json['availability_schedule'] ?? attributes['availability_schedule'],
       ),
       status: status,
-      isActive: _boolFromDynamic(activeValue, true),
+      isActive: boolFromDynamic(activeValue, true),
       locationInput: locationInput.isEmpty ? null : locationInput,
-      googlePlaceId: _stringFromDynamic(
+      googlePlaceId: stringFromDynamic(
         json['google_place_id'] ?? attributes['google_place_id'],
       ),
-      source: _stringFromDynamic(json['source'], 'partner').toLowerCase(),
-      priceCurrencyCode: _stringFromDynamic(
+      source: stringFromDynamic(json['source'], 'partner').toLowerCase(),
+      priceCurrencyCode: stringFromDynamic(
         json['price_currency'] ?? json['currency'],
         'USD',
       ).toUpperCase(),
@@ -444,15 +411,15 @@ class HotelModel {
       providerAccommodationId: _nullableString(
         json['provider_accommodation_id'],
       ),
-      availabilityKnown: _boolFromDynamic(
+      availabilityKnown: boolFromDynamic(
         json['availability_known'],
         true,
       ),
-      ratingSource: _stringFromDynamic(
+      ratingSource: stringFromDynamic(
         json['rating_source'],
-        _stringFromDynamic(json['source'], 'unknown') == 'partner'
+        stringFromDynamic(json['source'], 'unknown') == 'partner'
             ? 'google_places'
-            : _stringFromDynamic(json['source'], 'unknown'),
+            : stringFromDynamic(json['source'], 'unknown'),
       ),
       reviewScore: _coordinateFrom(json['review_score']),
       offers: _objectList(json['offers'] ?? attributes['offers']),

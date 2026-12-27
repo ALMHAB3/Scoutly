@@ -4568,4 +4568,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get attractionShowAllCategories => 'Show all types';
+
+  @override
+  String get paymentReused =>
+      'You have already paid for this booking, so we are using that payment.';
+
+  @override
+  String get paymentUnconfirmed =>
+      'We couldn\'t check your payment because of the connection. Don\'t pay again: try once more and we\'ll check it first.';
+
+  @override
+  String get paymentKept =>
+      'Your payment is kept. Try again and you won\'t be charged twice.';
+
+  @override
+  String get reviewAnonymous => 'Scoutly traveler';
 }

@@ -1481,6 +1481,19 @@ class PostgresMigrationIntegrationTest {
                 SELECT COUNT(*) FROM user_notifications
                 WHERE user_id = ? AND event_key = ? AND target_type = 'booking'
                 """, Integer.class, userId, "package-booking:" + packageBookingId));
+
+        // The trip and the stay are one purchase: cancelling either cancels both.
+        http.perform(delete("/api/trips/" + tripId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+        assertEquals("cancelled", jdbc.queryForObject(
+                "SELECT status FROM bookings WHERE id = ?", String.class, packageBookingId));
+        jdbc.update("UPDATE bookings SET status = 'upcoming' WHERE id = ?", packageBookingId);
+        jdbc.update("UPDATE trips SET status = 'upcoming' WHERE id = ?", tripId);
+        http.perform(delete("/api/bookings/" + packageBookingId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+        assertEquals("cancelled", jdbc.queryForObject(
+                "SELECT status FROM trips WHERE id = ?", String.class, tripId));
     }
 
     @Test
@@ -1860,6 +1873,54 @@ class PostgresMigrationIntegrationTest {
         assertEquals(Integer.valueOf(1), jdbc.queryForObject(
                 "SELECT COUNT(*) FROM bookings WHERE user_id = ? AND type = 'visa' "
                         + "AND status = 'requested'", Integer.class, userId));
+
+        // Cancelling the package cancels everything booked with it, once.
+        for (int i = 0; i < 2; i++) {
+            http.perform(delete("/api/bookings/" + packageBooking)
+                            .header("Authorization", "Bearer " + token))
+                    .andExpect(status().isOk());
+        }
+        assertEquals(Integer.valueOf(4), jdbc.queryForObject(
+                "SELECT COUNT(*) FROM bookings WHERE user_id = ? AND status = 'cancelled'",
+                Integer.class, userId));
+        assertEquals(Integer.valueOf(10), jdbc.queryForObject(
+                "SELECT available_rooms FROM partner_listings WHERE id = ?", Integer.class, hotel));
+        assertEquals("2", jdbc.queryForObject(
+                "SELECT attributes ->> 'available_vehicles' FROM partner_listings WHERE id = ?",
+                String.class, car));
+    }
+
+    @Test
+    void reviewsAreReadableByGuestsAndRateCars() throws Exception {
+        long car = listing("car", "{\"available_vehicles\":2}");
+        String item = "partner-" + car;
+        long id = jdbc.queryForObject("""
+                INSERT INTO user_reviews (user_id, item_id, item_type, rating, comment)
+                VALUES (?, ?, 'car', 4, 'Clean car') RETURNING id
+                """, Long.class, userId, item);
+        JsonNode reviews = json.readTree(http.perform(get("/api/reviews").param("item_id", item))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString())
+                .path("reviews");
+        assertEquals(1, reviews.size());
+        assertEquals(Long.toString(id), reviews.get(0).path("id").asText());
+        JsonNode cars = json.readTree(http.perform(get("/api/inventory/car"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString())
+                .path("items");
+        for (JsonNode found : cars) {
+            if (found.path("id").asText().contains(Long.toString(car))) {
+                assertEquals(4.0, found.path("rating").asDouble());
+                return;
+            }
+        }
+        org.junit.jupiter.api.Assertions.fail("The reviewed car is not listed");
+    }
+
+    @Test
+    void anInvalidPickupTimeIsRefusedInsteadOfFailing() throws Exception {
+        postJson("/api/transfers", Map.of(
+                "provider_name", "Migration taxi", "vehicle_type", "sedan",
+                "pickup_location", "Tripoli Airport", "dropoff_location", "Tripoli",
+                "pickup_time", "tomorrow", "duration_minutes", 60, "price", 50), 422);
     }
 
     @Test

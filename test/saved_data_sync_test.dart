@@ -17,6 +17,7 @@ class _FakeServer implements HttpClientAdapter {
   Map<String, dynamic> settings = {};
   final calls = <String>[];
   int _nextAlertId = 100;
+  bool refuseWrites = false;
 
   @override
   Future<ResponseBody> fetch(RequestOptions options,
@@ -27,6 +28,11 @@ class _FakeServer implements HttpClientAdapter {
     final path = options.uri.path.replaceFirst(RegExp(r'^.*/api'), '');
     calls.add('${options.method} $path');
     Object? reply;
+    if (refuseWrites && options.method != 'GET') {
+      return ResponseBody.fromString('{}', 503, headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType]
+      });
+    }
     switch ('${options.method} $path') {
       case 'GET /favorites':
         reply = {'favorites': favorites};
@@ -125,6 +131,34 @@ void main() {
 
     await FavoritesController.instance.toggle(place);
     expect(server.favorites, isEmpty);
+  });
+
+  test('changes the server refused are kept and sent again', () async {
+    SharedPreferences.setMockInitialValues({
+      'favorites_v2_sync@example.com': ['not json'],
+    });
+    server.favorites.add(
+        {'id': 'hotel:1', 'title': 'Hotel', 'subtitle': '', 'type': 'hotel'});
+    final store = FavoritesController.instance;
+    await store.load();
+    const cafe = FavoritePlace(
+        id: 'cafe:9', title: 'Cafe', subtitle: 'Old city', type: 'cafe');
+
+    server.refuseWrites = true;
+    await store.toggle(cafe);
+    await store.remove('hotel:1');
+    await store.load();
+    expect(store.all.map((f) => f.id), ['cafe:9']);
+
+    server.refuseWrites = false;
+    await store.load();
+    expect(store.all.map((f) => f.id), ['cafe:9']);
+    expect(server.favorites.map((f) => f['id']), ['cafe:9']);
+
+    // Sent: a removal on another device now counts.
+    server.favorites.clear();
+    await store.load();
+    expect(store.all, isEmpty);
   });
 
   test('price alerts use the server id and are removed on the server',

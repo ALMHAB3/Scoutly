@@ -278,7 +278,10 @@ class _PackageCheckoutScreenState extends State<PackageCheckoutScreen>
       if (receipt == null || !receipt.paid) {
         await _releaseSeats();
         if (mounted)
-          AppSnackbar.error(context, l10n.packagePaymentNotCompleted);
+          AppSnackbar.error(
+              context,
+              PaymentCheckoutScreen.unpaidMessage(l10n,
+                  otherwise: l10n.packagePaymentNotCompleted));
         return;
       }
 
@@ -312,9 +315,13 @@ class _PackageCheckoutScreenState extends State<PackageCheckoutScreen>
         if (!mounted) return;
         AppSnackbar.error(
           context,
-          outcome?.itemUnavailable == true
-              ? l10n.packageItemUnavailable
-              : confirmed.errorMessage ?? l10n.packageFailed,
+          PaymentCheckoutScreen.bookingFailedMessage(
+            l10n,
+            outcome?.itemUnavailable == true
+                ? l10n.packageItemUnavailable
+                : confirmed.errorMessage ?? l10n.packageFailed,
+            attemptId: receipt.attemptId,
+          ),
         );
         return;
       }

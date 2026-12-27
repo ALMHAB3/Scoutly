@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/services/api_service.dart';
 import '../../../../features/favorites/logic/favorites_controller.dart';
 import '../../../../features/flight_booking/logic/flight_controller.dart';
 import '../../../../features/flight_booking/presentation/screens/flight_trip_details_screen.dart';
@@ -10,7 +9,6 @@ import '../../../../global_widgets/app_network_image.dart';
 import '../../../../global_widgets/app_snackbar.dart';
 import '../../../../global_widgets/currency_amount_text.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../models/destination_info_model.dart';
 import '../../../../models/travel_package_model.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import 'offer_day_plan_view.dart';
@@ -196,12 +194,6 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
           ),
         ).animate().fade(delay: 100.ms).slideY(begin: 0.05, end: 0),
         const SizedBox(height: 16),
-        _DestinationInfoRow(
-                city: package.displayLocation(languageCode),
-                country: package.displayCountry(languageCode))
-            .animate()
-            .fade(delay: 130.ms),
-        const SizedBox(height: 20),
         // ── Description ───────────────────────────────────────
         Text(l10n.tripsAboutDestination,
             style: Theme.of(context)
@@ -381,154 +373,6 @@ class _PriceLine extends StatelessWidget {
             amount: value,
             decimalDigits: 0,
             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-      ],
-    );
-  }
-}
-
-/// شريط سريع بمعلومات الطقس ومتطلبات التأشيرة للوجهة — بيتحمّل مستقل عن
-/// باقي محتوى الشاشة عشان مايعطلش عرض تفاصيل العرض لو الطقس اتأخر مثلاً.
-class _DestinationInfoRow extends StatefulWidget {
-  final String city;
-  final String country;
-  const _DestinationInfoRow({required this.city, required this.country});
-
-  @override
-  State<_DestinationInfoRow> createState() => _DestinationInfoRowState();
-}
-
-class _DestinationInfoRowState extends State<_DestinationInfoRow> {
-  WeatherInfo? _weather;
-  VisaInfo? _visa;
-  bool _loading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    try {
-      final weatherRequest =
-          ApiService.instance.getDestinationWeather(widget.city);
-      final visaRequest = ApiService.instance.getVisaInfo(widget.country);
-      final weatherResult = await weatherRequest;
-      final visaResult = await visaRequest;
-      if (!mounted) return;
-      setState(() {
-        _weather = weatherResult.data;
-        _visa = visaResult.data;
-      });
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _weather = null;
-          _visa = null;
-        });
-      }
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  String _visaLabel(AppLocalizations l10n, String requirement) =>
-      switch (requirement) {
-        'visa_free' => l10n.visaFree,
-        'visa_on_arrival' => l10n.visaOnArrival,
-        'e_visa' => l10n.eVisa,
-        _ => l10n.visaRequired,
-      };
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    if (_loading) return const SizedBox.shrink();
-    if (_weather == null && _visa == null) {
-      return Text(
-        l10n.destinationInfoUnavailable,
-        style: TextStyle(color: context.uiMuted, fontSize: 12),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          children: [
-            if (_weather != null)
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                      color: isDark
-                          ? AppColors.darkSurfaceSecondary
-                          : context.uiField,
-                      borderRadius: BorderRadius.circular(14)),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(children: [
-                        Icon(Icons.wb_sunny_rounded,
-                            color: context.uiWarning, size: 20),
-                        const SizedBox(width: 8),
-                        Text('${_weather!.tempCelsius.toStringAsFixed(0)}°C',
-                            style:
-                                const TextStyle(fontWeight: FontWeight.w800)),
-                      ]),
-                      if (_weather!.isSample)
-                        Text(l10n.sampleDataLabel,
-                            style: TextStyle(
-                                color: context.uiMuted, fontSize: 12)),
-                    ],
-                  ),
-                ),
-              ),
-            if (_weather != null && _visa != null) const SizedBox(width: 10),
-            if (_visa != null)
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                      color: isDark
-                          ? AppColors.darkSurfaceSecondary
-                          : context.uiField,
-                      borderRadius: BorderRadius.circular(14)),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(children: [
-                        Icon(Icons.badge_outlined,
-                            color: context.uiPrimary, size: 20),
-                        const SizedBox(width: 8),
-                        Expanded(
-                            child: Text(_visaLabel(l10n, _visa!.requirement),
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w700, fontSize: 12),
-                                overflow: TextOverflow.ellipsis)),
-                      ]),
-                      if (_visa!.isSample)
-                        Text(l10n.sampleDataLabel,
-                            style: TextStyle(
-                                color: context.uiMuted, fontSize: 12)),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        ),
-        if (_weather == null || _visa == null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              l10n.destinationInfoPartial,
-              style: TextStyle(color: context.uiMuted, fontSize: 12),
-            ),
-          ),
       ],
     );
   }

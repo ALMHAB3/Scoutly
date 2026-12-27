@@ -1,6 +1,7 @@
 package com.scoutly.api;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -11,6 +12,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
@@ -39,7 +41,15 @@ public class RoadRouteService {
     @Autowired
     public RoadRouteService(
             @Value("${routing.osrm-base-url:https://router.project-osrm.org}") String baseUrl) {
-        this(RestClient.builder().baseUrl(baseUrl).build());
+        this(RestClient.builder().baseUrl(baseUrl).requestFactory(requestFactory()).build());
+    }
+
+    /** A slow routing server must not hold the request; the straight line is used. */
+    private static SimpleClientHttpRequestFactory requestFactory() {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofSeconds(3));
+        factory.setReadTimeout(Duration.ofSeconds(5));
+        return factory;
     }
 
     RoadRouteService(RestClient client) {

@@ -436,7 +436,7 @@ public class PackageController {
         return ResponseEntity.ok(body);
     }
 
-    private static Map<String, Object> confirmation(
+    private Map<String, Object> confirmation(
             long packageBookingId, String reference, BigDecimal total,
             List<Map<String, Object>> items) {
         Map<String, Object> body = new LinkedHashMap<>();
@@ -445,11 +445,11 @@ public class PackageController {
         body.put("currency", ZenTravelTools.CURRENCY);
         body.put("total", total);
         body.put("bookings", items);
-        body.put("is_simulation", true);
+        body.put("is_simulation", !bookings.livePayments());
         return body;
     }
 
-    /** Whether the simulated payment covers the USD total, after currency conversion. */
+    /** Whether the payment covers the USD total, after currency conversion. */
     boolean covers(Map<String, Object> payment, BigDecimal totalUsd) {
         BigDecimal amount = new BigDecimal(text(payment.get("amount")));
         String currency = text(payment.get("currency")).trim().toUpperCase(Locale.ROOT);
@@ -459,10 +459,7 @@ public class PackageController {
         } else if ("LYD".equals(currency)) {
             perUsd = appSettings.lydPerUsd();
         } else {
-            Object rates = exchangeRates.latest().get("rates");
-            Object rate = rates instanceof Map<?, ?> map ? map.get(currency) : null;
-            if (rate == null) return false;
-            perUsd = new BigDecimal(rate.toString());
+            perUsd = exchangeRates.perUsd(currency);
         }
         if (perUsd == null || perUsd.signum() <= 0) return false;
         BigDecimal amountUsd = amount.divide(perUsd, 6, RoundingMode.HALF_UP);

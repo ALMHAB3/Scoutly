@@ -25,6 +25,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class PasswordResetService {
+    private static final org.slf4j.Logger LOG =
+            org.slf4j.LoggerFactory.getLogger(PasswordResetService.class);
     private static final int CODE_ATTEMPT_LIMIT = 5;
     private static final long CODE_LIFETIME_SECONDS = 10 * 60;
     private static final long RESEND_INTERVAL_SECONDS = 60;
@@ -80,7 +82,7 @@ public class PasswordResetService {
         if (isRecentlyRequested(normalizedEmail)) return;
 
         Integer userCount = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM users WHERE email = ?", Integer.class, normalizedEmail);
+                "SELECT COUNT(*) FROM users WHERE LOWER(email) = ?", Integer.class, normalizedEmail);
         if (userCount == null || userCount == 0) return;
 
         Instant now = Instant.now();
@@ -117,6 +119,9 @@ public class PasswordResetService {
                     + ". It expires in 10 minutes. If you did not request this, ignore this email.");
             mailSender.send(message);
         } catch (RuntimeException exception) {
+            // The cause can name the address, so only its type is logged.
+            LOG.error("Password reset email could not be sent: {}",
+                    exception.getClass().getSimpleName());
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
                     "Unable to send the password reset email. Please try again later.");
@@ -160,7 +165,10 @@ public class PasswordResetService {
         if (newPassword.length() < 8 || !verifyCode(normalizedEmail, code)) return false;
 
         Long userId = jdbc.queryForObject(
-                "SELECT id FROM users WHERE email = ?", Long.class, normalizedEmail);
+                // Older accounts can hold capital letters; sign-in prefers the exact address.
+                "SELECT id FROM users WHERE LOWER(email) = ? "
+                        + "ORDER BY (email = LOWER(email)) DESC, id LIMIT 1",
+                Long.class, normalizedEmail);
         if (userId == null) {
             deleteCode(normalizedEmail);
             return false;
@@ -168,14 +176,13 @@ public class PasswordResetService {
         setLocalRlsSetting("app.user_id", Long.toString(userId));
         setLocalRlsSetting("app.auth_role", "password_reset");
 
-        int updated = jdbc.update("UPDATE users SET password = ?, updated_at = NOW() WHERE email = ?",
-                passwords.encode(newPassword), normalizedEmail);
+        int updated = jdbc.update("UPDATE users SET password = ?, updated_at = NOW() WHERE id = ?",
+                passwords.encode(newPassword), userId);
         if (updated != 1) {
             deleteCode(normalizedEmail);
             return false;
         }
-        jdbc.update("DELETE FROM api_tokens WHERE user_id = (SELECT id FROM users WHERE email = ?)",
-                normalizedEmail);
+        jdbc.update("DELETE FROM api_tokens WHERE user_id = ?", userId);
         new SessionTokenService(jdbc).revokeRefreshTokens(userId);
         deleteCode(normalizedEmail);
         return true;

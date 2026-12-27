@@ -231,6 +231,14 @@ class PackageControllerTest {
         when(settings.lydPerUsd()).thenReturn(new BigDecimal("6.4"));
         assertTrue(controller.covers(Map.of("amount", "1720.32", "currency", "LYD"),
                 new BigDecimal("268.80")));
+
+        when(rates.perUsd("EUR")).thenReturn(new BigDecimal("0.90"));
+        assertTrue(controller.covers(Map.of("amount", "90", "currency", "EUR"),
+                new BigDecimal("100")));
+        org.junit.jupiter.api.Assertions.assertFalse(controller.covers(Map.of("amount", "80", "currency", "EUR"),
+                new BigDecimal("100")));
+        org.junit.jupiter.api.Assertions.assertFalse(controller.covers(Map.of("amount", "80", "currency", "XXX"),
+                new BigDecimal("1")));
     }
 
     @Test

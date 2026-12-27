@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/services/currency_service.dart';
-import '../../../core/utils/money_format.dart';
+import '../../../core/utils/json_values.dart';
 import '../../../core/services/api_service.dart';
 import '../../../features/notifications/logic/notifications_store.dart';
 import '../../../global_widgets/locale_controller.dart';
@@ -41,8 +41,7 @@ class PriceAlertsStore extends ChangeNotifier {
     final raw = prefs.getStringList(keyAtLoad) ?? [];
     _alerts
       ..clear()
-      ..addAll(raw.map(
-          (e) => PriceAlert.fromJson(jsonDecode(e) as Map<String, dynamic>)));
+      ..addAll(decodeCachedRows(raw, PriceAlert.fromJson));
     notifyListeners();
     await _syncFromServer(prefs, keyAtLoad);
   }
@@ -54,6 +53,7 @@ class PriceAlertsStore extends ChangeNotifier {
     if (!result.isSuccess || result.data == null || _key != keyAtLoad) return;
     final server = result.data!.map(PriceAlert.fromJson).toList();
     if (prefs.getBool(_uploadedKey) != true) {
+      var allUploaded = true;
       for (final local in _alerts) {
         final exists = server.any((a) =>
             a.originCode == local.originCode &&
@@ -68,9 +68,13 @@ class PriceAlertsStore extends ChangeNotifier {
         );
         if (saved.isSuccess && saved.data != null) {
           server.add(PriceAlert.fromJson(saved.data!));
+        } else {
+          // Stays on the device and is sent again on the next load.
+          server.add(local);
+          allUploaded = false;
         }
       }
-      await prefs.setBool(_uploadedKey, true);
+      if (allUploaded) await prefs.setBool(_uploadedKey, true);
     }
     if (_key != keyAtLoad) return;
     _alerts
@@ -115,6 +119,8 @@ class PriceAlertsStore extends ChangeNotifier {
         alert = PriceAlert.fromJson(saved.data!);
       } else {
         _logLocalOnly('creation', saved.errorMessage);
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool(_uploadedKey, false);
       }
     }
     if (isTracking(originCode, destinationCode, departureDate)) return;
@@ -172,14 +178,8 @@ class PriceAlertsStore extends ChangeNotifier {
       );
       if (priceUsd != null && priceUsd < alert.referencePriceUsd) {
         final locale = LocaleController.instance.locale.languageCode;
-        final converted = CurrencyService.instance.convertFrom(priceUsd, 'USD');
-        final formattedPrice = converted == null
-            ? formatProviderMoney(
-                priceUsd,
-                'USD',
-                locale: locale,
-              )
-            : CurrencyService.instance.format(converted, locale: locale);
+        final formattedPrice =
+            CurrencyService.instance.format(priceUsd, locale: locale);
         await NotificationsStore.instance.add(
           kind: NotifKind.promo,
           title: promoTitle,

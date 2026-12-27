@@ -13,8 +13,8 @@ import '../../models/announcement_model.dart';
 import '../../models/payment_method_option.dart';
 import '../../models/payment_session.dart';
 import '../../models/payment_attempt_receipt.dart';
+import 'kept_payments.dart';
 import '../../models/review_model.dart';
-import '../../models/destination_info_model.dart';
 import '../../models/booking_model.dart';
 import '../../models/travel_package_model.dart';
 import '../../models/mock_data_service.dart';
@@ -163,8 +163,6 @@ class ApiService {
   static const String mockVerificationCode = '123456';
   static const Duration _mockDelay = Duration(milliseconds: 700);
   static const bool socialAuthConfigured = false;
-  static final Map<String, WeatherInfo> _sampleWeatherCache = {};
-  static final Map<String, VisaInfo> _sampleVisaCache = {};
 
   late final Dio _dio;
   UserModel? currentUser;
@@ -249,7 +247,10 @@ class ApiService {
         onRequest: (options, handler) async {
           if (options.path == _refreshPath) return handler.next(options);
           final token = await _currentToken();
-          if (token != null) options.headers['Authorization'] = 'Bearer $token';
+          if (token != null) {
+            options.headers['Authorization'] = 'Bearer $token';
+            _sessionEnded = false;
+          }
           handler.next(options);
         },
         onError: (e, handler) async {
@@ -269,8 +270,13 @@ class ApiService {
             // No answer about the session: keep it for the next attempt.
             if (renewal == _Renewal.unreachable) return handler.next(e);
           }
+          // Requests that fail together end the session once.
+          final alreadyEnded = _sessionEnded;
+          _sessionEnded = true;
           await _clearToken();
-          onSessionExpired?.call();
+          await _clearLocalUser();
+          currentUser = null;
+          if (!alreadyEnded) onSessionExpired?.call();
           handler.next(e);
         },
       ),
@@ -285,6 +291,8 @@ class ApiService {
   /// Tells the server this app version can renew its session, so sign-in may
   /// answer with a short access token and a refresh token.
   static final _signInOptions = Options(headers: {'X-Session-Refresh': '1'});
+
+  bool _sessionEnded = false;
 
   /// The one renewal in flight. A refresh token works once, so requests that
   /// expire together must share it.
@@ -609,17 +617,33 @@ class ApiService {
     }
     try {
       final res = await _dio.get('/auth/me');
-      currentUser = UserModel.fromJson(
-        res.data['user'] as Map<String, dynamic>,
-      );
+      final user = UserModel.fromJson(res.data['user'] as Map<String, dynamic>);
+      currentUser = user;
+      await _saveUserLocally(user);
       return true;
     } on DioException catch (error) {
       // Only the server can end the session; being offline must not.
-      if (error.response?.statusCode == 401) await _clearToken();
-      return false;
-    } catch (_) {
-      return false;
+      if (error.response?.statusCode == 401) {
+        await _clearToken();
+        return false;
+      }
+      return restoreSavedUser();
+    } catch (error) {
+      debugPrint('Session check failed: $error');
+      return restoreSavedUser();
     }
+  }
+
+  /// Opens the app as the account last seen on this device while the server
+  /// cannot be asked. Every request is still checked by the server.
+  Future<bool> restoreSavedUser() async {
+    if (await _getToken() == null) return false;
+    try {
+      currentUser ??= await _loadLocalUser();
+    } catch (error) {
+      debugPrint('The saved account could not be read: $error');
+    }
+    return currentUser != null;
   }
 
   Future<ApiResult<UserModel>> updateProfile({
@@ -701,49 +725,6 @@ class ApiService {
         },
       );
     });
-  }
-
-  // ── معلومات الوجهة (طقس + تأشيرة) ────────────────────────────────────────
-  // الطقس محتاج مصدر حي حقيقي وقت التفعيل (OpenWeatherMap مثلاً، فيه Free
-  // Tier سخي). معلومات التأشيرة عادة بيانات شبه ثابتة (مش API حي) — حتى
-  // شركات السفر الكبيرة بتستخدم قاعدة بيانات مُنسّقة يدويًا وبتحدّثها من
-  // وقت للتاني، مش نداء API لحظي.
-
-  Future<ApiResult<WeatherInfo>> getDestinationWeather(String city) async {
-    if (useMockMode) {
-      return _request(() async {
-        await Future.delayed(_mockDelay);
-        final key = city.trim().toLowerCase();
-        return _sampleWeatherCache.putIfAbsent(
-          key,
-          () => WeatherInfo(
-            tempCelsius: 24 + (city.hashCode % 10),
-            condition: 'sunny',
-            cityName: city,
-            isSample: true,
-          ),
-        );
-      });
-    }
-    return ApiResult<WeatherInfo>.failure(_l10n.errorWeatherUnavailable);
-  }
-
-  Future<ApiResult<VisaInfo>> getVisaInfo(String country) async {
-    if (useMockMode) {
-      return _request(() async {
-        await Future.delayed(_mockDelay);
-        final key = country.trim().toLowerCase();
-        return _sampleVisaCache.putIfAbsent(
-          key,
-          () => const VisaInfo(
-            requirement: 'e_visa',
-            notes: 'Sample only; verify with the destination embassy.',
-            isSample: true,
-          ),
-        );
-      });
-    }
-    return ApiResult<VisaInfo>.failure(_l10n.errorVisaInfoUnavailable);
   }
 
   // ── التقييمات (Reviews) ───────────────────────────────────────────────
@@ -1041,8 +1022,14 @@ class ApiService {
       _packageCall('/packages/quote', {'package': proposal.toJson()});
 
   /// Books every service of the package with one (simulated) payment.
-  Future<ApiResult<PackageOutcome>> confirmPackage(Map<String, dynamic> body) =>
-      _packageCall('/packages/confirm', body);
+  Future<ApiResult<PackageOutcome>> confirmPackage(
+      Map<String, dynamic> body) async {
+    final result = await _packageCall('/packages/confirm', body);
+    if (result.data?.ok == true) {
+      KeptPayments.instance.used(body['payment_attempt_id'] as int?);
+    }
+    return result;
+  }
 
   // ── Libyan visa ──────────────────────────────────────────────────────
 
@@ -1833,7 +1820,10 @@ class ApiService {
         Map<String, dynamic>.from(response.data as Map),
       );
     });
-    if (result.isSuccess) flightTripsRevision.value++;
+    if (result.isSuccess) {
+      flightTripsRevision.value++;
+      KeptPayments.instance.used(paymentAttemptId);
+    }
     return result;
   }
 
@@ -1851,7 +1841,7 @@ class ApiService {
           'vehicle_type': transfer.vehicleType,
           'pickup_location': transfer.pickupLocation,
           'dropoff_location': transfer.dropoffLocation,
-          'pickup_time': transfer.pickupTime.toIso8601String(),
+          'pickup_time': transfer.pickupTime.toUtc().toIso8601String(),
           'duration_minutes': transfer.durationMinutes,
           'price': transfer.priceUSD,
           'passengers': passengers,
@@ -1872,7 +1862,10 @@ class ApiService {
         res.data['transfer'] as Map<String, dynamic>,
       );
     });
-    if (result.isSuccess) transfersRevision.value++;
+    if (result.isSuccess) {
+      transfersRevision.value++;
+      KeptPayments.instance.used(paymentAttemptId);
+    }
     return result;
   }
 
@@ -1904,7 +1897,7 @@ class ApiService {
       final response = await _dio.get(
         '/transfers/availability',
         queryParameters: {
-          'pickup_time': pickupTime.toIso8601String(),
+          'pickup_time': pickupTime.toUtc().toIso8601String(),
           'duration_minutes': durationMinutes,
         },
       );
@@ -2068,19 +2061,18 @@ class ApiService {
           .map((h) => HotelModel.fromJson(h as Map<String, dynamic>))
           .toList();
       return hotelsWithinRadius(
-        hotels: [...hotels, ...MockDataService.hotels(city: 'Tripoli')],
+        hotels: hotels,
         latitude: lat,
         longitude: lng,
         radiusMeters: radiusMeters,
       );
     } on DioException catch (error) {
-      debugPrint('Nearby hotel API unavailable, using local inventory: '
+      debugPrint('Nearby hotel search unavailable, using partner inventory: '
           '${error.message}');
       return hotelsWithinRadius(
-        hotels: [
-          ...(await _loadPartnerInventory('hotel')).map(HotelModel.fromJson),
-          ...MockDataService.hotels(city: 'Tripoli'),
-        ],
+        hotels: (await _loadPartnerInventory('hotel', rethrowOnFailure: true))
+            .map(HotelModel.fromJson)
+            .toList(),
         latitude: lat,
         longitude: lng,
         radiusMeters: radiusMeters,
@@ -2693,7 +2685,10 @@ class ApiService {
       });
       return BookingModel.fromJson(res.data['booking'] as Map<String, dynamic>);
     });
-    if (result.isSuccess) bookingsRevision.value++;
+    if (result.isSuccess) {
+      bookingsRevision.value++;
+      KeptPayments.instance.used(paymentAttemptId);
+    }
     return result;
   }
 
@@ -2887,10 +2882,24 @@ class ApiService {
           responseMessage = null;
         }
       }
+      _forgetUnusablePayment(e, responseMessage);
       final msg = await _localizedRequestError(e, responseMessage);
       return ApiResult.failure(msg);
-    } catch (e) {
+    } catch (e, stack) {
+      if (e is! UserFacingException) {
+        debugPrint('Unexpected API client error: $e\n$stack');
+      }
       return ApiResult.failure(await _localizedRequestError(e));
+    }
+  }
+
+  /// A payment the server refuses for good must not be offered again.
+  void _forgetUnusablePayment(DioException error, String? message) {
+    final body = error.requestOptions.data;
+    if (body is! Map || message == null) return;
+    if (message == 'Payment attempt is already linked' ||
+        message.startsWith('PAYMENT_ATTEMPT_')) {
+      KeptPayments.instance.used(body['payment_attempt_id'] as int?);
     }
   }
 

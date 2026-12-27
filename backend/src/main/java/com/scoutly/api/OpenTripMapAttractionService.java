@@ -669,8 +669,8 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
                     .retrieve()
                     .body(Map.class));
             if (result == null) return null;
-            Double latitude = number(result.get("lat"));
-            Double longitude = number(result.get("lon"));
+            Double latitude = ProviderValues.number(result.get("lat"));
+            Double longitude = ProviderValues.number(result.get("lon"));
             if (!validCoordinates(latitude, longitude)) return null;
             String requestedCountryCode = isoCountry(country);
             String resolvedCountryCode = isoCountry(text(result.get("country")));
@@ -837,7 +837,7 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
         String originalUrl = text(original.get("source"));
         String thumbnail = text(asMap(summary.get("thumbnail")).get("source"));
         if (!isHttpUrl(thumbnail)) return isHttpUrl(originalUrl) ? originalUrl : null;
-        Double width = number(original.get("width"));
+        Double width = ProviderValues.number(original.get("width"));
         if (width == null || width <= PHOTO_WIDTH) return thumbnail;
         return THUMBNAIL_WIDTH.matcher(thumbnail).replaceFirst("/" + PHOTO_WIDTH + "px-$2");
     }
@@ -1003,8 +1003,8 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
                 clean(text(raw.get("xid"))),
                 clean(text(raw.get("name"))),
                 clean(text(raw.get("kinds"))),
-                firstNumber(number(point.get("lat")), number(raw.get("lat"))),
-                firstNumber(number(point.get("lon")), number(raw.get("lon"))),
+                firstNumber(ProviderValues.number(point.get("lat")), ProviderValues.number(raw.get("lat"))),
+                firstNumber(ProviderValues.number(point.get("lon")), ProviderValues.number(raw.get("lon"))),
                 text(raw.get("rate")),
                 text(raw.get("wikidata")),
                 text(raw.get("wikipedia")),
@@ -1025,8 +1025,8 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
                 nonBlank(text(details.get("xid")), candidate.xid()),
                 nonBlank(text(details.get("name")), candidate.name()),
                 nonBlank(text(details.get("kinds")), candidate.kinds()),
-                firstNumber(number(point.get("lat")), candidate.latitude()),
-                firstNumber(number(point.get("lon")), candidate.longitude()),
+                firstNumber(ProviderValues.number(point.get("lat")), candidate.latitude()),
+                firstNumber(ProviderValues.number(point.get("lon")), candidate.longitude()),
                 nonBlank(text(details.get("rate")), candidate.rate()),
                 nonBlank(text(details.get("wikidata")), candidate.wikidataId()),
                 nonBlank(text(details.get("wikipedia")), candidate.wikipediaUrl()),
@@ -1229,14 +1229,14 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
                     text(candidate.get("name")), safeList(candidate.get("tags")));
             String siteName = siteNameKey(
                     text(candidate.get("name")), safeList(candidate.get("tags")));
-            double lat = number(candidate.get("latitude")) == null
-                    ? 0 : number(candidate.get("latitude"));
-            double lon = number(candidate.get("longitude")) == null
-                    ? 0 : number(candidate.get("longitude"));
+            double lat = ProviderValues.number(candidate.get("latitude")) == null
+                    ? 0 : ProviderValues.number(candidate.get("latitude"));
+            double lon = ProviderValues.number(candidate.get("longitude")) == null
+                    ? 0 : ProviderValues.number(candidate.get("longitude"));
             boolean duplicate = unique.stream().anyMatch(existing -> {
                 if (sharesProviderIdentity(existing, candidate)) return true;
-                Double existingLatitude = number(existing.get("latitude"));
-                Double existingLongitude = number(existing.get("longitude"));
+                Double existingLatitude = ProviderValues.number(existing.get("latitude"));
+                Double existingLongitude = ProviderValues.number(existing.get("longitude"));
                 String existingName = duplicateNameKey(
                         text(existing.get("name")), safeList(existing.get("tags")));
                 String existingSiteName = siteNameKey(
@@ -1330,8 +1330,8 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
         Map<String, Map<String, Object>> unique = new LinkedHashMap<>();
         for (Map<String, Object> suggestion : suggestions) {
             String key = normalize(text(suggestion.get("label"))) + "|"
-                    + coordinateKey(number(suggestion.get("latitude"))) + "|"
-                    + coordinateKey(number(suggestion.get("longitude")));
+                    + coordinateKey(ProviderValues.number(suggestion.get("latitude"))) + "|"
+                    + coordinateKey(ProviderValues.number(suggestion.get("longitude")));
             unique.putIfAbsent(key, suggestion);
         }
         return List.copyOf(unique.values());
@@ -1380,7 +1380,7 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
                 .thenComparing(item -> clean(text(item.get("image_url"))) == null)
                 .thenComparingDouble(item -> center == null ? 0
                         : distanceMeters(center.latitude(), center.longitude(),
-                                number(item.get("latitude")), number(item.get("longitude"))));
+                                ProviderValues.number(item.get("latitude")), ProviderValues.number(item.get("longitude"))));
     }
 
     private static int popularity(String rate) {
@@ -1417,8 +1417,8 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
     private static GeoPoint pointFromDetails(
             Map<String, Object> details, String city, String country) {
         Map<?, ?> point = asMap(details.get("point"));
-        Double latitude = number(point.get("lat"));
-        Double longitude = number(point.get("lon"));
+        Double latitude = ProviderValues.number(point.get("lat"));
+        Double longitude = ProviderValues.number(point.get("lon"));
         if (!validCoordinates(latitude, longitude)) return null;
         return new GeoPoint(latitude, longitude, city, country,
                 null, null, null, null);
@@ -1472,8 +1472,8 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
                 nonBlank(text(details.get("xid")), candidate.xid()),
                 nonBlank(text(details.get("name")), candidate.name()),
                 nonBlank(text(details.get("kinds")), candidate.kinds()),
-                firstNumber(number(point.get("lat")), candidate.latitude()),
-                firstNumber(number(point.get("lon")), candidate.longitude()),
+                firstNumber(ProviderValues.number(point.get("lat")), candidate.latitude()),
+                firstNumber(ProviderValues.number(point.get("lon")), candidate.longitude()),
                 nonBlank(text(details.get("rate")), candidate.rate()),
                 nonBlank(text(details.get("wikidata")), candidate.wikidataId()),
                 nonBlank(text(details.get("wikipedia")), candidate.wikipediaUrl()),
@@ -1672,18 +1672,6 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
             if (key != null) result.put(String.valueOf(key), item);
         });
         return result;
-    }
-
-    private static Double number(Object value) {
-        if (value instanceof Number number) return number.doubleValue();
-        if (value instanceof String string) {
-            try {
-                return Double.parseDouble(string);
-            } catch (NumberFormatException ignored) {
-                return null;
-            }
-        }
-        return null;
     }
 
     private static Double firstNumber(Double... values) {

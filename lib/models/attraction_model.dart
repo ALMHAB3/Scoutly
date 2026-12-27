@@ -1,3 +1,5 @@
+import '../core/utils/json_values.dart';
+
 class AttractionModel {
   final String id;
   final String name;
@@ -71,30 +73,6 @@ class AttractionModel {
     this.cityAr,
     this.countryAr,
   });
-
-  static String _stringFromDynamic(dynamic value, [String fallback = '']) {
-    if (value == null) return fallback;
-    if (value is String) return value;
-    if (value is num || value is bool) return value.toString();
-    return value.toString();
-  }
-
-  static int _intFromDynamic(dynamic value, [int fallback = 0]) {
-    if (value == null) return fallback;
-    if (value is int) return value;
-    if (value is num) return value.toInt();
-    if (value is String) {
-      return int.tryParse(value) ?? double.tryParse(value)?.toInt() ?? fallback;
-    }
-    return fallback;
-  }
-
-  static double _doubleFromDynamic(dynamic value, [double fallback = 0]) {
-    if (value == null) return fallback;
-    if (value is num) return value.toDouble();
-    if (value is String) return double.tryParse(value) ?? fallback;
-    return fallback;
-  }
 
   bool get isFree => entryFee == null || entryFee == 0;
 
@@ -207,13 +185,13 @@ class AttractionModel {
 
   factory AttractionModel.fromJson(Map<String, dynamic> json) {
     final location =
-        _stringFromDynamic(json['location']).split('/').first.trim();
+        stringFromDynamic(json['location']).split('/').first.trim();
     final locationParts = location.split(',');
     final locationCity = locationParts.first.trim();
     final locationCountry =
         locationParts.length > 1 ? locationParts[1].trim() : '';
-    final rawCity = _stringFromDynamic(json['city']);
-    final rawCountry = _stringFromDynamic(json['country']);
+    final rawCity = stringFromDynamic(json['city']);
+    final rawCountry = stringFromDynamic(json['country']);
     final city = (rawCity.isEmpty ? locationCity : rawCity)
         .split('/')
         .first
@@ -225,39 +203,39 @@ class AttractionModel {
         .first
         .trim();
     return AttractionModel(
-      id: _stringFromDynamic(json['id']),
-      name: _stringFromDynamic(json['name'], _stringFromDynamic(json['title'])),
+      id: stringFromDynamic(json['id']),
+      name: stringFromDynamic(json['name'], stringFromDynamic(json['title'])),
       city: city,
       country: country,
-      description: _stringFromDynamic(json['description']),
-      category: _stringFromDynamic(json['category']),
-      rating: _doubleFromDynamic(json['rating']),
-      reviewCount: _intFromDynamic(json['review_count']),
-      visitCount: _intFromDynamic(json['visit_count']),
-      countryVisitCount: _intFromDynamic(json['country_visit_count']),
-      categoryTag: _stringFromDynamic(json['category_tag']),
+      description: stringFromDynamic(json['description']),
+      category: stringFromDynamic(json['category']),
+      rating: doubleFromDynamic(json['rating']),
+      reviewCount: intFromDynamic(json['review_count']),
+      visitCount: intFromDynamic(json['visit_count']),
+      countryVisitCount: intFromDynamic(json['country_visit_count']),
+      categoryTag: stringFromDynamic(json['category_tag']),
       entryFee: json['entry_fee'] == null
           ? null
-          : _doubleFromDynamic(json['entry_fee']),
+          : doubleFromDynamic(json['entry_fee']),
       imageUrl: json['image_url'] == null
           ? null
-          : _stringFromDynamic(json['image_url']),
-      latitude: _doubleFromDynamic(json['latitude']),
-      longitude: _doubleFromDynamic(json['longitude']),
+          : stringFromDynamic(json['image_url']),
+      latitude: doubleFromDynamic(json['latitude']),
+      longitude: doubleFromDynamic(json['longitude']),
       openingHours: json['opening_hours'] == null &&
               json['working_hours'] == null
           ? null
-          : _stringFromDynamic(json['opening_hours'] ?? json['working_hours']),
+          : stringFromDynamic(json['opening_hours'] ?? json['working_hours']),
       tags: (json['tags'] as List? ?? []).map((e) => e.toString()).toList(),
       distanceKm: json['distance_km'] == null
           ? null
-          : _doubleFromDynamic(json['distance_km']),
+          : doubleFromDynamic(json['distance_km']),
       bestTimeToVisit: json['best_time_to_visit'] == null
           ? null
-          : _stringFromDynamic(json['best_time_to_visit']),
+          : stringFromDynamic(json['best_time_to_visit']),
       partnerListingId: json['partner_listing_id'] == null
           ? null
-          : _intFromDynamic(json['partner_listing_id']),
+          : intFromDynamic(json['partner_listing_id']),
       partnerName: json['partner_name']?.toString(),
       sourceProvider: json['source_provider']?.toString(),
       sourceAttribution: json['source_attribution']?.toString(),

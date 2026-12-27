@@ -2,7 +2,6 @@ package com.scoutly.api;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -21,6 +20,8 @@ import org.springframework.web.client.RestClientResponseException;
 @Service
 public class GeoapifyAirportService {
     private static final Logger LOG = LoggerFactory.getLogger(GeoapifyAirportService.class);
+    /** Short, because an unanswered lookup also ends up here. */
+    private static final Duration EMPTY_CACHE_TTL = Duration.ofMinutes(1);
     private static final Duration CACHE_TTL = Duration.ofMinutes(30);
     private static final int SEARCH_RADIUS_METERS = 50_000;
 
@@ -54,7 +55,7 @@ public class GeoapifyAirportService {
         try {
             GeocodedPlace geocoded = resolveLocation(query);
             if (geocoded == null) {
-                cache.put(cacheKey, new CacheEntry(List.of(), now.plus(CACHE_TTL)));
+                cache.put(cacheKey, new CacheEntry(List.of(), now.plus(EMPTY_CACHE_TTL)));
                 return List.of();
             }
             double latitude = geocoded.latitude();
@@ -138,8 +139,8 @@ public class GeoapifyAirportService {
                 airport.put("airport_name", airportName);
                 airport.put("country", country);
                 airport.put("region", region);
-                airport.put("latitude", number(properties.get("lat")));
-                airport.put("longitude", number(properties.get("lon")));
+                airport.put("latitude", ProviderValues.number(properties.get("lat")));
+                airport.put("longitude", ProviderValues.number(properties.get("lon")));
                 airport.put("icao_code", firstNonBlank(
                         text(raw.get("icao")),
                         text(raw.get("icao_code"))));
@@ -215,8 +216,8 @@ public class GeoapifyAirportService {
             }
 
             Map<?, ?> result = map(results.getFirst());
-            Double latitude = number(result.get("lat"));
-            Double longitude = number(result.get("lon"));
+            Double latitude = ProviderValues.number(result.get("lat"));
+            Double longitude = ProviderValues.number(result.get("lon"));
             if (latitude == null || longitude == null
                     || latitude < -90 || latitude > 90
                     || longitude < -180 || longitude > 180) {
@@ -256,18 +257,6 @@ public class GeoapifyAirportService {
 
     private static List<?> list(Object value) {
         return value instanceof List<?> result ? result : List.of();
-    }
-
-    private static Double number(Object value) {
-        if (value instanceof Number number) return number.doubleValue();
-        if (value instanceof String string) {
-            try {
-                return Double.parseDouble(string);
-            } catch (NumberFormatException ignored) {
-                return null;
-            }
-        }
-        return null;
     }
 
     private static String text(Object value) {

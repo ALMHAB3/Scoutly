@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import '../core/services/api_result.dart';
 import '../core/services/api_service.dart';
+import '../core/services/kept_payments.dart';
 import '../core/utils/money_format.dart';
 import '../l10n/app_localizations.dart';
 import '../models/payment_session.dart';
@@ -35,6 +37,9 @@ class PaymentCheckoutScreen extends StatefulWidget {
 
   /// بيبدأ عملية دفع كاملة: يطلب رابط الدفع من الباك اند، يفتح الشاشة،
   /// ويتحقق من نجاح الدفع فعليًا مع السيرفر قبل ما يرجّع true.
+  ///
+  /// A payment that did not become a booking is used again for the same
+  /// purchase, see [KeptPayments].
   static Future<PaymentAttemptReceipt?> start(
     BuildContext context, {
     required double amountUsd,
@@ -44,6 +49,35 @@ class PaymentCheckoutScreen extends StatefulWidget {
     Widget? methodHeader,
     Widget? methodSummary,
   }) async {
+    final kept = KeptPayments.instance..outcomeUnknown = false;
+    final key = KeptPayments.keyFor(
+      account: ApiService.instance.currentUser?.email,
+      description: description,
+      amount: amountUsd,
+      currency: currencyCode,
+    );
+    final openSession = kept.openSession(key);
+    if (kept.paidAttempt(key) == null && openSession != null) {
+      final earlier = await _confirmedStatus(openSession);
+      if (!context.mounted) return null;
+      final receipt = earlier.data;
+      if (receipt == null) {
+        kept.outcomeUnknown = true;
+        return null;
+      }
+      if (receipt.paid && receipt.attemptId != null) {
+        kept.paid(key, receipt.attemptId!);
+      } else {
+        kept.closed(key);
+      }
+    }
+    final paidAttempt = kept.paidAttempt(key);
+    if (paidAttempt != null) {
+      AppSnackbar.info(context, AppLocalizations.of(context).paymentReused);
+      return PaymentAttemptReceipt(
+          attemptId: paidAttempt, paid: true, status: 'success');
+    }
+
     // When the gateway offers real payment methods, the customer first picks
     // one on "How would you like to pay?"; otherwise the hosted card page
     // opens directly.
@@ -82,6 +116,7 @@ class PaymentCheckoutScreen extends StatefulWidget {
     // Real card payment on the gateway's hosted page. Only the server's
     // record (settled from the gateway's signed answer) counts as paid.
     if (session.flow == PaymentFlow.redirect) {
+      kept.opened(key, session.sessionId);
       await Navigator.push<bool>(
         context,
         MaterialPageRoute(
@@ -95,12 +130,19 @@ class PaymentCheckoutScreen extends StatefulWidget {
         ),
       );
       if (!context.mounted) return null;
-      final status = await ApiService.instance.paymentStatus(session.sessionId);
-      if (!context.mounted) return null;
-      if (status.data?.paid == true) return status.data;
-      AppSnackbar.error(
-          context, AppLocalizations.of(context).paymentNotCompleted);
-      return null;
+      final status = await _confirmedStatus(session.sessionId);
+      final receipt = status.data;
+      if (receipt == null) {
+        // Not "unpaid": the session stays open for the next attempt.
+        kept.outcomeUnknown = true;
+        return null;
+      }
+      if (receipt.paid && receipt.attemptId != null) {
+        kept.paid(key, receipt.attemptId!);
+      } else if (!receipt.pending) {
+        kept.closed(key);
+      }
+      return receipt.paid ? receipt : null;
     }
 
     final completedInCheckout = await Navigator.push<bool>(
@@ -120,8 +162,42 @@ class PaymentCheckoutScreen extends StatefulWidget {
       amount: amountUsd,
       currencyCode: currencyCode,
     );
-    if (attempt.isFailure) return null;
-    return attempt.data;
+    final receipt = attempt.data;
+    if (receipt?.paid == true && receipt?.attemptId != null) {
+      kept.paid(key, receipt!.attemptId!);
+    }
+    return receipt;
+  }
+
+  /// Asks the server for the outcome, again after a moment when the network
+  /// drops right after the payment.
+  static Future<ApiResult<PaymentAttemptReceipt>> _confirmedStatus(
+      String sessionId) async {
+    var status = await ApiService.instance.paymentStatus(sessionId);
+    for (var retry = 0; retry < 2 && status.isFailure; retry++) {
+      await Future<void>.delayed(const Duration(seconds: 2));
+      status = await ApiService.instance.paymentStatus(sessionId);
+    }
+    return status;
+  }
+
+  /// Why the last [start] did not end in a payment.
+  static String unpaidMessage(AppLocalizations l10n, {String? otherwise}) =>
+      KeptPayments.instance.outcomeUnknown
+          ? l10n.paymentUnconfirmed
+          : otherwise ?? l10n.paymentFailedMessage;
+
+  /// The booking failure, telling a customer who paid that they will not be
+  /// charged again.
+  static String bookingFailedMessage(
+    AppLocalizations l10n,
+    String? error, {
+    required int? attemptId,
+  }) {
+    final message = error ?? l10n.genericError;
+    return attemptId != null && KeptPayments.instance.holds(attemptId)
+        ? '$message\n${l10n.paymentKept}'
+        : message;
   }
 
   @override

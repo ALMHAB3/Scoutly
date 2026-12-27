@@ -142,7 +142,8 @@ class _SplashScreenState extends State<SplashScreen>
     try {
       return await ApiService.instance
           .restoreSession()
-          .timeout(const Duration(seconds: 8), onTimeout: () => false);
+          .timeout(const Duration(seconds: 8),
+              onTimeout: ApiService.instance.restoreSavedUser);
     } catch (error) {
       debugPrint('Session restoration was skipped: $error');
       return false;

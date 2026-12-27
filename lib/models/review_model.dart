@@ -1,3 +1,5 @@
+import '../core/utils/json_values.dart';
+
 class ReviewModel {
   final String id;
   final String itemId;
@@ -17,13 +19,6 @@ class ReviewModel {
     required this.createdAt,
   });
 
-  static double _doubleFromDynamic(dynamic value, [double fallback = 0]) {
-    if (value == null) return fallback;
-    if (value is num) return value.toDouble();
-    if (value is String) return double.tryParse(value) ?? fallback;
-    return fallback;
-  }
-
   Map<String, dynamic> toJson() => {
         'id': id,
         'item_id': itemId,
@@ -39,7 +34,7 @@ class ReviewModel {
         itemId: (j['item_id'] ?? '').toString(),
         itemType: (j['item_type'] ?? '').toString(),
         userName: (j['user_name'] ?? '').toString(),
-        rating: _doubleFromDynamic(j['rating']),
+        rating: doubleFromDynamic(j['rating']),
         comment: (j['comment'] ?? '').toString(),
         createdAt: DateTime.tryParse((j['created_at'] ?? '').toString()) ??
             DateTime.now(),

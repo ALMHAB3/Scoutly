@@ -152,8 +152,9 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
                       title: l10n.tripsBookingDetails,
                       isDark: isDark,
                       children: [
-                        _DetailRow(l10n.bookingRef, trip.bookingRef!,
-                            Icons.confirmation_num_rounded),
+                        if (trip.bookingRef != null)
+                          _DetailRow(l10n.bookingRef, trip.bookingRef!,
+                              Icons.confirmation_num_rounded),
                         if (trip.bookingDisplayAmount != null ||
                             trip.price != null)
                           _DetailRow(

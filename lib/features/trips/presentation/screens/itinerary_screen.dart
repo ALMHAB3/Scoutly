@@ -33,6 +33,7 @@ class ItineraryScreen extends StatefulWidget {
 class _ItineraryScreenState extends State<ItineraryScreen> {
   bool _isLoading = true;
   List<_ItineraryItem> _items = [];
+  String? _loadError;
 
   @override
   void initState() {
@@ -44,6 +45,14 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
     setState(() => _isLoading = true);
     final flightsResult = await ApiService.instance.getMyFlightTrips();
     final bookingsResult = await ApiService.instance.getMyBookings();
+    if (!mounted) return;
+    if (flightsResult.isFailure || bookingsResult.isFailure) {
+      setState(() {
+        _loadError = flightsResult.errorMessage ?? bookingsResult.errorMessage;
+        _isLoading = false;
+      });
+      return;
+    }
     final flights =
         (flightsResult.data ?? []).where((t) => t.status == 'upcoming');
     final bookings =
@@ -69,6 +78,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
     if (!mounted) return;
     setState(() {
       _items = items;
+      _loadError = null;
       _isLoading = false;
     });
   }
@@ -99,7 +109,19 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
       appBar: AppBar(title: Text(l10n.itineraryTitle)),
       body: _isLoading
           ? Center(child: CircularProgressIndicator(color: context.uiPrimary))
-          : _items.isEmpty
+          : _loadError != null
+              ? AppEmptyState(
+                  icon: Icons.cloud_off_rounded,
+                  title: _loadError!,
+                  actions: [
+                    AppButton.label(
+                      text: l10n.retry,
+                      expand: false,
+                      onPressed: _load,
+                    ),
+                  ],
+                )
+              : _items.isEmpty
               ? AppEmptyState(
                   icon: Icons.map_outlined,
                   title: l10n.itineraryEmpty,

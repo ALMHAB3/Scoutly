@@ -706,7 +706,8 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
         context,
         release.isFailure
             ? l10n.paymentHoldNotReleased(release.errorMessage ?? '')
-            : l10n.paymentHoldReleased,
+            : PaymentCheckoutScreen.unpaidMessage(l10n,
+                otherwise: l10n.paymentHoldReleased),
       );
       await _loadSeatMap();
       return;

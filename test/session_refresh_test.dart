@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:scoutly/core/services/api_service.dart';
+import 'package:scoutly/models/user_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Accepts one access token and trades one refresh token.
@@ -79,6 +80,7 @@ void main() {
       });
 
   setUp(() {
+    api.currentUser = null;
     SharedPreferences.setMockInitialValues({});
     server = _Server();
     api.httpClientAdapterForTesting = server;
@@ -159,5 +161,34 @@ void main() {
     await api.logout();
     expect(await storage.read(key: 'auth_token'), isNull);
     expect(await storage.read(key: 'auth_refresh_token'), isNull);
+  });
+
+  test('requests refused together end the session once and forget the user',
+      () async {
+    signedIn();
+    server.refreshStatus = 401;
+    api.currentUser = const UserModel(
+        id: 1, name: 'Ali', email: 'ali@example.com', phone: '', role: 'admin');
+    await Future.wait(
+        [api.getFavorites(), api.getFavorites(), api.getFavorites()]);
+    expect(expired, 1);
+    expect(api.currentUser, isNull);
+  });
+
+  test('opening the app offline keeps the signed-in account', () async {
+    FlutterSecureStorage.setMockInitialValues({});
+    await api.login(email: 'ali@example.com', password: 'x');
+    api.currentUser = null;
+    server.offline = true;
+    expect(await api.restoreSession(), isTrue);
+    expect(api.currentUser?.email, 'ali@example.com');
+    expect(expired, 0);
+  });
+
+  test('nearby hotels never include sample hotels', () async {
+    signedIn();
+    server.offline = true;
+    await expectLater(
+        api.nearbyHotels(lat: 32.89, lng: 13.19), throwsA(isA<DioException>()));
   });
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../../core/utils/highlight_match.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/api_service.dart';
 import '../../../../core/services/current_location_service.dart';
@@ -289,11 +290,12 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
                                     ),
                                   ),
                                 ),
-                                title: Text.rich(_highlightMatch(label, query)),
-                                subtitle: Text.rich(_highlightMatch(
-                                  '${airport.airportName} · ${airport.country}',
-                                  query,
-                                )),
+                                title: Text.rich(highlightMatch(
+                                    label, query, context.uiPrimary)),
+                                subtitle: Text.rich(highlightMatch(
+                                    '${airport.airportName} · ${airport.country}',
+                                    query,
+                                    context.uiPrimary)),
                                 onTap: () =>
                                     Navigator.pop(sheetContext, airport),
                               );
@@ -319,24 +321,6 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
         _toCity = _cityForCode(selected.code, l10n);
       }
     });
-  }
-
-  TextSpan _highlightMatch(String value, String query) {
-    final normalizedQuery = query.trim();
-    final start = value.toLowerCase().indexOf(normalizedQuery.toLowerCase());
-    if (start < 0 || normalizedQuery.isEmpty) return TextSpan(text: value);
-    final end = start + normalizedQuery.length;
-    return TextSpan(children: [
-      TextSpan(text: value.substring(0, start)),
-      TextSpan(
-        text: value.substring(start, end),
-        style: TextStyle(
-          color: context.uiPrimary,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-      TextSpan(text: value.substring(end)),
-    ]);
   }
 
   void _swap() {

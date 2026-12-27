@@ -57,13 +57,23 @@ class _AttractionDetailScreenState extends State<AttractionDetailScreen> {
   }
 
   Future<void> _bookTicket() async {
+    if (_isBooking) return;
+    setState(() => _isBooking = true);
+    try {
+      await _bookTicketOnce();
+    } finally {
+      if (mounted) setState(() => _isBooking = false);
+    }
+  }
+
+  Future<void> _bookTicketOnce() async {
     final a = _attraction;
     if (a == null) {
       AppSnackbar.error(context, AppLocalizations.of(context).genericError);
       return;
     }
     final ref =
-        'ZT-A-${DateTime.now().millisecondsSinceEpoch.toString().substring(8)}';
+        'ZT-A-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}';
     final l10n = AppLocalizations.of(context);
     final languageCode = Localizations.localeOf(context).languageCode;
     final today = DateTime.now();
@@ -96,14 +106,13 @@ class _AttractionDetailScreenState extends State<AttractionDetailScreen> {
           referenceId: ref);
       if (!mounted) return;
       if (payment?.paid != true) {
-        AppSnackbar.error(context, l10n.paymentFailedMessage);
+        AppSnackbar.error(
+            context, PaymentCheckoutScreen.unpaidMessage(l10n));
         return;
       }
       paymentAttemptId = payment?.attemptId;
     }
 
-    setState(() => _isBooking = true);
-    await Future.delayed(const Duration(seconds: 1));
     final booking = BookingModel(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       type: BookingType.attraction,
@@ -121,17 +130,18 @@ class _AttractionDetailScreenState extends State<AttractionDetailScreen> {
       booking,
       paymentAttemptId: paymentAttemptId,
     );
+    if (!mounted) return;
     if (createResult.isFailure) {
-      if (!mounted) return;
-      setState(() => _isBooking = false);
       AppSnackbar.error(
         context,
-        createResult.errorMessage ?? l10n.genericError,
+        PaymentCheckoutScreen.bookingFailedMessage(
+          l10n,
+          createResult.errorMessage,
+          attemptId: paymentAttemptId,
+        ),
       );
       return;
     }
-    setState(() => _isBooking = false);
-    if (!mounted) return;
     AppSnackbar.success(context, l10n.attractionTicketBookedSuccess);
     unawaited(NotificationsStore.instance.refreshAfterBooking(
       title: l10n.notifBookingConfirmedTitle,

@@ -133,7 +133,8 @@ class _HotelBookingScreenState extends State<HotelBookingScreen> {
     if (!mounted) return;
     if (payment?.paid != true) {
       setState(() => _submitting = false);
-      AppSnackbar.error(context, l10n.paymentFailedMessage);
+      AppSnackbar.error(
+            context, PaymentCheckoutScreen.unpaidMessage(l10n));
       return;
     }
 
@@ -168,7 +169,11 @@ class _HotelBookingScreenState extends State<HotelBookingScreen> {
       setState(() => _submitting = false);
       AppSnackbar.error(
         context,
-        created.errorMessage ?? l10n.genericError,
+        PaymentCheckoutScreen.bookingFailedMessage(
+          l10n,
+          created.errorMessage,
+          attemptId: payment!.attemptId,
+        ),
       );
       return;
     }

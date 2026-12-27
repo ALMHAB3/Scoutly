@@ -28,13 +28,7 @@ class AuthController extends ChangeNotifier {
     return _run(() async {
       final r = await _api.login(email: email, password: password);
       if (r.isSuccess) {
-        currentUser = r.data;
-        // نرجع نحمّل بيانات الحساب ده بالذات (مش حساب اللي كان مسجّل قبله).
-        await FavoritesController.instance.load();
-        await NotificationsStore.instance.load();
-        await PriceAlertsStore.instance.load();
-        await UserSettingsSync.instance.pullAndApply();
-        await PushNotificationService.instance.syncTokenWithBackend();
+        await _signedIn(r.data);
       }
       return r;
     });
@@ -57,13 +51,7 @@ class AuthController extends ChangeNotifier {
           username: username,
           photo: photo);
       if (r.isSuccess) {
-        currentUser = r.data;
-        // حساب جديد يبدأ ببيانات فاضية فعليًا، مش شايل حاجة من حساب قديم.
-        await FavoritesController.instance.load();
-        await NotificationsStore.instance.load();
-        await PriceAlertsStore.instance.load();
-        await UserSettingsSync.instance.pullAndApply();
-        await PushNotificationService.instance.syncTokenWithBackend();
+        await _signedIn(r.data);
       }
       return r;
     });
@@ -79,12 +67,7 @@ class AuthController extends ChangeNotifier {
       final r =
           await _api.loginWithSocial(provider: 'google', idToken: idToken);
       if (r.isSuccess) {
-        currentUser = r.data;
-        await FavoritesController.instance.load();
-        await NotificationsStore.instance.load();
-        await PriceAlertsStore.instance.load();
-        await UserSettingsSync.instance.pullAndApply();
-        await PushNotificationService.instance.syncTokenWithBackend();
+        await _signedIn(r.data);
       }
       return r;
     });
@@ -96,12 +79,7 @@ class AuthController extends ChangeNotifier {
       if (idToken == null) return ApiResult.failure('');
       final r = await _api.loginWithSocial(provider: 'apple', idToken: idToken);
       if (r.isSuccess) {
-        currentUser = r.data;
-        await FavoritesController.instance.load();
-        await NotificationsStore.instance.load();
-        await PriceAlertsStore.instance.load();
-        await UserSettingsSync.instance.pullAndApply();
-        await PushNotificationService.instance.syncTokenWithBackend();
+        await _signedIn(r.data);
       }
       return r;
     });
@@ -134,20 +112,31 @@ class AuthController extends ChangeNotifier {
     return _run(() async {
       await PushNotificationService.instance.detachTokenFromCurrentUser();
       final r = await _api.logout();
-      if (r.isSuccess) {
-        currentUser = null;
-        // نمسح البيانات المحمّلة في الذاكرة فورًا، عشان لو سجّلت حساب
-        // تاني في نفس الجلسة من غير ما تقفل التطبيق، ما تفضلش شايف
-        // بيانات الحساب اللي قبله ولو للحظات قبل ما الشاشة تحمّل الجديد.
-        FavoritesController.instance.clear();
-        NotificationsStore.instance.clear();
-        PriceAlertsStore.instance.clear();
-      }
+      // The device is signed out even when the server could not be told, so
+      // the next account must not see this one's data.
+      currentUser = null;
+      clearUserStores();
       return r;
     });
   }
 
+  static void clearUserStores() {
+    FavoritesController.instance.clear();
+    NotificationsStore.instance.clear();
+    PriceAlertsStore.instance.clear();
+  }
+
   // ── Helper ───────────────────────────────────────────────────────────────
+
+  /// Loads the data of the account that has just signed in.
+  Future<void> _signedIn(UserModel? user) async {
+    currentUser = user;
+    await FavoritesController.instance.load();
+    await NotificationsStore.instance.load();
+    await PriceAlertsStore.instance.load();
+    await UserSettingsSync.instance.pullAndApply();
+    await PushNotificationService.instance.syncTokenWithBackend();
+  }
 
   Future<bool> _run<T>(Future<ApiResult<T>> Function() fn) async {
     isLoading = true;

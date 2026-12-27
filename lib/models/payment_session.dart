@@ -1,3 +1,5 @@
+import '../core/utils/json_values.dart';
+
 /// How the customer completes a payment session.
 enum PaymentFlow {
   /// The payment simulator (no real gateway configured on the server).
@@ -24,14 +26,8 @@ class PaymentSession {
     this.currencyCode,
   });
 
-  static String _stringFromDynamic(dynamic value, [String fallback = '']) {
-    if (value == null) return fallback;
-    if (value is String) return value;
-    return value.toString();
-  }
-
   factory PaymentSession.fromJson(Map<String, dynamic> json) {
-    final checkoutUrl = _stringFromDynamic(json['checkout_url']);
+    final checkoutUrl = stringFromDynamic(json['checkout_url']);
     final flow = switch (json['flow']) {
       'redirect' => PaymentFlow.redirect,
       'simulated' => PaymentFlow.simulated,
@@ -40,9 +36,9 @@ class PaymentSession {
           : PaymentFlow.redirect,
     };
     final amount = json['amount'];
-    final currency = _stringFromDynamic(json['currency']).trim();
+    final currency = stringFromDynamic(json['currency']).trim();
     return PaymentSession(
-      sessionId: _stringFromDynamic(json['session_id']),
+      sessionId: stringFromDynamic(json['session_id']),
       checkoutUrl: checkoutUrl,
       flow: flow,
       amount: amount is num ? amount.toDouble() : double.tryParse('$amount'),

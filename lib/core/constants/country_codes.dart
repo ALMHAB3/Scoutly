@@ -19,7 +19,7 @@ class Country {
 
 abstract class CountryCodes {
   /// الدولة الافتراضية لو مفيش رقم متبت مسبقًا.
-  static const Country defaultCountry = Country(name: 'Egypt', isoCode: 'EG', dialCode: '+20');
+  static const Country defaultCountry = Country(name: 'Libya', isoCode: 'LY', dialCode: '+218');
 
   static const List<Country> all = [
     Country(name: 'Egypt', isoCode: 'EG', dialCode: '+20'),
