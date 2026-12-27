@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/services/api_service.dart';
+import '../../../auth/logic/auth_controller.dart';
 import '../../../../global_widgets/confirm_dialog.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../routes/app_routes.dart';
@@ -16,7 +16,7 @@ Future<void> confirmLogout(BuildContext context) async {
     isDanger: true,
   );
   if (!confirmed || !context.mounted) return;
-  await ApiService.instance.logout();
+  await AuthController().logout();
   if (!context.mounted) return;
   Navigator.pushNamedAndRemoveUntil(context, AppRoutes.auth, (_) => false);
 }

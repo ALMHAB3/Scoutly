@@ -30,11 +30,6 @@ class ClientApiContractTest(unittest.TestCase):
             "Future<ApiResult<UserModel>> loginWithSocial(",
             "Future<MultipartFile> _profilePhotoPart",
         )
-        weather = section(
-            API_CLIENT,
-            "Future<ApiResult<WeatherInfo>> getDestinationWeather(",
-            "// ── التقييمات (Reviews)",
-        )
         cars = section(
             API_CLIENT,
             "Future<List<CarModel>> searchCars(",
@@ -50,11 +45,8 @@ class ClientApiContractTest(unittest.TestCase):
         social_route = social.index("'/auth/social-login'")
         self.assertLess(social.index("if (!socialAuthConfigured)"), social_route)
         self.assertIn("static const bool socialAuthConfigured = false;", API_CLIENT)
-        self.assertNotIn("'/destinations/weather'", weather)
-        self.assertNotIn("'/destinations/visa-info'", weather)
-        self.assertIn("isSample: true", weather)
-        self.assertIn("ApiResult<WeatherInfo>.failure", weather)
-        self.assertIn("ApiResult<VisaInfo>.failure", weather)
+        self.assertNotIn("'/destinations/weather'", API_CLIENT)
+        self.assertNotIn("'/destinations/visa-info'", API_CLIENT)
         self.assertNotIn("'/cars/search'", cars)
         self.assertNotIn("'/transfers/search'", transfers)
         self.assertIn("return partnerCars;", cars)

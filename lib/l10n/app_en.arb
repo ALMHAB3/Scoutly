@@ -1793,5 +1793,9 @@
   "attractionNotFoundTitle": "We couldn't find that place",
   "attractionNotFoundBody": "Check the spelling, or choose one of these cities.",
   "attractionNoCategoryTitle": "No landmarks of this type here",
-  "attractionShowAllCategories": "Show all types"
+  "attractionShowAllCategories": "Show all types",
+  "paymentReused": "You have already paid for this booking, so we are using that payment.",
+  "paymentUnconfirmed": "We couldn't check your payment because of the connection. Don't pay again: try once more and we'll check it first.",
+  "paymentKept": "Your payment is kept. Try again and you won't be charged twice.",
+  "reviewAnonymous": "Scoutly traveler"
 }

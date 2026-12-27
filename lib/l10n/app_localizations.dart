@@ -8427,6 +8427,30 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'عرض كل الأنواع'**
   String get attractionShowAllCategories;
+
+  /// No description provided for @paymentReused.
+  ///
+  /// In ar, this message translates to:
+  /// **'لقد دفعت ثمن هذا الحجز من قبل، نستخدم دفعتك نفسها.'**
+  String get paymentReused;
+
+  /// No description provided for @paymentUnconfirmed.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم نتمكن من التحقق من دفعتك بسبب الاتصال. لا تدفع مرة أخرى؛ أعد المحاولة وسنتحقق منها أولاً.'**
+  String get paymentUnconfirmed;
+
+  /// No description provided for @paymentKept.
+  ///
+  /// In ar, this message translates to:
+  /// **'دفعتك محفوظة. أعد المحاولة ولن تدفع مرة أخرى.'**
+  String get paymentKept;
+
+  /// No description provided for @reviewAnonymous.
+  ///
+  /// In ar, this message translates to:
+  /// **'مسافر على Scoutly'**
+  String get reviewAnonymous;
 }
 
 class _AppLocalizationsDelegate

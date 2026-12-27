@@ -4364,8 +4364,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get errorPhotoType => 'اختر صورة بصيغة JPEG أو PNG أو WebP.';
 
   @override
-  String get errorPhotoTooLarge =>
-      'يجب ألا يتجاوز حجم الصورة 5 ميغابايت.';
+  String get errorPhotoTooLarge => 'يجب ألا يتجاوز حجم الصورة 5 ميغابايت.';
 
   @override
   String get errorWeatherUnavailable => 'بيانات الطقس المباشرة غير متاحة.';
@@ -4533,4 +4532,18 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get attractionShowAllCategories => 'عرض كل الأنواع';
+
+  @override
+  String get paymentReused =>
+      'لقد دفعت ثمن هذا الحجز من قبل، نستخدم دفعتك نفسها.';
+
+  @override
+  String get paymentUnconfirmed =>
+      'لم نتمكن من التحقق من دفعتك بسبب الاتصال. لا تدفع مرة أخرى؛ أعد المحاولة وسنتحقق منها أولاً.';
+
+  @override
+  String get paymentKept => 'دفعتك محفوظة. أعد المحاولة ولن تدفع مرة أخرى.';
+
+  @override
+  String get reviewAnonymous => 'مسافر على Scoutly';
 }

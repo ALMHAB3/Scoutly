@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/services/api_service.dart';
+import '../../../core/utils/json_values.dart';
 import '../../../models/map_search_result.dart';
 
 class FavoritePlace {
@@ -78,14 +79,26 @@ class FavoritesController extends ChangeNotifier {
   /// existed are uploaded once, then the server is the source of truth.
   String get _uploadedKey => '${_key}_uploaded_to_server';
 
+  /// Changes the server has not accepted yet; they are sent again on the
+  /// next load instead of being overwritten by the server's list.
+  String get _unsentKey => '${_key}_unsent';
+  String get _unsentRemovalsKey => '${_key}_unsent_removals';
+
+  Future<void> _remember(String listKey, String id, {required bool unsent}) async {
+    final prefs = await SharedPreferences.getInstance();
+    final ids = {...?prefs.getStringList(listKey)};
+    if (unsent ? ids.add(id) : ids.remove(id)) {
+      await prefs.setStringList(listKey, ids.toList());
+    }
+  }
+
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     final keyAtLoad = _key;
     final raw = prefs.getStringList(keyAtLoad) ?? [];
     _favorites
       ..clear()
-      ..addAll(raw.map((e) =>
-          FavoritePlace.fromJson(jsonDecode(e) as Map<String, dynamic>)));
+      ..addAll(decodeCachedRows(raw, FavoritePlace.fromJson));
     notifyListeners();
     await _syncFromServer(prefs, keyAtLoad);
   }
@@ -103,14 +116,28 @@ class FavoritesController extends ChangeNotifier {
         debugPrint('Ignoring invalid server favorite: $error');
       }
     }
-    if (prefs.getBool(_uploadedKey) != true) {
-      final serverIds = server.map((f) => f.id).toSet();
-      for (final local in _favorites.where((f) => !serverIds.contains(f.id))) {
-        final saved = await api.saveFavorite(local.toJson());
-        if (saved.isSuccess) server.add(local);
+    for (final id in [...?prefs.getStringList(_unsentRemovalsKey)]) {
+      server.removeWhere((f) => f.id == id);
+      final removed = await api.removeFavorite(id);
+      if (_key != keyAtLoad) return;
+      if (removed.isSuccess) {
+        await _remember(_unsentRemovalsKey, id, unsent: false);
       }
-      await prefs.setBool(_uploadedKey, true);
     }
+    final firstUpload = prefs.getBool(_uploadedKey) != true;
+    final unsent = {...?prefs.getStringList(_unsentKey)};
+    final serverIds = server.map((f) => f.id).toSet();
+    for (final local in _favorites
+        .where((f) =>
+            !serverIds.contains(f.id) &&
+            (firstUpload || unsent.contains(f.id)))
+        .toList()) {
+      final saved = await api.saveFavorite(local.toJson());
+      if (_key != keyAtLoad) return;
+      server.add(local);
+      await _remember(_unsentKey, local.id, unsent: saved.isFailure);
+    }
+    if (firstUpload) await prefs.setBool(_uploadedKey, true);
     if (_key != keyAtLoad) return;
     _favorites
       ..clear()
@@ -140,6 +167,10 @@ class FavoritesController extends ChangeNotifier {
     final result = removing
         ? await api.removeFavorite(place.id)
         : await api.saveFavorite(place.toJson());
+    await _remember(_unsentRemovalsKey, place.id,
+        unsent: removing && result.isFailure);
+    await _remember(_unsentKey, place.id,
+        unsent: !removing && result.isFailure);
     if (result.isFailure) {
       debugPrint('Favorite was kept on this device only: ${result.errorMessage}');
     }
@@ -152,6 +183,8 @@ class FavoritesController extends ChangeNotifier {
     final api = ApiService.instance;
     if (!api.canSyncSavedData) return;
     final result = await api.removeFavorite(id);
+    await _remember(_unsentRemovalsKey, id, unsent: result.isFailure);
+    await _remember(_unsentKey, id, unsent: false);
     if (result.isFailure) {
       debugPrint('Favorite removal was kept on this device only: ${result.errorMessage}');
     }

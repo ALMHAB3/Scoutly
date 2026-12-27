@@ -322,7 +322,7 @@ class _TransfersScreenState extends State<TransfersScreen> {
     setState(() => _bookingId = ride.id);
     try {
       final reference =
-          'ZT-T-${DateTime.now().millisecondsSinceEpoch.toString().substring(8)}';
+          'ZT-T-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}';
       final availability = await ApiService.instance.checkTransferAvailability(
         pickupTime: ride.pickupTime,
         durationMinutes: ride.durationMinutes,
@@ -362,7 +362,8 @@ class _TransfersScreenState extends State<TransfersScreen> {
       );
       if (!mounted) return;
       if (payment?.paid != true) {
-        AppSnackbar.error(context, l10n.paymentFailedMessage);
+        AppSnackbar.error(
+            context, PaymentCheckoutScreen.unpaidMessage(l10n));
         return;
       }
 
@@ -382,7 +383,11 @@ class _TransfersScreenState extends State<TransfersScreen> {
       if (result.isFailure) {
         AppSnackbar.error(
           context,
-          result.errorMessage ?? l10n.genericError,
+          PaymentCheckoutScreen.bookingFailedMessage(
+            l10n,
+            result.errorMessage,
+            attemptId: payment?.attemptId,
+          ),
         );
         return;
       }

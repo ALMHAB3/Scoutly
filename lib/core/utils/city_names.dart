@@ -1,4 +1,5 @@
 import '../../l10n/app_localizations.dart';
+import '../../models/attraction_model.dart';
 
 /// A city name in the app's language. Flights and trips arrive from the
 /// server with English city names; this maps the ones the app knows and
@@ -23,5 +24,5 @@ String localizedCityName(String city, AppLocalizations l10n) =>
       'male' || 'malé' => l10n.cityMale,
       'tunis' => l10n.cityTunis,
       'jakarta' => l10n.cityJakarta,
-      _ => city,
+      _ => AttractionModel.localizedCityName(city, l10n.localeName),
     };

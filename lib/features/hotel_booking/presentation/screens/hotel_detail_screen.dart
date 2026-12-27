@@ -465,7 +465,9 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                                   children: [
                                     Expanded(
                                       child: Text(
-                                        review.userName,
+                                        review.userName.isEmpty
+                                            ? l10n.reviewAnonymous
+                                            : review.userName,
                                         style: TextStyle(
                                           fontWeight: FontWeight.w700,
                                           color: context.uiInk,

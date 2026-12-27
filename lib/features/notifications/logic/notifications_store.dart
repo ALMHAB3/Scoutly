@@ -266,7 +266,10 @@ class NotificationsStore extends ChangeNotifier {
           .markNotificationRead(notification.serverId!);
       if (!result.isSuccess) return;
     }
-    _items[index] = notification.copyWith(isRead: true);
+    // The list can change while the server answers.
+    final current = _items.indexWhere((item) => item.id == id);
+    if (current < 0) return;
+    _items[current] = _items[current].copyWith(isRead: true);
     notifyListeners();
     await _persist();
   }

@@ -1787,5 +1787,9 @@
   "attractionNotFoundTitle": "لم نعثر على هذا المكان",
   "attractionNotFoundBody": "تحقق من كتابة الاسم، أو اختر إحدى هذه المدن.",
   "attractionNoCategoryTitle": "لا توجد معالم من هذا النوع هنا",
-  "attractionShowAllCategories": "عرض كل الأنواع"
+  "attractionShowAllCategories": "عرض كل الأنواع",
+  "paymentReused": "لقد دفعت ثمن هذا الحجز من قبل، نستخدم دفعتك نفسها.",
+  "paymentUnconfirmed": "لم نتمكن من التحقق من دفعتك بسبب الاتصال. لا تدفع مرة أخرى؛ أعد المحاولة وسنتحقق منها أولاً.",
+  "paymentKept": "دفعتك محفوظة. أعد المحاولة ولن تدفع مرة أخرى.",
+  "reviewAnonymous": "مسافر على Scoutly"
 }
