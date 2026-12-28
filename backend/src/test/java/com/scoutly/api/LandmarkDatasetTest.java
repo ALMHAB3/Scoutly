@@ -73,11 +73,15 @@ class LandmarkDatasetTest {
 
         assertEquals(14, misrata.size());
         for (Map<String, Object> place : misrata) {
-            assertNotNull(place.get("latitude"), place.get("id") + " has no exact location");
             assertFalse(((List<?>) place.get("sources")).isEmpty());
+            if ("guide-misrata-qasr-ahmed-lighthouse".equals(place.get("id"))) {
+                assertNull(place.get("latitude")); // its position is not confirmed
+                continue;
+            }
+            assertNotNull(place.get("latitude"), place.get("id") + " has no exact location");
             assertTrue(place.get("source_attribution").toString().contains("OpenStreetMap"));
             for (Map<String, Object> other : misrata) {
-                assertTrue(place == other || LibyanPlaces.meters(
+                assertTrue(place == other || other.get("latitude") == null || LibyanPlaces.meters(
                         (Double) place.get("latitude"), (Double) place.get("longitude"),
                         (Double) other.get("latitude"), (Double) other.get("longitude")) > 50,
                         place.get("id") + " and " + other.get("id"));
