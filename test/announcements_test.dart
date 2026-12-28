@@ -11,6 +11,7 @@ import 'package:scoutly/features/admin/presentation/screens/admin_announcements.
 import 'package:scoutly/features/home/presentation/widgets/announcement_board.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/announcement_model.dart';
+import 'package:scoutly/models/travel_package_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Widget _app(Widget child, {String language = 'ar'}) => MaterialApp(
@@ -56,7 +57,7 @@ void main() {
             id: '1', titleAr: 'أول', target: AnnouncementTarget.offers),
         Announcement(id: '2', titleAr: 'ثانٍ', bodyAr: 'نص الإعلان الثاني'),
       ],
-      onOpenTarget: (target) => opened = target,
+      onOpenTarget: (item) => opened = item.target,
     )));
     await tester.tap(find.text('أول'));
     await tester.pumpAndSettle();
@@ -70,6 +71,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('نص الإعلان الثاني'), findsWidgets);
     expect(find.text(ar.announcementTargetNone), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('an announced offer shows its discount and opens that offer',
+      (tester) async {
+    Announcement? opened;
+    await tester.pumpWidget(_app(AnnouncementBoard(
+      announcements: const [
+        Announcement(
+          id: '1',
+          titleAr: 'غدامس',
+          target: AnnouncementTarget.offer,
+          offerId: 'ghadames',
+        ),
+      ],
+      offers: [
+        TravelPackage.fromJson({
+          'id': 'ghadames',
+          'hotel_price_per_night': 100,
+          'duration_nights': 2,
+          'original_price_per_person': 250,
+        }),
+      ],
+      onOpenTarget: (item) => opened = item,
+    )));
+    expect(find.text(ar.offerDiscount(20)), findsOneWidget);
+    await tester.tap(find.text('غدامس'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(ar.announcementTargetOffer));
+    await tester.pumpAndSettle();
+    expect(opened?.offerId, 'ghadames');
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

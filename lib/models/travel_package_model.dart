@@ -16,6 +16,9 @@ class TravelPackage {
   final String descriptionAr;
   final String imageUrl;
   final double pricePerPerson;
+
+  /// The price before the discount, when the admin set one.
+  final double? originalPricePerPerson;
   final double flightPricePerPerson;
   final double hotelPricePerNight;
   final int durationNights;
@@ -49,6 +52,7 @@ class TravelPackage {
     this.descriptionAr = '',
     required this.imageUrl,
     required this.pricePerPerson,
+    this.originalPricePerPerson,
     required this.flightPricePerPerson,
     required this.hotelPricePerNight,
     required this.durationNights,
@@ -94,6 +98,17 @@ class TravelPackage {
   double get totalPricePerPerson =>
       flightPricePerPerson + (hotelPricePerNight * durationNights);
 
+  /// Only while the price before is really higher than what is paid now.
+  bool get isDiscounted => (originalPricePerPerson ?? 0) > totalPricePerPerson;
+
+  /// Never rounded up to a bigger discount than it is.
+  int get discountPercent => isDiscounted
+      ? ((originalPricePerPerson! - totalPricePerPerson) *
+              100 /
+              originalPricePerPerson!)
+          .floor()
+      : 0;
+
   /// أيقونة مناسبة حسب فئة العرض — بتتحسب تلقائيًا لو العرض جاي من API
   /// حقيقي (الداشبورد بيبعت category كنص بس، مش أيقونة Flutter).
   static IconData iconForCategory(String category) => switch (category) {
@@ -125,6 +140,9 @@ class TravelPackage {
       imageUrl: (json['image_url'] ?? '').toString(),
       pricePerPerson: _parseDouble(
           json['total_price_per_person'] ?? json['price_per_person']),
+      originalPricePerPerson: json['original_price_per_person'] == null
+          ? null
+          : _parseDouble(json['original_price_per_person']),
       flightPricePerPerson: _parseDouble(
         json['flight_price_per_person'],
         flight?.economyPrice ?? 0,
@@ -193,6 +211,7 @@ class TravelPackage {
         'description_ar': descriptionAr,
         'image_url': imageUrl,
         'price_per_person': pricePerPerson,
+        'original_price_per_person': originalPricePerPerson,
         'flight_price_per_person': flightPricePerPerson,
         'hotel_price_per_night': hotelPricePerNight,
         'duration_nights': durationNights,

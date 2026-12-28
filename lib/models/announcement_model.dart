@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 enum AnnouncementTarget {
   none,
   offers,
+
+  /// One offer: [Announcement.offerId].
+  offer,
   hotels,
   cars,
   attractions,
@@ -21,6 +24,7 @@ class Announcement {
   final String imageUrl;
   final AnnouncementTarget target;
   final String linkUrl;
+  final String offerId;
 
   /// First and last day it is shown, both included; null means no limit.
   final DateTime? startsOn;
@@ -40,6 +44,7 @@ class Announcement {
     this.imageUrl = '',
     this.target = AnnouncementTarget.none,
     this.linkUrl = '',
+    this.offerId = '',
     this.startsOn,
     this.endsOn,
     this.isActive = true,
@@ -59,6 +64,7 @@ class Announcement {
       target: AnnouncementTarget.values.asNameMap()[text('target')] ??
           AnnouncementTarget.none,
       linkUrl: text('link_url'),
+      offerId: text('offer_id'),
       startsOn: DateTime.tryParse(text('starts_on')),
       endsOn: DateTime.tryParse(text('ends_on')),
       isActive: json['is_active'] != false,
@@ -75,6 +81,7 @@ class Announcement {
         'image_url': imageUrl,
         'target': target.name,
         'link_url': linkUrl,
+        'offer_id': offerId,
         'starts_on': _day(startsOn),
         'ends_on': _day(endsOn),
         'is_active': isActive,

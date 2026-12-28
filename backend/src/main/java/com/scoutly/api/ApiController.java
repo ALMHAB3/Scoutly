@@ -786,6 +786,8 @@ public class ApiController {
                        o.destination_code, o.description,
                        COALESCE(to_jsonb(o)->>'description_ar', '') AS description_ar,
                        o.image_url, o.price_per_person,
+                       (to_jsonb(o)->>'original_price_per_person')::numeric
+                           AS original_price_per_person,
                        o.flight_price_per_person, o.hotel_price_per_night,
                        o.duration_nights, o.rating, o.review_count,
                        o.highlights,

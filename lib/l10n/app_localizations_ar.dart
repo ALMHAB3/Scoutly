@@ -4663,4 +4663,193 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get planTripTodayOver =>
       'انتهى وقت اليوم لهذه الخطة. اختر يومًا لاحقًا.';
+
+  @override
+  String get requestApproved => 'تمت الموافقة، ووصل إشعار للمستخدم.';
+
+  @override
+  String get requestRejected => 'تم الرفض، ووصل إشعار للمستخدم.';
+
+  @override
+  String get requestRejectTitle => 'رفض الطلب';
+
+  @override
+  String get requestRejectReason => 'سبب الرفض';
+
+  @override
+  String get requestRejectReasonHint => 'يظهر هذا السبب للمستخدم كما تكتبه.';
+
+  @override
+  String get requestReasonRequired =>
+      'اكتب السبب حتى يعرف المستخدم ما الذي يصححه.';
+
+  @override
+  String get requestAlreadyReviewed => 'تم البت في هذا الطلب من قبل.';
+
+  @override
+  String get requestsNotInstalled =>
+      'هذه الخدمة غير مفعّلة في قاعدة البيانات بعد. طبّق الملف 20261228_admin_requests.sql أولًا.';
+
+  @override
+  String get requestSend => 'إرسال الطلب';
+
+  @override
+  String get requestCustomer => 'المستخدم';
+
+  @override
+  String get requestPassportNone => 'لم يُضف';
+
+  @override
+  String get passportTitle => 'جواز السفر';
+
+  @override
+  String get passportEmptyTitle => 'لم تضف جواز سفرك بعد';
+
+  @override
+  String get passportEmptyBody =>
+      'أضف بياناته لتراجعها الإدارة. يمكنك طلب الرحلات بدونه أيضًا.';
+
+  @override
+  String get passportAdd => 'إضافة جواز السفر';
+
+  @override
+  String get passportFix => 'تصحيح البيانات وإعادة الإرسال';
+
+  @override
+  String get passportUpdate => 'تحديث جواز السفر';
+
+  @override
+  String get passportSent => 'تم إرسال جوازك للمراجعة.';
+
+  @override
+  String get passportAlreadyPending => 'جوازك قيد المراجعة بالفعل.';
+
+  @override
+  String get passportExpiredMark => 'منتهٍ';
+
+  @override
+  String get passportPhotoAdd => 'إرفاق صورة الجواز (اختياري)';
+
+  @override
+  String get passportPhotoAdded => 'تم إرفاق الصورة، اضغط لتغييرها';
+
+  @override
+  String get passportPhotoHint =>
+      'تراها الإدارة فقط، وتُحذف الصورة بعد مراجعة الطلب.';
+
+  @override
+  String get passportPhotoShow => 'عرض صورة الجواز';
+
+  @override
+  String get passportPhotoNone => 'لم يُرفق صورة للجواز.';
+
+  @override
+  String get tripRequestButton => 'اطلب الرحلة بدون دفع';
+
+  @override
+  String get tripRequestTitle => 'طلب رحلة';
+
+  @override
+  String get tripRequestNoPassport =>
+      'لا تحتاج إلى جواز سفر ولا تدفع شيئًا الآن. تراجع الإدارة طلبك ثم يصلك إشعار بالقرار.';
+
+  @override
+  String get tripRequestStart => 'تاريخ السفر';
+
+  @override
+  String get tripRequestTravelers => 'عدد المسافرين';
+
+  @override
+  String get tripRequestPhoneInvalid => 'اكتب رقم هاتف صحيحًا للتواصل معك.';
+
+  @override
+  String get tripRequestNote => 'ملاحظة للإدارة (اختياري)';
+
+  @override
+  String get tripRequestNoteLabel => 'ملاحظة';
+
+  @override
+  String get tripRequestTotal => 'السعر المتوقع';
+
+  @override
+  String get tripRequestSent => 'تم إرسال طلبك';
+
+  @override
+  String get tripRequestSentBody =>
+      'ستصلك إشعارات عند الموافقة أو الرفض، ويمكنك متابعة الطلب من حسابك.';
+
+  @override
+  String get tripRequestAlreadyPending =>
+      'لديك طلب لهذه الرحلة قيد المراجعة بالفعل.';
+
+  @override
+  String get tripRequestsMine => 'طلبات رحلاتي';
+
+  @override
+  String get tripRequestsEmptyTitle => 'لا توجد طلبات بعد';
+
+  @override
+  String get tripRequestsEmptyBody =>
+      'افتح أي عرض واضغط «اطلب الرحلة بدون دفع».';
+
+  @override
+  String get adminRequestsTitle => 'طلبات المستخدمين';
+
+  @override
+  String get adminRequestsTrips => 'الرحلات';
+
+  @override
+  String get adminRequestsPassports => 'الجوازات';
+
+  @override
+  String get adminRequestsVisas => 'التأشيرات';
+
+  @override
+  String get adminTripRequestsEmpty => 'لا توجد طلبات رحلات.';
+
+  @override
+  String get adminPassportRequestsEmpty => 'لا توجد جوازات للمراجعة.';
+
+  @override
+  String get adminOfferAnnounce => 'أعلن عنه';
+
+  @override
+  String get adminOriginalPrice => 'السعر قبل التخفيض للشخص (اختياري)';
+
+  @override
+  String get adminOriginalPriceHint =>
+      'يظهر مشطوبًا بجانب الإجمالي مع نسبة الخصم. اكتبه بنفس عملة سعر الفندق.';
+
+  @override
+  String get adminOriginalPriceInvalid =>
+      'يجب أن يكون السعر قبل التخفيض أعلى من إجمالي العرض.';
+
+  @override
+  String get adminOfferPriceRequired => 'اكتب سعر الفندق أو اختر رحلة طيران.';
+
+  @override
+  String get adminFlightOptional =>
+      'اختيارية. بدونها لا يُحجز العرض مباشرة، بل يطلبه المستخدم وتوافق عليه.';
+
+  @override
+  String get offerWithoutFlight => 'بدون رحلة طيران';
+
+  @override
+  String get announcementTargetOffer => 'شاهد هذا العرض';
+
+  @override
+  String get announcementOffer => 'العرض المعلن عنه';
+
+  @override
+  String get announcementOfferRequired => 'اختر العرض الذي يفتحه الإعلان.';
+
+  @override
+  String offerDiscount(int percent) {
+    return 'خصم $percent%';
+  }
+
+  @override
+  String offerPriceBefore(String price) {
+    return 'السعر قبل التخفيض $price';
+  }
 }

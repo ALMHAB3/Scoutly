@@ -11,6 +11,8 @@ import '../../../../global_widgets/currency_amount_text.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/travel_package_model.dart';
 import '../../../../global_widgets/ui/ui.dart';
+import '../../../requests/presentation/screens/trip_request_screens.dart';
+import '../widgets/offer_price.dart';
 import 'offer_day_plan_view.dart';
 
 class PackageDetailScreen extends StatefulWidget {
@@ -59,6 +61,12 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
       if (mounted) setState(() => _isBooking = false);
     }
   }
+
+  /// The admin's own offers can be requested; partners sell theirs themselves.
+  VoidCallback? get _onRequest => widget.package.partnerListingId != null
+      ? null
+      : () => Navigator.of(context).push<void>(MaterialPageRoute(
+          builder: (_) => TripRequestScreen(package: widget.package)));
 
   /// Offer content (price, destination info, description, highlights);
   /// the "Offer details" tab of the day-plan view, or the whole page.
@@ -111,19 +119,21 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
                   Text(l10n.hotelNightsSummary(package.durationNights),
                       style: const TextStyle(
                           fontWeight: FontWeight.w800, fontSize: 15)),
-                  const Spacer(),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                        color: AppColors.accentGreen.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(8)),
-                    child: Text(l10n.bookThisOffer,
-                        style: TextStyle(
-                            color: context.uiSuccess,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12)),
-                  ),
+                  if (_canBook) ...[
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                          color: AppColors.accentGreen.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(8)),
+                      child: Text(l10n.bookThisOffer,
+                          style: TextStyle(
+                              color: context.uiSuccess,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12)),
+                    ),
+                  ],
                 ],
               ),
               const Padding(
@@ -154,7 +164,9 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(
-                    l10n.flightProviderUnavailable,
+                    widget.package.flightListingId == null
+                        ? l10n.offerWithoutFlight
+                        : l10n.flightProviderUnavailable,
                     style: TextStyle(
                       color: context.uiWarning,
                       fontSize: 12,
@@ -162,12 +174,15 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
                   ),
                 ),
               const SizedBox(height: 12),
-              _PriceLine(
-                  icon: Icons.flight_rounded,
-                  label: l10n.packageTicketPrice,
-                  value: package.flight?.economyPrice ??
-                      package.flightPricePerPerson),
-              const SizedBox(height: 10),
+              if (package.flight != null || package.flightPricePerPerson > 0)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _PriceLine(
+                      icon: Icons.flight_rounded,
+                      label: l10n.packageTicketPrice,
+                      value: package.flight?.economyPrice ??
+                          package.flightPricePerPerson),
+                ),
               _PriceLine(
                   icon: Icons.hotel_rounded,
                   label: l10n.packageHotelPricePerNight,
@@ -181,15 +196,22 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
                   Text(l10n.packageTotalPrice,
                       style: const TextStyle(
                           fontWeight: FontWeight.w700, fontSize: 14)),
-                  CurrencyAmountText(
-                      amount: package.totalPricePerPerson,
-                      decimalDigits: 0,
-                      style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 22,
-                          color: context.uiPrimary)),
+                  const SizedBox(width: 12),
+                  Flexible(child: OfferPrice(offer: package, fontSize: 22)),
                 ],
               ),
+              if (package.discountPercent > 0)
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Text(
+                    l10n.offerDiscount(package.discountPercent),
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: context.uiDanger,
+                    ),
+                  ),
+                ),
             ],
           ),
         ).animate().fade(delay: 100.ms).slideY(begin: 0.05, end: 0),
@@ -251,7 +273,7 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
               .toList(),
         ),
         const SizedBox(height: 32),
-        if (withBookButton)
+        if (withBookButton && (_canBook || _onRequest == null))
           // ── زرار حجز واحد للعرض بالكامل ─────────────────────
           SizedBox(
             width: double.infinity,
@@ -273,6 +295,17 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
                   : l10n.bookThisOffer),
             ),
           ).animate().fade(delay: 300.ms),
+        if (withBookButton && _onRequest != null) ...[
+          const SizedBox(height: 12),
+          AppButton(
+            key: const ValueKey('offer-request'),
+            onPressed: _onRequest,
+            variant: _canBook
+                ? AppButtonVariant.secondary
+                : AppButtonVariant.primary,
+            child: Text(l10n.tripRequestButton),
+          ),
+        ],
         const SizedBox(height: 16),
       ];
 
@@ -293,6 +326,7 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
             withBookButton: false),
         booking: _isBooking,
         onBook: _canBook ? _bookOffer : null,
+        onRequest: _onRequest,
       );
     }
     return Scaffold(

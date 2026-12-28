@@ -652,6 +652,8 @@ public class AdminController {
                        o.destination_code, o.description,
                        COALESCE(to_jsonb(o)->>'description_ar', '') AS description_ar,
                        o.image_url, o.price_per_person,
+                       (to_jsonb(o)->>'original_price_per_person')::numeric
+                           AS original_price_per_person,
                        o.flight_price_per_person, o.hotel_price_per_night,
                        o.duration_nights, o.rating, o.review_count, o.highlights,
                        COALESCE(to_jsonb(o)->'highlights_ar', '[]'::jsonb) AS highlights_ar,
@@ -927,8 +929,11 @@ public class AdminController {
         offer.put("price_per_person", nonNegativeMoney(body.get("price_per_person"), "price_per_person"));
         offer.put("flight_price_per_person", nonNegativeMoney(
                 body.get("flight_price_per_person"), "flight_price_per_person"));
-        offer.put("flight_listing_id", positiveLong(
-                body.get("flight_listing_id"), "flight_listing_id"));
+        // Without a flight the offer is requested, not booked at once.
+        offer.put("flight_listing_id", body.get("flight_listing_id") == null
+                ? null : positiveLong(body.get("flight_listing_id"), "flight_listing_id"));
+        offer.put("original_price_per_person", optionalMoney(
+                body.get("original_price_per_person"), "original_price_per_person"));
         offer.put("hotel_price_per_night", nonNegativeMoney(
                 body.get("hotel_price_per_night"), "hotel_price_per_night"));
         int nights = nonNegativeInt(body.get("duration_nights"), "duration_nights");
@@ -1058,8 +1063,12 @@ public class AdminController {
         return Boolean.TRUE.equals(exists);
     }
 
-    /** Saves the badge and, when the column exists, the day plan. */
+    /** Saves the discount, the badge and the day plan, as far as their columns exist. */
     private void saveOfferMetadata(String id, Map<String, Object> offer, boolean update) {
+        if (OfferSchema.hasOriginalPriceColumn(jdbc)) {
+            jdbc.update("UPDATE offers SET original_price_per_person = ? WHERE id = ?",
+                    offer.get("original_price_per_person"), id);
+        }
         if (hasOfferItineraryColumn()) {
             jdbc.update("""
                     INSERT INTO offer_catalog_metadata (offer_id, badge, itinerary)
@@ -1094,7 +1103,32 @@ public class AdminController {
     }
 
     private void resolveOfferFlightPrice(Map<String, Object> offer) {
-        long flightListingId = ((Number) offer.get("flight_listing_id")).longValue();
+        BigDecimal flightPrice = offer.get("flight_listing_id") instanceof Number flight
+                ? activeFlightPrice(flight.longValue()) : BigDecimal.ZERO;
+        BigDecimal hotelPrice = (BigDecimal) offer.get("hotel_price_per_night");
+        int nights = ((Number) offer.get("duration_nights")).intValue();
+        BigDecimal packageTotal = flightPrice
+                .add(hotelPrice.multiply(BigDecimal.valueOf(nights)))
+                .setScale(2, java.math.RoundingMode.HALF_UP);
+        if (packageTotal.signum() == 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY, "OFFER_PRICE_REQUIRED");
+        }
+        offer.put("flight_price_per_person", flightPrice);
+        offer.put("price_per_person", packageTotal);
+        if (offer.get("original_price_per_person") instanceof BigDecimal original) {
+            if (original.compareTo(packageTotal) <= 0) {
+                throw new ResponseStatusException(
+                        HttpStatus.UNPROCESSABLE_ENTITY, "OFFER_DISCOUNT_INVALID");
+            }
+            if (!OfferSchema.hasOriginalPriceColumn(jdbc)) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT, CustomerRequestController.NOT_INSTALLED);
+            }
+        }
+    }
+
+    private BigDecimal activeFlightPrice(long flightListingId) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
                 SELECT l.price
                 FROM partner_listings l
@@ -1106,14 +1140,7 @@ public class AdminController {
                     HttpStatus.UNPROCESSABLE_ENTITY,
                     "Select an active partner flight for this offer");
         }
-        BigDecimal flightPrice = decimal(rows.getFirst().get("price"), "flight price");
-        BigDecimal hotelPrice = (BigDecimal) offer.get("hotel_price_per_night");
-        int nights = ((Number) offer.get("duration_nights")).intValue();
-        BigDecimal packageTotal = flightPrice
-                .add(hotelPrice.multiply(BigDecimal.valueOf(nights)))
-                .setScale(2, java.math.RoundingMode.HALF_UP);
-        offer.put("flight_price_per_person", flightPrice);
-        offer.put("price_per_person", packageTotal);
+        return decimal(rows.getFirst().get("price"), "flight price");
     }
 
     private static Map<String, Object> monumentPayload(Map<String, Object> row) {

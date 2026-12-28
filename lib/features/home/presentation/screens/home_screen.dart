@@ -22,6 +22,7 @@ import '../../../../models/flight_model.dart';
 import '../../../../models/travel_package_model.dart';
 import '../../../../routes/app_routes.dart';
 import '../../../../models/announcement_model.dart';
+import '../../../trips/presentation/widgets/offer_price.dart';
 import '../widgets/announcement_board.dart';
 import '../widgets/home_monuments_carousel.dart';
 import '../widgets/scoutly_fact_buddy.dart';
@@ -131,10 +132,20 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _announcements = result.data!);
   }
 
-  void _openAnnouncementTarget(AnnouncementTarget target) {
-    switch (target) {
+  void _openAnnouncementTarget(Announcement announcement) {
+    switch (announcement.target) {
       case AnnouncementTarget.offers:
         _openOffers();
+      case AnnouncementTarget.offer:
+        final offer = _offers
+            .where((offer) => offer.id == announcement.offerId)
+            .firstOrNull;
+        if (offer == null) {
+          _openOffers();
+        } else {
+          Navigator.pushNamed(context, AppRoutes.packageDetail,
+              arguments: offer);
+        }
       case AnnouncementTarget.hotels:
         _openHotels();
       case AnnouncementTarget.cars:
@@ -492,6 +503,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(height: 24),
                       AnnouncementBoard(
                         announcements: _announcements,
+                        offers: _offers,
                         onOpenTarget: _openAnnouncementTarget,
                       ),
                     ],
@@ -673,6 +685,12 @@ class _HomeOffersSection extends StatelessWidget {
                             url: offer.imageUrl,
                             fallbackIcon: offer.icon,
                           ),
+                          if (offer.discountPercent > 0)
+                            PositionedDirectional(
+                              top: 10,
+                              end: 10,
+                              child: DiscountBadge(offer: offer),
+                            ),
                           if (offer.isFeatured)
                             Align(
                               alignment: AlignmentDirectional.topStart,

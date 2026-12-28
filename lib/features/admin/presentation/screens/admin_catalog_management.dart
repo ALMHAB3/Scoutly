@@ -5,10 +5,12 @@ import '../../../../core/services/api_service.dart';
 import '../../../../global_widgets/currency_amount_text.dart';
 import '../../../../global_widgets/app_network_image.dart';
 import '../../../../models/offer_stop.dart';
+import 'admin_announcements.dart';
 import 'admin_offer_stops_editor.dart';
 import 'admin_offer_templates.dart';
 import '../../../../global_widgets/app_snackbar.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../models/announcement_model.dart';
 import '../../../../models/attraction_model.dart';
 import '../../../../models/flight_model.dart';
 import '../../../../models/travel_package_model.dart';
@@ -130,6 +132,32 @@ class AdminCatalogManagementState extends State<AdminCatalogManagement> {
     await _load();
   }
 
+  /// Starts an announcement that opens the offer, with the offer's own words.
+  Future<void> _announce(TravelPackage offer) async {
+    // The server counts characters like Dart does, and has a limit.
+    String cut(String text, int max) {
+      if (text.length <= max) return text;
+      var short = text.characters;
+      while (short.string.length >= max) {
+        short = short.skipLast(1);
+      }
+      return '${short.string}…';
+    }
+
+    await showAnnouncementEditor(
+      context,
+      item: Announcement(
+        title: cut(offer.title, 120),
+        titleAr: cut(offer.titleAr, 120),
+        body: cut(offer.description, 1000),
+        bodyAr: cut(offer.descriptionAr, 1000),
+        imageUrl: offer.imageUrl.startsWith('https://') ? offer.imageUrl : '',
+        target: AnnouncementTarget.offer,
+        offerId: offer.id,
+      ),
+    );
+  }
+
   Future<void> _delete(String id) async {
     final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
@@ -236,6 +264,7 @@ class AdminCatalogManagementState extends State<AdminCatalogManagement> {
             for (final offer in _offers)
               _OfferCard(
                 offer: offer,
+                onAnnounce: () => _announce(offer),
                 onEdit: () => _edit(offer: offer),
                 onDelete: () => _delete(offer.id),
               )
@@ -297,11 +326,13 @@ class _MonumentCard extends StatelessWidget {
 
 class _OfferCard extends StatelessWidget {
   final TravelPackage offer;
+  final VoidCallback onAnnounce;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   const _OfferCard({
     required this.offer,
+    required this.onAnnounce,
     required this.onEdit,
     required this.onDelete,
   });
@@ -319,6 +350,7 @@ class _OfferCard extends StatelessWidget {
       rating: offer.rating,
       reviewCount: offer.reviewCount,
       price: offer.totalPricePerPerson,
+      onAnnounce: onAnnounce,
       onEdit: onEdit,
       onDelete: onDelete,
       children: [
@@ -331,8 +363,14 @@ class _OfferCard extends StatelessWidget {
           ),
         if (offer.flight == null)
           _CatalogBadge(
-              label: l10n.adminOfferFlightMissing,
+              label: offer.flightListingId == null
+                  ? l10n.offerWithoutFlight
+                  : l10n.adminOfferFlightMissing,
               color: AppColors.accentOrange),
+        if (offer.discountPercent > 0)
+          _CatalogBadge(
+              label: l10n.offerDiscount(offer.discountPercent),
+              color: AppColors.accentRed),
         if (offer.badge.isNotEmpty || offer.isFeatured)
           _CatalogBadge(
               label: offer.badge.isEmpty ||
@@ -364,6 +402,7 @@ class _CatalogCard extends StatelessWidget {
   final int reviewCount;
   final double? price;
   final List<Widget> children;
+  final VoidCallback? onAnnounce;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
@@ -376,6 +415,7 @@ class _CatalogCard extends StatelessWidget {
     required this.reviewCount,
     required this.price,
     required this.children,
+    this.onAnnounce,
     required this.onEdit,
     required this.onDelete,
   });
@@ -454,16 +494,24 @@ class _CatalogCard extends StatelessWidget {
               Wrap(spacing: 7, runSpacing: 7, children: children),
             ],
             const Divider(height: 22),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              runSpacing: 8,
               children: [
+                if (onAnnounce != null)
+                  AppButton.icon(
+                    onPressed: onAnnounce,
+                    icon: const Icon(Icons.campaign_outlined),
+                    label: Text(l10n.adminOfferAnnounce),
+                    variant: AppButtonVariant.text,
+                  ),
                 AppButton.icon(
                   onPressed: onDelete,
                   icon: const Icon(Icons.delete_outline_rounded),
                   label: Text(l10n.adminDelete),
                   variant: AppButtonVariant.text,
                 ),
-                const SizedBox(width: 8),
                 AppButton.icon(
                   onPressed: onEdit,
                   icon: const Icon(Icons.edit_outlined),
@@ -603,6 +651,8 @@ class _CatalogEditorState extends State<_CatalogEditor> {
             'badge': TextEditingController(text: offer?.badge ?? ''),
             'hotel_price_per_night': TextEditingController(
                 text: offer == null ? '' : '${offer.hotelPricePerNight}'),
+            'original_price': TextEditingController(
+                text: offer?.originalPricePerPerson?.toString() ?? ''),
             'duration_nights':
                 TextEditingController(text: '${offer?.durationNights ?? 7}'),
             'rating': TextEditingController(text: '${offer?.rating ?? 0}'),
@@ -691,6 +741,7 @@ class _CatalogEditorState extends State<_CatalogEditor> {
     bool required = false,
     bool numeric = false,
     int lines = 1,
+    String? helper,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
@@ -727,10 +778,20 @@ class _CatalogEditorState extends State<_CatalogEditor> {
                 return null;
               }
             : numeric
-                ? (value) => _validateNumber(value, required: false)
+                ? (value) {
+                    final error = _validateNumber(value, required: false);
+                    if (error != null || key != 'original_price') return error;
+                    final before = double.tryParse(value?.trim() ?? '');
+                    return before != null && before <= _total
+                        ? AppLocalizations.of(context).adminOriginalPriceInvalid
+                        : null;
+                  }
                 : null,
         decoration: InputDecoration(
           labelText: label,
+          helperText: helper,
+          helperMaxLines: 3,
+          errorMaxLines: 3,
           filled: true,
           fillColor: isDark ? AppColors.darkSurfaceSecondary : context.uiField,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -747,6 +808,10 @@ class _CatalogEditorState extends State<_CatalogEditor> {
   double _number(String key, [double fallback = 0]) =>
       double.tryParse(_fields[key]!.text.trim()) ?? fallback;
 
+  double get _total =>
+      (_selectedFlight?.economyPrice ?? 0) +
+      _number('hotel_price_per_night') * _int('duration_nights', 7);
+
   int _int(String key, [int fallback = 0]) =>
       int.tryParse(_fields[key]!.text.trim()) ?? fallback;
 
@@ -759,7 +824,8 @@ class _CatalogEditorState extends State<_CatalogEditor> {
         isExpanded: true,
         decoration: InputDecoration(
           labelText: l10n.adminLinkedFlight,
-          hintText: l10n.adminSelectFlight,
+          helperText: l10n.adminFlightOptional,
+          helperMaxLines: 3,
           filled: true,
           fillColor: isDark ? AppColors.darkSurfaceSecondary : context.uiField,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -769,30 +835,30 @@ class _CatalogEditorState extends State<_CatalogEditor> {
                 color: isDark ? AppColors.darkBorder : context.uiBorder),
           ),
         ),
-        items: widget.flights
-            .map((flight) => DropdownMenuItem(
-                  value: flight,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '${flight.airline} · ${flight.flightNumber} · '
-                          '${flight.originCode} → ${flight.destinationCode}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+        items: [
+          DropdownMenuItem(child: Text(l10n.offerWithoutFlight)),
+          ...widget.flights.map((flight) => DropdownMenuItem(
+                value: flight,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${flight.airline} · ${flight.flightNumber} · '
+                        '${flight.originCode} → ${flight.destinationCode}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(width: 8),
-                      CurrencyAmountText(
-                        amount: flight.economyPrice,
-                        sourceCurrencyCode: flight.priceCurrencyCode,
-                        decimalDigits: 0,
-                      ),
-                    ],
-                  ),
-                ))
-            .toList(),
-        validator: (value) => value == null ? l10n.adminSelectFlight : null,
+                    ),
+                    const SizedBox(width: 8),
+                    CurrencyAmountText(
+                      amount: flight.economyPrice,
+                      sourceCurrencyCode: flight.priceCurrencyCode,
+                      decimalDigits: 0,
+                    ),
+                  ],
+                ),
+              )),
+        ],
         onChanged: widget.flights.isEmpty
             ? null
             : (flight) => setState(() => _selectedFlight = flight),
@@ -821,8 +887,9 @@ class _CatalogEditorState extends State<_CatalogEditor> {
           description: _fields['description']!.text.trim(),
           descriptionAr: _fields['description_ar']!.text.trim(),
           imageUrl: _fields['image_url']!.text.trim(),
-          pricePerPerson: (_selectedFlight?.economyPrice ?? 0) +
-              _number('hotel_price_per_night') * _int('duration_nights', 7),
+          pricePerPerson: _total,
+          originalPricePerPerson:
+              double.tryParse(_fields['original_price']!.text.trim()),
           flightPricePerPerson: _selectedFlight?.economyPrice ?? 0,
           hotelPricePerNight: _number('hotel_price_per_night'),
           durationNights: _int('duration_nights', 7),
@@ -969,9 +1036,7 @@ class _CatalogEditorState extends State<_CatalogEditor> {
                         Padding(
                           padding: const EdgeInsets.only(bottom: 12),
                           child: CurrencyAmountText(
-                            amount: (_selectedFlight?.economyPrice ?? 0) +
-                                _number('hotel_price_per_night') *
-                                    _int('duration_nights', 7),
+                            amount: _total,
                             prefix: '${l10n.adminCalculatedOfferTotal}: ',
                             decimalDigits: 0,
                             style: TextStyle(
@@ -979,6 +1044,12 @@ class _CatalogEditorState extends State<_CatalogEditor> {
                                 fontWeight: FontWeight.w800),
                           ),
                         ),
+                      _field(
+                        'original_price',
+                        l10n.adminOriginalPrice,
+                        numeric: true,
+                        helper: l10n.adminOriginalPriceHint,
+                      ),
                     ] else
                       _field('category', l10n.adminCategory),
                     Text(

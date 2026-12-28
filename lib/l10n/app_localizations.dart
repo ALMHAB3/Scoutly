@@ -8655,6 +8655,354 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'انتهى وقت اليوم لهذه الخطة. اختر يومًا لاحقًا.'**
   String get planTripTodayOver;
+
+  /// No description provided for @requestApproved.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمت الموافقة، ووصل إشعار للمستخدم.'**
+  String get requestApproved;
+
+  /// No description provided for @requestRejected.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم الرفض، ووصل إشعار للمستخدم.'**
+  String get requestRejected;
+
+  /// No description provided for @requestRejectTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'رفض الطلب'**
+  String get requestRejectTitle;
+
+  /// No description provided for @requestRejectReason.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب الرفض'**
+  String get requestRejectReason;
+
+  /// No description provided for @requestRejectReasonHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'يظهر هذا السبب للمستخدم كما تكتبه.'**
+  String get requestRejectReasonHint;
+
+  /// No description provided for @requestReasonRequired.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب السبب حتى يعرف المستخدم ما الذي يصححه.'**
+  String get requestReasonRequired;
+
+  /// No description provided for @requestAlreadyReviewed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم البت في هذا الطلب من قبل.'**
+  String get requestAlreadyReviewed;
+
+  /// No description provided for @requestsNotInstalled.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذه الخدمة غير مفعّلة في قاعدة البيانات بعد. طبّق الملف 20261228_admin_requests.sql أولًا.'**
+  String get requestsNotInstalled;
+
+  /// No description provided for @requestSend.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال الطلب'**
+  String get requestSend;
+
+  /// No description provided for @requestCustomer.
+  ///
+  /// In ar, this message translates to:
+  /// **'المستخدم'**
+  String get requestCustomer;
+
+  /// No description provided for @requestPassportNone.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يُضف'**
+  String get requestPassportNone;
+
+  /// No description provided for @passportTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'جواز السفر'**
+  String get passportTitle;
+
+  /// No description provided for @passportEmptyTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تضف جواز سفرك بعد'**
+  String get passportEmptyTitle;
+
+  /// No description provided for @passportEmptyBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'أضف بياناته لتراجعها الإدارة. يمكنك طلب الرحلات بدونه أيضًا.'**
+  String get passportEmptyBody;
+
+  /// No description provided for @passportAdd.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة جواز السفر'**
+  String get passportAdd;
+
+  /// No description provided for @passportFix.
+  ///
+  /// In ar, this message translates to:
+  /// **'تصحيح البيانات وإعادة الإرسال'**
+  String get passportFix;
+
+  /// No description provided for @passportUpdate.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحديث جواز السفر'**
+  String get passportUpdate;
+
+  /// No description provided for @passportSent.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إرسال جوازك للمراجعة.'**
+  String get passportSent;
+
+  /// No description provided for @passportAlreadyPending.
+  ///
+  /// In ar, this message translates to:
+  /// **'جوازك قيد المراجعة بالفعل.'**
+  String get passportAlreadyPending;
+
+  /// No description provided for @passportExpiredMark.
+  ///
+  /// In ar, this message translates to:
+  /// **'منتهٍ'**
+  String get passportExpiredMark;
+
+  /// No description provided for @passportPhotoAdd.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرفاق صورة الجواز (اختياري)'**
+  String get passportPhotoAdd;
+
+  /// No description provided for @passportPhotoAdded.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إرفاق الصورة، اضغط لتغييرها'**
+  String get passportPhotoAdded;
+
+  /// No description provided for @passportPhotoHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'تراها الإدارة فقط، وتُحذف الصورة بعد مراجعة الطلب.'**
+  String get passportPhotoHint;
+
+  /// No description provided for @passportPhotoShow.
+  ///
+  /// In ar, this message translates to:
+  /// **'عرض صورة الجواز'**
+  String get passportPhotoShow;
+
+  /// No description provided for @passportPhotoNone.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يُرفق صورة للجواز.'**
+  String get passportPhotoNone;
+
+  /// No description provided for @tripRequestButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'اطلب الرحلة بدون دفع'**
+  String get tripRequestButton;
+
+  /// No description provided for @tripRequestTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلب رحلة'**
+  String get tripRequestTitle;
+
+  /// No description provided for @tripRequestNoPassport.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا تحتاج إلى جواز سفر ولا تدفع شيئًا الآن. تراجع الإدارة طلبك ثم يصلك إشعار بالقرار.'**
+  String get tripRequestNoPassport;
+
+  /// No description provided for @tripRequestStart.
+  ///
+  /// In ar, this message translates to:
+  /// **'تاريخ السفر'**
+  String get tripRequestStart;
+
+  /// No description provided for @tripRequestTravelers.
+  ///
+  /// In ar, this message translates to:
+  /// **'عدد المسافرين'**
+  String get tripRequestTravelers;
+
+  /// No description provided for @tripRequestPhoneInvalid.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب رقم هاتف صحيحًا للتواصل معك.'**
+  String get tripRequestPhoneInvalid;
+
+  /// No description provided for @tripRequestNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملاحظة للإدارة (اختياري)'**
+  String get tripRequestNote;
+
+  /// No description provided for @tripRequestNoteLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملاحظة'**
+  String get tripRequestNoteLabel;
+
+  /// No description provided for @tripRequestTotal.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر المتوقع'**
+  String get tripRequestTotal;
+
+  /// No description provided for @tripRequestSent.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إرسال طلبك'**
+  String get tripRequestSent;
+
+  /// No description provided for @tripRequestSentBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'ستصلك إشعارات عند الموافقة أو الرفض، ويمكنك متابعة الطلب من حسابك.'**
+  String get tripRequestSentBody;
+
+  /// No description provided for @tripRequestAlreadyPending.
+  ///
+  /// In ar, this message translates to:
+  /// **'لديك طلب لهذه الرحلة قيد المراجعة بالفعل.'**
+  String get tripRequestAlreadyPending;
+
+  /// No description provided for @tripRequestsMine.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلبات رحلاتي'**
+  String get tripRequestsMine;
+
+  /// No description provided for @tripRequestsEmptyTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد طلبات بعد'**
+  String get tripRequestsEmptyTitle;
+
+  /// No description provided for @tripRequestsEmptyBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'افتح أي عرض واضغط «اطلب الرحلة بدون دفع».'**
+  String get tripRequestsEmptyBody;
+
+  /// No description provided for @adminRequestsTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلبات المستخدمين'**
+  String get adminRequestsTitle;
+
+  /// No description provided for @adminRequestsTrips.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرحلات'**
+  String get adminRequestsTrips;
+
+  /// No description provided for @adminRequestsPassports.
+  ///
+  /// In ar, this message translates to:
+  /// **'الجوازات'**
+  String get adminRequestsPassports;
+
+  /// No description provided for @adminRequestsVisas.
+  ///
+  /// In ar, this message translates to:
+  /// **'التأشيرات'**
+  String get adminRequestsVisas;
+
+  /// No description provided for @adminTripRequestsEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد طلبات رحلات.'**
+  String get adminTripRequestsEmpty;
+
+  /// No description provided for @adminPassportRequestsEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد جوازات للمراجعة.'**
+  String get adminPassportRequestsEmpty;
+
+  /// No description provided for @adminOfferAnnounce.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعلن عنه'**
+  String get adminOfferAnnounce;
+
+  /// No description provided for @adminOriginalPrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر قبل التخفيض للشخص (اختياري)'**
+  String get adminOriginalPrice;
+
+  /// No description provided for @adminOriginalPriceHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'يظهر مشطوبًا بجانب الإجمالي مع نسبة الخصم. اكتبه بنفس عملة سعر الفندق.'**
+  String get adminOriginalPriceHint;
+
+  /// No description provided for @adminOriginalPriceInvalid.
+  ///
+  /// In ar, this message translates to:
+  /// **'يجب أن يكون السعر قبل التخفيض أعلى من إجمالي العرض.'**
+  String get adminOriginalPriceInvalid;
+
+  /// No description provided for @adminOfferPriceRequired.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب سعر الفندق أو اختر رحلة طيران.'**
+  String get adminOfferPriceRequired;
+
+  /// No description provided for @adminFlightOptional.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختيارية. بدونها لا يُحجز العرض مباشرة، بل يطلبه المستخدم وتوافق عليه.'**
+  String get adminFlightOptional;
+
+  /// No description provided for @offerWithoutFlight.
+  ///
+  /// In ar, this message translates to:
+  /// **'بدون رحلة طيران'**
+  String get offerWithoutFlight;
+
+  /// No description provided for @announcementTargetOffer.
+  ///
+  /// In ar, this message translates to:
+  /// **'شاهد هذا العرض'**
+  String get announcementTargetOffer;
+
+  /// No description provided for @announcementOffer.
+  ///
+  /// In ar, this message translates to:
+  /// **'العرض المعلن عنه'**
+  String get announcementOffer;
+
+  /// No description provided for @announcementOfferRequired.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر العرض الذي يفتحه الإعلان.'**
+  String get announcementOfferRequired;
+
+  /// No description provided for @offerDiscount.
+  ///
+  /// In ar, this message translates to:
+  /// **'خصم {percent}%'**
+  String offerDiscount(int percent);
+
+  /// No description provided for @offerPriceBefore.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر قبل التخفيض {price}'**
+  String offerPriceBefore(String price);
 }
 
 class _AppLocalizationsDelegate

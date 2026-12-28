@@ -4,6 +4,8 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/api_service.dart';
 import '../../../../global_widgets/app_shell.dart';
 import '../../../../global_widgets/confirm_dialog.dart';
+import '../../../requests/presentation/screens/passport_screen.dart';
+import '../../../requests/presentation/screens/trip_request_screens.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/user_model.dart';
 import '../../../../routes/app_routes.dart';
@@ -98,6 +100,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         l10n.myTrips,
                         AppColors.primary,
                         () => AppShellTabController.goToTab(3)),
+                    if (user != null && !user.isAdmin && !user.isPartner) ...[
+                      _MenuItem(
+                          Icons.luggage_outlined,
+                          l10n.tripRequestsMine,
+                          AppColors.accentOrange,
+                          () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) =>
+                                      const MyTripRequestsScreen()))),
+                      _MenuItem(
+                          Icons.badge_outlined,
+                          l10n.passportTitle,
+                          AppColors.accentGreen,
+                          () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => const PassportScreen()))),
+                    ],
                     _MenuItem(
                         Icons.bookmark_rounded,
                         l10n.favorites,

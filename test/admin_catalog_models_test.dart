@@ -55,6 +55,22 @@ void main() {
     expect(offer.toJson()['highlights'], ['Grand Bazaar', 'Hagia Sophia']);
   });
 
+  test('a discount is what the customer really saves, never rounded up', () {
+    TravelPackage offer(Object? before) => TravelPackage.fromJson({
+          'id': 'a',
+          'hotel_price_per_night': 100,
+          'duration_nights': 2,
+          'original_price_per_person': before,
+        });
+    expect(offer(250).discountPercent, 20);
+    expect(offer('299.99').discountPercent, 33);
+    for (final before in [null, 0, 200, 150]) {
+      expect(offer(before).isDiscounted, isFalse, reason: '$before');
+      expect(offer(before).discountPercent, 0);
+    }
+    expect(offer(250).toJson()['original_price_per_person'], 250);
+  });
+
   test('offer maps its selected partner flight and airline data', () {
     final offer = TravelPackage.fromJson({
       'id': 'tripoli-escape',
