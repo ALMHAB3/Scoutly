@@ -48,7 +48,8 @@ class LandmarkDatasetTest {
         for (Map<String, Object> place : all) {
             assertTrue(LibyaScope.containsPlace(place), place.get("id") + " is outside Libya");
             assertTrue(ids.add(place.get("id")));
-            assertTrue(Set.of("historical", "natural", "architecture", "landmark", "beach", "market")
+            assertTrue(Set.of("historical", "natural", "architecture", "landmark", "beach", "market",
+                            "park")
                     .contains(place.get("category")));
             if (place.get("image_url") == null) {
                 // Only a landmark with a checked record may go without a photo.
@@ -222,5 +223,16 @@ class LandmarkDatasetTest {
         assertNull(dataset.guess("Eiffel"));
         assertEquals("قلعة غات",
                 dataset.suggest("قلعة غ", "ar", 5).getFirst().get("label"));
+    }
+
+    @Test
+    void theParksFilterFindsTheParksOfMisrata() {
+        LandmarkDataset.Area misrata = new LandmarkDataset.Area(
+                "Misrata", null, null, null, null, null, null);
+        assertEquals(Set.of("Al-Hilal Park", "Al-Jawhara Park"),
+                dataset.complete(List.of(), misrata, "park", true).stream()
+                        .map(place -> place.get("name")).collect(java.util.stream.Collectors.toSet()));
+        assertTrue(dataset.complete(List.of(), misrata, "landmark", true).stream()
+                .noneMatch(place -> "park".equals(place.get("category"))));
     }
 }

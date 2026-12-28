@@ -516,4 +516,20 @@ class ItineraryPlannerServiceTest {
         ask.centre = LibyanPlaces.resolve("Ghadames");
         assertTrue(codes(planCity(ask)).contains("INTEREST_NO_DATA"));
     }
+
+    @Test
+    void parksAreForNatureLoversAndNotForHistoryLovers() {
+        Set<String> parks = Set.of("guide-misrata-hilal-park", "guide-misrata-jawhara-park");
+        Ask ask = ask();
+        ask.interests = List.of("nature");
+        assertTrue(ids(stops(planCity(ask))).containsAll(parks));
+
+        // Even a long trip with room to spare does not send a history lover to a park.
+        ask.interests = List.of("history");
+        ask.pace = "packed";
+        ask.days = 7;
+        Map<String, Object> history = planCity(ask);
+        assertFalse(stops(history).isEmpty());
+        assertTrue(ids(stops(history)).stream().noneMatch(parks::contains));
+    }
 }
