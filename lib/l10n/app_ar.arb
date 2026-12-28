@@ -1886,5 +1886,77 @@
   "planTripMissing": "اختر المدينة وعدد الأيام أولًا",
   "planTripEmpty": "تعذر إعداد خطة",
   "planTripNotSaved": "هذه الخطة لا تُحفظ في رحلاتك",
-  "planTripTodayOver": "انتهى وقت اليوم لهذه الخطة. اختر يومًا لاحقًا."
+  "planTripTodayOver": "انتهى وقت اليوم لهذه الخطة. اختر يومًا لاحقًا.",
+  "requestApproved": "تمت الموافقة، ووصل إشعار للمستخدم.",
+  "requestRejected": "تم الرفض، ووصل إشعار للمستخدم.",
+  "requestRejectTitle": "رفض الطلب",
+  "requestRejectReason": "سبب الرفض",
+  "requestRejectReasonHint": "يظهر هذا السبب للمستخدم كما تكتبه.",
+  "requestReasonRequired": "اكتب السبب حتى يعرف المستخدم ما الذي يصححه.",
+  "requestAlreadyReviewed": "تم البت في هذا الطلب من قبل.",
+  "requestsNotInstalled": "هذه الخدمة غير مفعّلة في قاعدة البيانات بعد. طبّق الملف 20261228_admin_requests.sql أولًا.",
+  "requestSend": "إرسال الطلب",
+  "requestCustomer": "المستخدم",
+  "requestPassportNone": "لم يُضف",
+  "passportTitle": "جواز السفر",
+  "passportEmptyTitle": "لم تضف جواز سفرك بعد",
+  "passportEmptyBody": "أضف بياناته لتراجعها الإدارة. يمكنك طلب الرحلات بدونه أيضًا.",
+  "passportAdd": "إضافة جواز السفر",
+  "passportFix": "تصحيح البيانات وإعادة الإرسال",
+  "passportUpdate": "تحديث جواز السفر",
+  "passportSent": "تم إرسال جوازك للمراجعة.",
+  "passportAlreadyPending": "جوازك قيد المراجعة بالفعل.",
+  "passportExpiredMark": "منتهٍ",
+  "passportPhotoAdd": "إرفاق صورة الجواز (اختياري)",
+  "passportPhotoAdded": "تم إرفاق الصورة، اضغط لتغييرها",
+  "passportPhotoHint": "تراها الإدارة فقط، وتُحذف الصورة بعد مراجعة الطلب.",
+  "passportPhotoShow": "عرض صورة الجواز",
+  "passportPhotoNone": "لم يُرفق صورة للجواز.",
+  "tripRequestButton": "اطلب الرحلة بدون دفع",
+  "tripRequestTitle": "طلب رحلة",
+  "tripRequestNoPassport": "لا تحتاج إلى جواز سفر ولا تدفع شيئًا الآن. تراجع الإدارة طلبك ثم يصلك إشعار بالقرار.",
+  "tripRequestStart": "تاريخ السفر",
+  "tripRequestTravelers": "عدد المسافرين",
+  "tripRequestPhoneInvalid": "اكتب رقم هاتف صحيحًا للتواصل معك.",
+  "tripRequestNote": "ملاحظة للإدارة (اختياري)",
+  "tripRequestNoteLabel": "ملاحظة",
+  "tripRequestTotal": "السعر المتوقع",
+  "tripRequestSent": "تم إرسال طلبك",
+  "tripRequestSentBody": "ستصلك إشعارات عند الموافقة أو الرفض، ويمكنك متابعة الطلب من حسابك.",
+  "tripRequestAlreadyPending": "لديك طلب لهذه الرحلة قيد المراجعة بالفعل.",
+  "tripRequestsMine": "طلبات رحلاتي",
+  "tripRequestsEmptyTitle": "لا توجد طلبات بعد",
+  "tripRequestsEmptyBody": "افتح أي عرض واضغط «اطلب الرحلة بدون دفع».",
+  "adminRequestsTitle": "طلبات المستخدمين",
+  "adminRequestsTrips": "الرحلات",
+  "adminRequestsPassports": "الجوازات",
+  "adminRequestsVisas": "التأشيرات",
+  "adminTripRequestsEmpty": "لا توجد طلبات رحلات.",
+  "adminPassportRequestsEmpty": "لا توجد جوازات للمراجعة.",
+  "adminOfferAnnounce": "أعلن عنه",
+  "adminOriginalPrice": "السعر قبل التخفيض للشخص (اختياري)",
+  "adminOriginalPriceHint": "يظهر مشطوبًا بجانب الإجمالي مع نسبة الخصم. اكتبه بنفس عملة سعر الفندق.",
+  "adminOriginalPriceInvalid": "يجب أن يكون السعر قبل التخفيض أعلى من إجمالي العرض.",
+  "adminOfferPriceRequired": "اكتب سعر الفندق أو اختر رحلة طيران.",
+  "adminFlightOptional": "اختيارية. بدونها لا يُحجز العرض مباشرة، بل يطلبه المستخدم وتوافق عليه.",
+  "offerWithoutFlight": "بدون رحلة طيران",
+  "announcementTargetOffer": "شاهد هذا العرض",
+  "announcementOffer": "العرض المعلن عنه",
+  "announcementOfferRequired": "اختر العرض الذي يفتحه الإعلان.",
+  "offerDiscount": "خصم {percent}%",
+  "@offerDiscount": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "offerPriceBefore": "السعر قبل التخفيض {price}",
+  "@offerPriceBefore": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  }
 }

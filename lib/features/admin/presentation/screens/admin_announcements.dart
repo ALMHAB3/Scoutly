@@ -9,22 +9,41 @@ import '../../../../global_widgets/confirm_dialog.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/announcement_model.dart';
+import '../../../../models/travel_package_model.dart';
 import '../../../home/presentation/widgets/announcement_board.dart';
+
+/// Made smaller on the device: the board never shows it wider than this.
+Future<XFile?> pickAnnouncementImage() => ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1600,
+      maxHeight: 1600,
+      imageQuality: 82,
+    );
+
+/// Opens the editor; true once the announcement was saved.
+Future<bool> showAnnouncementEditor(
+  BuildContext context, {
+  Announcement? item,
+  Future<XFile?> Function() pickImage = pickAnnouncementImage,
+}) async {
+  final saved = await showDialog<bool>(
+    context: context,
+    builder: (_) => _AnnouncementEditor(item: item, pickImage: pickImage),
+  );
+  if (saved != true) return false;
+  if (context.mounted) {
+    AppSnackbar.success(
+        context, AppLocalizations.of(context).announcementSaved);
+  }
+  return true;
+}
 
 /// Catalog tab where the admin writes the home screen's announcements.
 class AdminAnnouncements extends StatefulWidget {
-  const AdminAnnouncements({super.key, this.pickImage = _pickFromGallery});
+  const AdminAnnouncements({super.key, this.pickImage = pickAnnouncementImage});
 
   /// Asks for a picture from the device; null when none was chosen.
   final Future<XFile?> Function() pickImage;
-
-  /// Made smaller on the device: the board never shows it wider than this.
-  static Future<XFile?> _pickFromGallery() => ImagePicker().pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 1600,
-        maxHeight: 1600,
-        imageQuality: 82,
-      );
 
   @override
   State<AdminAnnouncements> createState() => AdminAnnouncementsState();
@@ -56,17 +75,9 @@ class AdminAnnouncementsState extends State<AdminAnnouncements> {
   }
 
   Future<void> _edit([Announcement? item]) async {
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (_) => _AnnouncementEditor(
-        item: item,
-        pickImage: widget.pickImage,
-      ),
-    );
-    if (saved != true || !mounted) return;
-    AppSnackbar.success(
-        context, AppLocalizations.of(context).announcementSaved);
-    await reload();
+    final saved = await showAnnouncementEditor(context,
+        item: item, pickImage: widget.pickImage);
+    if (saved && mounted) await reload();
   }
 
   Future<void> _delete(Announcement item) async {
@@ -302,11 +313,69 @@ class _AnnouncementEditorState extends State<_AnnouncementEditor> {
   late final _link = TextEditingController(text: _item.linkUrl);
   late final _order = TextEditingController(text: '${_item.sortOrder}');
   late AnnouncementTarget _target = _item.target;
+  late String _offerId = _item.offerId;
+  List<TravelPackage>? _offers;
+  String? _offersError;
   late DateTime? _startsOn = _item.startsOn;
   late DateTime? _endsOn = _item.endsOn;
   late bool _active = _item.isActive;
   bool _saving = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_target == AnnouncementTarget.offer) _loadOffers();
+  }
+
+  Future<void> _loadOffers() async {
+    setState(() => _offersError = null);
+    final result = await ApiService.instance.getAdminOffers();
+    if (!mounted) return;
+    setState(() {
+      _offers = result.data;
+      _offersError = result.isFailure
+          ? result.errorMessage ?? AppLocalizations.of(context).genericError
+          : null;
+    });
+  }
+
+  Widget _offerPicker(AppLocalizations l10n) {
+    if (_offersError case final error?) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(error, style: TextStyle(fontSize: 14, color: context.uiDanger)),
+          AppButton.label(
+            text: l10n.retry,
+            onPressed: _loadOffers,
+            variant: AppButtonVariant.text,
+          ),
+        ],
+      );
+    }
+    final offers = _offers;
+    if (offers == null) return const LinearProgressIndicator();
+    final language = Localizations.localeOf(context).languageCode;
+    return DropdownButtonFormField<String>(
+      key: const ValueKey('announcement-offer'),
+      initialValue:
+          offers.any((offer) => offer.id == _offerId) ? _offerId : null,
+      isExpanded: true,
+      decoration: InputDecoration(labelText: l10n.announcementOffer),
+      items: [
+        for (final offer in offers)
+          DropdownMenuItem(
+            value: offer.id,
+            child: Text(offer.displayTitle(language),
+                overflow: TextOverflow.ellipsis),
+          ),
+      ],
+      validator: (value) =>
+          value == null ? l10n.announcementOfferRequired : null,
+      onChanged: (value) => setState(() => _offerId = value!),
+    );
+  }
 
   @override
   void dispose() {
@@ -470,6 +539,7 @@ class _AnnouncementEditorState extends State<_AnnouncementEditor> {
         imageUrl: _uploaded.isNotEmpty ? _uploaded : _image.text.trim(),
         target: _target,
         linkUrl: _target == AnnouncementTarget.url ? _link.text.trim() : '',
+        offerId: _target == AnnouncementTarget.offer ? _offerId : '',
         startsOn: _startsOn,
         endsOn: _endsOn,
         isActive: _active,
@@ -570,7 +640,7 @@ class _AnnouncementEditorState extends State<_AnnouncementEditor> {
                 children: [
                   Expanded(
                     child: Text(
-                      widget.item == null
+                      _item.id.isEmpty
                           ? l10n.announcementAdd
                           : l10n.announcementEdit,
                       style: Theme.of(context).textTheme.titleLarge,
@@ -628,9 +698,19 @@ class _AnnouncementEditorState extends State<_AnnouncementEditor> {
                                   Text(announcementTargetLabel(l10n, target)),
                             ),
                         ],
-                        onChanged: (value) => setState(() => _target = value!),
+                        onChanged: (value) {
+                          setState(() => _target = value!);
+                          if (value == AnnouncementTarget.offer &&
+                              _offers == null) {
+                            _loadOffers();
+                          }
+                        },
                       ),
                       const SizedBox(height: 16),
+                      if (_target == AnnouncementTarget.offer) ...[
+                        _offerPicker(l10n),
+                        const SizedBox(height: 16),
+                      ],
                       if (_target == AnnouncementTarget.url)
                         _field(
                           _link,

@@ -13,7 +13,7 @@ import '../../../../routes/app_routes.dart';
 import 'admin_announcements.dart';
 import 'admin_catalog_management.dart';
 import 'admin_partners_management.dart';
-import '../../../visa/presentation/screens/admin_visa_screen.dart';
+import '../../../requests/presentation/screens/admin_requests_screen.dart';
 import '../../../../global_widgets/ui/ui.dart';
 
 enum _AdminSection {
@@ -38,6 +38,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   AdminAttractionPopularity? _popularity;
   List<AdminReservation> _reservations = [];
   List<AdminCustomer> _customers = [];
+  int _pendingRequests = 0;
   bool _loading = true;
   bool _loadingSection = false;
   String? _error;
@@ -58,6 +59,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       _loading = true;
       _error = null;
     });
+    _countRequests();
     final result = await ApiService.instance.getAdminDashboard();
     if (!mounted) return;
     setState(() {
@@ -68,6 +70,19 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         _error = result.errorMessage;
       }
     });
+  }
+
+  /// Only a number on a button: when it cannot be read, it is left out.
+  Future<void> _countRequests() async {
+    final result = await ApiService.instance.getPendingRequestCount();
+    if (mounted) setState(() => _pendingRequests = result.data ?? 0);
+  }
+
+  Future<void> _openRequests() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => const AdminRequestsScreen()),
+    );
+    if (mounted) await _countRequests();
   }
 
   Future<void> _selectSection(_AdminSection section) async {
@@ -392,12 +407,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             ),
           ),
           IconButton(
-            key: const ValueKey('admin-visa-applications'),
-            tooltip: l10n.visaAdminTitle,
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const AdminVisaScreen()),
+            key: const ValueKey('admin-requests'),
+            tooltip: l10n.adminRequestsTitle,
+            onPressed: _openRequests,
+            icon: Badge.count(
+              count: _pendingRequests,
+              isLabelVisible: _pendingRequests > 0,
+              child: const Icon(Icons.assignment_ind_outlined),
             ),
-            icon: const Icon(Icons.assignment_ind_outlined),
           ),
           IconButton(
             tooltip: l10n.adminRefresh,

@@ -21,7 +21,15 @@ class AdminVisaScreen extends StatefulWidget {
   final VisaApplicationsLoader? loader;
   final VisaReviewer? reviewer;
 
-  const AdminVisaScreen({super.key, this.loader, this.reviewer});
+  /// Shown inside another screen, without a bar of its own.
+  final bool embedded;
+
+  const AdminVisaScreen({
+    super.key,
+    this.loader,
+    this.reviewer,
+    this.embedded = false,
+  });
 
   @override
   State<AdminVisaScreen> createState() => _AdminVisaScreenState();
@@ -112,7 +120,7 @@ class _AdminVisaScreenState extends State<AdminVisaScreen>
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: context.uiPageBackground,
-      appBar: AppBar(title: Text(l10n.visaAdminTitle)),
+      appBar: widget.embedded ? null : AppBar(title: Text(l10n.visaAdminTitle)),
       body: _loading
           ? Center(child: CircularProgressIndicator(color: context.uiPrimary))
           : RefreshIndicator(

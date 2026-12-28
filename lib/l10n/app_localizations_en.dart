@@ -4701,4 +4701,198 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get planTripTodayOver =>
       'Today is over for this plan. Choose a later day.';
+
+  @override
+  String get requestApproved => 'Approved. The user has been notified.';
+
+  @override
+  String get requestRejected => 'Rejected. The user has been notified.';
+
+  @override
+  String get requestRejectTitle => 'Reject request';
+
+  @override
+  String get requestRejectReason => 'Reason for rejection';
+
+  @override
+  String get requestRejectReasonHint =>
+      'The user sees this reason exactly as you write it.';
+
+  @override
+  String get requestReasonRequired =>
+      'Write the reason so the user knows what to correct.';
+
+  @override
+  String get requestAlreadyReviewed => 'This request has already been decided.';
+
+  @override
+  String get requestsNotInstalled =>
+      'This service is not enabled in the database yet. Apply 20261228_admin_requests.sql first.';
+
+  @override
+  String get requestSend => 'Send request';
+
+  @override
+  String get requestCustomer => 'User';
+
+  @override
+  String get requestPassportNone => 'Not added';
+
+  @override
+  String get passportTitle => 'Passport';
+
+  @override
+  String get passportEmptyTitle => 'You have not added your passport';
+
+  @override
+  String get passportEmptyBody =>
+      'Add its details for the administrators to review. You can request trips without it too.';
+
+  @override
+  String get passportAdd => 'Add passport';
+
+  @override
+  String get passportFix => 'Correct and send again';
+
+  @override
+  String get passportUpdate => 'Update passport';
+
+  @override
+  String get passportSent => 'Your passport was sent for review.';
+
+  @override
+  String get passportAlreadyPending => 'Your passport is already under review.';
+
+  @override
+  String get passportExpiredMark => 'expired';
+
+  @override
+  String get passportPhotoAdd => 'Attach a passport photo (optional)';
+
+  @override
+  String get passportPhotoAdded => 'Photo attached. Tap to change it';
+
+  @override
+  String get passportPhotoHint =>
+      'Only administrators see it, and it is deleted once the request is reviewed.';
+
+  @override
+  String get passportPhotoShow => 'View passport photo';
+
+  @override
+  String get passportPhotoNone => 'No passport photo attached.';
+
+  @override
+  String get tripRequestButton => 'Request without paying';
+
+  @override
+  String get tripRequestTitle => 'Request a trip';
+
+  @override
+  String get tripRequestNoPassport =>
+      'You need no passport and pay nothing now. The administrators review your request and you are notified of the decision.';
+
+  @override
+  String get tripRequestStart => 'Travel date';
+
+  @override
+  String get tripRequestTravelers => 'Travelers';
+
+  @override
+  String get tripRequestPhoneInvalid =>
+      'Enter a valid phone number so we can reach you.';
+
+  @override
+  String get tripRequestNote => 'Note to the administrators (optional)';
+
+  @override
+  String get tripRequestNoteLabel => 'Note';
+
+  @override
+  String get tripRequestTotal => 'Expected price';
+
+  @override
+  String get tripRequestSent => 'Your request was sent';
+
+  @override
+  String get tripRequestSentBody =>
+      'You will be notified when it is approved or declined, and you can follow it from your account.';
+
+  @override
+  String get tripRequestAlreadyPending =>
+      'You already have a request for this trip under review.';
+
+  @override
+  String get tripRequestsMine => 'My trip requests';
+
+  @override
+  String get tripRequestsEmptyTitle => 'No requests yet';
+
+  @override
+  String get tripRequestsEmptyBody =>
+      'Open any offer and tap “Request without paying”.';
+
+  @override
+  String get adminRequestsTitle => 'User requests';
+
+  @override
+  String get adminRequestsTrips => 'Trips';
+
+  @override
+  String get adminRequestsPassports => 'Passports';
+
+  @override
+  String get adminRequestsVisas => 'Visas';
+
+  @override
+  String get adminTripRequestsEmpty => 'No trip requests.';
+
+  @override
+  String get adminPassportRequestsEmpty => 'No passports to review.';
+
+  @override
+  String get adminOfferAnnounce => 'Announce';
+
+  @override
+  String get adminOriginalPrice =>
+      'Price per person before discount (optional)';
+
+  @override
+  String get adminOriginalPriceHint =>
+      'Shown struck through beside the total, with the discount. Use the same currency as the hotel price.';
+
+  @override
+  String get adminOriginalPriceInvalid =>
+      'The price before the discount must be higher than the offer total.';
+
+  @override
+  String get adminOfferPriceRequired =>
+      'Enter a hotel price or choose a flight.';
+
+  @override
+  String get adminFlightOptional =>
+      'Optional. Without one the offer is not booked at once: users request it and you approve.';
+
+  @override
+  String get offerWithoutFlight => 'No flight included';
+
+  @override
+  String get announcementTargetOffer => 'See this offer';
+
+  @override
+  String get announcementOffer => 'Announced offer';
+
+  @override
+  String get announcementOfferRequired =>
+      'Choose the offer this announcement opens.';
+
+  @override
+  String offerDiscount(int percent) {
+    return '$percent% off';
+  }
+
+  @override
+  String offerPriceBefore(String price) {
+    return 'Price before discount $price';
+  }
 }

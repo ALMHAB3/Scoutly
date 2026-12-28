@@ -54,12 +54,16 @@ class OfferDayPlanView extends StatefulWidget {
   final bool booking;
   final VoidCallback? onBook;
 
+  /// Asks the administrator for the trip instead of booking it.
+  final VoidCallback? onRequest;
+
   const OfferDayPlanView({
     super.key,
     required this.package,
     required this.details,
     required this.booking,
     required this.onBook,
+    this.onRequest,
   });
 
   @override
@@ -194,6 +198,7 @@ class _OfferDayPlanViewState extends State<OfferDayPlanView> {
               stops: _planTab ? stops : null,
               booking: widget.booking,
               onBook: widget.onBook,
+              onRequest: widget.onRequest,
               onRoute: () => Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -426,6 +431,7 @@ class _BottomBar extends StatelessWidget {
   final List<OfferStop>? stops;
   final bool booking;
   final VoidCallback? onBook;
+  final VoidCallback? onRequest;
   final VoidCallback onRoute;
 
   const _BottomBar({
@@ -433,6 +439,7 @@ class _BottomBar extends StatelessWidget {
     required this.stops,
     required this.booking,
     required this.onBook,
+    required this.onRequest,
     required this.onRoute,
   });
 
@@ -504,13 +511,25 @@ class _BottomBar extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
               ],
-              AppButton(
-                key: const ValueKey('offer-book'),
-                loading: booking,
-                onPressed: onBook,
-                child: Text(l10n.offerBookFor(
-                    formatPrice(context, package.totalPricePerPerson))),
-              ),
+              if (onBook != null || booking || onRequest == null)
+                AppButton(
+                  key: const ValueKey('offer-book'),
+                  loading: booking,
+                  onPressed: onBook,
+                  child: Text(l10n.offerBookFor(
+                      formatPrice(context, package.totalPricePerPerson))),
+                ),
+              if (onRequest != null) ...[
+                if (onBook != null) const SizedBox(height: 8),
+                AppButton(
+                  key: const ValueKey('offer-request'),
+                  onPressed: onRequest,
+                  variant: onBook == null
+                      ? AppButtonVariant.primary
+                      : AppButtonVariant.secondary,
+                  child: Text(l10n.tripRequestButton),
+                ),
+              ],
             ],
           ),
         ),

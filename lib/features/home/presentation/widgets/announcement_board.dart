@@ -9,6 +9,8 @@ import '../../../../global_widgets/app_network_image.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/announcement_model.dart';
+import '../../../../models/travel_package_model.dart';
+import '../../../trips/presentation/widgets/offer_price.dart';
 
 /// The admin's announcements, one per page. It moves on by itself, but not
 /// while the user touches it, when another page covers this one, or when
@@ -18,6 +20,7 @@ class AnnouncementBoard extends StatefulWidget {
     super.key,
     required this.announcements,
     required this.onOpenTarget,
+    this.offers = const [],
   });
 
   static const interval = Duration(seconds: 6);
@@ -25,7 +28,10 @@ class AnnouncementBoard extends StatefulWidget {
   final List<Announcement> announcements;
 
   /// Opens the app screen an announcement points to.
-  final ValueChanged<AnnouncementTarget> onOpenTarget;
+  final ValueChanged<Announcement> onOpenTarget;
+
+  /// Where the price and discount of an announced offer come from.
+  final List<TravelPackage> offers;
 
   @override
   State<AnnouncementBoard> createState() => _AnnouncementBoardState();
@@ -86,7 +92,10 @@ class _AnnouncementBoardState extends State<AnnouncementBoard> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => _AnnouncementSheet(announcement: announcement),
+      builder: (_) => _AnnouncementSheet(
+        announcement: announcement,
+        offer: _offerOf(announcement),
+      ),
     );
     if (follow != true || !mounted) return;
     if (announcement.target == AnnouncementTarget.url) {
@@ -95,9 +104,16 @@ class _AnnouncementBoardState extends State<AnnouncementBoard> {
       await launchUrl(uri, mode: LaunchMode.externalApplication)
           .catchError((_) => false);
     } else {
-      widget.onOpenTarget(announcement.target);
+      widget.onOpenTarget(announcement);
     }
   }
+
+  TravelPackage? _offerOf(Announcement announcement) =>
+      announcement.target == AnnouncementTarget.offer
+          ? widget.offers
+              .where((offer) => offer.id == announcement.offerId)
+              .firstOrNull
+          : null;
 
   @override
   Widget build(BuildContext context) {
@@ -119,6 +135,7 @@ class _AnnouncementBoardState extends State<AnnouncementBoard> {
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: _AnnouncementCard(
                   announcement: items[index],
+                  offer: _offerOf(items[index]),
                   onTap: () => _open(items[index]),
                 ),
               ),
@@ -152,9 +169,14 @@ class _AnnouncementBoardState extends State<AnnouncementBoard> {
 }
 
 class _AnnouncementCard extends StatelessWidget {
-  const _AnnouncementCard({required this.announcement, required this.onTap});
+  const _AnnouncementCard({
+    required this.announcement,
+    required this.onTap,
+    this.offer,
+  });
 
   final Announcement announcement;
+  final TravelPackage? offer;
   final VoidCallback onTap;
 
   @override
@@ -198,6 +220,12 @@ class _AnnouncementCard extends StatelessWidget {
                   color: AppColors.white.withValues(alpha: .55),
                 ),
               ),
+            if (offer case final offer? when offer.discountPercent > 0)
+              PositionedDirectional(
+                top: 14,
+                start: 14,
+                child: DiscountBadge(offer: offer),
+              ),
             Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -215,7 +243,10 @@ class _AnnouncementCard extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  if (body.isNotEmpty) ...[
+                  if (offer case final offer?) ...[
+                    const SizedBox(height: 4),
+                    OfferPrice(offer: offer, color: AppColors.white),
+                  ] else if (body.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     Text(
                       body,
@@ -240,9 +271,10 @@ class _AnnouncementCard extends StatelessWidget {
 
 /// The whole announcement; pops true when the user follows its button.
 class _AnnouncementSheet extends StatelessWidget {
-  const _AnnouncementSheet({required this.announcement});
+  const _AnnouncementSheet({required this.announcement, this.offer});
 
   final Announcement announcement;
+  final TravelPackage? offer;
 
   @override
   Widget build(BuildContext context) {
@@ -288,6 +320,18 @@ class _AnnouncementSheet extends StatelessWidget {
                 ),
               ),
             ],
+            if (offer case final offer?) ...[
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  if (offer.discountPercent > 0) ...[
+                    DiscountBadge(offer: offer),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(child: OfferPrice(offer: offer)),
+                ],
+              ),
+            ],
             if (hasTarget) ...[
               const SizedBox(height: 24),
               AppButton(
@@ -308,6 +352,7 @@ String announcementTargetLabel(
     switch (target) {
       AnnouncementTarget.none => l10n.announcementTargetNone,
       AnnouncementTarget.offers => l10n.announcementTargetOffers,
+      AnnouncementTarget.offer => l10n.announcementTargetOffer,
       AnnouncementTarget.hotels => l10n.announcementTargetHotels,
       AnnouncementTarget.cars => l10n.announcementTargetCars,
       AnnouncementTarget.attractions => l10n.announcementTargetAttractions,

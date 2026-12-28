@@ -43,6 +43,7 @@ import '../../models/map_search_result.dart';
 import '../../models/admin_dashboard_model.dart';
 import '../../models/partner_dashboard_model.dart';
 import '../../models/legacy_attraction_review_model.dart';
+import '../../models/customer_request.dart';
 import '../../models/visa_application.dart';
 import '../../models/travel_package_proposal.dart';
 
@@ -1094,6 +1095,96 @@ class ApiService {
         return VisaApplication.fromJson(
             Map<String, dynamic>.from(response.data['application'] as Map));
       });
+
+  // ── Requests the administrator decides on ────────────────────────────
+
+  Future<ApiResult<List<T>>> _requests<T>(
+          String path, T Function(Map<String, dynamic>) read) =>
+      _request(() async =>
+          _rows((await _dio.get(path)).data, 'requests').map(read).toList());
+
+  Future<ApiResult<void>> _review(
+          String path, int id, bool approve, String? note) =>
+      _request(() async {
+        await _dio.post('$path/$id/${approve ? 'approve' : 'reject'}',
+            data: approve ? null : {'note': note ?? ''});
+      });
+
+  Future<ApiResult<List<PassportRequest>>> getPassportRequests() =>
+      _requests('/passport-requests', PassportRequest.fromJson);
+
+  Future<ApiResult<void>> addPassport({
+    required String fullName,
+    required String nationality,
+    required String passportNumber,
+    required DateTime dateOfBirth,
+    required DateTime passportExpiry,
+    XFile? photo,
+  }) =>
+      _request(() async {
+        await _dio.post(
+          '/passport-requests',
+          data: FormData.fromMap({
+            'full_name': fullName,
+            'nationality': nationality,
+            'passport_number': passportNumber,
+            'date_of_birth': _isoDay(dateOfBirth),
+            'passport_expiry': _isoDay(passportExpiry),
+            if (photo != null) 'photo': await _profilePhotoPart(photo),
+          }),
+        );
+      });
+
+  Future<ApiResult<List<TripRequest>>> getTripRequests() =>
+      _requests('/trip-requests', TripRequest.fromJson);
+
+  /// Asks for a ready-made trip; no passport and no payment.
+  Future<ApiResult<void>> requestTrip({
+    required String offerId,
+    required DateTime startDate,
+    required int travelers,
+    required String phone,
+    String note = '',
+  }) =>
+      _request(() async {
+        await _dio.post('/trip-requests', data: {
+          'offer_id': offerId,
+          'start_date': _isoDay(startDate),
+          'travelers': travelers,
+          'phone': phone,
+          'note': note,
+        });
+      });
+
+  /// Admin only: how many requests wait for a decision.
+  Future<ApiResult<int>> getPendingRequestCount() => _request(() async {
+        final data = (await _dio.get('/admin/requests/pending')).data as Map;
+        return data.values.fold<int>(0, (sum, n) => sum + (n as num).toInt());
+      });
+
+  Future<ApiResult<List<PassportRequest>>> getAdminPassportRequests() =>
+      _requests('/admin/passport-requests', PassportRequest.fromJson);
+
+  Future<ApiResult<Uint8List>> getPassportPhoto(int id) =>
+      _request(() async => Uint8List.fromList((await _dio.get<List<int>>(
+            '/admin/passport-requests/$id/photo',
+            options: Options(responseType: ResponseType.bytes),
+          ))
+              .data!));
+
+  Future<ApiResult<void>> reviewPassportRequest(int id,
+          {required bool approve, String? note}) =>
+      _review('/admin/passport-requests', id, approve, note);
+
+  Future<ApiResult<List<TripRequest>>> getAdminTripRequests() =>
+      _requests('/admin/trip-requests', TripRequest.fromJson);
+
+  Future<ApiResult<void>> reviewTripRequest(int id,
+          {required bool approve, String? note}) =>
+      _review('/admin/trip-requests', id, approve, note);
+
+  static String _isoDay(DateTime date) =>
+      date.toIso8601String().substring(0, 10);
 
   Future<ApiResult<List<Map<String, dynamic>>>> getFavorites() => _request(
       () async => _rows((await _dio.get('/favorites')).data, 'favorites'));
@@ -3037,6 +3128,15 @@ String? serverErrorText(String message, AppLocalizations l10n) =>
       'ANNOUNCEMENTS_NOT_INSTALLED' => l10n.announcementNotInstalled,
       'ANNOUNCEMENT_IMAGE_TOO_LARGE' => l10n.announcementImageTooLarge,
       'ANNOUNCEMENT_IMAGE_TYPE' => l10n.errorPhotoType,
+      'ANNOUNCEMENT_OFFER_REQUIRED' => l10n.announcementOfferRequired,
+      'ADMIN_REQUESTS_NOT_INSTALLED' => l10n.requestsNotInstalled,
+      'PASSPORT_REQUEST_PENDING' => l10n.passportAlreadyPending,
+      'PASSPORT_PHOTO_TYPE' => l10n.errorPhotoType,
+      'TRIP_REQUEST_PENDING' => l10n.tripRequestAlreadyPending,
+      'REVIEW_REASON_REQUIRED' => l10n.requestReasonRequired,
+      'REQUEST_ALREADY_REVIEWED' => l10n.requestAlreadyReviewed,
+      'OFFER_DISCOUNT_INVALID' => l10n.adminOriginalPriceInvalid,
+      'OFFER_PRICE_REQUIRED' => l10n.adminOfferPriceRequired,
       'USERNAME_TAKEN' => l10n.usernameTaken,
       'USERNAME_INVALID' => l10n.usernameRules,
       'USERNAME_UNAVAILABLE' => l10n.usernameUnavailable,

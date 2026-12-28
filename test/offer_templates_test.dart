@@ -52,7 +52,7 @@ void main() {
     }
   });
 
-  testWidgets('a template becomes an offer once its flight is set',
+  testWidgets('a template becomes an offer with a flight and a discount',
       (tester) async {
     tester.view.physicalSize = const Size(900, 1600);
     tester.view.devicePixelRatio = 1;
@@ -76,10 +76,6 @@ void main() {
 
     final l10n = lookupAppLocalizations(const Locale('ar'));
     final save = find.text(l10n.partnerSave);
-    await tester.tap(save);
-    await _wait(tester);
-    expect(server.saved, isNull, reason: 'no flight yet');
-
     final price = find.widgetWithText(TextFormField, l10n.adminHotelPriceNight);
     await tester.scrollUntilVisible(price, 200,
         scrollable: find
@@ -98,9 +94,23 @@ void main() {
     await _wait(tester);
     await tester.tap(find.textContaining('Test Air').last);
     await _wait(tester);
+    // Flight 90 and two nights at 40: the price before must be above 170.
+    final before = find.widgetWithText(TextFormField, l10n.adminOriginalPrice);
+    await tester.scrollUntilVisible(before, 200,
+        scrollable: find
+            .descendant(
+                of: find.byType(Dialog), matching: find.byType(Scrollable))
+            .first);
+    await tester.enterText(before, '170');
+    await tester.tap(save);
+    await _wait(tester);
+    expect(find.text(l10n.adminOriginalPriceInvalid), findsOneWidget);
+    expect(server.saved, isNull);
+    await tester.enterText(before, '200');
     await tester.tap(save);
     await _wait(tester);
 
+    expect(server.saved?['original_price_per_person'], 200);
     expect(server.saved?['title_ar'], 'عطلة طرابلس القديمة');
     expect(server.saved?['hotel_price_per_night'], 40);
     expect(server.saved?['flight_listing_id'], 5);
