@@ -4620,4 +4620,47 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get planScoreNoData => 'لا توجد بيانات';
+
+  @override
+  String get planTripTitle => 'خطط رحلتك';
+
+  @override
+  String get planTripSubtitle => 'خطة يومية من معالم حقيقية';
+
+  @override
+  String get planTripCity => 'أي مدينة؟';
+
+  @override
+  String get planTripCityHint => 'اختر مدينة';
+
+  @override
+  String get planTripDays => 'كم يومًا؟';
+
+  @override
+  String get planTripStart => 'أول يوم (اختياري)';
+
+  @override
+  String get planTripStartHint => 'بدون تاريخ لا تُفحص أيام الإغلاق الأسبوعية';
+
+  @override
+  String get planTripPickDate => 'اختر التاريخ';
+
+  @override
+  String get planTripInterestsHint => 'لا تختر شيئًا لتشمل الخطة كل الأنواع';
+
+  @override
+  String get planTripCreate => 'أنشئ الخطة';
+
+  @override
+  String get planTripMissing => 'اختر المدينة وعدد الأيام أولًا';
+
+  @override
+  String get planTripEmpty => 'تعذر إعداد خطة';
+
+  @override
+  String get planTripNotSaved => 'هذه الخطة لا تُحفظ في رحلاتك';
+
+  @override
+  String get planTripTodayOver =>
+      'انتهى وقت اليوم لهذه الخطة. اختر يومًا لاحقًا.';
 }

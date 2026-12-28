@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'secure_token_store.dart';
@@ -703,6 +704,30 @@ class ApiService {
       final body = response.data as Map<String, dynamic>;
       final saved = body['preferences'] ?? body;
       return TravelPreferences.fromJson(saved as Map<String, dynamic>);
+    });
+  }
+
+  /// The server's day plan as it is. It can be without stops, and then its
+  /// warnings say why. An empty [interests] list means any kind of place.
+  Future<ApiResult<Map<String, dynamic>>> planItinerary({
+    required String city,
+    required int days,
+    required List<String> interests,
+    required String budget,
+    required String pace,
+    DateTime? startDate,
+  }) {
+    return _request(() async {
+      final response = await _dio.post('/itineraries/plan', data: {
+        'city': city,
+        'days': days,
+        'interests': interests,
+        'budget': budget,
+        'pace': pace,
+        if (startDate != null)
+          'start_date': DateFormat('yyyy-MM-dd', 'en').format(startDate),
+      });
+      return Map<String, dynamic>.from(response.data as Map);
     });
   }
 
@@ -3032,6 +3057,9 @@ String? serverErrorText(String message, AppLocalizations l10n) =>
       'TRANSFER_TOO_MANY_PASSENGERS' => l10n.errorTransferTooManyPassengers,
       'REVIEW_REQUIRES_BOOKING' => l10n.errorReviewRequiresBooking,
       'CHAT_LIMIT_REACHED' => l10n.errorChatLimitReached,
+      'Today is already over for this plan; choose a later start_date' =>
+        l10n.planTripTodayOver,
+      'start_date is in the past' => l10n.planTripTodayOver,
       'TAXI_DRIVER_DETAILS_UNAVAILABLE' =>
         l10n.errorTaxiDriverDetailsUnavailable,
       _ => null,

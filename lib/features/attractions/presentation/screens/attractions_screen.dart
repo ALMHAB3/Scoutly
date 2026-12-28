@@ -96,7 +96,17 @@ class _AttractionsScreenState extends State<AttractionsScreen> {
     final languageCode = Localizations.localeOf(context).languageCode;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.attractionsTitle)),
+      appBar: AppBar(
+        title: Text(l10n.attractionsTitle),
+        actions: [
+          IconButton(
+            key: const ValueKey('attractions-plan'),
+            onPressed: () => Navigator.pushNamed(context, AppRoutes.planTrip),
+            icon: const Icon(Icons.edit_calendar_rounded),
+            tooltip: l10n.planTripTitle,
+          ),
+        ],
+      ),
       body: Column(
         children: [
           // ── Search ──────────────────────────────────────────────────

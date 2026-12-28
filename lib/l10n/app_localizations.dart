@@ -8571,6 +8571,90 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'لا توجد بيانات'**
   String get planScoreNoData;
+
+  /// No description provided for @planTripTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'خطط رحلتك'**
+  String get planTripTitle;
+
+  /// No description provided for @planTripSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'خطة يومية من معالم حقيقية'**
+  String get planTripSubtitle;
+
+  /// No description provided for @planTripCity.
+  ///
+  /// In ar, this message translates to:
+  /// **'أي مدينة؟'**
+  String get planTripCity;
+
+  /// No description provided for @planTripCityHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر مدينة'**
+  String get planTripCityHint;
+
+  /// No description provided for @planTripDays.
+  ///
+  /// In ar, this message translates to:
+  /// **'كم يومًا؟'**
+  String get planTripDays;
+
+  /// No description provided for @planTripStart.
+  ///
+  /// In ar, this message translates to:
+  /// **'أول يوم (اختياري)'**
+  String get planTripStart;
+
+  /// No description provided for @planTripStartHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'بدون تاريخ لا تُفحص أيام الإغلاق الأسبوعية'**
+  String get planTripStartHint;
+
+  /// No description provided for @planTripPickDate.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر التاريخ'**
+  String get planTripPickDate;
+
+  /// No description provided for @planTripInterestsHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا تختر شيئًا لتشمل الخطة كل الأنواع'**
+  String get planTripInterestsHint;
+
+  /// No description provided for @planTripCreate.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنشئ الخطة'**
+  String get planTripCreate;
+
+  /// No description provided for @planTripMissing.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر المدينة وعدد الأيام أولًا'**
+  String get planTripMissing;
+
+  /// No description provided for @planTripEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر إعداد خطة'**
+  String get planTripEmpty;
+
+  /// No description provided for @planTripNotSaved.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذه الخطة لا تُحفظ في رحلاتك'**
+  String get planTripNotSaved;
+
+  /// No description provided for @planTripTodayOver.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهى وقت اليوم لهذه الخطة. اختر يومًا لاحقًا.'**
+  String get planTripTodayOver;
 }
 
 class _AppLocalizationsDelegate
