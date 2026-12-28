@@ -1,0 +1,334 @@
+package com.scoutly.api;
+
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.io.IOException;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Requests an administrator approves or rejects: passports customers add to
+ * their account, and trips they ask for. A trip request needs neither a
+ * passport nor a payment. SecurityConfig and the tables' policies keep the
+ * admin paths to administrators.
+ */
+@RestController
+@RequestMapping("/api")
+public class CustomerRequestController {
+    static final String NOT_INSTALLED = "ADMIN_REQUESTS_NOT_INSTALLED";
+    private static final ZoneId LIBYA = ZoneId.of("Africa/Tripoli");
+    private static final int LISTED = 200;
+    private static final String PASSPORT_COLUMNS = """
+            r.id, r.full_name, r.nationality, r.passport_number,
+            r.date_of_birth::text AS date_of_birth, r.passport_expiry::text AS passport_expiry,
+            r.photo IS NOT NULL AS has_photo, r.status, r.review_note,
+            r.created_at::text AS created_at
+            """;
+    private static final String TRIP_COLUMNS = """
+            r.id, r.offer_id, r.offer_title, r.offer_title_ar, r.price_per_person,
+            r.duration_nights, r.start_date::text AS start_date, r.travelers, r.phone, r.note,
+            r.status, r.review_note, r.created_at::text AS created_at
+            """;
+
+    private final JdbcTemplate jdbc;
+
+    public CustomerRequestController(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    // ── Customer ─────────────────────────────────────────────────────────
+
+    @GetMapping("/passport-requests")
+    public Map<String, Object> myPassports(HttpServletRequest request) {
+        requireInstalled();
+        return Map.of("requests", jdbc.queryForList(
+                "SELECT " + PASSPORT_COLUMNS + " FROM passport_requests r"
+                        + " WHERE r.user_id = ? ORDER BY r.id DESC LIMIT 20", userId(request)));
+    }
+
+    /** Only impossible values are refused here; the administrator judges the rest. */
+    @PostMapping("/passport-requests")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    public Map<String, Object> addPassport(
+            @RequestParam Map<String, String> form,
+            @RequestParam(value = "photo", required = false) MultipartFile photo,
+            HttpServletRequest request) throws IOException {
+        requireInstalled();
+        String name = required(form, "full_name", 255);
+        String nationality = required(form, "nationality", 100);
+        String number = required(form, "passport_number", 30);
+        LocalDate born = date(form, "date_of_birth");
+        LocalDate expiry = date(form, "passport_expiry");
+        if (!born.isBefore(today()) || born.isBefore(today().minusYears(120))) {
+            throw invalid("date_of_birth is not valid");
+        }
+        byte[] content = photo == null || photo.isEmpty() ? null : photo.getBytes();
+        String type = content == null ? null : ProfilePhotoStorage.imageType(content);
+        if (content != null && type == null) throw invalid("PASSPORT_PHOTO_TYPE");
+        return created(jdbc.queryForList("""
+                INSERT INTO passport_requests (user_id, full_name, nationality,
+                    passport_number, date_of_birth, passport_expiry, photo_type, photo)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT DO NOTHING RETURNING id
+                """, Long.class, userId(request), name, nationality, number, born, expiry,
+                type, content), "PASSPORT_REQUEST_PENDING");
+    }
+
+    @GetMapping("/trip-requests")
+    public Map<String, Object> myTrips(HttpServletRequest request) {
+        requireInstalled();
+        return Map.of("requests", jdbc.queryForList(
+                "SELECT " + TRIP_COLUMNS + " FROM trip_requests r"
+                        + " WHERE r.user_id = ? ORDER BY r.id DESC LIMIT " + LISTED,
+                userId(request)));
+    }
+
+    @PostMapping("/trip-requests")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    public Map<String, Object> requestTrip(
+            @RequestBody Map<String, Object> body, HttpServletRequest request) {
+        requireInstalled();
+        String offer = required(body, "offer_id", 64);
+        LocalDate start = date(body, "start_date");
+        if (start.isBefore(today()) || start.isAfter(today().plusYears(2))) {
+            throw invalid("start_date must be within the next two years");
+        }
+        if (!(body.get("travelers") instanceof Integer travelers)
+                || travelers < 1 || travelers > 20) {
+            throw invalid("travelers must be between 1 and 20");
+        }
+        String phone = required(body, "phone", 32);
+        if (!phone.matches("\\+?[0-9 ()-]{6,32}")) throw invalid("phone is not valid");
+        String note = text(body, "note", 500);
+        if (jdbc.queryForObject("SELECT COUNT(*) FROM offers WHERE id = ? AND is_active",
+                Integer.class, offer) == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Offer not found");
+        }
+        // The price customers see: the linked flight's current price and the hotel nights.
+        return created(jdbc.queryForList("""
+                INSERT INTO trip_requests (user_id, offer_id, offer_title, offer_title_ar,
+                    price_per_person, duration_nights, start_date, travelers, phone, note)
+                SELECT ?, o.id, o.title, COALESCE(to_jsonb(o)->>'title_ar', ''),
+                       COALESCE(f.price, o.flight_price_per_person)
+                           + o.hotel_price_per_night * o.duration_nights,
+                       o.duration_nights, ?, ?, ?, ?
+                FROM offers o LEFT JOIN partner_listings f
+                    ON f.id = (to_jsonb(o)->>'flight_listing_id')::bigint
+                WHERE o.id = ?
+                ON CONFLICT DO NOTHING RETURNING id
+                """, Long.class, userId(request), start, travelers, phone, note, offer),
+                "TRIP_REQUEST_PENDING");
+    }
+
+    // ── Administrator ────────────────────────────────────────────────────
+
+    /** How many requests of each kind wait for a decision. */
+    @GetMapping("/admin/requests/pending")
+    public Map<String, Object> pending() {
+        return Map.of(
+                "trips", pending("trip_requests"),
+                "passports", pending("passport_requests"),
+                "visas", pending("visa_applications"));
+    }
+
+    @GetMapping("/admin/passport-requests")
+    public Map<String, Object> passports() {
+        requireInstalled();
+        return Map.of("requests", jdbc.queryForList("SELECT " + PASSPORT_COLUMNS + """
+                    , u.name AS customer_name, u.email AS customer_email
+                FROM passport_requests r JOIN users u ON u.id = r.user_id
+                ORDER BY (r.status = 'pending') DESC, r.id DESC LIMIT
+                """ + " " + LISTED));
+    }
+
+    @GetMapping("/admin/passport-requests/{id}/photo")
+    public ResponseEntity<byte[]> passportPhoto(@PathVariable long id) {
+        requireInstalled();
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "SELECT photo_type, photo FROM passport_requests"
+                        + " WHERE id = ? AND photo IS NOT NULL", id);
+        if (rows.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Photo not found");
+        }
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .contentType(MediaType.parseMediaType((String) rows.getFirst().get("photo_type")))
+                .body((byte[]) rows.getFirst().get("photo"));
+    }
+
+    @GetMapping("/admin/trip-requests")
+    public Map<String, Object> trips() {
+        requireInstalled();
+        return Map.of("requests", jdbc.queryForList("SELECT " + TRIP_COLUMNS + """
+                    , u.name AS customer_name, u.email AS customer_email,
+                    COALESCE((SELECT p.status FROM passport_requests p
+                              WHERE p.user_id = r.user_id ORDER BY p.id DESC LIMIT 1),
+                             'none') AS passport_status
+                FROM trip_requests r JOIN users u ON u.id = r.user_id
+                ORDER BY (r.status = 'pending') DESC, r.id DESC LIMIT
+                """ + " " + LISTED));
+    }
+
+    @PostMapping("/admin/passport-requests/{id}/approve")
+    @Transactional
+    public Map<String, Object> approvePassport(@PathVariable long id, HttpServletRequest request) {
+        long customer = decide("passport_requests", id, "approved", null, request);
+        notify(customer, "passport-" + id, "booking",
+                "Passport approved", "تم قبول جواز سفرك",
+                "Your passport details were approved.", "تمت الموافقة على بيانات جواز سفرك.");
+        return Map.of("status", "approved");
+    }
+
+    @PostMapping("/admin/passport-requests/{id}/reject")
+    @Transactional
+    public Map<String, Object> rejectPassport(
+            @PathVariable long id, @RequestBody Map<String, Object> body,
+            HttpServletRequest request) {
+        String note = text(body, "note", 500);
+        if (note.isEmpty()) throw invalid("REVIEW_REASON_REQUIRED");
+        long customer = decide("passport_requests", id, "rejected", note, request);
+        notify(customer, "passport-" + id, "cancel",
+                "Passport not accepted", "لم يُقبل جواز سفرك",
+                "Reason: " + note, "السبب: " + note);
+        return Map.of("status", "rejected");
+    }
+
+    @PostMapping("/admin/trip-requests/{id}/approve")
+    @Transactional
+    public Map<String, Object> approveTrip(@PathVariable long id, HttpServletRequest request) {
+        long customer = decide("trip_requests", id, "approved", null, request);
+        notify(customer, "trip-request-" + id, "booking",
+                "Trip request approved", "تمت الموافقة على رحلتك",
+                "Your request for \"" + title(id, false) + "\" was approved.",
+                "تمت الموافقة على طلبك لرحلة «" + title(id, true) + "».");
+        return Map.of("status", "approved");
+    }
+
+    @PostMapping("/admin/trip-requests/{id}/reject")
+    @Transactional
+    public Map<String, Object> rejectTrip(
+            @PathVariable long id, @RequestBody Map<String, Object> body,
+            HttpServletRequest request) {
+        String note = text(body, "note", 500);
+        long customer = decide("trip_requests", id, "rejected",
+                note.isEmpty() ? null : note, request);
+        notify(customer, "trip-request-" + id, "cancel",
+                "Trip request declined", "لم تُقبل رحلتك",
+                "Your request for \"" + title(id, false) + "\" was declined."
+                        + (note.isEmpty() ? "" : " Reason: " + note),
+                "لم يُقبل طلبك لرحلة «" + title(id, true) + "»."
+                        + (note.isEmpty() ? "" : " السبب: " + note));
+        return Map.of("status", "rejected");
+    }
+
+    // ── Helpers ──────────────────────────────────────────────────────────
+
+    /** Decides a waiting request once; returns whose it is. */
+    private long decide(String table, long id, String status, String note,
+                        HttpServletRequest request) {
+        requireInstalled();
+        // A passport picture is not kept once it was looked at.
+        String clear = "passport_requests".equals(table) ? ", photo = NULL, photo_type = NULL" : "";
+        List<Long> owner = jdbc.queryForList("UPDATE " + table
+                + " SET status = ?, review_note = ?, reviewed_by = ?, reviewed_at = NOW()" + clear
+                + " WHERE id = ? AND status = 'pending' RETURNING user_id",
+                Long.class, status, note, userId(request), id);
+        if (!owner.isEmpty()) return owner.getFirst();
+        boolean exists = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM " + table + " WHERE id = ?", Integer.class, id) > 0;
+        throw exists
+                ? new ResponseStatusException(HttpStatus.CONFLICT, "REQUEST_ALREADY_REVIEWED")
+                : new ResponseStatusException(HttpStatus.NOT_FOUND, "Request not found");
+    }
+
+    private void notify(long customer, String key, String kind, String titleEn, String titleAr,
+                        String bodyEn, String bodyAr) {
+        jdbc.update("""
+                INSERT INTO user_notifications
+                    (user_id, event_key, kind, title_en, title_ar, body_en, body_ar)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """, customer, key, kind, titleEn, titleAr, bodyEn, bodyAr);
+    }
+
+    private String title(long id, boolean arabic) {
+        return jdbc.queryForObject("SELECT " + (arabic
+                ? "COALESCE(NULLIF(offer_title_ar, ''), offer_title)" : "offer_title")
+                + " FROM trip_requests WHERE id = ?", String.class, id);
+    }
+
+    private int pending(String table) {
+        if (!exists(table)) return 0;
+        return jdbc.queryForObject("SELECT COUNT(*) FROM " + table + " WHERE status = 'pending'",
+                Integer.class);
+    }
+
+    private static Map<String, Object> created(List<Long> ids, String alreadyPending) {
+        if (ids.isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT, alreadyPending);
+        return Map.of("id", ids.getFirst());
+    }
+
+    /** Asked first: a failed query would abort the request's transaction. */
+    private boolean exists(String table) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT to_regclass('public." + table + "') IS NOT NULL", Boolean.class));
+    }
+
+    private void requireInstalled() {
+        if (!exists("trip_requests")) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, NOT_INSTALLED);
+        }
+    }
+
+    private static long userId(HttpServletRequest request) {
+        if (request.getAttribute("authUserId") instanceof Number number) return number.longValue();
+        throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unauthenticated");
+    }
+
+    private static LocalDate today() {
+        return LocalDate.now(LIBYA);
+    }
+
+    private static String text(Map<String, ?> body, String key, int max) {
+        String value = body.get(key) == null ? "" : body.get(key).toString().trim();
+        if (value.length() > max) throw invalid(key + " must be " + max + " characters or fewer");
+        return value;
+    }
+
+    private static String required(Map<String, ?> body, String key, int max) {
+        String value = text(body, key, max);
+        if (value.isEmpty()) throw invalid(key + " is required");
+        return value;
+    }
+
+    private static LocalDate date(Map<String, ?> body, String key) {
+        try {
+            return LocalDate.parse(required(body, key, 10));
+        } catch (DateTimeParseException exception) {
+            throw invalid(key + " must be a date (YYYY-MM-DD)");
+        }
+    }
+
+    private static ResponseStatusException invalid(String reason) {
+        return new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, reason);
+    }
+}

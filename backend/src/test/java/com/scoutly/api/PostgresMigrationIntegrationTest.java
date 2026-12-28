@@ -1993,6 +1993,149 @@ class PostgresMigrationIntegrationTest {
         assertNotNull(denied);
     }
 
+    /** Calls the API as the owner of the token and returns the answer's JSON. */
+    private JsonNode call(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder call,
+                          String as, Object body, int expected) throws Exception {
+        if (body != null) {
+            call.contentType("application/json").content(json.writeValueAsString(body));
+        }
+        var response = http.perform(call.header("Authorization", "Bearer " + as))
+                .andExpect(status().is(expected)).andReturn().getResponse();
+        if (response.getErrorMessage() != null) {
+            return json.createObjectNode().put("message", response.getErrorMessage());
+        }
+        return json.readTree(response.getContentAsString(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    private Map<String, Object> readyTrip(Object originalPrice) {
+        Map<String, Object> offer = new java.util.HashMap<>(Map.of(
+                "title", "Ghadames weekend", "title_ar", "عطلة غدامس", "location", "Ghadames",
+                "country", "Libya", "description", "Old town", "hotel_price_per_night", 100,
+                "duration_nights", 2, "rating", 0, "review_count", 0,
+                "price_per_person", 0));
+        offer.put("flight_price_per_person", 0);
+        offer.put("original_price_per_person", originalPrice);
+        return offer;
+    }
+
+    @Test
+    void aDiscountedTripIsAnnouncedAndRequestedWithoutAPassport() throws Exception {
+        String admin = tokenFor("admin");
+        assertEquals("OFFER_DISCOUNT_INVALID", call(post("/api/admin/offers"), admin,
+                readyTrip(200), 422).path("message").asText());
+        String offer = call(post("/api/admin/offers"), admin, readyTrip(250), 200)
+                .path("offer").path("id").asText();
+        JsonNode shown = null;
+        for (JsonNode each : call(get("/api/offers"), token, null, 200).path("offers")) {
+            if (offer.equals(each.path("id").asText())) shown = each;
+        }
+        assertNotNull(shown);
+        assertEquals(200, shown.path("total_price_per_person").asInt());
+        assertEquals(250, shown.path("original_price_per_person").asInt());
+
+        call(post("/api/admin/announcements"), admin,
+                Map.of("title", "x", "target", "offer", "offer_id", "missing"), 422);
+        call(post("/api/admin/announcements"), admin,
+                Map.of("title_ar", "خصم", "target", "offer", "offer_id", offer), 201);
+        JsonNode board = call(get("/api/announcements"), token, null, 200).path("announcements");
+        assertEquals(offer, board.get(0).path("offer_id").asText());
+
+        Map<String, Object> wanted = Map.of("offer_id", offer, "travelers", 2,
+                "phone", "+218 91 1234567", "note", "نافذة",
+                "start_date", java.time.LocalDate.now().plusDays(9).toString());
+        long id = call(post("/api/trip-requests"), token, wanted, 201).path("id").asLong();
+        assertEquals("TRIP_REQUEST_PENDING", call(post("/api/trip-requests"), token, wanted, 409)
+                .path("message").asText());
+        call(get("/api/admin/trip-requests"), token, null, 403);
+        call(post("/api/admin/trip-requests/" + id + "/approve"), token, null, 403);
+        assertEquals(0, call(get("/api/trip-requests"), tokenFor("customer"), null, 200)
+                .path("requests").size());
+
+        assertEquals(1, call(get("/api/admin/requests/pending"), admin, null, 200)
+                .path("trips").asInt());
+        JsonNode seen = call(get("/api/admin/trip-requests"), admin, null, 200)
+                .path("requests").get(0);
+        assertEquals("none", seen.path("passport_status").asText());
+        assertEquals(200, seen.path("price_per_person").asInt());
+        call(post("/api/admin/trip-requests/" + id + "/approve"), admin, null, 200);
+        assertEquals("REQUEST_ALREADY_REVIEWED",
+                call(post("/api/admin/trip-requests/" + id + "/reject"), admin, Map.of(), 409)
+                        .path("message").asText());
+        assertEquals("approved", call(get("/api/trip-requests"), token, null, 200)
+                .path("requests").get(0).path("status").asText());
+        assertTrue(call(get("/api/notifications"), token, null, 200).toString()
+                .contains("عطلة غدامس"));
+
+        long second = call(post("/api/trip-requests"), token, wanted, 201).path("id").asLong();
+        call(post("/api/admin/trip-requests/" + second + "/reject"), admin,
+                Map.of("note", "لا مقاعد"), 200);
+        assertEquals("لا مقاعد", call(get("/api/trip-requests"), token, null, 200)
+                .path("requests").get(0).path("review_note").asText());
+
+        // A deleted offer takes its announcement off the board.
+        call(delete("/api/admin/offers/" + offer), admin, null, 200);
+        assertEquals(0, call(get("/api/announcements"), token, null, 200)
+                .path("announcements").size());
+        call(post("/api/trip-requests"), token, wanted, 404);
+        jdbc.update("DELETE FROM announcements");
+    }
+
+    @Test
+    void anAddedPassportIsRejectedWithAReasonAndSentAgain() throws Exception {
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 1, 2, 3, 4};
+        java.util.function.Function<byte[], org.springframework.test.web.servlet.request
+                .MockHttpServletRequestBuilder> form = photo -> {
+            var request = multipart("/api/passport-requests");
+            if (photo != null) {
+                request.file(new org.springframework.mock.web.MockMultipartFile(
+                        "photo", "p.png", "image/png", photo));
+            }
+            // Already expired: that is for the administrator to notice.
+            return request.param("full_name", "سالم").param("nationality", "Libya")
+                    .param("passport_number", "AB12").param("date_of_birth", "1990-04-12")
+                    .param("passport_expiry", "2020-01-01");
+        };
+        call(form.apply("<svg/>".getBytes()), token, null, 422);
+        long id = call(form.apply(png), token, null, 201).path("id").asLong();
+        assertEquals("PASSPORT_REQUEST_PENDING", call(form.apply(null), token, null, 409)
+                .path("message").asText());
+        String path = "/api/admin/passport-requests/" + id;
+        call(get(path + "/photo"), token, null, 403);
+
+        String admin = tokenFor("admin");
+        http.perform(get(path + "/photo").header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk()).andExpect(content().bytes(png))
+                .andExpect(header().string("Cache-Control", "no-store"));
+        assertEquals("REVIEW_REASON_REQUIRED",
+                call(post(path + "/reject"), admin, Map.of("note", " "), 422)
+                        .path("message").asText());
+        call(post(path + "/reject"), admin, Map.of("note", "الجواز منتهي"), 200);
+        call(get(path + "/photo"), admin, null, 404);
+        JsonNode mine = call(get("/api/passport-requests"), token, null, 200)
+                .path("requests").get(0);
+        assertEquals("rejected", mine.path("status").asText());
+        assertEquals("الجواز منتهي", mine.path("review_note").asText());
+        assertTrue(call(get("/api/notifications"), token, null, 200).toString()
+                .contains("الجواز منتهي"));
+
+        long again = call(form.apply(null), token, null, 201).path("id").asLong();
+        call(post("/api/admin/passport-requests/" + again + "/approve"), admin, null, 200);
+        assertEquals("approved", call(get("/api/passport-requests"), token, null, 200)
+                .path("requests").get(0).path("status").asText());
+    }
+
+    @Test
+    @Transactional
+    void customersCannotApproveTheirOwnPassportThroughTheDatabase() {
+        assumeRuntime(userId, "customer", null);
+        assertNotNull(org.junit.jupiter.api.Assertions.assertThrows(
+                org.springframework.dao.DataAccessException.class, () -> jdbc.update("""
+                        INSERT INTO passport_requests (user_id, full_name, nationality,
+                            passport_number, date_of_birth, passport_expiry, status)
+                        VALUES (?, 'A', 'B', 'C1234', '1990-01-01', '2040-01-01', 'approved')
+                        """, userId)));
+    }
+
     @Test
     void favoritesPriceAlertsAndSettingsArePersistedPerUser() throws Exception {
         String auth = "Bearer " + token;

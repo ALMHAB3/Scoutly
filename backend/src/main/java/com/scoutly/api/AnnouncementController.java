@@ -37,13 +37,14 @@ import java.util.UUID;
 @RequestMapping("/api")
 public class AnnouncementController {
     private static final Set<String> TARGETS =
-            Set.of("none", "offers", "hotels", "cars", "attractions", "visa", "url");
+            Set.of("none", "offers", "offer", "hotels", "cars", "attractions", "visa", "url");
     private static final int SHOWN_AT_ONCE = 10;
     private static final int MAX_IMAGE_BYTES = 3 * 1024 * 1024;
     private static final String IMAGE_PATH = "/api/announcements/images/";
     private static final String COLUMNS = """
             id, title, title_ar, body, body_ar, image_url, target, link_url,
-            starts_on::text AS starts_on, ends_on::text AS ends_on, is_active, sort_order
+            starts_on::text AS starts_on, ends_on::text AS ends_on, is_active, sort_order,
+            to_jsonb(announcements)->>'offer_id' AS offer_id
             """;
     /** Dates are Libyan days, wherever the server runs. */
     private static final String TODAY = "(NOW() AT TIME ZONE 'Africa/Tripoli')::date";
@@ -63,6 +64,9 @@ public class AnnouncementController {
                 WHERE is_active
                   AND (starts_on IS NULL OR starts_on <= %s)
                   AND (ends_on IS NULL OR ends_on >= %s)
+                  AND (target <> 'offer' OR EXISTS (
+                      SELECT 1 FROM offers o WHERE o.is_active
+                        AND o.id = to_jsonb(announcements)->>'offer_id'))
                 ORDER BY sort_order, id DESC LIMIT %d
                 """.formatted(COLUMNS, TODAY, TODAY, SHOWN_AT_ONCE)));
     }
@@ -86,6 +90,7 @@ public class AnnouncementController {
             @RequestBody Map<String, Object> body, HttpServletRequest request) {
         requireInstalled();
         Announcement value = Announcement.from(body);
+        requireOffer(value);
         Long id = jdbc.queryForObject("""
                 INSERT INTO announcements (title, title_ar, body, body_ar, image_url, target,
                     link_url, starts_on, ends_on, is_active, sort_order, created_by)
@@ -93,6 +98,7 @@ public class AnnouncementController {
                 """, Long.class, value.title, value.titleAr, value.body, value.bodyAr,
                 value.imageUrl, value.target, value.linkUrl, value.startsOn, value.endsOn,
                 value.active, value.sortOrder, request.getAttribute("authUserId"));
+        saveOffer(id, value);
         return Map.of("id", id);
     }
 
@@ -101,6 +107,7 @@ public class AnnouncementController {
             @PathVariable long id, @RequestBody Map<String, Object> body) {
         requireInstalled();
         Announcement value = Announcement.from(body);
+        requireOffer(value);
         requireFound(jdbc.update("""
                 UPDATE announcements SET title = ?, title_ar = ?, body = ?, body_ar = ?,
                     image_url = ?, target = ?, link_url = ?, starts_on = ?, ends_on = ?,
@@ -109,6 +116,7 @@ public class AnnouncementController {
                 """, value.title, value.titleAr, value.body, value.bodyAr, value.imageUrl,
                 value.target, value.linkUrl, value.startsOn, value.endsOn, value.active,
                 value.sortOrder, id));
+        saveOffer(id, value);
         return Map.of("id", id);
     }
 
@@ -161,6 +169,33 @@ public class AnnouncementController {
                 .body((byte[]) rows.getFirst().get("content"));
     }
 
+    private boolean opensOffers() {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1 FROM pg_attribute
+                    WHERE attrelid = to_regclass('public.announcements')
+                      AND attname = 'offer_id' AND NOT attisdropped)
+                """, Boolean.class));
+    }
+
+    private void requireOffer(Announcement value) {
+        if (!"offer".equals(value.target)) return;
+        if (!opensOffers()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, CustomerRequestController.NOT_INSTALLED);
+        }
+        if (jdbc.queryForObject("SELECT COUNT(*) FROM offers WHERE id = ? AND is_active",
+                Integer.class, value.offerId) == 0) {
+            throw Announcement.invalid("ANNOUNCEMENT_OFFER_REQUIRED");
+        }
+    }
+
+    private void saveOffer(long id, Announcement value) {
+        if (opensOffers()) {
+            jdbc.update("UPDATE announcements SET offer_id = ? WHERE id = ?", value.offerId, id);
+        }
+    }
+
     /** Asked first: a failed query would abort the request's transaction. */
     private boolean installed() {
         return Boolean.TRUE.equals(jdbc.queryForObject(
@@ -180,7 +215,7 @@ public class AnnouncementController {
     }
 
     record Announcement(String title, String titleAr, String body, String bodyAr,
-                        String imageUrl, String target, String linkUrl,
+                        String imageUrl, String target, String linkUrl, String offerId,
                         LocalDate startsOn, LocalDate endsOn, boolean active, int sortOrder) {
 
         static Announcement from(Map<String, Object> raw) {
@@ -200,6 +235,7 @@ public class AnnouncementController {
             Object order = raw.get("sort_order");
             return new Announcement(title, titleAr, text(raw, "body", 1000),
                     text(raw, "body_ar", 1000), imageAddress(raw), target, link,
+                    "offer".equals(target) ? text(raw, "offer_id", 64) : null,
                     starts, ends, !Boolean.FALSE.equals(raw.get("is_active")),
                     order instanceof Number number ? number.intValue() : 0);
         }
