@@ -194,7 +194,8 @@ public class AiChatController {
                 cancellationKey,
                 turns,
                 language,
-                preferenceContext);
+                preferenceContext,
+                sharedLocation(body));
         return ResponseEntity.ok()
                 .contentType(MediaType.TEXT_EVENT_STREAM)
                 .header("Cache-Control", "no-cache, no-transform")
@@ -219,6 +220,7 @@ public class AiChatController {
         private final List<GoogleGeminiChatService.ChatTurn> turns;
         private final String language;
         private final String context;
+        private final double[] location;
 
         private ChatStreamResponse(
                 long userId,
@@ -227,7 +229,8 @@ public class AiChatController {
                 String cancellationKey,
                 List<GoogleGeminiChatService.ChatTurn> turns,
                 String language,
-                String context) {
+                String context,
+                double[] location) {
             this.userId = userId;
             this.sessionId = sessionId;
             this.message = message;
@@ -235,6 +238,7 @@ public class AiChatController {
             this.turns = turns;
             this.language = language;
             this.context = context;
+            this.location = location;
         }
 
         @Override
@@ -247,7 +251,8 @@ public class AiChatController {
                     cancellationKey,
                     turns,
                     language,
-                    context);
+                    context,
+                    location);
         }
     }
 
@@ -259,7 +264,8 @@ public class AiChatController {
             String cancellationKey,
             List<GoogleGeminiChatService.ChatTurn> turns,
             String language,
-            String context) throws IOException {
+            String context,
+            double[] location) throws IOException {
         StringBuilder reply = new StringBuilder();
         AtomicBoolean outputFailed = new AtomicBoolean();
         writeComment(output, "connected");
@@ -270,7 +276,7 @@ public class AiChatController {
                 TimeUnit.SECONDS);
         ZenTravelTools.Session tools =
                 travelTools == null ? null : travelTools.session(
-                        userId, toolLanguage(turns, language));
+                        userId, toolLanguage(turns, language), location);
         try {
             java.util.function.Consumer<String> onDelta = delta -> {
                 if (outputFailed.get()) {
@@ -292,8 +298,11 @@ public class AiChatController {
             if (consumeCancellation(cancellationKey)) return;
             Map<String, Object> travelPackage = tools == null ? null : tools.proposedPackage();
             if (travelPackage != null) writeEvent(output, "package", travelPackage);
+            Map<String, Object> itinerary = tools == null ? null : tools.plannedItinerary();
+            if (itinerary != null) writeEvent(output, "itinerary", itinerary);
             try {
-                persistConversation(userId, sessionId, message, reply.toString(), travelPackage);
+                persistConversation(userId, sessionId, message, reply.toString(),
+                        messagePayload(travelPackage, itinerary));
             } catch (DataAccessException exception) {
                 LOG.warn("Scoutly chat response could not be persisted for user {}.", userId,
                         exception);
@@ -317,6 +326,16 @@ public class AiChatController {
         } finally {
             heartbeat.cancel(false);
         }
+    }
+
+    /** Package fields stay at the top level, as saved before; the plan has its own key. */
+    private static Map<String, Object> messagePayload(
+            Map<String, Object> travelPackage, Map<String, Object> itinerary) {
+        if (itinerary == null) return travelPackage;
+        Map<String, Object> payload = new java.util.LinkedHashMap<>();
+        if (travelPackage != null) payload.putAll(travelPackage);
+        payload.put("itinerary", itinerary);
+        return payload;
     }
 
     private static void writeEvent(OutputStream output, String event, Map<String, ?> data)
@@ -461,23 +480,29 @@ public class AiChatController {
     private static String currentLocationContext(Map<String, Object> body) {
         if (!Boolean.TRUE.equals(body.get("location_requested"))) return "";
 
-        Object rawLocation = body.get("current_location");
-        if (rawLocation instanceof Map<?, ?> location
-                && location.get("latitude") instanceof Number latitude
-                && location.get("longitude") instanceof Number longitude) {
-            double lat = latitude.doubleValue();
-            double lon = longitude.doubleValue();
-            if (Double.isFinite(lat) && lat >= -90 && lat <= 90
-                    && Double.isFinite(lon) && lon >= -180 && lon <= 180) {
-                String place = locationDescription(location);
-                return "current device coordinates: latitude=" + lat + ", longitude=" + lon
+        double[] point = sharedLocation(body);
+        if (point != null) {
+            String place = locationDescription((Map<?, ?>) body.get("current_location"));
+            return "current device coordinates: latitude=" + point[0] + ", longitude=" + point[1]
                     + (place.isBlank() ? "" : "; reverse-geocoded place: " + place)
                     + ". Treat the reverse-geocoded place as authoritative; do not infer a different country. "
                     + "Do not claim a precise address or live nearby businesses from coordinates alone";
-            }
         }
         return "the user asked for location-based help, but current device location is unavailable; "
                 + "do not guess their location and ask for their city or area";
+    }
+
+    /** The valid device coordinates the user asked to use, or null. */
+    private static double[] sharedLocation(Map<String, Object> body) {
+        if (!Boolean.TRUE.equals(body.get("location_requested"))
+                || !(body.get("current_location") instanceof Map<?, ?> location)
+                || !(location.get("latitude") instanceof Number latitude)
+                || !(location.get("longitude") instanceof Number longitude)
+                || !(Math.abs(latitude.doubleValue()) <= 90)
+                || !(Math.abs(longitude.doubleValue()) <= 180)) {
+            return null;
+        }
+        return new double[] {latitude.doubleValue(), longitude.doubleValue()};
     }
 
     private static String locationDescription(Map<?, ?> location) {

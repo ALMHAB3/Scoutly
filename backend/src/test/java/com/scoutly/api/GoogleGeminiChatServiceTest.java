@@ -461,4 +461,12 @@ class GoogleGeminiChatServiceTest {
         assertTrue(instruction.contains("never promise visa approval"));
         assertTrue(!GoogleGeminiChatService.systemInstruction("ar", "").contains("propose_package"));
     }
+
+    @Test
+    void withToolsTheServerPlansTheDaysNotTheModel() {
+        String instruction = GoogleGeminiChatService.systemInstruction("ar", "", true);
+        assertTrue(instruction.contains("call plan_itinerary before you answer"));
+        assertTrue(!instruction.contains("Day 1 | Title"));
+        assertTrue(!GoogleGeminiChatService.systemInstruction("ar").contains("plan_itinerary"));
+    }
 }

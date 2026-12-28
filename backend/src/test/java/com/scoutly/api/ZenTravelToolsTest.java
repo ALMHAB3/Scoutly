@@ -230,4 +230,70 @@ class ZenTravelToolsTest {
                 """.formatted(day, nextWeek)));
         return session;
     }
+
+    private ZenTravelTools withPlanner(JdbcTemplate jdbc) {
+        RoadRouteService roads = mock(RoadRouteService.class);
+        when(roads.travelTable(org.mockito.ArgumentMatchers.anyList())).thenAnswer(
+                call -> RoadRouteService.estimatedTable(call.getArgument(0)));
+        return new ZenTravelTools(partners, bookings, jdbc, null, null, new ItineraryService(
+                jdbc, new LandmarkDataset(), mock(LandmarkCatalogService.class), roads,
+                new ItineraryPlannerService()));
+    }
+
+    @Test
+    void planItineraryKeepsTheFullPlanForTheAppAndASmallOneForTheModel() throws Exception {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        when(jdbc.queryForList(org.mockito.ArgumentMatchers.contains("tourist_monuments")))
+                .thenReturn(List.of(Map.of("id", 1L, "title", "Al-Aali Mosque",
+                        "name_ar", "الجامع العالي", "location", "Misrata, Libya",
+                        "working_hours", "", "entry_fee", new BigDecimal("3.00"))));
+        ZenTravelTools.Session session = withPlanner(jdbc).session(42L, "ar");
+
+        Map<String, Object> result = session.call("plan_itinerary",
+                args("{\"city\":\"Misrata\",\"interests\":[\"culture\"],\"days\":1}"));
+
+        Map<?, ?> day = (Map<?, ?>) ((List<?>) result.get("days")).getFirst();
+        List<?> stops = (List<?>) day.get("stops");
+        assertEquals(4, stops.size());
+        assertTrue(((Map<?, ?>) stops.getFirst()).get("reason").toString().contains("الثقافة"));
+        assertTrue(!result.containsKey("candidates"));
+        assertTrue(session.producedResult());
+        assertTrue(session.plannedItinerary().containsKey("candidates"));
+        // The plan's fee is known; any other amount is flagged.
+        assertNull(session.reviewReply("رسوم الدخول 3 دينار"));
+        assertNotNull(session.reviewReply("رسوم الدخول 15 دينار"));
+    }
+
+    @Test
+    void aPlanWithoutKnownFeesFlagsEveryAmount() throws Exception {
+        ZenTravelTools.Session session = withPlanner(mock(JdbcTemplate.class)).session(42L, "en");
+        session.call("plan_itinerary", args("{\"city\":\"Misrata\"}"));
+        assertNotNull(session.reviewReply("Entry costs $5."));
+        assertNull(session.reviewReply("Confirm the entry fee before you go."));
+    }
+
+    @Test
+    void anUnusablePlanIsNotShownAndTheModelIsToldSo() throws Exception {
+        ZenTravelTools.Session session = withPlanner(mock(JdbcTemplate.class)).session(42L, "en");
+        session.call("plan_itinerary", args("{\"city\":\"Misrata\"}"));
+        Map<String, Object> result = session.call("plan_itinerary", args(
+                "{\"city\":\"Misrata\",\"day_start\":\"09:00\",\"day_end\":\"09:10\"}"));
+        assertEquals("empty", result.get("status"));
+        assertTrue(result.get("note").toString().contains("Do not write your own plan"));
+        assertNull(session.plannedItinerary());
+    }
+
+    @Test
+    void thePlanStartsFromTheDeviceNeverFromCoordinatesOfTheModel() throws Exception {
+        ZenTravelTools tools = withPlanner(mock(JdbcTemplate.class));
+        JsonNode request = args(
+                "{\"city\":\"Misrata\",\"start_latitude\":32.5,\"start_longitude\":15.1}");
+        ZenTravelTools.Session without = tools.session(42L, "en");
+        without.call("plan_itinerary", request);
+        assertEquals("city_centre",
+                ((Map<?, ?>) without.plannedItinerary().get("start")).get("source"));
+        ZenTravelTools.Session with = tools.session(42L, "en", new double[] {32.4, 15.05});
+        with.call("plan_itinerary", request);
+        assertEquals(32.4, ((Map<?, ?>) with.plannedItinerary().get("start")).get("latitude"));
+    }
 }
