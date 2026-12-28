@@ -203,4 +203,20 @@ class ItineraryServiceTest {
         request.setAttribute("authUserId", 43L);
         controller.plan(Map.of("city", "Misrata"), request);
     }
+
+    @Test
+    void withoutAStatedNumberOfDaysOneDayIsPlannedAndThePlanSaysSo() {
+        saved("balanced", "balanced", 7, "history"); // 7 is the column's default
+        Map<String, Object> plan = plan(Map.of());
+        Map<?, ?> preferences = (Map<?, ?>) plan.get("preferences");
+        assertEquals(1, preferences.get("days"));
+        assertEquals("default", ((Map<?, ?>) preferences.get("sources")).get("days"));
+        assertTrue(list(plan.get("warnings")).stream()
+                .anyMatch(item -> "DAYS_NOT_STATED".equals(item.get("code"))));
+
+        Map<String, Object> week = plan(Map.of("days", 7));
+        assertEquals(7, ((Map<?, ?>) week.get("preferences")).get("days"));
+        assertFalse(list(week.get("warnings")).stream()
+                .anyMatch(item -> "DAYS_NOT_STATED".equals(item.get("code"))));
+    }
 }

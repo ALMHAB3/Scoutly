@@ -378,7 +378,7 @@ class AiChatControllerTest {
         ZenTravelTools tools = new ZenTravelTools(
                 mock(PartnerController.class), mock(ApiController.class), jdbc,
                 (org.springframework.transaction.support.TransactionTemplate) null,
-                (java.math.BigDecimal) null, itineraries);
+                (java.math.BigDecimal) null, itineraries, new LandmarkDataset());
         AiChatController withTools = new AiChatController(jdbc, gemini, tools, transactionManager);
         when(jdbc.queryForList(anyString(), eq(42L), eq("plan"), eq(10))).thenReturn(List.of());
         when(jdbc.queryForList(anyString(), eq(42L))).thenReturn(List.of());
@@ -410,5 +410,29 @@ class AiChatControllerTest {
                 eq(42L), eq("plan"), eq("Plan a day near me"), eq(42L), eq("plan"),
                 eq("Your day"), org.mockito.ArgumentMatchers.argThat(
                         (String payload) -> payload.startsWith("{\"itinerary\":{")));
+    }
+
+    @Test
+    void theStoredDefaultOfSevenDaysIsNotGivenToTheModelAsAWish() throws Exception {
+        for (int days : new int[] {7, 3}) {
+            when(jdbc.queryForList(anyString(), eq(42L), eq("days" + days), eq(10)))
+                    .thenReturn(List.of());
+            when(jdbc.queryForList(anyString(), eq(42L))).thenReturn(List.of(Map.of(
+                    "budget_level", "balanced", "travel_pace", "balanced",
+                    "trip_duration_days", days, "travelers", 1, "interests", "history",
+                    "preferred_destination", "Misrata")));
+            MockHttpServletRequest request = new MockHttpServletRequest();
+            request.setAttribute("authUserId", 42L);
+            ResponseEntity<?> response = controller.chat(Map.of("message", "Plan my trip",
+                    "session_id", "days" + days, "request_id", "r" + days, "language", "en"),
+                    request);
+            ((StreamingResponseBody) response.getBody()).writeTo(new ByteArrayOutputStream());
+        }
+        org.mockito.ArgumentCaptor<String> context =
+                org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(gemini, org.mockito.Mockito.times(2))
+                .streamReply(anyList(), eq("en"), context.capture(), any());
+        assertTrue(!context.getAllValues().get(0).contains("trip length"));
+        assertTrue(context.getAllValues().get(1).contains("preferred trip length=3 days"));
     }
 }

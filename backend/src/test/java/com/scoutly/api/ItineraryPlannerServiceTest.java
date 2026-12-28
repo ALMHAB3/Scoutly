@@ -33,7 +33,7 @@ class ItineraryPlannerServiceTest {
         private LocalDate start;
         private String from = "09:00";
         private String to = "18:00";
-        private List<String> interests = List.of("history");
+        private List<String> interests = List.of("history", "beaches");
         private String budget = "balanced";
         private String pace = "balanced";
         private List<String> include = List.of();
@@ -381,7 +381,7 @@ class ItineraryPlannerServiceTest {
         assertEquals(1, stops(plan).size());
         assertEquals(1, list(plan.get("days")).size());
         assertEquals("partial", plan.get("status"));
-        assertTrue(codes(plan).contains("SHORTER_PLAN"));
+        assertTrue(codes(plan).contains("INTEREST_PLACES_RAN_OUT"));
     }
 
     @Test
@@ -444,5 +444,76 @@ class ItineraryPlannerServiceTest {
                 }
             }
         }
+    }
+
+    @Test
+    void daysAreNotFilledWithPlacesThatMatchNoInterest() {
+        Ask ask = ask();
+        ask.days = 3;
+        ask.interests = List.of("beaches");
+        List<ItineraryPlannerService.Place> places = new ArrayList<>();
+        for (int i = 1; i <= 5; i++) places.add(place("beach" + i, "beach", 1 + i, null));
+        for (int i = 1; i <= 9; i++) places.add(place("fort" + i, "historical", 0.1 * i, null));
+        ask.to = "20:00";
+
+        Map<String, Object> plan = plan(ask, places.toArray(ItineraryPlannerService.Place[]::new));
+
+        assertEquals(5, stops(plan).size());
+        assertTrue(stops(plan).stream().allMatch(stop -> "beach".equals(stop.get("category"))));
+        // Five places need two days, not the three that were asked for.
+        assertEquals(2, list(plan.get("days")).size());
+        assertEquals("partial", plan.get("status"));
+        Map<String, Object> warning = list(plan.get("warnings")).stream()
+                .filter(item -> "INTEREST_PLACES_RAN_OUT".equals(item.get("code")))
+                .findFirst().orElseThrow();
+        assertTrue(((Map<?, ?>) warning.get("message")).get("en").toString()
+                .contains("Only 5 places here match your interests, so the plan has 2 of 3 days"));
+
+        // A place asked for by name stays, whatever the interests are.
+        ask.include = List.of("Place fort1");
+        assertTrue(ids(stops(plan(ask, places.toArray(ItineraryPlannerService.Place[]::new))))
+                .contains("fort1"));
+        // Without interests every kind of place is welcome.
+        ask.include = List.of();
+        ask.interests = List.of();
+        assertEquals(12, stops(plan(ask,
+                places.toArray(ItineraryPlannerService.Place[]::new))).size());
+    }
+
+    @Test
+    void aCityWithNothingForTheInterestsGetsNoPlan() {
+        Ask ask = ask();
+        ask.interests = List.of("food");
+        Map<String, Object> plan = plan(ask, place("a", "historical", 1, null));
+        assertEquals("empty", plan.get("status"));
+        assertTrue(codes(plan).contains("NO_MATCHING_PLACES"));
+        assertTrue(codes(plan).contains("INTEREST_NO_DATA"));
+    }
+
+    @Test
+    void aSpareDayIsUsedWhenTheStopsDoNotFitInFewer() {
+        Ask ask = ask();
+        ask.days = 2;
+        ask.to = "12:00";
+        Map<String, Object> plan = plan(ask,
+                place("a", "beach", 1, null), place("b", "beach", 2, null));
+        assertEquals(2, list(plan.get("days")).size());
+        assertEquals(List.of(), plan.get("dropped"));
+    }
+
+    @Test
+    void shoppingMeansMarketsAndHasNoDataOnlyWhereThereAreNone() {
+        Ask ask = ask();
+        ask.interests = List.of("shopping");
+        ask.start = MONDAY.plusDays(4); // the Friday Market is open
+        Map<String, Object> misrata = planCity(ask);
+        assertEquals(Set.of("guide-misrata-souq-allaffa", "guide-misrata-friday-market"),
+                Set.copyOf(ids(stops(misrata))));
+        assertTrue(stops(misrata).stream()
+                .allMatch(stop -> "market".equals(stop.get("category"))));
+        assertFalse(codes(misrata).contains("INTEREST_NO_DATA"));
+
+        ask.centre = LibyanPlaces.resolve("Ghadames");
+        assertTrue(codes(planCity(ask)).contains("INTEREST_NO_DATA"));
     }
 }

@@ -26,6 +26,11 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class ItineraryService {
     static final int MAX_DAYS = 7;
+    /**
+     * travel_preferences fills this in by itself, so a saved 7 does not mean
+     * that the traveler chose seven days.
+     */
+    static final int UNSTATED_DAYS = 7;
     static final int DEFAULT_RADIUS_KM = 25;
     static final int MAX_RADIUS_KM = 45;
     private static final int MAX_NAMES = 10;
@@ -126,10 +131,16 @@ public class ItineraryService {
         @SuppressWarnings("unchecked")
         Map<String, Object> preferences = (Map<String, Object>) plan.get("preferences");
         preferences.put("sources", prepared.sources());
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> warnings = (List<Map<String, Object>>) plan.get("warnings");
+        if ("default".equals(prepared.sources().get("days"))) {
+            warnings.add(ItineraryPlannerService.warning("DAYS_NOT_STATED",
+                    "You did not say how many days, so one day was planned. "
+                            + "Say how many days you want for a longer plan.",
+                    "لم تحدد عدد الأيام، لذلك خُطط ليوم واحد. "
+                            + "اذكر عدد الأيام التي تريدها لخطة أطول."));
+        }
         if (prepared.startTooFar()) {
-            @SuppressWarnings("unchecked")
-            List<Map<String, Object>> warnings =
-                    (List<Map<String, Object>>) plan.get("warnings");
             warnings.add(ItineraryPlannerService.warning("START_TOO_FAR",
                     "Your location is too far from this city, so the days start from its centre.",
                     "موقعك بعيد عن هذه المدينة، لذلك تبدأ الأيام من مركزها."));
@@ -259,7 +270,8 @@ public class ItineraryService {
             sources.put("days", "request");
             return integer(input, "days", 1, 1, MAX_DAYS);
         }
-        if (saved.get("trip_duration_days") instanceof Number number && number.intValue() > 0) {
+        if (saved.get("trip_duration_days") instanceof Number number && number.intValue() > 0
+                && number.intValue() != UNSTATED_DAYS) {
             sources.put("days", "saved");
             return Math.min(MAX_DAYS, number.intValue());
         }

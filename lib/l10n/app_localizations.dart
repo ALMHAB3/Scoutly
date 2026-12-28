@@ -4234,6 +4234,12 @@ abstract class AppLocalizations {
   /// **'معمارية'**
   String get attractionCatArchitecture;
 
+  /// No description provided for @attractionCatMarket.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسواق'**
+  String get attractionCatMarket;
+
   /// No description provided for @attractionCatCafe.
   ///
   /// In ar, this message translates to:

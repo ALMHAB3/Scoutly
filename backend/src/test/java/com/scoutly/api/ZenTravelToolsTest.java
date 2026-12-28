@@ -237,7 +237,7 @@ class ZenTravelToolsTest {
                 call -> RoadRouteService.estimatedTable(call.getArgument(0)));
         return new ZenTravelTools(partners, bookings, jdbc, null, null, new ItineraryService(
                 jdbc, new LandmarkDataset(), mock(LandmarkCatalogService.class), roads,
-                new ItineraryPlannerService()));
+                new ItineraryPlannerService()), new LandmarkDataset());
     }
 
     @Test
@@ -295,5 +295,48 @@ class ZenTravelToolsTest {
         ZenTravelTools.Session with = tools.session(42L, "en", new double[] {32.4, 15.05});
         with.call("plan_itinerary", request);
         assertEquals(32.4, ((Map<?, ?>) with.plannedItinerary().get("start")).get("latitude"));
+    }
+
+    @Test
+    void lookupAttractionsAlsoSearchesTheBundledLandmarks() throws Exception {
+        ZenTravelTools.Session session = tools(null).session(42L, "ar");
+
+        Map<?, ?> mosque = firstAttraction(session, "{\"query\":\"الجامع العالي\"}");
+        assertEquals("Al-Aali Mosque", mosque.get("name"));
+        assertEquals("unknown", mosque.get("opening_hours"));
+        assertEquals("unknown", mosque.get("entry_fee"));
+
+        assertEquals("Friday: until 13:00 (opening time unknown); closed on other days",
+                firstAttraction(session, "{\"query\":\"Friday Market\"}").get("opening_hours"));
+        assertEquals("Every day: 00:00-24:00",
+                firstAttraction(session, "{\"query\":\"flagpole\",\"city\":\"مصراتة\"}")
+                        .get("opening_hours"));
+        assertEquals(List.of(), session.call("lookup_attractions",
+                args("{\"query\":\"Atlantis\"}")).get("attractions"));
+    }
+
+    private static Map<?, ?> firstAttraction(ZenTravelTools.Session session, String query)
+            throws Exception {
+        return (Map<?, ?>) ((List<?>) session.call("lookup_attractions", args(query))
+                .get("attractions")).getFirst();
+    }
+
+    @Test
+    void anAttractionInBothSourcesIsListedOnce() throws Exception {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        when(jdbc.queryForList(org.mockito.ArgumentMatchers.contains("FROM tourist_monuments"),
+                any(Object[].class))).thenReturn(List.of(Map.of(
+                        "title", "Misrata Flagpole", "name_ar", "", "location", "Misrata, Libya",
+                        "category", "landmark", "description", "Tall flagpole.",
+                        "working_hours", "", "best_time_to_visit", "",
+                        "entry_fee", new BigDecimal("2.00"))));
+        ZenTravelTools.Session session = withPlanner(jdbc).session(42L, "en");
+        List<?> found = (List<?>) session.call("lookup_attractions",
+                args("{\"query\":\"Misrata Flagpole\"}")).get("attractions");
+        assertEquals(1, found.size());
+        // The fee comes from the catalog and the hours from the bundled landmarks.
+        assertEquals(new BigDecimal("2.00"), ((Map<?, ?>) found.getFirst()).get("entry_fee"));
+        assertEquals("Every day: 00:00-24:00",
+                ((Map<?, ?>) found.getFirst()).get("opening_hours"));
     }
 }

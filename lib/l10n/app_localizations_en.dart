@@ -2290,6 +2290,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get attractionCatArchitecture => 'Architecture';
 
   @override
+  String get attractionCatMarket => 'Markets';
+
+  @override
   String get attractionCatCafe => 'Cafés';
 
   @override
