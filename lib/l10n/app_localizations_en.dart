@@ -4657,4 +4657,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get planScoreNoData => 'No data';
+
+  @override
+  String get planTripTitle => 'Plan your trip';
+
+  @override
+  String get planTripSubtitle => 'A day-by-day plan of real landmarks';
+
+  @override
+  String get planTripCity => 'Which city?';
+
+  @override
+  String get planTripCityHint => 'Choose a city';
+
+  @override
+  String get planTripDays => 'How many days?';
+
+  @override
+  String get planTripStart => 'First day (optional)';
+
+  @override
+  String get planTripStartHint =>
+      'Without a date, weekly closing days are not checked';
+
+  @override
+  String get planTripPickDate => 'Choose a date';
+
+  @override
+  String get planTripInterestsHint => 'Choose none to see every kind of place';
+
+  @override
+  String get planTripCreate => 'Create the plan';
+
+  @override
+  String get planTripMissing => 'Choose the city and the number of days first';
+
+  @override
+  String get planTripEmpty => 'No plan could be made';
+
+  @override
+  String get planTripNotSaved => 'This plan is not saved in your trips';
+
+  @override
+  String get planTripTodayOver =>
+      'Today is over for this plan. Choose a later day.';
 }

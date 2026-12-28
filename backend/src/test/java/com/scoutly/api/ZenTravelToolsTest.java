@@ -339,4 +339,16 @@ class ZenTravelToolsTest {
         assertEquals("Every day: 00:00-24:00",
                 ((Map<?, ?>) found.getFirst()).get("opening_hours"));
     }
+
+    @Test
+    void anEmptyListOfInterestsFromTheModelKeepsTheSavedOnes() throws Exception {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        when(jdbc.queryForList(org.mockito.ArgumentMatchers.contains("travel_preferences"),
+                org.mockito.ArgumentMatchers.eq(42L))).thenReturn(List.of(
+                        Map.of("interests", "beaches")));
+        ZenTravelTools.Session session = withPlanner(jdbc).session(42L, "en");
+        session.call("plan_itinerary", args("{\"city\":\"Misrata\",\"interests\":[]}"));
+        Map<?, ?> preferences = (Map<?, ?>) session.plannedItinerary().get("preferences");
+        assertEquals("saved", ((Map<?, ?>) preferences.get("sources")).get("interests"));
+    }
 }

@@ -1817,5 +1817,19 @@
   "planScoreQuality": "Complete information",
   "planScoreBudget": "Your budget",
   "planScoreVariety": "Variety",
-  "planScoreNoData": "No data"
+  "planScoreNoData": "No data",
+  "planTripTitle": "Plan your trip",
+  "planTripSubtitle": "A day-by-day plan of real landmarks",
+  "planTripCity": "Which city?",
+  "planTripCityHint": "Choose a city",
+  "planTripDays": "How many days?",
+  "planTripStart": "First day (optional)",
+  "planTripStartHint": "Without a date, weekly closing days are not checked",
+  "planTripPickDate": "Choose a date",
+  "planTripInterestsHint": "Choose none to see every kind of place",
+  "planTripCreate": "Create the plan",
+  "planTripMissing": "Choose the city and the number of days first",
+  "planTripEmpty": "No plan could be made",
+  "planTripNotSaved": "This plan is not saved in your trips",
+  "planTripTodayOver": "Today is over for this plan. Choose a later day."
 }

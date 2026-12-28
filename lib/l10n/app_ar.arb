@@ -1872,5 +1872,19 @@
   "planScoreQuality": "اكتمال البيانات",
   "planScoreBudget": "ميزانيتك",
   "planScoreVariety": "التنوع",
-  "planScoreNoData": "لا توجد بيانات"
+  "planScoreNoData": "لا توجد بيانات",
+  "planTripTitle": "خطط رحلتك",
+  "planTripSubtitle": "خطة يومية من معالم حقيقية",
+  "planTripCity": "أي مدينة؟",
+  "planTripCityHint": "اختر مدينة",
+  "planTripDays": "كم يومًا؟",
+  "planTripStart": "أول يوم (اختياري)",
+  "planTripStartHint": "بدون تاريخ لا تُفحص أيام الإغلاق الأسبوعية",
+  "planTripPickDate": "اختر التاريخ",
+  "planTripInterestsHint": "لا تختر شيئًا لتشمل الخطة كل الأنواع",
+  "planTripCreate": "أنشئ الخطة",
+  "planTripMissing": "اختر المدينة وعدد الأيام أولًا",
+  "planTripEmpty": "تعذر إعداد خطة",
+  "planTripNotSaved": "هذه الخطة لا تُحفظ في رحلاتك",
+  "planTripTodayOver": "انتهى وقت اليوم لهذه الخطة. اختر يومًا لاحقًا."
 }

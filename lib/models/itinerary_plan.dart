@@ -40,8 +40,12 @@ class ItineraryPlan {
   int get stopCount => days.fold(0, (sum, day) => sum + day.stops.length);
   int get travelMinutes => days.fold(0, (sum, day) => sum + day.travelMinutes);
 
-  List<String> warnings(String language) => [
-        for (final item in _maps(_json['warnings']))
+  List<String> warnings(String language) => warningsOf(_json, language);
+
+  /// Also for an answer without stops, where they say why there is no plan.
+  static List<String> warningsOf(Map<String, dynamic> json, String language) =>
+      [
+        for (final item in _maps(json['warnings']))
           _localized(item['message'], language),
       ].where((text) => text.isNotEmpty).toList();
 

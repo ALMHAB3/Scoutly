@@ -1,6 +1,7 @@
 """Static checks for Flutter endpoint calls and Spring route/security contracts."""
 
 from pathlib import Path
+import re
 import unittest
 
 
@@ -99,6 +100,20 @@ class ClientApiContractTest(unittest.TestCase):
         self.assertIn('writeEvent(output, "itinerary", itinerary)', chat_controller)
         self.assertIn("event == 'itinerary'", API_CLIENT)
         self.assertIn('"/api/itineraries", "/api/itineraries/**"', SECURITY)
+        # The plan form calls the planner itself.
+        self.assertIn("'/itineraries/plan'", API_CLIENT)
+
+    def test_the_plan_form_offers_exactly_the_cities_of_the_server(self):
+        server = re.findall(
+            r'\n            city\("([^"]+)", "([^"]+)"',
+            (ROOT / "backend/src/main/java/com/scoutly/api/LibyanPlaces.java").read_text(),
+        )
+        app = re.findall(
+            r"\(name: '([^']+)', nameAr: '([^']+)'\)",
+            (ROOT / "lib/core/constants/libyan_cities.dart").read_text(),
+        )
+        self.assertGreater(len(server), 20)
+        self.assertEqual(server, app)
 
     def test_cors_uses_exact_configured_origins_without_wildcard_default(self):
         properties = (

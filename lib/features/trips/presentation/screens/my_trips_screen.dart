@@ -94,6 +94,35 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
                 ],
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: AppCard(
+                key: const ValueKey('my-trips-plan'),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                onTap: () => Navigator.pushNamed(context, AppRoutes.planTrip),
+                child: Row(
+                  children: [
+                    Icon(Icons.edit_calendar_rounded, color: context.uiPrimary),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(l10n.planTripTitle,
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700)),
+                          Text(l10n.planTripSubtitle,
+                              style: TextStyle(
+                                  fontSize: 12, color: context.uiMuted)),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right_rounded, color: context.uiMuted),
+                  ],
+                ),
+              ),
+            ),
             // ── Tabs ───────────────────────────────────────────────────
             ListenableBuilder(
               listenable: _ctrl,
