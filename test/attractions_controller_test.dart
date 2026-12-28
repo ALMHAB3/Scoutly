@@ -1,8 +1,11 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:scoutly/core/services/api_service.dart';
 import 'package:scoutly/core/services/current_location_service.dart';
 import 'package:scoutly/features/attractions/logic/attractions_controller.dart';
+import 'package:scoutly/features/attractions/presentation/attraction_category.dart';
+import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/attraction_model.dart';
 import 'package:scoutly/models/attraction_place_suggestion.dart';
 import 'package:scoutly/models/attraction_search_page.dart';
@@ -79,6 +82,40 @@ void main() {
     controller.setCategory('landmark');
     expect(controller.results.map((place) => place.id), ['souq']);
     controller.dispose();
+  });
+
+  test('parks are listed, named and found under their own filter', () async {
+    SharedPreferences.setMockInitialValues({});
+    final controller = AttractionsController(
+      searchAttractions: ({
+        required String city,
+        String? country,
+        String? language,
+      }) async =>
+          [
+        _place(id: 'hilal', category: 'park'),
+        _place(id: 'flagpole', category: 'landmark'),
+      ],
+    );
+
+    await controller.load(city: 'Misrata', country: 'ly');
+    expect(controller.results, hasLength(2));
+    expect(AttractionsController.categories, contains('park'));
+    controller.setCategory('park');
+    expect(controller.results.map((place) => place.id), ['hilal']);
+    controller.setCategory('landmark');
+    expect(controller.results.map((place) => place.id), ['flagpole']);
+    controller.dispose();
+
+    expect(attractionCategoryIcon('park'), Icons.park_rounded);
+    expect(
+        attractionCategoryLabel(
+            lookupAppLocalizations(const Locale('ar')), 'park'),
+        'حدائق');
+    expect(
+        attractionCategoryLabel(
+            lookupAppLocalizations(const Locale('en')), 'park'),
+        'Parks');
   });
 
   test('search reports a place that Geoapify could not resolve', () async {

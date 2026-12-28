@@ -21,8 +21,8 @@
 | 9 | شط الأمان | Al-Aman Beach | beach | 32.41621, 14.99468 | [OSM](https://www.openstreetmap.org/way/560631964) · [OSM](https://www.openstreetmap.org/node/4127228089) | لا | 2026-12-28 | مناسب للسياح: أكده المالك 2026-12-28 | أقرب طريق في الخريطة على بعد 303 م من النقطة |
 | 10 | شط الجزيرة | Al-Jazeera Beach | beach | 32.41567, 15.01527 | [OSM](https://www.openstreetmap.org/way/560631963) · [OSM](https://www.openstreetmap.org/node/4128405569) | لا | 2026-12-28 | مناسب للسياح: أكده المالك 2026-12-28 | أقرب طريق على بعد 139 م |
 | 11 | شط ونزريك | Wenzreek Beach | beach | 32.41174, 15.03029 | [OSM](https://www.openstreetmap.org/way/560630852) · [OSM](https://www.openstreetmap.org/node/4128400728) | لا | 2026-12-28 | مناسب للسياح: أكده المالك 2026-12-28 |  |
-| 12 | حديقة الهلال | Al-Hilal Park | landmark | 32.3754, 15.1027 | [OSM](https://www.openstreetmap.org/way/508963072) | لا | 2026-12-28 | **needs local check** | سجل واحد |
-| 13 | منتزه الجوهرة | Al-Jawhara Park | landmark | 32.3707, 15.09654 | [OSM](https://www.openstreetmap.org/way/464866915) | لا | 2026-12-28 | **needs local check** | سجل واحد |
+| 12 | حديقة الهلال | Al-Hilal Park | park | 32.3754, 15.1027 | [OSM](https://www.openstreetmap.org/way/508963072) | لا | 2026-12-28 | **needs local check** | سجل واحد |
+| 13 | منتزه الجوهرة | Al-Jawhara Park | park | 32.3707, 15.09654 | [OSM](https://www.openstreetmap.org/way/464866915) | لا | 2026-12-28 | **needs local check** | سجل واحد |
 | 14 | منارة قصر أحمد | Qasr Ahmed Lighthouse | historical | غير مؤكدة | [Commons](https://commons.wikimedia.org/wiki/File:Lighthouse_Qaser_Ahmed_-_Misrata.jpg) | نعم | 2026-12-28 | **needs local check** | أُضيفت بطلب المالك دون إحداثيات، فلا تدخل جداول الرحلات. مرشح غير مؤكد: ضوء بحري بارتفاع 24 م في [OSM](https://www.openstreetmap.org/node/1581571610) عند 32.37272, 15.21247 |
 | 15 | عين تاورغاء | Tawergha Spring | natural | 32.0143, 15.10639 | [OSM](https://www.openstreetmap.org/way/885690521) · [ويكيبيديا](https://ar.wikipedia.org/wiki/%D8%AA%D8%A7%D9%88%D8%B1%D8%BA%D8%A7%D8%A1) | لا | 2026-12-28 | مفتوحة: أكده المالك 2026-12-28 | نحو 48 كم بالطريق من وسط مصراتة. |
 
