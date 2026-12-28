@@ -38,6 +38,8 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class ZenTravelTools {
     private static final Logger LOG = LoggerFactory.getLogger(ZenTravelTools.class);
+    private static final com.fasterxml.jackson.databind.ObjectMapper JSON =
+            new com.fasterxml.jackson.databind.ObjectMapper();
     static final int MAX_TOOL_CALLS = 8;
     static final int MAX_RESULTS = 5;
     static final long PACKAGE_TTL_MINUTES = 30;
@@ -48,6 +50,7 @@ public class ZenTravelTools {
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transaction;
     private final BigDecimal visaFee;
+    private final ItineraryService itineraries;
 
     @Autowired
     public ZenTravelTools(
@@ -55,11 +58,12 @@ public class ZenTravelTools {
             ApiController bookings,
             JdbcTemplate jdbc,
             ObjectProvider<PlatformTransactionManager> transactionManagers,
+            ItineraryService itineraries,
             @Value("${package.visa.libya.fee:}") String visaFee) {
         this(partners, bookings, jdbc,
                 transactionManagers.getIfAvailable() == null
                         ? null : new TransactionTemplate(transactionManagers.getIfAvailable()),
-                parseFee(visaFee));
+                parseFee(visaFee), itineraries);
     }
 
     ZenTravelTools(
@@ -68,11 +72,22 @@ public class ZenTravelTools {
             JdbcTemplate jdbc,
             TransactionTemplate transaction,
             BigDecimal visaFee) {
+        this(partners, bookings, jdbc, transaction, visaFee, null);
+    }
+
+    ZenTravelTools(
+            PartnerController partners,
+            ApiController bookings,
+            JdbcTemplate jdbc,
+            TransactionTemplate transaction,
+            BigDecimal visaFee,
+            ItineraryService itineraries) {
         this.partners = partners;
         this.bookings = bookings;
         this.jdbc = jdbc;
         this.transaction = transaction;
         this.visaFee = visaFee;
+        this.itineraries = itineraries;
     }
 
     static BigDecimal parseFee(String raw) {
@@ -92,7 +107,12 @@ public class ZenTravelTools {
     }
 
     public Session session(long userId, String language) {
-        return new Session(userId, "ar".equals(language));
+        return session(userId, language, null);
+    }
+
+    /** location is the device's (latitude, longitude) when the user shared it, or null. */
+    public Session session(long userId, String language, double[] location) {
+        return new Session(userId, "ar".equals(language), location);
     }
 
     /** One option a search returned in this reply. */
@@ -105,10 +125,13 @@ public class ZenTravelTools {
         private final boolean arabic;
         private final Map<String, Offer> offers = new LinkedHashMap<>();
         private int calls;
+        private final double[] location;
         private Map<String, Object> proposed;
+        private Map<String, Object> itinerary;
         private final java.util.Set<BigDecimal> knownAmounts = new java.util.HashSet<>();
 
-        private Session(long userId, boolean arabic) {
+        private Session(long userId, boolean arabic, double[] location) {
+            this.location = location;
             this.userId = userId;
             this.arabic = arabic;
         }
@@ -117,9 +140,14 @@ public class ZenTravelTools {
             return proposed;
         }
 
+        /** The last plan of this reply that has stops, or null. */
+        public Map<String, Object> plannedItinerary() {
+            return itinerary;
+        }
+
         @Override
         public boolean producedResult() {
-            return proposed != null;
+            return proposed != null || itinerary != null;
         }
 
         @Override
@@ -141,8 +169,83 @@ public class ZenTravelTools {
                 case "search_cars" -> asUser(() -> searchCars(args));
                 case "propose_package" -> proposePackage(args);
                 case "lookup_attractions" -> asUser(() -> lookupAttractions(args));
+                case "plan_itinerary" -> planItinerary(args);
                 default -> Map.of("error", "Unknown tool " + name);
             };
+        }
+
+        /** The same planner as the endpoint; the model only gets what it has to explain. */
+        private Map<String, Object> planItinerary(JsonNode args) {
+            if (itineraries == null) return Map.of("error", "The planner is unavailable.");
+            Map<String, Object> input = JSON.convertValue(args,
+                    new com.fasterxml.jackson.core.type.TypeReference<>() {});
+            // Coordinates come from the device, never from the model.
+            input.remove("start_latitude");
+            input.remove("start_longitude");
+            if (location != null) {
+                input.put("start_latitude", location[0]);
+                input.put("start_longitude", location[1]);
+            }
+            Map<String, Object> plan = itineraries.plan(
+                    asUser(() -> itineraries.prepare(userId, input)));
+            itinerary = "empty".equals(plan.get("status")) ? null : plan;
+            Map<?, ?> totals = (Map<?, ?>) plan.get("totals");
+            if (totals.get("known_entry_fees") instanceof BigDecimal fees) {
+                knownAmounts.add(normalize(fees));
+            }
+            return itineraryView(plan);
+        }
+
+        private Map<String, Object> itineraryView(Map<String, Object> plan) {
+            String language = arabic ? "ar" : "en";
+            List<Map<String, Object>> days = new ArrayList<>();
+            for (Object rawDay : list(plan.get("days"))) {
+                Map<?, ?> day = (Map<?, ?>) rawDay;
+                List<Map<String, Object>> stops = new ArrayList<>();
+                for (Object rawStop : list(day.get("stops"))) {
+                    Map<?, ?> stop = (Map<?, ?>) rawStop;
+                    if (stop.get("entry_fee") instanceof BigDecimal fee) {
+                        knownAmounts.add(normalize(fee));
+                    }
+                    Map<String, Object> view = new LinkedHashMap<>();
+                    view.put("name", stop.get(arabic ? "name_ar" : "name"));
+                    for (String key : List.of("arrival", "visit_start", "departure",
+                            "travel_minutes", "travel_km", "category", "hours_status")) {
+                        view.put(key, stop.get(key));
+                    }
+                    view.put("opening_hours", blankToUnknown(stop.get("opening_hours_text")));
+                    view.put("entry_fee", blankToUnknown(stop.get("entry_fee")));
+                    view.put("reason", ((Map<?, ?>) stop.get("reason")).get(language));
+                    stops.add(view);
+                }
+                Map<String, Object> view = new LinkedHashMap<>();
+                view.put("day", day.get("day"));
+                view.put("date", day.get("date"));
+                view.put("stops", stops);
+                view.put("totals", day.get("totals"));
+                days.add(view);
+            }
+            Map<String, Object> view = new LinkedHashMap<>();
+            view.put("status", plan.get("status"));
+            view.put("city", plan.get(arabic ? "city_ar" : "city"));
+            view.put("preferences", plan.get("preferences"));
+            view.put("travel_times", plan.get("travel_source"));
+            view.put("days", days);
+            for (String key : List.of("dropped", "not_scheduled")) {
+                view.put(key, list(plan.get(key)).stream().map(raw -> {
+                    Map<?, ?> place = (Map<?, ?>) raw;
+                    return place.get(arabic ? "name_ar" : "name") + ": "
+                            + ((Map<?, ?>) place.get("reason")).get(language);
+                }).limit(10).toList());
+            }
+            view.put("warnings", list(plan.get("warnings")).stream().map(raw ->
+                    ((Map<?, ?>) ((Map<?, ?>) raw).get("message")).get(language)).toList());
+            view.put("note", itinerary == null
+                    ? "No usable plan. Say so, give the reason from the warnings and suggest "
+                            + "another city, day length or interests. Do not write your own plan."
+                    : "The app shows this plan as a card. Explain it briefly with its warnings. "
+                            + "Do not add, remove or reorder places and do not change times.");
+            return view;
         }
 
         /** Facts about curated Libyan attractions, straight from tourist_monuments. */
@@ -193,7 +296,9 @@ public class ZenTravelTools {
 
         @Override
         public String reviewReply(String replyText) {
-            List<BigDecimal> unverified = unverifiedAmounts(replyText, knownAmounts());
+            // A plan without known fees has no amount at all to quote.
+            List<BigDecimal> unverified = unverifiedAmounts(
+                    replyText, knownAmounts(), itinerary != null);
             if (unverified.isEmpty()) return null;
             return arabic
                     ? "\n\n⚠️ تنبيه من Scoutly: بعض المبالغ في هذا الرد لم تأتِ من نتائج البحث، "
@@ -497,7 +602,12 @@ public class ZenTravelTools {
      * any amount is a general estimate the instructions already label.
      */
     static List<BigDecimal> unverifiedAmounts(String text, java.util.Set<BigDecimal> known) {
-        if (text == null || text.isBlank() || known.isEmpty()) return List.of();
+        return unverifiedAmounts(text, known, false);
+    }
+
+    private static List<BigDecimal> unverifiedAmounts(
+            String text, java.util.Set<BigDecimal> known, boolean always) {
+        if (text == null || text.isBlank() || known.isEmpty() && !always) return List.of();
         String western = toWesternDigits(text);
         List<BigDecimal> unverified = new ArrayList<>();
         java.util.regex.Matcher matcher = MONEY.matcher(western);
@@ -630,7 +740,34 @@ public class ZenTravelTools {
         return Map.of("type", type, "description", description);
     }
 
+    private static Map<String, Object> listOf(String description) {
+        return Map.of("type", "array", "description", description,
+                "items", Map.of("type", "string"));
+    }
+
     static final List<Map<String, Object>> DECLARATIONS = List.of(
+            Map.of(
+                    "name", "plan_itinerary",
+                    "description", "Plan the sightseeing days of a trip in one Libyan city: the "
+                            + "server chooses real landmarks, orders them, and calculates travel "
+                            + "and visit times. Saved travel preferences fill every field you "
+                            + "leave out, so send only what the user said in this conversation. "
+                            + "The app shows the last plan of a reply.",
+                    "parameters", Map.of(
+                            "type", "object",
+                            "properties", Map.ofEntries(
+                                    Map.entry("city", property("string", "Libyan city, e.g. Misrata")),
+                                    Map.entry("days", property("integer", "Number of days, 1 to 7")),
+                                    Map.entry("start_date", property("string", "First day, YYYY-MM-DD, only if the user gave a date")),
+                                    Map.entry("day_start", property("string", "Daily start time HH:MM, 24-hour")),
+                                    Map.entry("day_end", property("string", "Daily end time HH:MM, 24-hour")),
+                                    Map.entry("interests", listOf("Any of culture, food, nature, beaches, history, shopping, adventure")),
+                                    Map.entry("budget", property("string", "budget, balanced or luxury")),
+                                    Map.entry("pace", property("string", "relaxed, balanced or packed")),
+                                    Map.entry("include", listOf("Places the user insists on")),
+                                    Map.entry("exclude", listOf("Places the user does not want")),
+                                    Map.entry("radius_km", property("integer", "How far from the city to go, 1 to 45; default 25"))),
+                            "required", List.of("city"))),
             Map.of(
                     "name", "search_flights",
                     "description", "Search bookable Scoutly partner flights (domestic Libyan routes). "

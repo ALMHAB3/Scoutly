@@ -530,11 +530,13 @@ public class GoogleGeminiChatService {
                 + "Help with itineraries, budgets, and destinations. Never claim that you made a booking "
                 + "or verified live prices or availability. Clearly label estimates and information that "
                 + "needs current verification. Keep answers concise by default: use a few sentences, and "
-                + "use short bullets for plans. When the user asks for a multi-day itinerary, format each "
+                + "use short bullets for plans. "
+                + (packageTools ? "" : "When the user asks for a multi-day itinerary, format each "
                 + "day as a heading like 'Day 1 | Title' in English or 'اليوم 1 | العنوان' in Arabic, "
-                + "then list that day's activities as bullets. Include an estimated budget only when useful "
+                + "then list that day's activities as bullets. ")
+                + "Include an estimated budget only when useful "
                 + "and label it as an estimate. Give more detail when the user asks for it."
-                + (packageTools ? PACKAGE_INSTRUCTION : "");
+                + (packageTools ? ITINERARY_INSTRUCTION + PACKAGE_INSTRUCTION : "");
         if (preferenceContext == null || preferenceContext.isBlank()) {
             return base + " No saved travel preferences are available; ask only the most relevant clarifying questions.";
         }
@@ -593,6 +595,18 @@ public class GoogleGeminiChatService {
                 + "asked for another language. Earlier replies, traveler context and tool results may be "
                 + "in a different language: translate what you use from them and do not copy their language.";
     }
+
+    static final String ITINERARY_INSTRUCTION = " "
+            + "For any request for a day plan, sightseeing program or itinerary, call "
+            + "plan_itinerary before you answer. The server chooses, orders and times the places: "
+            + "never add, remove or reorder places, never change its times, and never write a "
+            + "plan of your own. Ask for the city if it is unknown and there is no preferred "
+            + "destination; do not ask for details that saved preferences can fill. The app shows "
+            + "the plan as a card with all times, so do not repeat the timetable: explain in a few "
+            + "sentences why it suits the user and mention its warnings, estimated travel times and "
+            + "dropped places. When the user changes anything (a preference, a place, the hours, the "
+            + "number of days), call plan_itinerary again with everything they have asked for so far "
+            + "and explain the new plan. If it returns no usable plan, say so and why.";
 
     static final String PACKAGE_INSTRUCTION = " "
             + "You can build a bookable Scoutly travel package with tools. A package holds only "

@@ -79,4 +79,47 @@ class RoadRouteServiceTest {
         assertThrows(ResponseStatusException.class,
                 () -> RouteController.parsePoints("a,b;c,d"));
     }
+
+    @Test
+    void readsTravelTimesBetweenAllPointsOnce() {
+        RestClient.Builder builder = RestClient.builder().baseUrl("https://osrm.test");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo("https://osrm.test/table/v1/driving/15.092500,32.375400;"
+                        + "15.096730,32.376670?annotations=duration,distance"))
+                .andRespond(withSuccess("""
+                        {"code":"Ok","durations":[[0,90.5],[80,0]],
+                         "distances":[[0,700],[650.5,0]]}
+                        """, MediaType.APPLICATION_JSON));
+        RoadRouteService service = new RoadRouteService(builder.build());
+        List<double[]> points = List.of(
+                new double[] {32.3754, 15.0925}, new double[] {32.37667, 15.09673});
+
+        RoadRouteService.TravelTable table = service.travelTable(points);
+
+        assertEquals("osrm", table.source());
+        assertEquals(90.5, table.seconds()[0][1]);
+        assertEquals(650.5, table.meters()[1][0]);
+        service.travelTable(points);
+        server.verify();
+    }
+
+    @Test
+    void estimatesTravelTimesWhenRoutingFailsOrIsIncomplete() throws Exception {
+        RestClient.Builder builder = RestClient.builder().baseUrl("https://osrm.test");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo(org.hamcrest.Matchers.startsWith("https://osrm.test/table")))
+                .andRespond(withServerError());
+        RoadRouteService.TravelTable table = new RoadRouteService(builder.build())
+                .travelTable(List.of(new double[] {32.0, 15.0}, new double[] {32.1, 15.0}));
+
+        assertEquals("estimated", table.source());
+        double straight = LibyanPlaces.meters(32.0, 15.0, 32.1, 15.0);
+        assertEquals(straight * RoadRouteService.ROAD_FACTOR, table.meters()[0][1], 1e-6);
+        assertEquals(table.meters()[0][1] / (RoadRouteService.ASSUMED_KMH / 3.6),
+                table.seconds()[0][1], 1e-6);
+        // One pair without a road makes the whole table unusable.
+        assertNull(RoadRouteService.parseTable(new ObjectMapper().readTree("""
+                {"code":"Ok","durations":[[0,null],[80,0]],"distances":[[0,700],[650,0]]}
+                """), 2));
+    }
 }

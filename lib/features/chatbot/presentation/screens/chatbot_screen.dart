@@ -7,6 +7,7 @@ import '../../../../global_widgets/confirm_dialog.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../logic/chatbot_controller.dart';
 import '../widgets/itinerary_card.dart';
+import '../widgets/itinerary_plan_card.dart';
 import 'chat_history_screen.dart';
 import '../widgets/package_card.dart';
 import '../widgets/scoutly_bot_avatar.dart';
@@ -206,28 +207,31 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                     }
                     final msg = _chatCtrl.messages[i];
                     final travelPackage = msg.travelPackage;
-                    if (travelPackage != null) {
+                    final plan = msg.plan;
+                    if (travelPackage != null || plan != null) {
                       final busy = _chatCtrl.isLoading;
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           if (msg.text.trim().isNotEmpty)
                             _MessageBubble(message: msg),
-                          PackageCard(
-                            proposal: travelPackage,
-                            onConfirm: busy
-                                ? null
-                                : () => Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder: (_) => PackageCheckoutScreen(
-                                            proposal: travelPackage),
+                          if (plan != null) ItineraryPlanCard(plan: plan),
+                          if (travelPackage != null)
+                            PackageCard(
+                              proposal: travelPackage,
+                              onConfirm: busy
+                                  ? null
+                                  : () => Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) => PackageCheckoutScreen(
+                                              proposal: travelPackage),
+                                        ),
                                       ),
-                                    ),
-                            onChange:
-                                busy ? null : _chatCtrl.requestPackageChange,
-                            onRefresh:
-                                busy ? null : _chatCtrl.requestPackageRefresh,
-                          ),
+                              onChange:
+                                  busy ? null : _chatCtrl.requestPackageChange,
+                              onRefresh:
+                                  busy ? null : _chatCtrl.requestPackageRefresh,
+                            ),
                         ],
                       );
                     }

@@ -305,6 +305,40 @@ public class LandmarkCatalogService {
         }
     }
 
+    /** Stored canonical landmarks around a point; empty when the catalog is unavailable. */
+    List<Map<String, Object>> placesNear(double latitude, double longitude, int radiusMeters) {
+        if (!catalogAvailable()) return List.of();
+        double north = radiusMeters / 111_000.0;
+        double east = north / Math.cos(Math.toRadians(latitude));
+        try {
+            List<Map<String, Object>> places = new ArrayList<>();
+            for (Map<String, Object> row : jdbc.queryForList("""
+                    SELECT provider_place_id, payload::text AS payload, latitude, longitude,
+                           category
+                    FROM landmark_places
+                    WHERE canonical_place_id IS NULL
+                      AND latitude BETWEEN ? AND ? AND longitude BETWEEN ? AND ?
+                    ORDER BY rate DESC, provider_place_id
+                    LIMIT 200
+                    """, latitude - north, latitude + north,
+                    longitude - east, longitude + east)) {
+                Map<String, Object> place = readMap(row.get("payload"));
+                place.put("id", row.get("provider_place_id"));
+                place.put("latitude", ((Number) row.get("latitude")).doubleValue());
+                place.put("longitude", ((Number) row.get("longitude")).doubleValue());
+                place.put("category", row.get("category"));
+                if (LibyanPlaces.meters(latitude, longitude, (Double) place.get("latitude"),
+                        (Double) place.get("longitude")) <= radiusMeters) {
+                    places.add(place);
+                }
+            }
+            return places;
+        } catch (DataAccessException exception) {
+            logCatalogReadFailure(exception);
+            return List.of();
+        }
+    }
+
     /**
      * Lists only canonical roots. Source-specific rows stay internal and are
      * represented by the root's aliases and source metadata.

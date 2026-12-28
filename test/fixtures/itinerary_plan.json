@@ -1,0 +1,399 @@
+{
+ "type": "itinerary",
+ "status": "ok",
+ "city": "Misrata",
+ "city_ar": "مصراتة",
+ "start": {
+  "latitude": 32.3754,
+  "longitude": 15.0925,
+  "source": "city_centre"
+ },
+ "preferences": {
+  "days": 1,
+  "start_date": "2027-01-08",
+  "day_start": "09:00",
+  "day_end": "18:00",
+  "budget": "balanced",
+  "pace": "balanced",
+  "stops_per_day": 4,
+  "radius_km": 25,
+  "interests": [
+   {
+    "status": "used",
+    "name": "culture"
+   },
+   {
+    "status": "used",
+    "name": "history"
+   }
+  ],
+  "sources": {
+   "city": "request",
+   "budget": "request",
+   "pace": "request",
+   "days": "request",
+   "interests": "request"
+  }
+ },
+ "travel_source": "osrm",
+ "days": [
+  {
+   "day": 1,
+   "date": "2027-01-08",
+   "starts_at": "09:00",
+   "ends_at": "11:37",
+   "reordered_for_hours": false,
+   "stops": [
+    {
+     "id": "guide-misrata-prefettura",
+     "name": "Misrata Municipal Building",
+     "name_ar": "مبنى المجلس البلدي مصراتة",
+     "category": "architecture",
+     "latitude": 32.37509,
+     "longitude": 15.09093,
+     "image_url": null,
+     "arrival": "09:01",
+     "visit_start": "09:01",
+     "departure": "09:31",
+     "visit_minutes": 30,
+     "visit_minutes_estimated": true,
+     "travel_minutes": 1,
+     "travel_km": 0.3,
+     "hours_status": "unknown",
+     "opening_hours_text": null,
+     "entry_fee": null,
+     "score": 0.839,
+     "score_breakdown": {
+      "interest": {
+       "value": 1.0,
+       "weight": 0.45,
+       "points": 0.45,
+       "matched": "culture"
+      },
+      "proximity": {
+       "value": 0.994,
+       "weight": 0.2,
+       "points": 0.199,
+       "km_from_start": 0.2
+      },
+      "quality": {
+       "value": 0.6,
+       "weight": 0.15,
+       "points": 0.09
+      },
+      "budget": {
+       "value": null,
+       "weight": 0.1,
+       "points": 0.0,
+       "status": "no_data"
+      },
+      "variety": {
+       "value": 1.0,
+       "weight": 0.1,
+       "points": 0.1
+      }
+     },
+     "reason": {
+      "en": "Matches your interest in culture · 0.2 km from the start",
+      "ar": "يناسب اهتمامك: الثقافة · على بعد 0.2 كم من نقطة البداية"
+     }
+    },
+    {
+     "id": "guide-misrata-flagpole",
+     "name": "Misrata Flagpole",
+     "name_ar": "سارية العلم في مصراتة",
+     "category": "landmark",
+     "latitude": 32.37446,
+     "longitude": 15.09043,
+     "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/f9/Misrata_flagpole.webp",
+     "arrival": "09:32",
+     "visit_start": "09:32",
+     "departure": "10:02",
+     "visit_minutes": 30,
+     "visit_minutes_estimated": true,
+     "travel_minutes": 1,
+     "travel_km": 0.1,
+     "hours_status": "within_hours",
+     "opening_hours_text": null,
+     "entry_fee": null,
+     "score": 0.673,
+     "score_breakdown": {
+      "interest": {
+       "value": 0.5,
+       "weight": 0.45,
+       "points": 0.225,
+       "matched": "culture"
+      },
+      "proximity": {
+       "value": 0.991,
+       "weight": 0.2,
+       "points": 0.198,
+       "km_from_start": 0.2
+      },
+      "quality": {
+       "value": 1.0,
+       "weight": 0.15,
+       "points": 0.15
+      },
+      "budget": {
+       "value": null,
+       "weight": 0.1,
+       "points": 0.0,
+       "status": "no_data"
+      },
+      "variety": {
+       "value": 1.0,
+       "weight": 0.1,
+       "points": 0.1
+      }
+     },
+     "reason": {
+      "en": "Matches your interest in culture · 0.2 km from the start",
+      "ar": "يناسب اهتمامك: الثقافة · على بعد 0.2 كم من نقطة البداية"
+     }
+    },
+    {
+     "id": "guide-misrata-aali-mosque",
+     "name": "Al-Aali Mosque",
+     "name_ar": "الجامع العالي",
+     "category": "architecture",
+     "latitude": 32.37667,
+     "longitude": 15.09673,
+     "image_url": "https://upload.wikimedia.org/wikipedia/commons/6/62/%D8%A7%D9%84%D8%AC%D8%A7%D9%85%D8%B9_%D8%A7%D9%84%D8%B9%D8%A7%D9%84%D9%8A_-_%D9%85%D8%B5%D8%B1%D8%A7%D8%AA%D8%A9_.jpg",
+     "arrival": "10:04",
+     "visit_start": "10:04",
+     "departure": "10:34",
+     "visit_minutes": 30,
+     "visit_minutes_estimated": true,
+     "travel_minutes": 2,
+     "travel_km": 1.0,
+     "hours_status": "unknown",
+     "opening_hours_text": null,
+     "entry_fee": null,
+     "score": 0.787,
+     "score_breakdown": {
+      "interest": {
+       "value": 1.0,
+       "weight": 0.45,
+       "points": 0.45,
+       "matched": "culture"
+      },
+      "proximity": {
+       "value": 0.983,
+       "weight": 0.2,
+       "points": 0.197,
+       "km_from_start": 0.4
+      },
+      "quality": {
+       "value": 0.6,
+       "weight": 0.15,
+       "points": 0.09
+      },
+      "budget": {
+       "value": null,
+       "weight": 0.1,
+       "points": 0.0,
+       "status": "no_data"
+      },
+      "variety": {
+       "value": 0.5,
+       "weight": 0.1,
+       "points": 0.05
+      }
+     },
+     "reason": {
+      "en": "Matches your interest in culture · 0.4 km from the start",
+      "ar": "يناسب اهتمامك: الثقافة · على بعد 0.4 كم من نقطة البداية"
+     }
+    },
+    {
+     "id": "guide-misrata-goz-al-teek-memorial",
+     "name": "Goz al-Teek Memorial",
+     "name_ar": "نصب قوز التيك",
+     "category": "historical",
+     "latitude": 32.38111,
+     "longitude": 15.08565,
+     "image_url": null,
+     "arrival": "10:37",
+     "visit_start": "10:37",
+     "departure": "11:37",
+     "visit_minutes": 60,
+     "visit_minutes_estimated": true,
+     "travel_minutes": 3,
+     "travel_km": 1.7,
+     "hours_status": "unknown",
+     "opening_hours_text": null,
+     "entry_fee": null,
+     "score": 0.833,
+     "score_breakdown": {
+      "interest": {
+       "value": 1.0,
+       "weight": 0.45,
+       "points": 0.45,
+       "matched": "history"
+      },
+      "proximity": {
+       "value": 0.964,
+       "weight": 0.2,
+       "points": 0.193,
+       "km_from_start": 0.9
+      },
+      "quality": {
+       "value": 0.6,
+       "weight": 0.15,
+       "points": 0.09
+      },
+      "budget": {
+       "value": null,
+       "weight": 0.1,
+       "points": 0.0,
+       "status": "no_data"
+      },
+      "variety": {
+       "value": 1.0,
+       "weight": 0.1,
+       "points": 0.1
+      }
+     },
+     "reason": {
+      "en": "Matches your interest in history · 0.9 km from the start",
+      "ar": "يناسب اهتمامك: التاريخ · على بعد 0.9 كم من نقطة البداية"
+     }
+    }
+   ],
+   "totals": {
+    "stops": 4,
+    "travel_minutes": 7,
+    "travel_km": 3.1,
+    "visit_minutes": 150,
+    "return_minutes": 3
+   }
+  }
+ ],
+ "totals": {
+  "days": 1,
+  "stops": 4,
+  "travel_minutes": 7,
+  "known_entry_fees": null,
+  "stops_without_known_fee": 4
+ },
+ "candidates": [
+  {
+   "id": "guide-misrata-prefettura",
+   "name": "Misrata Municipal Building",
+   "name_ar": "مبنى المجلس البلدي مصراتة",
+   "category": "architecture",
+   "scheduled": true,
+   "score": 0.839,
+   "score_breakdown": {
+    "interest": {
+     "value": 1.0,
+     "weight": 0.45,
+     "points": 0.45,
+     "matched": "culture"
+    },
+    "proximity": {
+     "value": 0.994,
+     "weight": 0.2,
+     "points": 0.199,
+     "km_from_start": 0.2
+    },
+    "quality": {
+     "value": 0.6,
+     "weight": 0.15,
+     "points": 0.09
+    },
+    "budget": {
+     "value": null,
+     "weight": 0.1,
+     "points": 0.0,
+     "status": "no_data"
+    },
+    "variety": {
+     "value": 1.0,
+     "weight": 0.1,
+     "points": 0.1
+    }
+   }
+  },
+  {
+   "id": "guide-misrata-goz-al-teek-memorial",
+   "name": "Goz al-Teek Memorial",
+   "name_ar": "نصب قوز التيك",
+   "category": "historical",
+   "scheduled": true,
+   "score": 0.833,
+   "score_breakdown": {
+    "interest": {
+     "value": 1.0,
+     "weight": 0.45,
+     "points": 0.45,
+     "matched": "history"
+    },
+    "proximity": {
+     "value": 0.964,
+     "weight": 0.2,
+     "points": 0.193,
+     "km_from_start": 0.9
+    },
+    "quality": {
+     "value": 0.6,
+     "weight": 0.15,
+     "points": 0.09
+    },
+    "budget": {
+     "value": null,
+     "weight": 0.1,
+     "points": 0.0,
+     "status": "no_data"
+    },
+    "variety": {
+     "value": 1.0,
+     "weight": 0.1,
+     "points": 0.1
+    }
+   }
+  }
+ ],
+ "dropped": [],
+ "not_scheduled": [
+  {
+   "id": "guide-misrata-qasr-ahmed-lighthouse",
+   "name": "Qasr Ahmed Lighthouse",
+   "name_ar": "منارة قصر أحمد",
+   "reason": {
+    "en": "Not scheduled: exact location unknown.",
+    "ar": "لم يُجدول: موقعه الدقيق غير معروف."
+   }
+  }
+ ],
+ "warnings": [
+  {
+   "code": "CONFIRM_OPENING_HOURS",
+   "message": {
+    "en": "Opening hours are not known for 3 stops. Confirm them before you go.",
+    "ar": "ساعات العمل غير معروفة لعدد 3 من المحطات. تأكد منها قبل الذهاب."
+   },
+   "places": [
+    "guide-misrata-prefettura",
+    "guide-misrata-aali-mosque",
+    "guide-misrata-goz-al-teek-memorial"
+   ]
+  },
+  {
+   "code": "VISIT_TIMES_ESTIMATED",
+   "message": {
+    "en": "Visit times are estimates by type of place.",
+    "ar": "مدة الزيارة تقديرية حسب نوع المكان."
+   }
+  },
+  {
+   "code": "BUDGET_NO_DATA",
+   "message": {
+    "en": "Entry fees are not known, so your budget did not affect the choice.",
+    "ar": "رسوم الدخول غير معروفة، لذلك لم تؤثر ميزانيتك في الاختيار."
+   }
+  }
+ ],
+ "travel_attribution": "Routes © OpenStreetMap contributors, OSRM"
+}

@@ -6,6 +6,7 @@ import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import '../../../core/services/api_service.dart';
 import '../../../core/services/secure_local_store.dart';
+import '../../../models/itinerary_plan.dart';
 import '../../../models/travel_package_proposal.dart';
 
 // ── Models ───────────────────────────────────────────────────────────────────
@@ -21,6 +22,10 @@ class ChatMessage {
   /// Travel package proposed by Scoutly AI (the structured `package` event).
   final Map<String, dynamic>? packageData;
 
+  /// Day plan made by the server (the structured `itinerary` event).
+  /// [itineraryData] is only for older messages, read from the reply text.
+  final Map<String, dynamic>? planData;
+
   const ChatMessage({
     required this.text,
     required this.isUser,
@@ -29,7 +34,10 @@ class ChatMessage {
     this.itineraryData,
     this.isSavedItinerary = false,
     this.packageData,
+    this.planData,
   });
+
+  ItineraryPlan? get plan => ItineraryPlan.tryParse(planData);
 
   TravelPackageProposal? get travelPackage =>
       TravelPackageProposal.tryParse(packageData);
@@ -42,6 +50,7 @@ class ChatMessage {
         'itinerary_data': itineraryData,
         'is_saved_itinerary': isSavedItinerary,
         if (packageData != null) 'package_data': packageData,
+        if (planData != null) 'plan_data': planData,
       };
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) => ChatMessage(
@@ -53,6 +62,9 @@ class ChatMessage {
         isSavedItinerary: json['is_saved_itinerary'] as bool? ?? false,
         packageData: json['package_data'] is Map
             ? Map<String, dynamic>.from(json['package_data'] as Map)
+            : null,
+        planData: json['plan_data'] is Map
+            ? Map<String, dynamic>.from(json['plan_data'] as Map)
             : null,
       );
 }
@@ -257,6 +269,7 @@ class ChatbotController extends ChangeNotifier {
     notifyListeners();
 
     Map<String, dynamic>? travelPackage;
+    Map<String, dynamic>? plan;
     try {
       final String reply;
       if (ApiService.useMockMode) {
@@ -275,6 +288,9 @@ class ChatbotController extends ChangeNotifier {
           cancelToken: cancelToken,
           onPackage: (proposal) {
             if (generation == _requestGeneration) travelPackage = proposal;
+          },
+          onItinerary: (itinerary) {
+            if (generation == _requestGeneration) plan = itinerary;
           },
           onChunk: (delta) {
             if (generation != _requestGeneration) return;
@@ -305,9 +321,10 @@ class ChatbotController extends ChangeNotifier {
 
       if (generation != _requestGeneration) return;
 
-      // A structured package replaces text-based itinerary detection.
+      // The server sends its plans as data, so a plan written in the text is
+      // not shown as a card. Only the offline demo still reads the text.
       final itineraryData =
-          travelPackage == null && _itineraryIntent.hasMatch(messageText)
+          ApiService.useMockMode && _itineraryIntent.hasMatch(messageText)
               ? parseItineraryResponse(
                   reply,
                   requestedDestination: messageText,
@@ -321,6 +338,7 @@ class ChatbotController extends ChangeNotifier {
         isItinerary: itineraryData != null,
         itineraryData: itineraryData,
         packageData: travelPackage,
+        planData: plan,
       );
       if (streamedMessage == null) {
         messages.add(completedMessage);

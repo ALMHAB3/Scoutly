@@ -1791,5 +1791,85 @@
   "paymentReused": "لقد دفعت ثمن هذا الحجز من قبل، نستخدم دفعتك نفسها.",
   "paymentUnconfirmed": "لم نتمكن من التحقق من دفعتك بسبب الاتصال. لا تدفع مرة أخرى؛ أعد المحاولة وسنتحقق منها أولاً.",
   "paymentKept": "دفعتك محفوظة. أعد المحاولة ولن تدفع مرة أخرى.",
-  "reviewAnonymous": "مسافر على Scoutly"
+  "reviewAnonymous": "مسافر على Scoutly",
+  "planSummary": "الأيام: {days} · المحطات: {stops} · القيادة: {minutes} دقيقة",
+  "@planSummary": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "stops": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "planShowMap": "عرض المسار على الخريطة",
+  "planHideMap": "إخفاء الخريطة",
+  "planStart": "البداية",
+  "planTravel": "الطريق: {minutes} دقيقة · {km} كم",
+  "@planTravel": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "planTravelEstimated": "الطريق (تقديري): {minutes} دقيقة · {km} كم",
+  "@planTravelEstimated": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "planWaits": "الوصول {time} والانتظار حتى يفتح",
+  "@planWaits": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "planHoursListed": "ساعات العمل المسجلة: {hours}",
+  "@planHoursListed": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "planHoursChecked": "ضمن ساعات العمل المعروفة",
+  "planHoursUnknown": "تأكد من ساعات العمل",
+  "planEntryFee": "رسوم الدخول: {fee}",
+  "@planEntryFee": {
+    "placeholders": {
+      "fee": {
+        "type": "String"
+      }
+    }
+  },
+  "planWhy": "لماذا هذا المكان؟",
+  "planLeftOut": "أماكن لم تدخل الخطة ({count})",
+  "@planLeftOut": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planScoreInterest": "اهتماماتك",
+  "planScoreProximity": "القرب من البداية",
+  "planScoreQuality": "اكتمال البيانات",
+  "planScoreBudget": "ميزانيتك",
+  "planScoreVariety": "التنوع",
+  "planScoreNoData": "لا توجد بيانات"
 }

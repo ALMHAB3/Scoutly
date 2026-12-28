@@ -29,6 +29,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {
         "app.bootstrap.enabled=false", "scoutly.taxi.enabled=true", "spring.sql.init.mode=never",
         "google.places.api-key=", "serpapi.key=", "gemini.api-key=",
+        // Nothing listens here, so road times are estimated.
+        "routing.osrm-base-url=http://127.0.0.1:1",
         "landmarks.duplicate-verifier.api-key=",
         "spring.datasource.hikari.data-source-properties.prepareThreshold=0"
 })
@@ -2080,5 +2082,30 @@ class PostgresMigrationIntegrationTest {
                 "SELECT COUNT(*) FROM user_favorites WHERE user_id = ?", Integer.class, userId));
         assertEquals(0, jdbc.queryForObject(
                 "SELECT COUNT(*) FROM user_price_alerts WHERE user_id = ?", Integer.class, userId));
+    }
+
+    @Test
+    void plansAnItineraryFromSavedPreferencesWithoutAnyAiKey() throws Exception {
+        jdbc.update("""
+                INSERT INTO travel_preferences
+                    (user_id, budget_level, travel_pace, trip_duration_days, travelers,
+                     interests, preferred_destination)
+                VALUES (?, 'budget', 'relaxed', 1, 1, 'history,culture', 'Misrata')
+                """, userId);
+
+        JsonNode saved = postJson("/api/itineraries/plan", Map.of(), 200);
+        assertEquals("Misrata", saved.path("city").asText());
+        assertEquals("estimated", saved.path("travel_source").asText());
+        assertEquals(3, saved.path("days").path(0).path("stops").size());
+        assertEquals("saved",
+                saved.path("preferences").path("sources").path("pace").asText());
+
+        JsonNode asked = postJson("/api/itineraries/plan", Map.of(
+                "city", "مصراتة", "pace", "packed", "interests", java.util.List.of("beaches")), 200);
+        assertTrue(asked.path("days").path(0).path("stops").size() > 3);
+        assertEquals("request",
+                asked.path("preferences").path("sources").path("pace").asText());
+
+        postJson("/api/itineraries/plan", Map.of("city", "Misrata", "pace", "fast"), 422);
     }
 }

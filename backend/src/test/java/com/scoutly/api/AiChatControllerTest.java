@@ -367,4 +367,48 @@ class AiChatControllerTest {
                         sql.contains("INSERT INTO ai_chat_messages") && !sql.contains("payload")),
                 eq(42L), eq("old"), eq("Visa please"), eq(42L), eq("old"), eq("Visa request"));
     }
+
+    @Test
+    void sendsAPlannedItineraryAsItsOwnEventAndStoresIt() throws Exception {
+        ItineraryService itineraries = mock(ItineraryService.class);
+        when(itineraries.plan(any())).thenReturn(Map.of(
+                "type", "itinerary", "status", "ok", "city", "Misrata", "city_ar", "مصراتة",
+                "days", List.of(), "totals", Map.of(), "warnings", List.of(),
+                "preferences", Map.of()));
+        ZenTravelTools tools = new ZenTravelTools(
+                mock(PartnerController.class), mock(ApiController.class), jdbc,
+                (org.springframework.transaction.support.TransactionTemplate) null,
+                (java.math.BigDecimal) null, itineraries);
+        AiChatController withTools = new AiChatController(jdbc, gemini, tools, transactionManager);
+        when(jdbc.queryForList(anyString(), eq(42L), eq("plan"), eq(10))).thenReturn(List.of());
+        when(jdbc.queryForList(anyString(), eq(42L))).thenReturn(List.of());
+        when(jdbc.queryForObject(org.mockito.ArgumentMatchers.contains("information_schema"),
+                eq(Boolean.class))).thenReturn(true);
+        doAnswer(invocation -> {
+            GoogleGeminiChatService.ToolHandler handler = invocation.getArgument(4);
+            handler.call("plan_itinerary", new com.fasterxml.jackson.databind.ObjectMapper()
+                    .readTree("{\"city\":\"Misrata\"}"));
+            ((java.util.function.Consumer<String>) invocation.getArgument(3)).accept("Your day");
+            return null;
+        }).when(gemini).streamReply(anyList(), eq("en"), anyString(), any(), any());
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setAttribute("authUserId", 42L);
+
+        ResponseEntity<?> response = withTools.chat(Map.of(
+                "message", "Plan a day near me", "session_id", "plan", "request_id", "plan-1",
+                "language", "en", "location_requested", true, "current_location",
+                Map.of("latitude", 32.4, "longitude", 15.05)), request);
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        ((StreamingResponseBody) response.getBody()).writeTo(output);
+        String stream = output.toString(StandardCharsets.UTF_8);
+
+        assertTrue(stream.contains("event: itinerary"), stream);
+        assertTrue(!stream.contains("event: package"));
+        verify(itineraries).prepare(eq(42L), org.mockito.ArgumentMatchers.argThat(
+                input -> Double.valueOf(32.4).equals(input.get("start_latitude"))));
+        verify(jdbc).update(org.mockito.ArgumentMatchers.contains("payload"),
+                eq(42L), eq("plan"), eq("Plan a day near me"), eq(42L), eq("plan"),
+                eq("Your day"), org.mockito.ArgumentMatchers.argThat(
+                        (String payload) -> payload.startsWith("{\"itinerary\":{")));
+    }
 }
