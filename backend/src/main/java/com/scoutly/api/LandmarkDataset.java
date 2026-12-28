@@ -99,13 +99,20 @@ public class LandmarkDataset {
             Double south, Double west, Double north, Double east) {}
 
     private final List<Entry> entries;
+    /** Names of places the owner confirmed are closed, so no plan sends anyone there. */
+    private final Set<String> closed;
 
     public LandmarkDataset() {
-        this(readEntries());
+        JsonNode file = readFile();
+        this.entries = readEntries(file);
+        this.closed = new HashSet<>();
+        file.path("closed").forEach(place -> place.path("names").forEach(
+                name -> closed.add(LibyanPlaces.key(name.asText()))));
     }
 
     private LandmarkDataset(List<Entry> entries) {
         this.entries = entries;
+        this.closed = Set.of();
     }
 
     static LandmarkDataset empty() {
@@ -157,6 +164,41 @@ public class LandmarkDataset {
         result.stream().filter(LandmarkDataset::hasPhoto).forEach(ordered::add);
         result.stream().filter(place -> !hasPhoto(place)).forEach(ordered::add);
         return ordered;
+    }
+
+    /** The landmarks within {@code radiusMeters} of a point, for the itinerary planner. */
+    List<ItineraryPlannerService.Place> locatedNear(
+            double latitude, double longitude, int radiusMeters) {
+        return entries.stream()
+                .filter(entry -> "site".equals(entry.precision()) && entry.latitude() != null
+                        && metersTo(entry, latitude, longitude) <= radiusMeters)
+                .map(entry -> new ItineraryPlannerService.Place(
+                        "guide-" + entry.id(), entry.name(), entry.nameAr(),
+                        entry.latitude(), entry.longitude(), entry.category(),
+                        entry.photos().isEmpty() ? null : entry.photos().getFirst().url(),
+                        entry.sources(), entry.openingHours(), null, entry.visitMinutes(),
+                        entry.entryFee(), entry.keys()))
+                .toList();
+    }
+
+    /** Landmarks of the city, or near the point, that have only a rough position or none. */
+    List<ItineraryPlannerService.Unlocated> unlocatedNear(
+            String city, double latitude, double longitude, int radiusMeters) {
+        String key = LibyanPlaces.key(city);
+        return entries.stream()
+                .filter(entry -> !"site".equals(entry.precision()) || entry.latitude() == null)
+                .filter(entry -> key.equals(LibyanPlaces.key(entry.city()))
+                        || entry.latitude() != null
+                                && metersTo(entry, latitude, longitude) <= radiusMeters)
+                .map(entry -> new ItineraryPlannerService.Unlocated(
+                        "guide-" + entry.id(), entry.name(), entry.nameAr()))
+                .toList();
+    }
+
+    /** Whether a stored provider landmark is one of the bundled ones, or is closed. */
+    boolean coversOrCloses(Map<String, Object> place) {
+        return entryFor(place) != null || closed.contains(
+                LibyanPlaces.key(Objects.toString(place.get("name"), "")));
     }
 
     /** The landmark with exactly this name in Arabic or English. */
@@ -442,35 +484,39 @@ public class LandmarkDataset {
 
     // Loading -----------------------------------------------------------------
 
-    private static List<Entry> readEntries() {
+    private static JsonNode readFile() {
         try (InputStream input = LandmarkDataset.class.getResourceAsStream(RESOURCE)) {
             if (input == null) throw new IllegalStateException(RESOURCE + " is missing");
-            List<Entry> entries = new ArrayList<>();
-            for (JsonNode row : new ObjectMapper().readTree(input).get("landmarks")) {
-                Set<String> keys = new LinkedHashSet<>();
-                keys.add(LibyanPlaces.key(row.get("name").asText()));
-                keys.add(LibyanPlaces.key(row.get("name_ar").asText()));
-                row.get("aliases").forEach(alias -> keys.add(LibyanPlaces.key(alias.asText())));
-                List<Photo> photos = new ArrayList<>();
-                row.get("photos").forEach(photo -> photos.add(new Photo(
-                        text(photo, "url"), text(photo, "author"), text(photo, "license"),
-                        text(photo, "license_url"), text(photo, "source_url"))));
-                entries.add(new Entry(
-                        text(row, "id"), text(row, "name"), text(row, "name_ar"),
-                        text(row, "city"), text(row, "city_ar"),
-                        coordinate(row, "latitude"), coordinate(row, "longitude"),
-                        text(row, "precision"), text(row, "category"),
-                        text(row, "description"), text(row, "description_ar"),
-                        Set.copyOf(keys), keys.stream().map(LandmarkDataset::words).toList(),
-                        List.copyOf(photos), sources(row), text(row, "verified_at"),
-                        openingHours(row.get("opening_hours")),
-                        row.hasNonNull("visit_minutes") ? row.get("visit_minutes").asInt() : null,
-                        row.hasNonNull("entry_fee") ? row.get("entry_fee").decimalValue() : null));
-            }
-            return List.copyOf(entries);
+            return new ObjectMapper().readTree(input);
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }
+    }
+
+    private static List<Entry> readEntries(JsonNode file) {
+        List<Entry> entries = new ArrayList<>();
+        for (JsonNode row : file.get("landmarks")) {
+            Set<String> keys = new LinkedHashSet<>();
+            keys.add(LibyanPlaces.key(row.get("name").asText()));
+            keys.add(LibyanPlaces.key(row.get("name_ar").asText()));
+            row.get("aliases").forEach(alias -> keys.add(LibyanPlaces.key(alias.asText())));
+            List<Photo> photos = new ArrayList<>();
+            row.get("photos").forEach(photo -> photos.add(new Photo(
+                    text(photo, "url"), text(photo, "author"), text(photo, "license"),
+                    text(photo, "license_url"), text(photo, "source_url"))));
+            entries.add(new Entry(
+                    text(row, "id"), text(row, "name"), text(row, "name_ar"),
+                    text(row, "city"), text(row, "city_ar"),
+                    coordinate(row, "latitude"), coordinate(row, "longitude"),
+                    text(row, "precision"), text(row, "category"),
+                    text(row, "description"), text(row, "description_ar"),
+                    Set.copyOf(keys), keys.stream().map(LandmarkDataset::words).toList(),
+                    List.copyOf(photos), sources(row), text(row, "verified_at"),
+                    openingHours(row.get("opening_hours")),
+                    row.hasNonNull("visit_minutes") ? row.get("visit_minutes").asInt() : null,
+                    row.hasNonNull("entry_fee") ? row.get("entry_fee").decimalValue() : null));
+        }
+        return List.copyOf(entries);
     }
 
     private static List<String> sources(JsonNode row) {
