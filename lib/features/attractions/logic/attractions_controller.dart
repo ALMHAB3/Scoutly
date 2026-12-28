@@ -149,6 +149,7 @@ class AttractionsController extends ChangeNotifier {
     'cultural',
     'architecture',
     'landmark',
+    'market',
     'museum',
     'park',
     'beach',
@@ -497,7 +498,10 @@ class AttractionsController extends ChangeNotifier {
         ? List.of(_all)
         : _all
             .where((attraction) =>
-                attraction.category.toLowerCase() == selectedCategory)
+                attraction.category.toLowerCase() == selectedCategory ||
+                // Markets have no filter of their own.
+                selectedCategory == 'landmark' &&
+                    attraction.category.toLowerCase() == 'market')
             .toList();
   }
 

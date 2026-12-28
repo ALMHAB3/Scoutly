@@ -48,7 +48,7 @@ class LandmarkDatasetTest {
         for (Map<String, Object> place : all) {
             assertTrue(LibyaScope.containsPlace(place), place.get("id") + " is outside Libya");
             assertTrue(ids.add(place.get("id")));
-            assertTrue(Set.of("historical", "natural", "architecture", "landmark", "beach")
+            assertTrue(Set.of("historical", "natural", "architecture", "landmark", "beach", "market")
                     .contains(place.get("category")));
             if (place.get("image_url") == null) {
                 // Only a landmark with a checked record may go without a photo.

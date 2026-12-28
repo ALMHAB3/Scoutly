@@ -2383,6 +2383,7 @@ class ApiService {
         'cultural',
         'architecture',
         'landmark',
+        'market',
         'museum',
         'park',
         'beach',

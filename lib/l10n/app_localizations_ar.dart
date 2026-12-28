@@ -2286,6 +2286,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get attractionCatArchitecture => 'معمارية';
 
   @override
+  String get attractionCatMarket => 'أسواق';
+
+  @override
   String get attractionCatCafe => 'مقاهي';
 
   @override

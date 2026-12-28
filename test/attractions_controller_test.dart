@@ -60,6 +60,27 @@ void main() {
     controller.dispose();
   });
 
+  test('markets are listed and stay under the landmarks filter', () async {
+    SharedPreferences.setMockInitialValues({});
+    final controller = AttractionsController(
+      searchAttractions: ({
+        required String city,
+        String? country,
+        String? language,
+      }) async =>
+          [
+        _place(id: 'souq', category: 'market'),
+        _place(id: 'mosque', category: 'architecture'),
+      ],
+    );
+
+    await controller.load(city: 'Misrata', country: 'ly');
+    expect(controller.results, hasLength(2));
+    controller.setCategory('landmark');
+    expect(controller.results.map((place) => place.id), ['souq']);
+    controller.dispose();
+  });
+
   test('search reports a place that Geoapify could not resolve', () async {
     final controller = AttractionsController(
       searchSuggestions: (query, {language}) async => const [],

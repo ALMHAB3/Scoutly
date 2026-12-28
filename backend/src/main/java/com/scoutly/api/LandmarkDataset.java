@@ -65,6 +65,7 @@ public class LandmarkDataset {
             "natural", 90,
             "architecture", 30,
             "landmark", 30,
+            "market", 45,
             "beach", 120);
     private static final int OTHER_VISIT_MINUTES = 45;
 
@@ -240,6 +241,64 @@ public class LandmarkDataset {
                 }).toList();
     }
 
+    /**
+     * What is known about the landmarks that a text or a city names, exact
+     * names first. A missing fact is null.
+     */
+    List<Fact> facts(String query, String city, int limit) {
+        String key = LibyanPlaces.key(query);
+        LibyanPlaces.Place known = LibyanPlaces.resolve(city);
+        String cityKey = LibyanPlaces.key(known == null ? city : known.city());
+        if (key.isEmpty() && cityKey.isEmpty()) return List.of();
+        return entries.stream()
+                .filter(entry -> cityKey.isEmpty()
+                        || cityKey.equals(LibyanPlaces.key(entry.city())))
+                .filter(entry -> key.isEmpty() || key.length() > 1 && (nameContains(entry, key)
+                        || entry.keys().stream().anyMatch(name ->
+                                (" " + key + " ").contains(" " + name + " "))))
+                .sorted(java.util.Comparator.comparing(entry -> !entry.keys().contains(key)))
+                .limit(limit)
+                .map(entry -> new Fact(entry.name(), entry.nameAr(),
+                        entry.city().isEmpty() ? LibyaScope.COUNTRY_NAME
+                                : entry.city() + ", " + LibyaScope.COUNTRY_NAME,
+                        entry.category(), entry.description(), hoursText(entry.openingHours()),
+                        entry.entryFee(), entry.sources(), entry.keys()))
+                .toList();
+    }
+
+    record Fact(
+            String name, String nameAr, String location, String category, String description,
+            String openingHours, BigDecimal entryFee, List<String> sources, Set<String> keys) {}
+
+    /** Such as "Friday: until 13:00 (opening time unknown); closed on other days". */
+    private static String hoursText(OpeningHours hours) {
+        if (hours == null) return null;
+        Set<Hours> different = new HashSet<>(hours.days().values());
+        if (hours.days().size() == 7 && different.size() == 1) {
+            return "Every day: " + hoursText(different.iterator().next());
+        }
+        StringBuilder text = new StringBuilder();
+        for (DayOfWeek day : DayOfWeek.values()) {
+            Hours today = hours.days().get(day);
+            if (today == null) continue;
+            text.append(day.getDisplayName(java.time.format.TextStyle.FULL, Locale.ENGLISH))
+                    .append(": ").append(hoursText(today)).append("; ");
+        }
+        return hours.days().size() == 7 ? text.substring(0, text.length() - 2)
+                : text + "closed on other days";
+    }
+
+    private static String hoursText(Hours hours) {
+        String closes = LocalTime.MAX.equals(hours.closes()) ? "24:00"
+                : hours.closes() == null ? null : hours.closes().toString();
+        if (hours.opens() == null) {
+            return closes == null ? "open, times unknown"
+                    : "until " + closes + " (opening time unknown)";
+        }
+        return closes == null ? "from " + hours.opens() + " (closing time unknown)"
+                : hours.opens() + "-" + closes;
+    }
+
     /** Every accepted name of the landmark with this name, or none. */
     Set<String> namesOf(String text) {
         LibyanPlaces.Place place = named(text);
@@ -366,7 +425,9 @@ public class LandmarkDataset {
     }
 
     private static boolean categoryMatches(String wanted, String actual) {
-        return wanted == null || wanted.isBlank() || wanted.equalsIgnoreCase(actual);
+        // The app has no filter of its own for markets: they stay among the landmarks.
+        return wanted == null || wanted.isBlank() || wanted.equalsIgnoreCase(actual)
+                || "landmark".equalsIgnoreCase(wanted) && "market".equals(actual);
     }
 
     private static double metersTo(Entry entry, double latitude, double longitude) {
