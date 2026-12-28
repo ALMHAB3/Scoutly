@@ -41,10 +41,11 @@ public class ItineraryPlannerService {
             "history", Map.of("historical", 1.0, "museum", 0.9, "architecture", 0.6,
                     "landmark", 0.3),
             "culture", Map.of("architecture", 1.0, "museum", 1.0, "historical", 0.8,
-                    "landmark", 0.5),
+                    "landmark", 0.5, "market", 0.5),
             "nature", Map.of("natural", 1.0, "beach", 0.6, "park", 0.5),
             "beaches", Map.of("beach", 1.0, "natural", 0.3),
-            "adventure", Map.of("natural", 0.8, "beach", 0.4));
+            "adventure", Map.of("natural", 0.8, "beach", 0.4),
+            "shopping", Map.of("market", 1.0));
 
     static final Map<String, Integer> STOPS_PER_DAY =
             Map.of("relaxed", 3, "balanced", 4, "packed", 6);
@@ -103,6 +104,14 @@ public class ItineraryPlannerService {
 
     private record Dropped(Place place, String code) {}
 
+    private record PlannedDay(int day, Schedule schedule, boolean reordered) {}
+
+    private record Trip(List<PlannedDay> days, List<Dropped> dropped) {
+        int stops() {
+            return days.stream().mapToInt(day -> day.schedule().stops().size()).sum();
+        }
+    }
+
     // Planning ----------------------------------------------------------------
 
     public Map<String, Object> plan(
@@ -122,7 +131,10 @@ public class ItineraryPlannerService {
         int perDay = STOPS_PER_DAY.get(request.pace());
         List<Scored> rated = open.stream()
                 .map(place -> rate(place, request, requested.contains(place.id()))).toList();
-        List<Scored> selected = select(rated, perDay * request.days());
+        // A place that matches none of the given interests never fills a day.
+        List<Scored> suitable = rated.stream().filter(stop -> request.interests().isEmpty()
+                || stop.interest() > 0 || stop.requested()).toList();
+        List<Scored> selected = select(suitable, perDay * request.days());
 
         List<double[]> points = new ArrayList<>();
         points.add(new double[] {request.startLatitude(), request.startLongitude()});
@@ -131,36 +143,34 @@ public class ItineraryPlannerService {
         RoadRouteService.TravelTable travel = selected.isEmpty() ? null
                 : travelTimes.between(points);
 
+        Trip trip = travel == null ? new Trip(List.of(), List.of())
+                : shortestTrip(selected, travel, request, perDay);
+        dropped.addAll(trip.dropped());
         List<Map<String, Object>> days = new ArrayList<>();
         List<Scored> scheduled = new ArrayList<>();
         Set<String> unknownHours = new LinkedHashSet<>();
         Set<String> unknownOpening = new LinkedHashSet<>();
         Set<String> dayDependent = new LinkedHashSet<>();
-        if (travel != null) {
-            List<List<Integer>> groups = group(
-                    selected, travel, request, perDay, dropped);
-            for (int day = 0; day < groups.size(); day++) {
-                LocalDate date = date(request, day);
-                List<Integer> group = new ArrayList<>(groups.get(day));
-                Schedule schedule = fit(group, selected, travel, request, date, dropped);
-                if (schedule.stops().isEmpty()) continue;
-                boolean reordered = !indexes(schedule).equals(
-                        shortestOrder(group, travel.seconds()));
-                days.add(dayView(day, date, schedule, travel, request, reordered));
-                for (Timed stop : schedule.stops()) {
-                    scheduled.add(stop.stop());
-                    switch (stop.hoursStatus()) {
-                        case "unknown" -> unknownHours.add(stop.stop().place().id());
-                        case "opening_unknown" -> unknownOpening.add(stop.stop().place().id());
-                        case "depends_on_day" -> dayDependent.add(stop.stop().place().id());
-                        default -> { }
-                    }
+        for (PlannedDay day : trip.days()) {
+            days.add(dayView(day.day(), date(request, day.day()), day.schedule(), travel,
+                    request, day.reordered()));
+            for (Timed stop : day.schedule().stops()) {
+                scheduled.add(stop.stop());
+                switch (stop.hoursStatus()) {
+                    case "unknown" -> unknownHours.add(stop.stop().place().id());
+                    case "opening_unknown" -> unknownOpening.add(stop.stop().place().id());
+                    case "depends_on_day" -> dayDependent.add(stop.stop().place().id());
+                    default -> { }
                 }
             }
         }
+        long matching = request.interests().isEmpty() ? rated.size()
+                : rated.stream().filter(stop -> stop.interest() > 0).count();
+        List<String> noData = interestsWithoutData(request, places);
 
         addWarnings(warnings, request, open, selected, scheduled, travel, perDay,
-                unknownHours, unknownOpening, dayDependent, unlocated, dropped);
+                unknownHours, unknownOpening, dayDependent, unlocated, dropped,
+                matching, days.size(), noData);
 
         Map<String, Object> plan = new LinkedHashMap<>();
         plan.put("type", "itinerary");
@@ -169,7 +179,7 @@ public class ItineraryPlannerService {
         plan.put("city", request.city());
         plan.put("city_ar", request.cityAr());
         plan.put("start", start(request));
-        plan.put("preferences", preferences(request));
+        plan.put("preferences", preferences(request, noData));
         plan.put("travel_source", travel == null ? null : travel.source());
         plan.put("days", days);
         plan.put("totals", tripTotals(days, scheduled));
@@ -200,6 +210,14 @@ public class ItineraryPlannerService {
     }
 
     // Score -------------------------------------------------------------------
+
+    /** The interests that no located place here answers at all. */
+    private static List<String> interestsWithoutData(Request request, List<Place> places) {
+        return request.interests().stream().filter(interest -> {
+            Map<String, Double> categories = INTEREST_CATEGORIES.getOrDefault(interest, Map.of());
+            return places.stream().noneMatch(place -> categories.containsKey(place.category()));
+        }).toList();
+    }
 
     private static Scored rate(Place place, Request request, boolean requested) {
         double interest = 0;
@@ -254,16 +272,46 @@ public class ItineraryPlannerService {
 
     // Days --------------------------------------------------------------------
 
+    /** The fewest days that fit as many of the stops as the whole trip would. */
+    private static Trip shortestTrip(
+            List<Scored> stops, RoadRouteService.TravelTable travel, Request request,
+            int perDay) {
+        Trip best = null;
+        for (int count = (stops.size() + perDay - 1) / perDay; count <= request.days(); count++) {
+            Trip trip = trip(stops, travel, request, perDay, count);
+            if (best == null || trip.stops() > best.stops()) best = trip;
+            if (best.stops() == stops.size()) break;
+        }
+        return best;
+    }
+
+    private static Trip trip(
+            List<Scored> stops, RoadRouteService.TravelTable travel, Request request,
+            int perDay, int count) {
+        List<Dropped> dropped = new ArrayList<>();
+        List<PlannedDay> days = new ArrayList<>();
+        List<List<Integer>> groups = group(stops, travel, request, perDay, count, dropped);
+        for (int day = 0; day < groups.size(); day++) {
+            List<Integer> group = new ArrayList<>(groups.get(day));
+            Schedule schedule = fit(
+                    group, stops, travel, request, date(request, day), dropped);
+            if (schedule.stops().isEmpty()) continue;
+            days.add(new PlannedDay(day, schedule,
+                    !indexes(schedule).equals(shortestOrder(group, travel.seconds()))));
+        }
+        return new Trip(days, dropped);
+    }
+
     /**
      * Splits the stops (numbered from 1, 0 is the start point) into days of
      * places that are near each other, on a day when they are open.
      */
     private static List<List<Integer>> group(
             List<Scored> stops, RoadRouteService.TravelTable travel, Request request,
-            int perDay, List<Dropped> dropped) {
-        int count = Math.min(request.days(), stops.size());
+            int perDay, int tripDays, List<Dropped> dropped) {
+        int count = Math.min(tripDays, stops.size());
         List<List<Integer>> days = new ArrayList<>();
-        for (int day = 0; day < request.days(); day++) days.add(new ArrayList<>());
+        for (int day = 0; day < tripDays; day++) days.add(new ArrayList<>());
         Set<Integer> left = new LinkedHashSet<>();
         for (int stop = 1; stop <= stops.size(); stop++) left.add(stop);
         double[][] seconds = travel.seconds();
@@ -833,7 +881,8 @@ public class ItineraryPlannerService {
         return start;
     }
 
-    private static Map<String, Object> preferences(Request request) {
+    private static Map<String, Object> preferences(
+            Request request, List<String> noData) {
         Map<String, Object> view = new LinkedHashMap<>();
         view.put("days", request.days());
         view.put("start_date",
@@ -846,7 +895,7 @@ public class ItineraryPlannerService {
         view.put("radius_km", request.radiusMeters() / 1000);
         view.put("interests", request.interests().stream().map(interest -> Map.of(
                 "name", interest,
-                "status", INTEREST_CATEGORIES.containsKey(interest) ? "used" : "no_data"))
+                "status", noData.contains(interest) ? "no_data" : "used"))
                 .toList());
         return view;
     }
@@ -856,16 +905,35 @@ public class ItineraryPlannerService {
             List<Scored> selected, List<Scored> scheduled,
             RoadRouteService.TravelTable travel, int perDay, Set<String> unknownHours,
             Set<String> unknownOpening, Set<String> dayDependent, List<Unlocated> unlocated,
-            List<Dropped> dropped) {
+            List<Dropped> dropped, long matching, int days, List<String> noData) {
         if (scheduled.isEmpty()) {
             boolean noLocation = open.isEmpty() && dropped.isEmpty() && !unlocated.isEmpty();
-            warnings.add(noLocation
+            boolean noMatch = matching == 0 && !open.isEmpty();
+            warnings.add(noMatch
+                    ? warning("NO_MATCHING_PLACES",
+                            "No landmark here matches your interests, so no plan was made. "
+                                    + "Try other interests or another city.",
+                            "لا يوجد هنا معلم يناسب اهتماماتك، فلم تُعد خطة. "
+                                    + "جرّب اهتمامات أخرى أو مدينة أخرى.")
+                    : noLocation
                     ? warning("NO_EXACT_LOCATIONS",
                             "Landmarks are known here, but none has an exact location, so no "
                                     + "timetable was made.",
                             "توجد معالم هنا، لكن مواقعها الدقيقة غير معروفة، فلم يُعد جدول.")
                     : warning("NO_PLACES", "No landmark could be scheduled for this request.",
                             "تعذرت جدولة أي معلم لهذا الطلب."));
+        } else if (!request.interests().isEmpty() && matching < perDay * request.days()
+                && scheduled.size() < perDay * request.days()
+                && (days < request.days() || scheduled.size() >= matching)) {
+            boolean fewerDays = days < request.days();
+            warnings.add(warning("INTEREST_PLACES_RAN_OUT",
+                    "Only " + matching + " places here match your interests, so the plan has "
+                            + (fewerDays ? days + " of " + request.days() + " days and " : "")
+                            + scheduled.size() + " stops. No unrelated places were added.",
+                    "الأماكن التي تناسب اهتماماتك هنا عددها " + matching + " فقط، لذلك "
+                            + (fewerDays ? "أيام الخطة " + days + " من " + request.days() + "، و" : "")
+                            + "عدد المحطات " + scheduled.size()
+                            + ". لم تُضف أماكن لا تناسبك."));
         } else if (scheduled.size() < perDay * request.days()) {
             warnings.add(warning("SHORTER_PLAN",
                     "The plan has " + scheduled.size() + " stops instead of up to "
@@ -906,13 +974,11 @@ public class ItineraryPlannerService {
                     "Visit times are estimates by type of place.",
                     "مدة الزيارة تقديرية حسب نوع المكان."));
         }
-        List<String> noData = request.interests().stream()
-                .filter(interest -> !INTEREST_CATEGORIES.containsKey(interest)).toList();
         if (!noData.isEmpty()) {
             warnings.add(warning("INTEREST_NO_DATA",
-                    "No landmark data yet for: " + String.join(", ", noData.stream()
+                    "No landmark with a known location here for: " + String.join(", ", noData.stream()
                             .map(name -> INTEREST_NAMES.get(name)[0]).toList()) + ".",
-                    "لا توجد بيانات معالم بعد لاهتمام: " + String.join("، ", noData.stream()
+                    "لا توجد هنا معالم معروفة الموقع لاهتمام: " + String.join("، ", noData.stream()
                             .map(name -> INTEREST_NAMES.get(name)[1]).toList()) + "."));
         }
         if (!selected.isEmpty()

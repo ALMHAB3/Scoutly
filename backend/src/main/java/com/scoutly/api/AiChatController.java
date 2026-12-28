@@ -471,10 +471,16 @@ public class AiChatController {
         Map<String, Object> profile = preferences.getFirst();
         return "budget level=" + text(profile.get("budget_level"))
                 + "; travel pace=" + text(profile.get("travel_pace"))
-                + "; preferred trip length=" + text(profile.get("trip_duration_days")) + " days"
+                + tripLength(profile.get("trip_duration_days"))
                 + "; travelers=" + text(profile.get("travelers"))
                 + "; interests=" + text(profile.get("interests"))
                 + "; preferred destination=" + text(profile.get("preferred_destination"));
+    }
+
+    /** Left out when it is the stored default, which the traveler may never have chosen. */
+    private static String tripLength(Object days) {
+        return days instanceof Number number && number.intValue() == ItineraryService.UNSTATED_DAYS
+                ? "" : "; preferred trip length=" + text(days) + " days";
     }
 
     private static String currentLocationContext(Map<String, Object> body) {
