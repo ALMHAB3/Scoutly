@@ -290,10 +290,9 @@ public class ItineraryService {
                             INTERESTS.stream().sorted().toList()));
                 }
             }
-            if (!list.isEmpty()) {
-                sources.put("interests", "request");
-                return list.stream().map(String::valueOf).distinct().toList();
-            }
+            // An empty list is a choice too: every kind of place.
+            sources.put("interests", "request");
+            return list.stream().map(String::valueOf).distinct().toList();
         }
         List<String> kept = java.util.Arrays.stream(text(saved, "interests").split(","))
                 .map(String::trim).filter(INTERESTS::contains).distinct().toList();

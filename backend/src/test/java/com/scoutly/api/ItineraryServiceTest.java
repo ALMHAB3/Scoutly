@@ -219,4 +219,14 @@ class ItineraryServiceTest {
         assertFalse(list(week.get("warnings")).stream()
                 .anyMatch(item -> "DAYS_NOT_STATED".equals(item.get("code"))));
     }
+
+    @Test
+    void anEmptyListOfInterestsMeansEveryKindOfPlaceAndNotTheSavedOnes() {
+        saved("balanced", "packed", 1, "beaches");
+        Map<String, Object> plan = plan(Map.of("days", 1, "interests", List.of()));
+        Map<?, ?> preferences = (Map<?, ?>) plan.get("preferences");
+        assertEquals(List.of(), preferences.get("interests"));
+        assertEquals("request", ((Map<?, ?>) preferences.get("sources")).get("interests"));
+        assertTrue(stopIds(plan).stream().anyMatch(id -> !id.toString().contains("beach")));
+    }
 }

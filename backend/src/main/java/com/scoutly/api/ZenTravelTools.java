@@ -185,6 +185,10 @@ public class ZenTravelTools {
                     new com.fasterxml.jackson.core.type.TypeReference<>() {});
             // Coordinates come from the device, never from the model.
             input.remove("start_latitude");
+            // The model may fill in an empty list that the user never asked for.
+            if (input.get("interests") instanceof List<?> none && none.isEmpty()) {
+                input.remove("interests");
+            }
             input.remove("start_longitude");
             if (location != null) {
                 input.put("start_latitude", location[0]);
