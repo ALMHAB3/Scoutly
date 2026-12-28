@@ -39,7 +39,7 @@ class LandmarkDatasetTest {
     }
 
     @Test
-    void everyBundledLandmarkIsInLibyaWithAPhotoItsCreditAndAShownCategory() {
+    void everyBundledLandmarkIsInLibyaWithAShownCategoryAndItsPhotoIsCredited() {
         List<Map<String, Object>> all = dataset.complete(List.of(), null, "", true);
 
         assertTrue(all.size() >= 70, "landmarks: " + all.size());
@@ -48,14 +48,65 @@ class LandmarkDatasetTest {
         for (Map<String, Object> place : all) {
             assertTrue(LibyaScope.containsPlace(place), place.get("id") + " is outside Libya");
             assertTrue(ids.add(place.get("id")));
+            assertTrue(Set.of("historical", "natural", "architecture", "landmark", "beach")
+                    .contains(place.get("category")));
+            if (place.get("image_url") == null) {
+                // Only a landmark with a checked record may go without a photo.
+                assertFalse(((List<?>) place.get("sources")).isEmpty(), place.get("id") + "");
+                assertNotNull(place.get("verified_at"));
+                assertNull(place.get("image_credit"));
+                continue;
+            }
             assertTrue(photos.add(place.get("image_url")));
             assertTrue(place.get("image_url").toString()
                     .startsWith("https://upload.wikimedia.org/"));
             assertNotNull(place.get("image_credit"));
             assertNotNull(place.get("image_source_url"));
-            assertTrue(Set.of("historical", "natural", "architecture", "landmark", "beach")
-                    .contains(place.get("category")));
         }
+    }
+
+    @Test
+    void misrataLandmarksHaveAnExactSourcedLocationAndNoTwoAreTheSameSpot() {
+        List<Map<String, Object>> misrata = dataset.complete(List.of(),
+                new LandmarkDataset.Area("Misrata", 32.3754, 15.0925, null, null, null, null),
+                "", true);
+
+        assertEquals(14, misrata.size());
+        for (Map<String, Object> place : misrata) {
+            assertNotNull(place.get("latitude"), place.get("id") + " has no exact location");
+            assertFalse(((List<?>) place.get("sources")).isEmpty());
+            assertTrue(place.get("source_attribution").toString().contains("OpenStreetMap"));
+            for (Map<String, Object> other : misrata) {
+                assertTrue(place == other || LibyanPlaces.meters(
+                        (Double) place.get("latitude"), (Double) place.get("longitude"),
+                        (Double) other.get("latitude"), (Double) other.get("longitude")) > 50,
+                        place.get("id") + " and " + other.get("id"));
+            }
+        }
+    }
+
+    @Test
+    void openingHoursKeepUnknownTimesAndClosedDays() throws Exception {
+        LandmarkDataset.OpeningHours hours = LandmarkDataset.openingHours(
+                new com.fasterxml.jackson.databind.ObjectMapper().readTree("""
+                        {"days":{"fri":{"opens":null,"closes":"13:00"},
+                                 "sat":{"opens":"00:00","closes":"24:00"}},
+                         "source":"https://example.com"}"""));
+
+        assertNull(hours.days().get(java.time.DayOfWeek.MONDAY));
+        assertNull(hours.days().get(java.time.DayOfWeek.FRIDAY).opens());
+        assertEquals(java.time.LocalTime.of(13, 0),
+                hours.days().get(java.time.DayOfWeek.FRIDAY).closes());
+        assertEquals(java.time.LocalTime.MAX,
+                hours.days().get(java.time.DayOfWeek.SATURDAY).closes());
+    }
+
+    @Test
+    void aVisitDurationIsEstimatedUnlessItHasASource() {
+        assertEquals(new LandmarkDataset.VisitDuration(120, true),
+                LandmarkDataset.visitDuration("beach", null));
+        assertEquals(new LandmarkDataset.VisitDuration(40, false),
+                LandmarkDataset.visitDuration("beach", 40));
     }
 
     @Test

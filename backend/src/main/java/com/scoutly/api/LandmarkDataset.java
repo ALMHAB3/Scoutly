@@ -5,10 +5,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.math.BigDecimal;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -21,7 +25,8 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 /**
- * Bundled Libyan landmarks with freely licensed Wikimedia Commons photos.
+ * Bundled Libyan landmarks with freely licensed Wikimedia Commons photos,
+ * where one exists.
  *
  * <p>They complete the landmark provider's answers: a provider landmark
  * without a photo takes one from here, landmarks the provider does not list
@@ -42,6 +47,33 @@ public class LandmarkDataset {
     private static final Set<String> CITY_WORDS = LibyanPlaces.CITIES.stream()
             .flatMap(city -> city.keys().stream()).collect(Collectors.toSet());
 
+    /** One weekday; {@code opens} is null when only the closing time is known. */
+    record Hours(LocalTime opens, LocalTime closes) {}
+
+    /** Days that are not listed are closed. */
+    record OpeningHours(Map<DayOfWeek, Hours> days, String source) {}
+
+    /** How long a visit takes, and whether that is only the category's default. */
+    record VisitDuration(int minutes, boolean estimated) {}
+
+    /**
+     * Our own estimates, used for a landmark without a sourced visit_minutes.
+     * They are always marked as estimated.
+     */
+    static final Map<String, Integer> DEFAULT_VISIT_MINUTES = Map.of(
+            "historical", 60,
+            "natural", 90,
+            "architecture", 30,
+            "landmark", 30,
+            "beach", 120);
+    private static final int OTHER_VISIT_MINUTES = 45;
+
+    static VisitDuration visitDuration(String category, Integer sourcedMinutes) {
+        return sourcedMinutes != null ? new VisitDuration(sourcedMinutes, false)
+                : new VisitDuration(DEFAULT_VISIT_MINUTES.getOrDefault(
+                        category, OTHER_VISIT_MINUTES), true);
+    }
+
     private record Photo(
             String url, String author, String license, String licenseUrl, String sourceUrl) {}
 
@@ -49,7 +81,9 @@ public class LandmarkDataset {
             String id, String name, String nameAr, String city, String cityAr,
             Double latitude, Double longitude, String precision, String category,
             String description, String descriptionAr, Set<String> keys,
-            List<Set<String>> words, List<Photo> photos) {
+            List<Set<String>> words, List<Photo> photos, List<String> sources,
+            String verifiedAt, OpeningHours openingHours, Integer visitMinutes,
+            BigDecimal entryFee) {
         boolean exactLocation() {
             return latitude != null && !"city".equals(precision);
         }
@@ -115,7 +149,8 @@ public class LandmarkDataset {
                 }
                 Photo photo = unusedPhoto(entry, shownPhotos);
                 // Its only photos are already shown for another landmark here.
-                if (photo != null) result.add(asPlace(entry, photo));
+                if (photo == null && !entry.photos().isEmpty()) continue;
+                result.add(asPlace(entry, photo));
             }
         }
         List<Map<String, Object>> ordered = new ArrayList<>();
@@ -335,10 +370,17 @@ public class LandmarkDataset {
         place.put("latitude", entry.exactLocation() ? entry.latitude() : null);
         place.put("longitude", entry.exactLocation() ? entry.longitude() : null);
         place.put("tags", List.of(entry.category()));
-        place.put("entry_fee", null);
+        place.put("entry_fee", entry.entryFee());
         place.put("source_provider", SOURCE);
-        place.put("source_attribution", "Wikimedia Commons · Wikipedia · Wikidata");
-        putPhoto(place, photo);
+        // OpenStreetMap's licence requires its credit.
+        place.put("source_attribution", entry.sources().stream()
+                .anyMatch(source -> source.startsWith("https://www.openstreetmap.org/"))
+                ? "© OpenStreetMap contributors (ODbL)"
+                : "Wikimedia Commons · Wikipedia · Wikidata");
+        place.put("sources", entry.sources());
+        place.put("verified_at", entry.verifiedAt());
+        if (photo == null) place.put("image_url", null);
+        else putPhoto(place, photo);
         return place;
     }
 
@@ -420,12 +462,38 @@ public class LandmarkDataset {
                         text(row, "precision"), text(row, "category"),
                         text(row, "description"), text(row, "description_ar"),
                         Set.copyOf(keys), keys.stream().map(LandmarkDataset::words).toList(),
-                        List.copyOf(photos)));
+                        List.copyOf(photos), sources(row), text(row, "verified_at"),
+                        openingHours(row.get("opening_hours")),
+                        row.hasNonNull("visit_minutes") ? row.get("visit_minutes").asInt() : null,
+                        row.hasNonNull("entry_fee") ? row.get("entry_fee").decimalValue() : null));
             }
             return List.copyOf(entries);
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }
+    }
+
+    private static List<String> sources(JsonNode row) {
+        List<String> sources = new ArrayList<>();
+        row.path("sources").forEach(source -> sources.add(source.asText()));
+        return List.copyOf(sources);
+    }
+
+    static OpeningHours openingHours(JsonNode node) {
+        if (node == null || node.isNull()) return null;
+        Map<DayOfWeek, Hours> days = new EnumMap<>(DayOfWeek.class);
+        for (DayOfWeek day : DayOfWeek.values()) {
+            JsonNode hours = node.path("days").get(
+                    day.name().substring(0, 3).toLowerCase(Locale.ROOT));
+            if (hours == null) continue;
+            days.put(day, new Hours(time(text(hours, "opens")), time(text(hours, "closes"))));
+        }
+        return new OpeningHours(Map.copyOf(days), text(node, "source"));
+    }
+
+    private static LocalTime time(String value) {
+        if (value == null) return null;
+        return "24:00".equals(value) ? LocalTime.MAX : LocalTime.parse(value);
     }
 
     private static String text(JsonNode row, String field) {
