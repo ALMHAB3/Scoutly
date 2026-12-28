@@ -138,6 +138,10 @@ class SecurityConfigIntegrationTest {
                         .contentType("application/json")
                         .content("{}"))
                 .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/itineraries/plan")
+                        .contentType("application/json")
+                        .content("{}"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
