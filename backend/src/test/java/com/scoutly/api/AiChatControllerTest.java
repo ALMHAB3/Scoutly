@@ -378,7 +378,7 @@ class AiChatControllerTest {
         ZenTravelTools tools = new ZenTravelTools(
                 mock(PartnerController.class), mock(ApiController.class), jdbc,
                 (org.springframework.transaction.support.TransactionTemplate) null,
-                (java.math.BigDecimal) null, itineraries);
+                (java.math.BigDecimal) null, itineraries, new LandmarkDataset());
         AiChatController withTools = new AiChatController(jdbc, gemini, tools, transactionManager);
         when(jdbc.queryForList(anyString(), eq(42L), eq("plan"), eq(10))).thenReturn(List.of());
         when(jdbc.queryForList(anyString(), eq(42L))).thenReturn(List.of());

@@ -51,6 +51,7 @@ public class ZenTravelTools {
     private final TransactionTemplate transaction;
     private final BigDecimal visaFee;
     private final ItineraryService itineraries;
+    private final LandmarkDataset landmarks;
 
     @Autowired
     public ZenTravelTools(
@@ -59,11 +60,12 @@ public class ZenTravelTools {
             JdbcTemplate jdbc,
             ObjectProvider<PlatformTransactionManager> transactionManagers,
             ItineraryService itineraries,
+            LandmarkDataset landmarks,
             @Value("${package.visa.libya.fee:}") String visaFee) {
         this(partners, bookings, jdbc,
                 transactionManagers.getIfAvailable() == null
                         ? null : new TransactionTemplate(transactionManagers.getIfAvailable()),
-                parseFee(visaFee), itineraries);
+                parseFee(visaFee), itineraries, landmarks);
     }
 
     ZenTravelTools(
@@ -72,7 +74,7 @@ public class ZenTravelTools {
             JdbcTemplate jdbc,
             TransactionTemplate transaction,
             BigDecimal visaFee) {
-        this(partners, bookings, jdbc, transaction, visaFee, null);
+        this(partners, bookings, jdbc, transaction, visaFee, null, new LandmarkDataset());
     }
 
     ZenTravelTools(
@@ -81,13 +83,15 @@ public class ZenTravelTools {
             JdbcTemplate jdbc,
             TransactionTemplate transaction,
             BigDecimal visaFee,
-            ItineraryService itineraries) {
+            ItineraryService itineraries,
+            LandmarkDataset landmarks) {
         this.partners = partners;
         this.bookings = bookings;
         this.jdbc = jdbc;
         this.transaction = transaction;
         this.visaFee = visaFee;
         this.itineraries = itineraries;
+        this.landmarks = landmarks;
     }
 
     static BigDecimal parseFee(String raw) {
@@ -248,7 +252,11 @@ public class ZenTravelTools {
             return view;
         }
 
-        /** Facts about curated Libyan attractions, straight from tourist_monuments. */
+        /**
+         * Facts about Libyan attractions from tourist_monuments and the bundled
+         * landmarks. A landmark in both is listed once, and one source fills in
+         * what the other does not know.
+         */
         private Map<String, Object> lookupAttractions(JsonNode args) {
             String query = text(args, "query");
             String city = text(args, "city");
@@ -271,19 +279,44 @@ public class ZenTravelTools {
                     ORDER BY sort_order, title
                     LIMIT 5
                     """, query, nameLike, nameLike, city, cityLike);
+            List<LandmarkDataset.Fact> facts =
+                    new ArrayList<>(landmarks.facts(query, city, MAX_RESULTS));
             List<Map<String, Object>> found = new ArrayList<>();
             for (Map<String, Object> row : rows) {
+                LandmarkDataset.Fact fact = facts.stream().filter(known ->
+                        known.keys().contains(LibyanPlaces.key(str(row.get("title"))))
+                                || known.keys().contains(LibyanPlaces.key(str(row.get("name_ar")))))
+                        .findFirst().orElse(null);
+                if (fact != null) facts.remove(fact);
                 Map<String, Object> view = new LinkedHashMap<>();
                 view.put("name", row.get("title"));
                 view.put("name_ar", row.get("name_ar"));
                 view.put("location", row.get("location"));
                 view.put("category", row.get("category"));
                 view.put("description", clip(String.valueOf(row.get("description")), 600));
-                view.put("opening_hours", blankToUnknown(row.get("working_hours")));
+                Object hours = blankToUnknown(row.get("working_hours"));
+                view.put("opening_hours", "unknown".equals(hours) && fact != null
+                        ? blankToUnknown(fact.openingHours()) : hours);
                 view.put("best_time_to_visit", blankToUnknown(row.get("best_time_to_visit")));
                 Object fee = row.get("entry_fee");
+                if (fee == null && fact != null) fee = fact.entryFee();
                 if (fee instanceof BigDecimal amount) knownAmounts.add(normalize(amount));
                 view.put("entry_fee", fee == null ? "unknown" : fee);
+                found.add(view);
+            }
+            for (LandmarkDataset.Fact fact : facts) {
+                if (found.size() >= MAX_RESULTS) break;
+                Map<String, Object> view = new LinkedHashMap<>();
+                view.put("name", fact.name());
+                view.put("name_ar", fact.nameAr());
+                view.put("location", fact.location());
+                view.put("category", fact.category());
+                view.put("description", blankToUnknown(fact.description()));
+                view.put("opening_hours", blankToUnknown(fact.openingHours()));
+                view.put("best_time_to_visit", "unknown");
+                if (fact.entryFee() != null) knownAmounts.add(normalize(fact.entryFee()));
+                view.put("entry_fee", blankToUnknown(fact.entryFee()));
+                view.put("sources", fact.sources());
                 found.add(view);
             }
             Map<String, Object> result = new LinkedHashMap<>();
@@ -757,7 +790,7 @@ public class ZenTravelTools {
                             "type", "object",
                             "properties", Map.ofEntries(
                                     Map.entry("city", property("string", "Libyan city, e.g. Misrata")),
-                                    Map.entry("days", property("integer", "Number of days, 1 to 7")),
+                                    Map.entry("days", property("integer", "Number of days, 1 to 7, only if the user stated it")),
                                     Map.entry("start_date", property("string", "First day, YYYY-MM-DD, only if the user gave a date")),
                                     Map.entry("day_start", property("string", "Daily start time HH:MM, 24-hour")),
                                     Map.entry("day_end", property("string", "Daily end time HH:MM, 24-hour")),
@@ -808,7 +841,7 @@ public class ZenTravelTools {
                             "required", List.of("pickup_location", "pickup_date", "dropoff_date"))),
             Map.of(
                     "name", "lookup_attractions",
-                    "description", "Look up curated Libyan attractions in Scoutly's catalog: "
+                    "description", "Look up Libyan attractions in Scoutly's catalog: "
                             + "description, opening hours, best time to visit and entry fee. "
                             + "Use it before stating any of these facts.",
                     "parameters", Map.of(
