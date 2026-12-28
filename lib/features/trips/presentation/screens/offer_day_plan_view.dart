@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -13,7 +12,7 @@ import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/offer_stop.dart';
 import '../../../../models/travel_package_model.dart';
-import '../../../../global_widgets/ui/road_route_layer.dart';
+import '../../../../global_widgets/ui/numbered_route_map.dart';
 
 /// Minutes from the first stop's start to the end of the last stop.
 int offerDayMinutes(List<OfferStop> stops) {
@@ -634,8 +633,16 @@ class _OfferRouteScreenState extends State<OfferRouteScreen> {
                                 style: TextStyle(color: context.uiMuted)),
                           ),
                         )
-                      : _RouteMap(
-                          stops: stops,
+                      : NumberedRouteMap(
+                          points: [
+                            for (final (i, s) in stops.indexed)
+                              if (s.hasLocation)
+                                RoutePoint(
+                                  number: i + 1,
+                                  name: s.displayName(lang),
+                                  position: LatLng(s.latitude!, s.longitude!),
+                                ),
+                          ],
                           showTiles: widget.showMapTiles,
                         ))
                   : ListView(
@@ -647,7 +654,7 @@ class _OfferRouteScreenState extends State<OfferRouteScreen> {
                             padding: const EdgeInsets.all(10),
                             child: Row(
                               children: [
-                                _NumberDot(i + 1),
+                                RouteNumberDot(i + 1),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
@@ -786,124 +793,4 @@ class _SummaryFact extends StatelessWidget {
           ),
         ],
       );
-}
-
-class _NumberDot extends StatelessWidget {
-  final int number;
-  const _NumberDot(this.number);
-
-  @override
-  Widget build(BuildContext context) => Container(
-        width: 26,
-        height: 26,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: AppColors.primary,
-          shape: BoxShape.circle,
-          border: Border.all(color: AppColors.white, width: 2),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.black.withValues(alpha: 0.2),
-              blurRadius: 4,
-            ),
-          ],
-        ),
-        child: Text(
-          '$number',
-          style: const TextStyle(
-            color: AppColors.white,
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      );
-}
-
-class _RouteMap extends StatelessWidget {
-  final List<OfferStop> stops;
-  final bool showTiles;
-  const _RouteMap({required this.stops, required this.showTiles});
-
-  @override
-  Widget build(BuildContext context) {
-    final lang = Localizations.localeOf(context).languageCode;
-    final numbered = [
-      for (final (i, s) in stops.indexed)
-        if (s.hasLocation) (i + 1, s, LatLng(s.latitude!, s.longitude!)),
-    ];
-    final points = [for (final n in numbered) n.$3];
-    return FlutterMap(
-      options: MapOptions(
-        initialCenter: points.first,
-        initialZoom: 13,
-        initialCameraFit: points.length > 1
-            ? CameraFit.coordinates(
-                coordinates: points,
-                // Room on the right for the name labels beside each pin.
-                padding: const EdgeInsets.fromLTRB(40, 50, 150, 50),
-                maxZoom: 16,
-              )
-            : null,
-      ),
-      children: [
-        if (showTiles)
-          TileLayer(
-            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-            userAgentPackageName: 'com.scoutly.app',
-          ),
-        if (points.length > 1)
-          RoadRouteLayer(
-            points: points,
-            strokeWidth: 4,
-            color: AppColors.primary,
-            borderStrokeWidth: 2,
-            borderColor: AppColors.white,
-          ),
-        MarkerLayer(
-          markers: [
-            for (final (n, stop, point) in numbered)
-              Marker(
-                point: point,
-                width: 150,
-                height: 30,
-                // The dot (26 px, at the left of the 150 px row) must be
-                // centered on the point: shift the row so its first 13 px sit
-                // left of the point. The row is always left-to-right (label
-                // after the dot) so this holds in Arabic too.
-                alignment: const Alignment(1 - 26 / 150, 0),
-                child: Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Row(
-                    children: [
-                      _NumberDot(n),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: context.uiSurface.withValues(alpha: 0.92),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            stop.displayName(lang),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: context.uiInk,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
 }

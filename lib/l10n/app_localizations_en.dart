@@ -4583,4 +4583,75 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reviewAnonymous => 'Scoutly traveler';
+
+  @override
+  String planSummary(int days, int stops, int minutes) {
+    return 'Days: $days · Stops: $stops · Driving: $minutes min';
+  }
+
+  @override
+  String get planShowMap => 'Show the route on the map';
+
+  @override
+  String get planHideMap => 'Hide the map';
+
+  @override
+  String get planStart => 'Start';
+
+  @override
+  String planTravel(int minutes, String km) {
+    return 'Drive: $minutes min · $km km';
+  }
+
+  @override
+  String planTravelEstimated(int minutes, String km) {
+    return 'Drive (estimated): $minutes min · $km km';
+  }
+
+  @override
+  String planWaits(String time) {
+    return 'Arrive at $time and wait until it opens';
+  }
+
+  @override
+  String planHoursListed(String hours) {
+    return 'Listed hours: $hours';
+  }
+
+  @override
+  String get planHoursChecked => 'Within its known opening hours';
+
+  @override
+  String get planHoursUnknown => 'Confirm the opening hours';
+
+  @override
+  String planEntryFee(String fee) {
+    return 'Entry fee: $fee';
+  }
+
+  @override
+  String get planWhy => 'Why this place?';
+
+  @override
+  String planLeftOut(int count) {
+    return 'Places left out ($count)';
+  }
+
+  @override
+  String get planScoreInterest => 'Your interests';
+
+  @override
+  String get planScoreProximity => 'Close to the start';
+
+  @override
+  String get planScoreQuality => 'Complete information';
+
+  @override
+  String get planScoreBudget => 'Your budget';
+
+  @override
+  String get planScoreVariety => 'Variety';
+
+  @override
+  String get planScoreNoData => 'No data';
 }

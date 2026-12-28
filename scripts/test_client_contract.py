@@ -95,6 +95,10 @@ class ClientApiContractTest(unittest.TestCase):
         # The chat stream's structured package event reaches the app.
         self.assertIn('writeEvent(output, "package", travelPackage)', chat_controller)
         self.assertIn("event == 'package'", API_CLIENT)
+        # So does the plan made by the itinerary planner.
+        self.assertIn('writeEvent(output, "itinerary", itinerary)', chat_controller)
+        self.assertIn("event == 'itinerary'", API_CLIENT)
+        self.assertIn('"/api/itineraries", "/api/itineraries/**"', SECURITY)
 
     def test_cors_uses_exact_configured_origins_without_wildcard_default(self):
         properties = (

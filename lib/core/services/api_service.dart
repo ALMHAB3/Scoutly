@@ -1142,6 +1142,7 @@ class ApiService {
     CancelToken? cancelToken,
     void Function(String delta)? onChunk,
     void Function(Map<String, dynamic> travelPackage)? onPackage,
+    void Function(Map<String, dynamic> plan)? onItinerary,
   }) async {
     return _request(() async {
       final res = await _dio.post<ResponseBody>(
@@ -1184,6 +1185,8 @@ class ApiService {
             onChunk?.call(delta);
           } else if (event == 'package') {
             onPackage?.call(payload);
+          } else if (event == 'itinerary') {
+            onItinerary?.call(payload);
           } else if (event == 'error' && payload['message'] is String) {
             streamError = payload['message'] as String;
           } else if (event == 'done') {

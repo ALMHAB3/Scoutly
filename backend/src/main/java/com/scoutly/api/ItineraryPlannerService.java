@@ -165,8 +165,7 @@ public class ItineraryPlannerService {
         Map<String, Object> plan = new LinkedHashMap<>();
         plan.put("type", "itinerary");
         plan.put("status", scheduled.isEmpty() ? "empty"
-                : scheduled.size() < perDay * request.days() || !dropped.isEmpty()
-                        ? "partial" : "ok");
+                : scheduled.size() < perDay * request.days() ? "partial" : "ok");
         plan.put("city", request.city());
         plan.put("city_ar", request.cityAr());
         plan.put("start", start(request));

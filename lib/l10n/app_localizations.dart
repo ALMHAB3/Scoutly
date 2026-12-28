@@ -8451,6 +8451,120 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'مسافر على Scoutly'**
   String get reviewAnonymous;
+
+  /// No description provided for @planSummary.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأيام: {days} · المحطات: {stops} · القيادة: {minutes} دقيقة'**
+  String planSummary(int days, int stops, int minutes);
+
+  /// No description provided for @planShowMap.
+  ///
+  /// In ar, this message translates to:
+  /// **'عرض المسار على الخريطة'**
+  String get planShowMap;
+
+  /// No description provided for @planHideMap.
+  ///
+  /// In ar, this message translates to:
+  /// **'إخفاء الخريطة'**
+  String get planHideMap;
+
+  /// No description provided for @planStart.
+  ///
+  /// In ar, this message translates to:
+  /// **'البداية'**
+  String get planStart;
+
+  /// No description provided for @planTravel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الطريق: {minutes} دقيقة · {km} كم'**
+  String planTravel(int minutes, String km);
+
+  /// No description provided for @planTravelEstimated.
+  ///
+  /// In ar, this message translates to:
+  /// **'الطريق (تقديري): {minutes} دقيقة · {km} كم'**
+  String planTravelEstimated(int minutes, String km);
+
+  /// No description provided for @planWaits.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوصول {time} والانتظار حتى يفتح'**
+  String planWaits(String time);
+
+  /// No description provided for @planHoursListed.
+  ///
+  /// In ar, this message translates to:
+  /// **'ساعات العمل المسجلة: {hours}'**
+  String planHoursListed(String hours);
+
+  /// No description provided for @planHoursChecked.
+  ///
+  /// In ar, this message translates to:
+  /// **'ضمن ساعات العمل المعروفة'**
+  String get planHoursChecked;
+
+  /// No description provided for @planHoursUnknown.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكد من ساعات العمل'**
+  String get planHoursUnknown;
+
+  /// No description provided for @planEntryFee.
+  ///
+  /// In ar, this message translates to:
+  /// **'رسوم الدخول: {fee}'**
+  String planEntryFee(String fee);
+
+  /// No description provided for @planWhy.
+  ///
+  /// In ar, this message translates to:
+  /// **'لماذا هذا المكان؟'**
+  String get planWhy;
+
+  /// No description provided for @planLeftOut.
+  ///
+  /// In ar, this message translates to:
+  /// **'أماكن لم تدخل الخطة ({count})'**
+  String planLeftOut(int count);
+
+  /// No description provided for @planScoreInterest.
+  ///
+  /// In ar, this message translates to:
+  /// **'اهتماماتك'**
+  String get planScoreInterest;
+
+  /// No description provided for @planScoreProximity.
+  ///
+  /// In ar, this message translates to:
+  /// **'القرب من البداية'**
+  String get planScoreProximity;
+
+  /// No description provided for @planScoreQuality.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتمال البيانات'**
+  String get planScoreQuality;
+
+  /// No description provided for @planScoreBudget.
+  ///
+  /// In ar, this message translates to:
+  /// **'ميزانيتك'**
+  String get planScoreBudget;
+
+  /// No description provided for @planScoreVariety.
+  ///
+  /// In ar, this message translates to:
+  /// **'التنوع'**
+  String get planScoreVariety;
+
+  /// No description provided for @planScoreNoData.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد بيانات'**
+  String get planScoreNoData;
 }
 
 class _AppLocalizationsDelegate

@@ -4546,4 +4546,75 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get reviewAnonymous => 'مسافر على Scoutly';
+
+  @override
+  String planSummary(int days, int stops, int minutes) {
+    return 'الأيام: $days · المحطات: $stops · القيادة: $minutes دقيقة';
+  }
+
+  @override
+  String get planShowMap => 'عرض المسار على الخريطة';
+
+  @override
+  String get planHideMap => 'إخفاء الخريطة';
+
+  @override
+  String get planStart => 'البداية';
+
+  @override
+  String planTravel(int minutes, String km) {
+    return 'الطريق: $minutes دقيقة · $km كم';
+  }
+
+  @override
+  String planTravelEstimated(int minutes, String km) {
+    return 'الطريق (تقديري): $minutes دقيقة · $km كم';
+  }
+
+  @override
+  String planWaits(String time) {
+    return 'الوصول $time والانتظار حتى يفتح';
+  }
+
+  @override
+  String planHoursListed(String hours) {
+    return 'ساعات العمل المسجلة: $hours';
+  }
+
+  @override
+  String get planHoursChecked => 'ضمن ساعات العمل المعروفة';
+
+  @override
+  String get planHoursUnknown => 'تأكد من ساعات العمل';
+
+  @override
+  String planEntryFee(String fee) {
+    return 'رسوم الدخول: $fee';
+  }
+
+  @override
+  String get planWhy => 'لماذا هذا المكان؟';
+
+  @override
+  String planLeftOut(int count) {
+    return 'أماكن لم تدخل الخطة ($count)';
+  }
+
+  @override
+  String get planScoreInterest => 'اهتماماتك';
+
+  @override
+  String get planScoreProximity => 'القرب من البداية';
+
+  @override
+  String get planScoreQuality => 'اكتمال البيانات';
+
+  @override
+  String get planScoreBudget => 'ميزانيتك';
+
+  @override
+  String get planScoreVariety => 'التنوع';
+
+  @override
+  String get planScoreNoData => 'لا توجد بيانات';
 }
