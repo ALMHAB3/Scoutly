@@ -43,6 +43,8 @@ class PostgresMigrationIntegrationTest {
     @Autowired LandmarkCatalogService landmarkCatalog;
     @Autowired ApiController apiController;
     @Autowired AppSettingsService appSettings;
+    @org.springframework.beans.factory.annotation.Value("${app.upload-dir:uploads}")
+    String uploadDirectory;
     private static final String REPLACED_KEY = PassportDataEncryptionServiceTest.newKey(3072);
     long userId;
     String token;
@@ -2451,6 +2453,116 @@ class PostgresMigrationIntegrationTest {
                 org.springframework.web.server.ResponseStatusException.class,
                 () -> replaced.fromParts((byte[]) moved.get("image_key_envelope"),
                         (byte[]) moved.get("image_nonce"), (byte[]) moved.get("image_ciphertext")));
+    }
+
+    private long visaApplication(String passport) throws Exception {
+        java.time.LocalDate arrival = java.time.LocalDate.now().plusDays(15);
+        return postJson("/api/visa/applications", Map.of(
+                "full_name", "Maria Rossi", "nationality", "Italy",
+                "date_of_birth", "1990-04-12", "passport_number", passport,
+                "passport_expiry", arrival.plusYears(2).toString(),
+                "email", "maria@example.com", "phone", "+39 333 123 4567",
+                "arrival_date", arrival.toString(), "stay_days", 10), 201)
+                .path("application").path("id").asLong();
+    }
+
+    private org.springframework.test.web.servlet.ResultActions approve(
+            String admin, long id, String name, String type, byte[] content) throws Exception {
+        return http.perform(multipart("/api/admin/visa-applications/" + id + "/approve")
+                .file(new org.springframework.mock.web.MockMultipartFile(
+                        "document", name, type, content))
+                .header("Authorization", "Bearer " + admin));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions document(
+            String bearer, String url) throws Exception {
+        return http.perform(get("/api" + url).header("Authorization", "Bearer " + bearer));
+    }
+
+    @Test
+    void theVisaApprovalDocumentIsSealedAndOnlyItsOwnerAndAdministratorsOpenIt() throws Exception {
+        byte[] pdf = "%PDF-1.7 approval of YA1234567".getBytes();
+        long id = visaApplication("YA1234567");
+        String admin = tokenFor("admin");
+        String ownUrl = "/visa/applications/" + id + "/document";
+        document(token, ownUrl).andExpect(status().isNotFound());
+        // The content decides, not the name or the type the browser claims.
+        approve(admin, id, "visa.pdf", "application/pdf", "<html>".getBytes())
+                .andExpect(status().isUnprocessableEntity());
+
+        JsonNode approved = json.readTree(approve(admin, id, "C:\\visas\\موافقة.pdf",
+                "application/pdf", pdf).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).path("application");
+        assertEquals("موافقة.pdf", approved.path("approval_document_name").asText());
+        String adminUrl = approved.path("approval_document_url").asText();
+        assertEquals("/admin/visa-applications/" + id + "/document", adminUrl);
+        assertEquals(ownUrl, ownVisa().path("approval_document_url").asText());
+
+        Map<String, Object> stored = jdbc.queryForMap(
+                "SELECT * FROM visa_applications WHERE id = ?", id);
+        assertNull(stored.get("approval_document_url"));
+        assertFalse(new String((byte[]) stored.get("sealed_document"),
+                java.nio.charset.StandardCharsets.ISO_8859_1).contains("YA1234567"));
+
+        for (var reader : Map.of(token, ownUrl, admin, adminUrl).entrySet()) {
+            document(reader.getKey(), reader.getValue()).andExpect(status().isOk())
+                    .andExpect(content().contentType("application/pdf"))
+                    .andExpect(header().string("Cache-Control", "no-store"))
+                    .andExpect(content().bytes(pdf));
+        }
+        String stranger = tokenFor("customer");
+        document(stranger, ownUrl).andExpect(status().isNotFound());
+        document(stranger, adminUrl).andExpect(status().isForbidden());
+        http.perform(get("/api" + ownUrl)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void aVisaDocumentIsMovedToTheCurrentKey() throws Exception {
+        byte[] pdf = "%PDF-1.7 x".getBytes();
+        long id = visaApplication("YA1234567");
+        String admin = tokenFor("admin");
+        approve(admin, id, "visa.pdf", "application/pdf", pdf).andExpect(status().isOk());
+        var replaced = new PassportDataEncryptionService(REPLACED_KEY, "")
+                .seal(userId, VisaController.DOCUMENT, pdf);
+        jdbc.update("UPDATE visa_applications SET sealed_document = ?, document_key_id = ?"
+                + " WHERE id = ?", replaced.data(), replaced.keyId(), id);
+        document(token, "/visa/applications/" + id + "/document")
+                .andExpect(status().isOk()).andExpect(content().bytes(pdf));
+        assertEquals(0, call(post("/api/admin/passport-data/reseal"), admin, null, 200)
+                .path("remaining").asInt());
+        assertEquals(jdbc.queryForObject("SELECT key_id FROM visa_applications WHERE id = ?",
+                        String.class, id),
+                jdbc.queryForObject("SELECT document_key_id FROM visa_applications WHERE id = ?",
+                        String.class, id));
+        document(token, "/visa/applications/" + id + "/document")
+                .andExpect(status().isOk()).andExpect(content().bytes(pdf));
+    }
+
+    /** Documents used to be files anyone with the address could open. */
+    @Test
+    void anEarlierVisaDocumentFileIsNoLongerPublic() throws Exception {
+        String name = UUID.randomUUID() + ".pdf";
+        java.nio.file.Path file = java.nio.file.Path.of(uploadDirectory, "visa-approvals", name);
+        java.nio.file.Files.createDirectories(file.getParent());
+        java.nio.file.Files.write(file, "%PDF-1.4 old".getBytes());
+        try {
+            long id = visaApplication("YA1234567");
+            jdbc.update("UPDATE visa_applications SET approval_document_url = ? WHERE id = ?",
+                    "/uploads/visa-approvals/" + name, id);
+            http.perform(get("/uploads/visa-approvals/" + name))
+                    .andExpect(status().isUnauthorized());
+            http.perform(get("/uploads/visa-approvals/" + name)
+                    .header("Authorization", "Bearer " + token)).andExpect(status().isForbidden());
+            document(token, ownVisa().path("approval_document_url").asText())
+                    .andExpect(status().isOk())
+                    .andExpect(content().bytes("%PDF-1.4 old".getBytes()));
+            jdbc.update("UPDATE visa_applications SET approval_document_url = ? WHERE id = ?",
+                    "/uploads/visa-approvals/../../secret", id);
+            document(token, "/visa/applications/" + id + "/document")
+                    .andExpect(status().isNotFound());
+        } finally {
+            java.nio.file.Files.deleteIfExists(file);
+        }
     }
 
     private JsonNode ownVisa() throws Exception {

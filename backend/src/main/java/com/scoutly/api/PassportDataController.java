@@ -44,6 +44,8 @@ public class PassportDataController {
     private static final String OUTDATED_PASSPORTS = " FROM %s"
             + " WHERE key_id IS NULL OR (key_id <> ? AND key_id = ANY(?))";
     private static final String TRIP_KEY = "details -> '" + SEALED_PASSENGERS + "' ->> 'key_id'";
+    private static final String OUTDATED_DOCUMENTS = " FROM visa_applications"
+            + " WHERE document_key_id <> ? AND document_key_id = ANY(?)";
     /** Travelers sealed before the seal named its key. */
     private static final String UNNAMED_PASSENGERS = "passengers_encrypted";
     private static final String OUTDATED_TRIPS = " FROM trips"
@@ -91,6 +93,13 @@ public class PassportDataController {
             resealed += resealPassports(table.getKey(), table.getValue(), current, known);
             remaining += count(OUTDATED_PASSPORTS.formatted(table.getKey()), current, known);
         }
+        if (jdbc.queryForObject("""
+                SELECT COUNT(*) FROM pg_attribute WHERE attname = 'sealed_document'
+                    AND attrelid = to_regclass('public.visa_applications') AND NOT attisdropped
+                """, Integer.class) > 0) {
+            resealed += resealDocuments(current, known);
+            remaining += count(OUTDATED_DOCUMENTS, current, known);
+        }
         if (Boolean.TRUE.equals(
                 CustomerRequestController.sealsPassports(jdbc, "user_passport_profiles"))) {
             resealed += resealProfiles(current, known);
@@ -123,6 +132,21 @@ public class PassportDataController {
             resealed++;
         }
         return resealed;
+    }
+
+    private int resealDocuments(String current, String[] known) {
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "SELECT id, user_id, document_key_id, sealed_document" + OUTDATED_DOCUMENTS
+                        + " ORDER BY id LIMIT " + RESEAL_BATCH + " FOR UPDATE", current, known);
+        for (Map<String, Object> row : rows) {
+            long owner = ((Number) row.get("user_id")).longValue();
+            Sealed sealed = encryption.seal(owner, VisaController.DOCUMENT, encryption.open(
+                    owner, VisaController.DOCUMENT, new Sealed((String) row.get("document_key_id"),
+                            (byte[]) row.get("sealed_document"))));
+            jdbc.update("UPDATE visa_applications SET sealed_document = ?, document_key_id = ?"
+                    + " WHERE id = ?", sealed.data(), sealed.keyId(), row.get("id"));
+        }
+        return rows.size();
     }
 
     private int resealProfiles(String current, String[] known) {

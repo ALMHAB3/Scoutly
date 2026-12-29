@@ -13,6 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataAccessException;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -36,7 +37,7 @@ import jakarta.servlet.http.HttpServletRequest;
  * Ministry's official approval document (or record a rejection). Approval
  * records the visa number, validity window, uploaded approval document, and
  * prepaid SIM (eSIM) activation code for calls and mobile internet in Libya.
- * Passports are stored sealed.
+ * Passports and approval documents are stored sealed.
  */
 @RestController
 @RequestMapping("/api")
@@ -44,9 +45,13 @@ public class VisaController {
     private static final Logger LOG = LoggerFactory.getLogger(VisaController.class);
     static final String MIGRATION_REQUIRED =
             "Visa storage migrations 20261130_visa_applications, 20261212_visa_ministry_workflow,"
-                    + " 20261215_visa_types, 20261215_visa_residence and"
-                    + " 20261229_visa_passport_encryption are required";
+                    + " 20261215_visa_types, 20261215_visa_residence,"
+                    + " 20261229_visa_passport_encryption and 20261229_visa_document_encryption"
+                    + " are required";
     static final String DETAILS = "visa-application";
+    private static final String OWN_DOCUMENTS = "/visa/applications";
+    private static final String ALL_DOCUMENTS = "/admin/visa-applications";
+    static final String DOCUMENT = "visa-approval-document";
     static final Set<String> PURPOSES = Set.of("tourism", "business", "family", "other");
     private static final Set<String> STATUSES =
             Set.of("pending", "submitted_to_ministry", "approved", "rejected");
@@ -64,8 +69,8 @@ public class VisaController {
             purpose, visa_type, referral_reference, status,
             ministry_reference, submitted_to_ministry_at,
             visa_number, valid_from, valid_until,
-            approval_document_url, approval_document_name,
-            esim_activation_code, esim_plan,
+            (sealed_document IS NOT NULL OR approval_document_url IS NOT NULL) AS has_document,
+            approval_document_name, esim_activation_code, esim_plan,
             review_note, reviewed_at, created_at
             """;
 
@@ -97,7 +102,14 @@ public class VisaController {
                 "SELECT " + COLUMNS + " FROM public.visa_applications"
                         + " WHERE user_id = ? ORDER BY created_at DESC, id DESC",
                 userId);
-        return Map.of("applications", payloads(rows));
+        return Map.of("applications", payloads(rows, OWN_DOCUMENTS));
+    }
+
+    @GetMapping("/visa/applications/{id}/document")
+    public ResponseEntity<byte[]> myDocument(@PathVariable long id, HttpServletRequest request) {
+        long userId = requireUserId(request);
+        requireTable();
+        return document(" WHERE id = ? AND user_id = ?", id, userId);
     }
 
     @PostMapping("/visa/applications")
@@ -182,7 +194,7 @@ public class VisaController {
                 residence, email, phone, arrival, stayDays, purpose, visaType,
                 referralReference);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(Map.of("application", payloads(List.of(row)).getFirst()));
+                .body(Map.of("application", payloads(List.of(row), OWN_DOCUMENTS).getFirst()));
     }
 
     // ── Administrator ────────────────────────────────────────────────────
@@ -201,7 +213,17 @@ public class VisaController {
                         + " ORDER BY (status IN ('pending', 'submitted_to_ministry')) DESC, created_at DESC LIMIT 200")
                 : jdbc.queryForList("SELECT " + COLUMNS + " FROM public.visa_applications"
                         + " WHERE status = ? ORDER BY created_at DESC LIMIT 200", filter);
-        return Map.of("applications", payloads(rows));
+        return Map.of("applications", payloads(rows, ALL_DOCUMENTS));
+    }
+
+    @GetMapping("/admin/visa-applications/{id}/document")
+    public ResponseEntity<byte[]> applicantDocument(
+            @PathVariable long id, HttpServletRequest request) {
+        long adminId = requireAdminId(request);
+        requireTable();
+        LOG.info("Passport access: admin {} opened the approval document of visa application {}",
+                adminId, id);
+        return document(" WHERE id = ?", id);
     }
 
     @PostMapping("/admin/visa-applications/{id}/submit-ministry")
@@ -234,7 +256,7 @@ public class VisaController {
                 ministryRef.isEmpty() ? null : ministryRef,
                 adminId,
                 id);
-        return Map.of("application", payloads(List.of(row)).getFirst());
+        return Map.of("application", payloads(List.of(row), ALL_DOCUMENTS).getFirst());
     }
 
     @PostMapping(value = "/admin/visa-applications/{id}/approve",
@@ -280,9 +302,9 @@ public class VisaController {
             throw invalid("ministry_reference must be 64 characters or fewer");
         }
 
-        VisaDocumentStorage.StoredDocument stored = documentStorage.store(document);
-        String docUrl = stored == null ? null : stored.url();
-        String docName = stored == null ? null : stored.originalName();
+        VisaDocumentStorage.Document approval = documentStorage.read(document);
+        PassportDataEncryptionService.Sealed sealed = approval == null ? null : encryption.seal(
+                ((Number) current.get("user_id")).longValue(), DOCUMENT, approval.content());
 
         Map<String, Object> row = jdbc.queryForMap("""
                 UPDATE public.visa_applications
@@ -292,8 +314,9 @@ public class VisaController {
                     valid_until = ?,
                     esim_activation_code = ?,
                     esim_plan = ?,
-                    approval_document_url = COALESCE(?, approval_document_url),
-                    approval_document_name = COALESCE(?, approval_document_name),
+                    sealed_document = ?,
+                    document_key_id = ?,
+                    approval_document_name = ?,
                     ministry_reference = COALESCE(?, ministry_reference),
                     review_note = NULL,
                     reviewed_by = ?,
@@ -307,12 +330,13 @@ public class VisaController {
                 validFrom.plusDays(stayDays),
                 "SIM-" + code(4) + "-" + code(4) + "-" + code(4) + "-" + code(4),
                 esimPlan,
-                docUrl,
-                docName,
+                sealed == null ? null : sealed.data(),
+                sealed == null ? null : sealed.keyId(),
+                approval == null ? null : approval.name(),
                 cleanedMinistryRef.isEmpty() ? null : cleanedMinistryRef,
                 adminId,
                 id);
-        return Map.of("application", payloads(List.of(row)).getFirst());
+        return Map.of("application", payloads(List.of(row), ALL_DOCUMENTS).getFirst());
     }
 
     @PostMapping("/admin/visa-applications/{id}/reject")
@@ -334,14 +358,36 @@ public class VisaController {
                 RETURNING
                 """ + COLUMNS,
                 note.isEmpty() ? null : note, adminId, id);
-        return Map.of("application", payloads(List.of(row)).getFirst());
+        return Map.of("application", payloads(List.of(row), ALL_DOCUMENTS).getFirst());
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────
 
+    private ResponseEntity<byte[]> document(String where, Object... args) {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                SELECT user_id, sealed_document, document_key_id, approval_document_url
+                FROM public.visa_applications""" + where, args);
+        byte[] content = null;
+        if (!rows.isEmpty()) {
+            Map<String, Object> row = rows.getFirst();
+            content = row.get("sealed_document") instanceof byte[] sealed
+                    ? encryption.open(((Number) row.get("user_id")).longValue(), DOCUMENT,
+                            new PassportDataEncryptionService.Sealed(
+                                    (String) row.get("document_key_id"), sealed))
+                    : documentStorage.earlierFile((String) row.get("approval_document_url"));
+        }
+        String type = content == null ? null : VisaDocumentStorage.contentType(content);
+        if (type == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Visa document not found");
+        }
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .contentType(MediaType.parseMediaType(type)).body(content);
+    }
+
     private Map<String, Object> openApplication(long id, boolean pendingOnly) {
         List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT id, status, arrival_date, stay_days FROM public.visa_applications"
+                "SELECT id, user_id, status, arrival_date, stay_days"
+                        + " FROM public.visa_applications"
                         + " WHERE id = ? FOR UPDATE", id);
         if (rows.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Visa application not found");
@@ -357,9 +403,17 @@ public class VisaController {
         return rows.getFirst();
     }
 
-    private List<Map<String, Object>> payloads(List<Map<String, Object>> rows) {
+    private List<Map<String, Object>> payloads(
+            List<Map<String, Object>> rows, String documentsPath) {
         return CustomerRequestController.readable(encryption, DETAILS, rows).stream()
-                .map(VisaController::payload).toList();
+                .map(row -> {
+                    Map<String, Object> payload = payload(row);
+                    // Relative to the API, which checks who asks for it.
+                    payload.put("approval_document_url",
+                            Boolean.TRUE.equals(row.get("has_document"))
+                                    ? documentsPath + "/" + payload.get("id") + "/document" : null);
+                    return payload;
+                }).toList();
     }
 
     static Map<String, Object> payload(Map<String, Object> row) {
@@ -367,7 +421,7 @@ public class VisaController {
         payload.put("id", row.get("id") instanceof Number n ? n.longValue() : row.get("id"));
         for (String key : List.of("reference", "full_name", "nationality", "residence", "passport_number",
                 "email", "phone", "purpose", "status", "ministry_reference", "visa_type", "referral_reference", "visa_number",
-                "approval_document_url", "approval_document_name",
+                "approval_document_name",
                 "esim_activation_code", "esim_plan", "review_note")) {
             Object value = row.get(key);
             payload.put(key, value == null ? null : value.toString());
@@ -395,10 +449,10 @@ public class VisaController {
         Boolean exists;
         try {
             exists = jdbc.queryForObject("""
-                    SELECT COUNT(*) = 4 FROM pg_attribute
+                    SELECT COUNT(*) = 5 FROM pg_attribute
                     WHERE attrelid = to_regclass('public.visa_applications') AND NOT attisdropped
                       AND attname IN ('sealed_details', 'approval_document_url', 'visa_type',
-                                      'residence')
+                                      'residence', 'sealed_document')
                     """, Boolean.class);
         } catch (DataAccessException exception) {
             LOG.warn("Could not check visa migration status", exception);

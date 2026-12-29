@@ -157,7 +157,7 @@ class VisaControllerTest {
         assertEquals(arrival.plusDays(14), values[2]);
         assertTrue(values[3].toString().matches("SIM-[A-Z2-9]{4}(-[A-Z2-9]{4}){3}"));
         assertEquals("Test SIM plan", values[4]);
-        assertEquals(1L, values[8]);
+        assertEquals(1L, values[9]);
     }
 
     @Test

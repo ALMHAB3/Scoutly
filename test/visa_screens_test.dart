@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/core/services/api_result.dart';
@@ -6,6 +9,9 @@ import 'package:scoutly/features/visa/presentation/screens/visa_apply_screen.dar
 import 'package:scoutly/features/visa/presentation/screens/visa_screen.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/visa_application.dart';
+
+final _png = base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
 
 Widget _app(Widget home, {Locale locale = const Locale('en')}) => MaterialApp(
       locale: locale,
@@ -50,6 +56,42 @@ VisaApplication _application({
     });
 
 void main() {
+  for (final (name, bytes, failure) in [
+    ('image', _png, false),
+    ('unavailable document', Uint8List(0), true),
+  ]) {
+    testWidgets('opens the approval document through the API: $name',
+        (tester) async {
+      final asked = <String>[];
+      await tester.pumpWidget(_app(Scaffold(
+        body: SingleChildScrollView(
+          child: VisaApplicationCard(
+            application: _application(
+              status: 'approved',
+              docUrl: '/visa/applications/3/document',
+              docName: 'visa.png',
+            ),
+            documentLoader: (url) async {
+              asked.add(url);
+              return failure
+                  ? ApiResult.failure('Not available')
+                  : ApiResult.success(bytes);
+            },
+          ),
+        ),
+      )));
+      await tester.tap(find.byKey(const ValueKey('visa-open-approval-doc')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(asked, ['/visa/applications/3/document']);
+      expect(find.byKey(const ValueKey('visa-document-image')),
+          failure ? findsNothing : findsOneWidget);
+      expect(
+          find.text('Not available'), failure ? findsOneWidget : findsNothing);
+      await tester.pump(const Duration(seconds: 10));
+    });
+  }
+
   testWidgets('approved visa shows the visa number and the SIM code',
       (tester) async {
     tester.view.physicalSize = const Size(400, 1600);
@@ -105,7 +147,8 @@ void main() {
     expect(sent, isNull);
     expect(find.text('Required'), findsWidgets);
 
-    await tester.enterText(find.byKey(const ValueKey('visa-name')), 'Maria Rossi');
+    await tester.enterText(
+        find.byKey(const ValueKey('visa-name')), 'Maria Rossi');
     final natField = find.byKey(const ValueKey('visa-nationality'));
     await tester.ensureVisible(natField);
     await tester.pumpAndSettle();
@@ -130,7 +173,10 @@ void main() {
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
     }
-    await tester.tap(find.byKey(const ValueKey('visa-type'))); await tester.pumpAndSettle(); await tester.tap(find.text('Work').last); await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('visa-type')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Work').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('visa-submit')));
     await tester.pumpAndSettle();
 
@@ -160,7 +206,8 @@ void main() {
           ministryRef: ministryReference,
         ));
       },
-      reviewer: (id, {required approve, note, visaNumber, approvalDocument}) async {
+      reviewer: (id,
+          {required approve, note, visaNumber, approvalDocument}) async {
         approvedVisaNumber = visaNumber;
         return ApiResult.success(_application(
           status: 'approved',
@@ -178,7 +225,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(
         find.byKey(const ValueKey('visa-ministry-ref-input')), 'MOI-901');
-    await tester.tap(find.byKey(const ValueKey('visa-confirm-ministry-submit')));
+    await tester
+        .tap(find.byKey(const ValueKey('visa-confirm-ministry-submit')));
     await tester.pumpAndSettle();
 
     expect(sentMinistryRef, 'MOI-901');
@@ -190,7 +238,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(
         find.byKey(const ValueKey('visa-official-number-input')), 'LY-2026-99');
-    await tester.tap(find.byKey(const ValueKey('visa-confirm-upload-approval')));
+    await tester
+        .tap(find.byKey(const ValueKey('visa-confirm-upload-approval')));
     await tester.pumpAndSettle();
 
     expect(approvedVisaNumber, 'LY-2026-99');

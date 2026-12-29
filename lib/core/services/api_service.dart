@@ -1187,6 +1187,16 @@ class ApiService {
             Map<String, dynamic>.from(response.data['application'] as Map));
       });
 
+  /// The approval document at [path], a visa application's
+  /// `approval_document_url`. The path is relative to the API.
+  Future<ApiResult<Uint8List>> getVisaDocument(String path) =>
+      _request(() async => Uint8List.fromList((await _dio.get<List<int>>(
+            // Never another host: the request carries the user's session.
+            '/${path.replaceFirst(RegExp(r'^/+'), '')}',
+            options: Options(responseType: ResponseType.bytes),
+          ))
+              .data!));
+
   /// Admin only: upload Ministry approval document & approve, or reject.
   Future<ApiResult<VisaApplication>> reviewVisaApplication(
     int id, {

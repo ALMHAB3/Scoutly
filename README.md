@@ -55,6 +55,7 @@ For an existing database, first run the read-only schema/policy inspection query
 29. `backend/src/main/resources/migrations/20261227_offer_booking_requests.sql` — requests for estimated travel programs, which the administrator answers with a confirmed price. **Apply before showing estimated offers**: without it their request button fails.
 30. `backend/src/main/resources/migrations/20261228_user_passport_profiles.sql` — the encrypted passport a customer keeps in the profile and uses to fill in bookings. Without steps 30 and 31 it answers `PASSPORT_STORAGE_UNAVAILABLE`.
 31. `backend/src/main/resources/migrations/20261229_passport_profile_keys.sql` — lets those passports move to a new key. Requires step 30.
+32. `backend/src/main/resources/migrations/20261229_visa_document_encryption.sql` — keeps the Ministry's approval documents encrypted in the database. Requires step 26. **Apply before deploying the backend that uses it**, like steps 25–28.
 
 Shortcut: `backend/scripts/supabase_sync_to_project.sql` contains steps 1–15 (and the payment migrations) plus a guarded cleanup, in this order, and is safe to rerun. Paste it into SQL Editor after taking a backup; its last result must show `OK` on every row.
 

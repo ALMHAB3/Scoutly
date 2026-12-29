@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:printing/printing.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/api_result.dart';
@@ -15,6 +15,8 @@ import '../../../../core/security/no_screenshot_mixin.dart';
 
 typedef VisaApplicationsLoader = Future<ApiResult<List<VisaApplication>>>
     Function();
+
+typedef VisaDocumentLoader = Future<ApiResult<Uint8List>> Function(String url);
 
 /// Libya visa hub: the traveler's applications, the issued visa and the
 /// prepaid SIM (calls + internet) code that comes with an approved visa.
@@ -176,18 +178,6 @@ Color visaStatusColor(VisaApplication application) =>
       _ => AppColors.accentOrange,
     };
 
-Uri? _resolveApprovalDocumentUri(String raw) {
-  final trimmed = raw.trim();
-  if (trimmed.isEmpty) return null;
-  final parsed = Uri.tryParse(trimmed);
-  if (parsed != null && parsed.hasScheme) return parsed;
-  final base = ApiService.baseUrl.replaceFirst(RegExp(r'/api/?$'), '');
-  if (base.startsWith('http://') || base.startsWith('https://')) {
-    return Uri.tryParse('$base$trimmed');
-  }
-  return Uri.base.resolve(trimmed);
-}
-
 String visaDate(BuildContext context, DateTime? date) => date == null
     ? '—'
     : MaterialLocalizations.of(context).formatMediumDate(date);
@@ -197,11 +187,13 @@ String visaDate(BuildContext context, DateTime? date) => date == null
 class VisaApplicationCard extends StatelessWidget {
   final VisaApplication application;
   final Widget? actions;
+  final VisaDocumentLoader? documentLoader;
 
   const VisaApplicationCard({
     super.key,
     required this.application,
     this.actions,
+    this.documentLoader,
   });
 
   @override
@@ -319,6 +311,7 @@ class VisaApplicationCard extends StatelessWidget {
               _ApprovalDocumentPanel(
                 url: application.approvalDocumentUrl!,
                 name: application.approvalDocumentName,
+                loader: documentLoader ?? ApiService.instance.getVisaDocument,
               ),
             ],
             if (application.simActivationCode != null) ...[
@@ -339,17 +332,68 @@ class VisaApplicationCard extends StatelessWidget {
   }
 }
 
-class _ApprovalDocumentPanel extends StatelessWidget {
+class _ApprovalDocumentPanel extends StatefulWidget {
   final String url;
   final String? name;
-  const _ApprovalDocumentPanel({required this.url, this.name});
+  final VisaDocumentLoader loader;
+  const _ApprovalDocumentPanel({
+    required this.url,
+    required this.loader,
+    this.name,
+  });
+
+  @override
+  State<_ApprovalDocumentPanel> createState() => _ApprovalDocumentPanelState();
+}
+
+class _ApprovalDocumentPanelState extends State<_ApprovalDocumentPanel> {
+  bool _opening = false;
+
+  Future<void> _open(bool isAr) async {
+    setState(() => _opening = true);
+    final result = await widget.loader(widget.url);
+    if (!mounted) return;
+    setState(() => _opening = false);
+    final failed =
+        isAr ? 'تعذر فتح وثيقة الموافقة.' : 'Could not open approval document.';
+    final bytes = result.data;
+    if (result.isFailure || bytes == null || bytes.isEmpty) {
+      AppSnackbar.error(context, result.errorMessage ?? failed);
+      return;
+    }
+    if (String.fromCharCodes(bytes.take(5)) == '%PDF-') {
+      final name = (widget.name ?? '').trim();
+      try {
+        await Printing.sharePdf(
+          bytes: bytes,
+          filename: name.isEmpty ? 'visa-approval.pdf' : name,
+        );
+      } catch (_) {
+        if (mounted) AppSnackbar.error(context, failed);
+      }
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (context) => Dialog(
+        child: InteractiveViewer(
+          maxScale: 5,
+          child: Image.memory(
+            bytes,
+            key: const ValueKey('visa-document-image'),
+            fit: BoxFit.contain,
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final isAr =
         AppLocalizations.of(context).localeName.toLowerCase().startsWith('ar');
-    final displayName = (name ?? '').trim().isNotEmpty
-        ? name!.trim()
+    final displayName = (widget.name ?? '').trim().isNotEmpty
+        ? widget.name!.trim()
         : (isAr ? 'وثيقة موافقة التأشيرة' : 'Visa approval document');
     return Container(
       padding: const EdgeInsets.all(12),
@@ -390,22 +434,7 @@ class _ApprovalDocumentPanel extends StatelessWidget {
           ),
           TextButton.icon(
             key: const ValueKey('visa-open-approval-doc'),
-            onPressed: () async {
-              final uri = _resolveApprovalDocumentUri(url);
-              if (uri == null) return;
-              final launched = await launchUrl(
-                uri,
-                mode: LaunchMode.externalApplication,
-              );
-              if (!launched && context.mounted) {
-                AppSnackbar.error(
-                  context,
-                  isAr
-                      ? 'تعذر فتح وثيقة الموافقة.'
-                      : 'Could not open approval document.',
-                );
-              }
-            },
+            onPressed: _opening ? null : () => _open(isAr),
             icon: const Icon(Icons.open_in_new_rounded, size: 16),
             label: Text(isAr ? 'عرض' : 'View'),
           ),
