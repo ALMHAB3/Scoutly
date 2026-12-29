@@ -467,7 +467,7 @@ class ChatbotController extends ChangeNotifier {
 
   /// Expired package: ask Scoutly AI to search again for current prices.
   Future<void> requestPackageRefresh() => sendMessage(_isArabic
-      ? 'انتهت صلاحية الأسعار، من فضلك حدّث الباقة بالأسعار الحالية'
+      ? 'انتهت صلاحية الأسعار، يرجى تحديث الباقة بالأسعار الحالية'
       : 'The prices expired, please refresh the package with current prices');
 
   Future<void> requestItinerarySuggestion(String destination) async {
@@ -617,7 +617,7 @@ class ChatbotController extends ChangeNotifier {
           : '🌴 Bali is a wonderful choice!\n\nBest time to visit: April-October\nAverage cost: \$1200-1800/week\n\nTop highlights:\n• Ubud temples\n• Seminyak beach\n• Ubud countryside villas\n• Mount Agung (for nature lovers)\n\nWould you like a detailed itinerary? 🗺️';
     }
     return _isArabic
-        ? 'شكراً على سؤالك! 😊\n\nلمساعدتك بشكل أفضل، أخبرني:\n• ما هي وجهتك المفضلة؟\n• كم مدة الرحلة؟\n• ما هو ميزانيتك التقريبية؟\n\nوسأعدّ لك برنامجاً سفر مثالياً! ✈️'
+        ? 'شكراً على سؤالك! 😊\n\nلمساعدتك بشكل أفضل، أخبرني:\n• ما هي وجهتك المفضلة؟\n• كم مدة الرحلة؟\n• ما ميزانيتك التقريبية؟\n\nوسأعدّ لك برنامجاً سفر مثالياً! ✈️'
         : 'Thanks for your question! 😊\n\nTo help you better, tell me:\n• What\'s your favorite destination?\n• How long is the trip?\n• What\'s your approximate budget?\n\nAnd I\'ll craft the perfect travel itinerary for you! ✈️';
   }
 }

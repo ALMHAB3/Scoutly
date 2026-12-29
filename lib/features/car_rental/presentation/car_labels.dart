@@ -57,10 +57,10 @@ class CarLabels {
   String get searchHint => _t('Search a city or car', 'ابحث عن مدينة أو سيارة');
   String get popularCars => _t('Popular Cars', 'السيارات الأكثر طلبًا');
   String get allLocations => _t('All locations', 'كل المواقع');
-  String get filters => _t('Filters', 'الفلاتر');
+  String get filters => _t('Filters', 'عوامل التصفية');
   String get noCars => _t(
         'No cars match these filters.',
-        'لا توجد سيارات تطابق هذه الفلاتر.',
+        'لا توجد سيارات تطابق عوامل التصفية هذه.',
       );
   String noCarsInCity(String name) => ar
       ? 'لا توجد سيارات متاحة حاليًا في ${city(name)}.'
@@ -68,7 +68,7 @@ class CarLabels {
   String noMatches(String query) =>
       ar ? 'لا توجد نتائج لـ «$query».' : 'No results for "$query".';
   String get clearSearch => _t('Clear search', 'مسح البحث');
-  String get clearFilters => _t('Clear filters', 'مسح الفلاتر');
+  String get clearFilters => _t('Clear filters', 'مسح عوامل التصفية');
   String get loadFailed => _t('Could not load cars. Try again.',
       'تعذّر تحميل السيارات. حاول مرة أخرى.');
   String get retry => _t('Try again', 'إعادة المحاولة');
