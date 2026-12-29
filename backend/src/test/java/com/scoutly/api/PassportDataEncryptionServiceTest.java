@@ -66,6 +66,42 @@ class PassportDataEncryptionServiceTest {
         assertArrayEquals(SECRET, service.open(7, "request", service.seal(7, "request", SECRET)));
     }
 
+    /** Data written before the seal named its key; the format is spelled out on purpose. */
+    @Test
+    void opensSeparatePartsWithoutAKeyNameWithAnyKnownKey() throws Exception {
+        var pkcs8 = Base64.getMimeDecoder().decode(KEY.replaceAll("-----[A-Z ]+-----", ""));
+        var factory = java.security.KeyFactory.getInstance("RSA");
+        var rsa = (java.security.interfaces.RSAPrivateCrtKey) factory.generatePrivate(
+                new java.security.spec.PKCS8EncodedKeySpec(pkcs8));
+        byte[] dataKey = new byte[32];
+        byte[] nonce = new byte[12];
+        new java.security.SecureRandom().nextBytes(dataKey);
+        var aes = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+        aes.init(javax.crypto.Cipher.ENCRYPT_MODE,
+                new javax.crypto.spec.SecretKeySpec(dataKey, "AES"),
+                new javax.crypto.spec.GCMParameterSpec(128, nonce));
+        aes.updateAAD("scoutly:passport:v2:7:profile".getBytes(StandardCharsets.UTF_8));
+        byte[] ciphertext = aes.doFinal(SECRET);
+        var wrap = javax.crypto.Cipher.getInstance("RSA/ECB/OAEPWithSHA-256AndMGF1Padding");
+        wrap.init(javax.crypto.Cipher.ENCRYPT_MODE, factory.generatePublic(
+                new java.security.spec.RSAPublicKeySpec(rsa.getModulus(), rsa.getPublicExponent())),
+                new javax.crypto.spec.OAEPParameterSpec("SHA-256", "MGF1",
+                        java.security.spec.MGF1ParameterSpec.SHA256,
+                        javax.crypto.spec.PSource.PSpecified.DEFAULT));
+        byte[] wrapped = wrap.doFinal(dataKey);
+
+        for (var service : java.util.List.of(service(KEY, ""), service(newKey(3072), KEY))) {
+            assertArrayEquals(SECRET,
+                    service.open(7, "profile", service.fromParts(wrapped, nonce, ciphertext)));
+        }
+        assertUnreadable(() -> service(newKey(3072), "").fromParts(wrapped, nonce, ciphertext));
+        assertUnreadable(() -> service(KEY, "").fromParts(null, nonce, ciphertext));
+        var sealed = service(KEY, "").seal(7, "profile", SECRET);
+        var parts = PassportDataEncryptionService.parts(sealed);
+        assertArrayEquals(sealed.data(), service(KEY, "").fromParts(
+                parts.wrappedKey(), parts.nonce(), parts.ciphertext()).data());
+    }
+
     @Test
     void readsOldDataAfterTheKeyWasReplaced() {
         Sealed old = service(KEY, "").seal(7, "request", SECRET);

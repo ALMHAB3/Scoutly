@@ -1015,7 +1015,11 @@ class _FlightCard extends StatelessWidget {
                                   ],
                                 ),
                                 const SizedBox(height: 13),
-                                Container(height: 1, color: context.uiBorder),
+                                Container(height: 1, color: AppColors.divider),
+                                if (flight.scheduleNote.isNotEmpty) ...[
+                                  const SizedBox(height: 9),
+                                  _SampleFlightBadge(text: l10n.sampleFlight),
+                                ],
                                 const SizedBox(height: 9),
                                 Row(
                                   children: [
@@ -1570,3 +1574,32 @@ String _formatFlightDuration(int durationMinutes, AppLocalizations l10n) =>
       durationMinutes ~/ 60,
       durationMinutes % 60,
     );
+
+class _SampleFlightBadge extends StatelessWidget {
+  const _SampleFlightBadge({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: scheme.tertiary.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Text(
+          text,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: scheme.tertiary,
+          ),
+        ),
+      ),
+    );
+  }
+}

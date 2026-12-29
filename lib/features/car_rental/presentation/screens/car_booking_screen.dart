@@ -188,7 +188,6 @@ class _CarBookingScreenState extends State<CarBookingScreen> {
       context,
       title: l10n.hotelBookingInProgress,
       subtitle: name,
-      serviceIcon: Icons.directions_car_rounded,
       action: () => ApiService.instance.createBooking(
         booking,
         paymentAttemptId: payment!.attemptId,

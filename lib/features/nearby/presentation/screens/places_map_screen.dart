@@ -13,6 +13,7 @@ import '../../../../models/attraction_map_viewport.dart';
 import '../../../../models/attraction_model.dart';
 import '../../../../models/map_search_result.dart';
 import '../../../../global_widgets/ui/ui.dart';
+import "package:url_launcher/url_launcher.dart";
 
 typedef AttractionViewportLoader = Future<AttractionMapViewport> Function({
   required double south,
@@ -79,6 +80,7 @@ class _PlacesMapScreenState extends State<PlacesMapScreen> {
   Timer? _viewportDebounce;
   int _viewportGeneration = 0;
   bool _initialViewportScheduled = false;
+  bool _viewportError = false;
 
   @override
   void initState() {
@@ -101,6 +103,7 @@ class _PlacesMapScreenState extends State<PlacesMapScreen> {
       _locationError = null;
     } on CurrentLocationException catch (error) {
       _locationError = error.reason;
+      _myLocation = LibyaScope.defaultCenter;
     }
     if (mounted) setState(() => _isLoading = false);
   }
@@ -181,11 +184,51 @@ class _PlacesMapScreenState extends State<PlacesMapScreen> {
       setState(() {
         _remoteAttractions = viewport.attractions;
         _remoteClusters = viewport.clusters;
+        _viewportError = false;
         _mapZoom = zoom;
       });
     } catch (_) {
-      // Keep the last successful viewport visible when a request fails.
+      if (mounted)
+        setState(() {
+          _viewportError = true;
+          _remoteAttractions = const [];
+          _remoteClusters = const [];
+        });
     }
+  }
+
+  Widget _mapChrome() {
+    return Column(children: [
+      if (_viewportError)
+        _chip(
+            "Couldn\x27t load places here, tap to retry", null, _retryViewport),
+      const SizedBox(height: 120),
+      if (_locationError != null)
+        _chip("Location unavailable - showing Tripoli", "Use Tripoli",
+            () => _mapController.move(LibyaScope.defaultCenter, 12)),
+      const Spacer(),
+    ]);
+  }
+
+  Widget _chip(String m, String? b, VoidCallback f) {
+    return Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+        child: Material(
+            color: Colors.white,
+            elevation: 3,
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Flexible(
+                      child: Text(m, style: const TextStyle(fontSize: 12))),
+                  TextButton(onPressed: f, child: Text(b ?? "Retry"))
+                ]))));
+  }
+
+  void _retryViewport() {
+    final c = _mapController.camera;
+    unawaited(_loadViewport(c.visibleBounds, c.zoom));
   }
 
   String _locationErrorMessage(AppLocalizations l10n) =>
@@ -445,7 +488,7 @@ class _PlacesMapScreenState extends State<PlacesMapScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.placesMapTitle)),
       body: _isLoading
-          ? Center(child: CircularProgressIndicator(color: context.uiPrimary))
+          ? const Center(child: ScoutlyLoadingIndicator())
           : center == null
               ? Center(
                   child: Padding(
@@ -492,6 +535,21 @@ class _PlacesMapScreenState extends State<PlacesMapScreen> {
                           urlTemplate:
                               'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                           userAgentPackageName: 'com.scoutly.app',
+                        ),
+                        Align(
+                          alignment: Alignment.bottomRight,
+                          child: InkWell(
+                              onTap: () => launchUrl(Uri.parse(
+                                  "https://openstreetmap.org/copyright")),
+                              child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 6, vertical: 2),
+                                  color: Colors.white70,
+                                  child: const Text(
+                                      "\u00a9 OpenStreetMap contributors",
+                                      style: TextStyle(
+                                          fontSize: 10,
+                                          color: Colors.black87)))),
                         ),
                         MarkerLayer(markers: [
                           if (selectedPlace != null &&
@@ -568,6 +626,7 @@ class _PlacesMapScreenState extends State<PlacesMapScreen> {
                               ),
                             ),
                         ]),
+                        Positioned.fill(child: _mapChrome()),
                       ],
                     ),
                     // ── طبقات قابلة للتفعيل ─────────────────────────────────

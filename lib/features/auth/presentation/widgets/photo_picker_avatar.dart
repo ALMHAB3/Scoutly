@@ -7,6 +7,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../global_widgets/app_snackbar.dart';
 
+import 'package:scoutly/global_widgets/scoutly_loading_indicator.dart';
 class PhotoPickerAvatar extends StatefulWidget {
   final XFile? initialFile;
   final void Function(XFile?) onChanged;
@@ -170,7 +171,7 @@ class _PhotoPickerAvatarState extends State<PhotoPickerAvatar> {
                   )
                 : _file != null
                     ? const Center(
-                        child: CircularProgressIndicator(strokeWidth: 2))
+                        child: ScoutlyLoadingIndicator())
                     : _placeholder(),
           ),
           Positioned(

@@ -12,6 +12,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get appName => 'سكاوتلي';
 
   @override
+  String get loadingStatus => 'جارٍ التحميل';
+
+  @override
   String get tourSearchTitle => 'ابحث عن رحلتك';
 
   @override
@@ -200,7 +203,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get clear => 'مسح';
 
   @override
-  String get noResults => 'لا توجد نتائج';
+  String get noResults => 'لا نتائج';
 
   @override
   String get tryDifferentSearch => 'جرب بحثاً مختلفاً أو عدّل الفلاتر';
@@ -375,6 +378,32 @@ class AppLocalizationsAr extends AppLocalizations {
   String get close => 'إغلاق';
 
   @override
+  String get add => 'إضافة';
+
+  @override
+  String get refresh => 'تحديث';
+
+  @override
+  String get increase => 'زيادة';
+
+  @override
+  String get decrease => 'تقليل';
+
+  @override
+  String get back => 'رجوع';
+
+  @override
+  String get addToFavorites => 'إضافة إلى المفضلة';
+
+  @override
+  String get removeFromFavorites => 'إزالة من المفضلة';
+
+  @override
+  String rateStars(int count) {
+    return 'قيّم بـ $count نجوم';
+  }
+
+  @override
   String get done => 'تم';
 
   @override
@@ -417,6 +446,104 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get profileUpdatedSuccess => 'تم تحديث ملفك الشخصي بنجاح';
+
+  @override
+  String get passportDetails => 'بيانات جواز السفر';
+
+  @override
+  String get passportEncryptedNotice =>
+      'تُشفّر بيانات الجواز باستخدام RSA وAES-GCM قبل حفظها.';
+
+  @override
+  String get passportNumberInvalid =>
+      'أدخل 5 إلى 20 حرفًا أو رقمًا كما يظهر في جواز السفر.';
+
+  @override
+  String get passportFullName => 'الاسم الكامل كما في جواز السفر';
+
+  @override
+  String get passportDateOfBirth => 'تاريخ الميلاد';
+
+  @override
+  String get passportGender => 'الجنس كما في جواز السفر';
+
+  @override
+  String get passportNationality => 'الجنسية';
+
+  @override
+  String get passportIssuingCountry => 'رمز بلد الإصدار (مثال: LY)';
+
+  @override
+  String get passportCountryCodeInvalid =>
+      'أدخل رمز بلد الإصدار المكوّن من حرفين كما في الجواز.';
+
+  @override
+  String get passportExpiry => 'تاريخ انتهاء جواز السفر';
+
+  @override
+  String get passportSexMale => 'ذكر';
+
+  @override
+  String get passportSexFemale => 'أنثى';
+
+  @override
+  String get passportSexUnspecified => 'غير محدد';
+
+  @override
+  String get passportProfileInvalid =>
+      'راجع الاسم وتاريخ الميلاد والجنس والجنسية ورقم الجواز وبلد الإصدار وتاريخ الانتهاء.';
+
+  @override
+  String get passportPhotoLabel => 'صورة جواز السفر';
+
+  @override
+  String get passportProfilePhotoHint =>
+      'JPEG أو PNG أو WebP، بحد أقصى 5 ميغابايت.';
+
+  @override
+  String get passportPhotoStored => 'صورة الجواز محفوظة بتشفير.';
+
+  @override
+  String get uploadPassportPhoto => 'رفع صورة جواز السفر';
+
+  @override
+  String get savePassportDetails => 'حفظ بيانات الجواز';
+
+  @override
+  String get passportDetailsSaved => 'تم حفظ بيانات الجواز بأمان.';
+
+  @override
+  String get deletePassportDetails => 'حذف بيانات الجواز';
+
+  @override
+  String get deletePassportDetailsTitle => 'حذف بيانات جواز السفر؟';
+
+  @override
+  String get deletePassportDetailsMessage =>
+      'سيؤدي ذلك إلى إزالة بيانات الجواز والصورة المحفوظة من حسابك.';
+
+  @override
+  String get passportDetailsDeleted => 'تم حذف بيانات الجواز.';
+
+  @override
+  String get showPassportNumber => 'إظهار رقم الجواز';
+
+  @override
+  String get hidePassportNumber => 'إخفاء رقم الجواز';
+
+  @override
+  String get passportLoadFailed =>
+      'تعذّر تحميل بيانات الجواز الآمنة. حاول مجددًا.';
+
+  @override
+  String get passportSaveFailed =>
+      'تعذّر حفظ بيانات الجواز. تحقق من الاتصال وحاول مجددًا.';
+
+  @override
+  String get useSavedPassportData => 'استخدام بيانات الجواز المحفوظة';
+
+  @override
+  String get savedPassportFilled => 'تم ملء بيانات الجواز المحفوظة.';
 
   @override
   String get changePasswordTitle => 'تغيير كلمة المرور';
@@ -2142,6 +2269,131 @@ class AppLocalizationsAr extends AppLocalizations {
   String get bookThisOffer => 'احجز العرض';
 
   @override
+  String get offerEstimatedShort => 'تقديري · يتطلب طلبًا';
+
+  @override
+  String get offerPlanningSummary => 'دليل 7 أيام · تقدير الفندق والوجبات';
+
+  @override
+  String get offerEstimatedTotalShort => 'الإجمالي التقديري';
+
+  @override
+  String get offerEstimatedTotalPerPerson => 'الإجمالي التقديري للفرد';
+
+  @override
+  String get offerEstimateNotice =>
+      'هذا برنامج تقديري للتخطيط وليس حجزًا. تحقق قبل السفر من الفندق والمطعم والدليل ورسوم الدخول وإمكانية الوصول والسلامة محليًا. لا يشمل الطيران أو النقل بين المدن.';
+
+  @override
+  String get offerPlanningOnlyFooter =>
+      'السعر تقديري. أرسل طلبًا ليتحقق الفريق من التوفر والسعر النهائي.';
+
+  @override
+  String get requestOfferBooking => 'اطلب حجزًا';
+
+  @override
+  String get requestBookingFormTitle => 'طلب البرنامج السياحي';
+
+  @override
+  String get requestBookingNotice =>
+      'هذا البرنامج تقديري. سيتحقق الفريق من التوفر والسعر النهائي قبل التأكيد.';
+
+  @override
+  String get requestBookingDate => 'موعد السفر المفضل';
+
+  @override
+  String get requestBookingTravelers => 'عدد المسافرين';
+
+  @override
+  String get requestBookingTravelersHint => 'اكتب عددًا من 1 إلى 10';
+
+  @override
+  String get requestBookingTravelersInvalid => 'اكتب عددًا صحيحًا من 1 إلى 10.';
+
+  @override
+  String get requestBookingNotes => 'ملاحظات للفريق (اختياري)';
+
+  @override
+  String get requestBookingSend => 'إرسال الطلب';
+
+  @override
+  String get requestBookingSent => 'أُرسل طلبك إلى الفريق.';
+
+  @override
+  String get requestBookingNoCharge =>
+      'هذا ليس حجزًا مؤكدًا، ولن يتم تحصيل أي مبلغ الآن.';
+
+  @override
+  String get myOfferRequests => 'طلبات العروض';
+
+  @override
+  String get noOfferRequests => 'لم ترسل أي طلبات للعروض بعد.';
+
+  @override
+  String get offerRequestPending => 'بانتظار مراجعة الإدارة';
+
+  @override
+  String get offerRequestAvailabilityConfirmed => 'أكدت الإدارة التوفر والسعر';
+
+  @override
+  String get offerRequestFollowup =>
+      'تم التحقق من التوفر والسعر فقط. لا يوجد حجز حتى إتمامه مع الفريق.';
+
+  @override
+  String get offerRequestUnavailable => 'البرنامج غير متاح في الموعد المطلوب';
+
+  @override
+  String get offerRequestReference => 'رقم الطلب';
+
+  @override
+  String get offerRequestCustomer => 'العميل';
+
+  @override
+  String get offerRequestAdminNote => 'رسالة من الفريق';
+
+  @override
+  String get offerRequestEstimatedPrice => 'السعر التقديري للفرد';
+
+  @override
+  String get offerRequestConfirmedPrice => 'السعر الذي أكدته الإدارة للفرد';
+
+  @override
+  String offerRequestTravelersCount(int count) {
+    return '$count مسافرين';
+  }
+
+  @override
+  String get adminOfferRequests => 'طلبات حجز العروض';
+
+  @override
+  String get adminOfferRequestInstructions =>
+      'تحقق من التوفر والسعر لدى المورّدين قبل التأكيد. لن ينشئ هذا حجزًا ولن يحصّل أي مبلغ.';
+
+  @override
+  String get adminConfirmAvailability => 'تأكيد التوفر';
+
+  @override
+  String get adminMarkUnavailable => 'تعليم العرض كغير متاح';
+
+  @override
+  String get adminFinalPriceUsd => 'السعر النهائي المؤكد للفرد (دولار)';
+
+  @override
+  String get adminInvalidConfirmedPrice => 'أدخل سعرًا صحيحًا أكبر من صفر.';
+
+  @override
+  String get adminReviewNote => 'ملاحظة للعميل (اختياري)';
+
+  @override
+  String get adminRequestUpdated => 'تم تحديث حالة الطلب.';
+
+  @override
+  String get adminReviewSave => 'حفظ المراجعة';
+
+  @override
+  String get adminReviewCancel => 'إلغاء';
+
+  @override
   String packageBookingSuccess(Object destination) {
     return 'تم حجز عرضك إلى $destination!';
   }
@@ -2232,6 +2484,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get tripsBookFirstTrip => 'احجز رحلتك الأولى';
+
+  @override
+  String get profileSectionAccount => 'الحساب';
 
   @override
   String get profileSectionTripsChats => 'الرحلات والمحادثات';
@@ -3266,6 +3521,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get priceUnavailable => 'غير متاح';
 
   @override
+  String get priceOnRequest => 'حسب الطلب';
+
+  @override
+  String get sampleFlight => 'رحلة تجريبية';
+
+  @override
   String get providerTotal => 'إجمالي المزوّد';
 
   @override
@@ -4091,6 +4352,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get visaNationality => 'الجنسية';
 
   @override
+  String get visaResidence => 'دولة الإقامة';
+
+  @override
+  String get visaResidenceHint => 'اختر الدولة';
+
+  @override
   String get visaDateOfBirth => 'تاريخ الميلاد';
 
   @override
@@ -4139,14 +4406,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get visaPickDate => 'اختر التاريخ';
 
   @override
-  String get visaStayRange => 'أدخل من 1 إلى 90 يوماً';
+  String get visaStayRange => 'أدخل من 1 إلى 365 يومًا';
 
   @override
   String get visaPassportInvalid => 'من 5 إلى 20 حرفاً أو رقماً';
 
   @override
   String get visaPassportValidity =>
-      'يجب أن يكون الجواز صالحاً لمدة 6 أشهر بعد مغادرة ليبيا';
+      'يجب أن يكون جواز السفر صالحاً لمدة 6 أشهر على الأقل بعد الوصول إلى ليبيا';
+
+  @override
+  String get visaPassportValidityHint =>
+      'يجب أن يكون صالحاً 6 أشهر على الأقل بعد الوصول';
 
   @override
   String get visaEmailInvalid => 'أدخل بريداً إلكترونياً صحيحاً';
@@ -4427,6 +4698,36 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get errorReviewRequiresBooking =>
       'لا يمكنك تقييم هذا المكان إلا بعد حجزه والإقامة فيه.';
+
+  @override
+  String get visaType => 'نوع التأشيرة';
+
+  @override
+  String get visaTypeVisitSingle => 'زيارة بدخول واحد';
+
+  @override
+  String get visaTypeFamilyReunification => 'لم شمل الأسرة';
+
+  @override
+  String get visaTypeWork => 'عمل';
+
+  @override
+  String get visaTypeBusinessSingle1m => 'أعمال بدخول واحد لمدة شهر';
+
+  @override
+  String get visaTypeSingle3m => 'دخول واحد لمدة ثلاثة أشهر';
+
+  @override
+  String get visaTypeMultiple6m => 'دخول متعدد لمدة ستة أشهر';
+
+  @override
+  String get visaTypeMultiple12m => 'دخول متعدد لمدة سنة';
+
+  @override
+  String get visaReferral => 'رقم الإحالة أو الموافقة';
+
+  @override
+  String get visaReferralHint => 'اختياري: رقم مرجعي من مصلحة الجوازات والهجرة';
 
   @override
   String get errorChatLimitReached =>

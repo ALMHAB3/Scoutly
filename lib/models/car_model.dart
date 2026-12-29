@@ -11,6 +11,9 @@ class CarModel {
   final String transmission; // 'automatic' | 'manual'
   final String fuelType; // 'gasoline' | 'diesel' | 'hybrid' | 'electric'
   final String? imageUrl;
+  final String? photoCredit;
+  final String? photoLicence;
+  final String? photoLicenceUrl;
   final List<String> features;
   final double rating;
   final String pickupLocation;
@@ -42,6 +45,7 @@ class CarModel {
   final int? doors;
   final String color;
 
+  final String? vehicleType;
   const CarModel({
     required this.id,
     required this.brand,
@@ -53,6 +57,10 @@ class CarModel {
     required this.transmission,
     required this.fuelType,
     this.imageUrl,
+    this.photoCredit,
+    this.photoLicence,
+    this.photoLicenceUrl,
+    this.vehicleType,
     required this.features,
     required this.rating,
     required this.pickupLocation,
@@ -119,6 +127,10 @@ class CarModel {
         transmission: transmission,
         fuelType: fuelType,
         imageUrl: imageUrl,
+        photoCredit: photoCredit,
+        photoLicence: photoLicence,
+        photoLicenceUrl: photoLicenceUrl,
+        vehicleType: vehicleType,
         features: features,
         rating: rating,
         pickupLocation: pickupLocation,
@@ -160,9 +172,15 @@ class CarModel {
             : fullTitle;
     return CarModel(
       id: stringFromDynamic(json['id']),
+      photoCredit: stringFromDynamic(value('photo_credit')),
+      photoLicence: stringFromDynamic(value('photo_licence')),
+      photoLicenceUrl: stringFromDynamic(value('photo_licence_url')),
       brand: resolvedBrand,
       model: resolvedModel,
       category: stringFromDynamic(value('category'), 'economy'),
+      vehicleType: stringFromDynamic(value('vehicle_type')).trim().isEmpty
+          ? null
+          : stringFromDynamic(value('vehicle_type')).trim().toLowerCase(),
       year: intFromDynamic(value('year')),
       pricePerDay: doubleFromDynamic(json['price_per_day'] ?? json['price']),
       seats: intFromDynamic(value('seats'), 4),

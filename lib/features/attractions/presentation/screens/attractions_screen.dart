@@ -13,14 +13,19 @@ import '../../../../routes/app_routes.dart';
 import '../../logic/attractions_controller.dart';
 import '../attraction_category.dart';
 
+import 'package:scoutly/global_widgets/scoutly_loading_indicator.dart';
 class AttractionsScreen extends StatefulWidget {
-  const AttractionsScreen({super.key});
+  const AttractionsScreen({super.key, this.controller});
+
+  final AttractionsController? controller;
 
   @override
   State<AttractionsScreen> createState() => _AttractionsScreenState();
 }
 
 class _AttractionsScreenState extends State<AttractionsScreen> {
+  late final _ctrl = widget.controller ?? AttractionsController();
+
   /// Cities offered when there is nothing to show yet.
   static const _suggestedCities = [
     'Tripoli',
@@ -32,11 +37,13 @@ class _AttractionsScreenState extends State<AttractionsScreen> {
     'Ghat',
     'Misrata',
   ];
-
-  final _ctrl = AttractionsController();
   final _searchCtrl = TextEditingController();
   TextEditingController? _autocompleteController;
   FocusNode? _autocompleteFocusNode;
+  Timer? _liveSearchTimer;
+  String? _suggestionRequestKey;
+  Future<List<AttractionPlaceSuggestion>>? _suggestionRequest;
+  int _liveSearchGeneration = 0;
   bool _loaded = false;
 
   @override
@@ -75,6 +82,8 @@ class _AttractionsScreenState extends State<AttractionsScreen> {
   }
 
   void _clearSearch() {
+    _liveSearchTimer?.cancel();
+    _liveSearchGeneration++;
     _searchCtrl.clear();
     _autocompleteController?.clear();
     _ctrl.clearSearch();
@@ -82,9 +91,61 @@ class _AttractionsScreenState extends State<AttractionsScreen> {
     if (mounted) setState(() {});
   }
 
+  Future<List<AttractionPlaceSuggestion>> _suggestionsFor(String query) {
+    final normalizedQuery = query.trim();
+    final language = Localizations.localeOf(context).languageCode;
+    final key = '$language:$normalizedQuery';
+    if (_suggestionRequestKey != key || _suggestionRequest == null) {
+      _suggestionRequestKey = key;
+      _suggestionRequest = _ctrl.suggestionsFor(
+        normalizedQuery,
+        language: language,
+      );
+    }
+    return _suggestionRequest!;
+  }
+
+  void _scheduleLiveSearch(String query) {
+    _liveSearchTimer?.cancel();
+    final generation = ++_liveSearchGeneration;
+    final normalizedQuery = query.trim();
+    if (normalizedQuery.length < 2) return;
+
+    _liveSearchTimer = Timer(const Duration(milliseconds: 700), () {
+      if (!mounted ||
+          generation != _liveSearchGeneration ||
+          _autocompleteController?.text.trim() != normalizedQuery) {
+        return;
+      }
+      FocusScope.of(context).unfocus();
+      unawaited(_ctrl.searchPlace(
+        normalizedQuery,
+        language: Localizations.localeOf(context).languageCode,
+        suggestionsFuture: _suggestionsFor(normalizedQuery),
+      ));
+    });
+  }
+
+  void _submitSearch() {
+    final query = (_autocompleteController?.text ?? _searchCtrl.text).trim();
+    if (query.isEmpty) return;
+    _liveSearchTimer?.cancel();
+    _liveSearchGeneration++;
+    FocusScope.of(context).unfocus();
+    unawaited(_ctrl.searchPlace(
+      query,
+      language: Localizations.localeOf(context).languageCode,
+      suggestionsFuture: _suggestionRequestKey ==
+              '${Localizations.localeOf(context).languageCode}:$query'
+          ? _suggestionRequest
+          : null,
+    ));
+  }
+
   @override
   void dispose() {
-    _ctrl.dispose();
+    _liveSearchTimer?.cancel();
+    if (widget.controller == null) _ctrl.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -126,11 +187,10 @@ class _AttractionsScreenState extends State<AttractionsScreen> {
                             : context.uiMuted)),
                 child: Autocomplete<AttractionPlaceSuggestion>(
                   displayStringForOption: (suggestion) => suggestion.label,
-                  optionsBuilder: (value) => _ctrl.suggestionsFor(
-                    value.text,
-                    language: Localizations.localeOf(context).languageCode,
-                  ),
+                  optionsBuilder: (value) => _suggestionsFor(value.text),
                   onSelected: (suggestion) {
+                    _liveSearchTimer?.cancel();
+                    _liveSearchGeneration++;
                     _setSearchText(suggestion.label);
                     unawaited(_ctrl.loadSuggestion(
                       suggestion,
@@ -175,18 +235,24 @@ class _AttractionsScreenState extends State<AttractionsScreen> {
                       onChanged: (query) {
                         _searchCtrl.text = query;
                         if (query.trim().isEmpty) {
+                          _liveSearchTimer?.cancel();
+                          _liveSearchGeneration++;
                           _ctrl.clearSearch();
+                        } else {
+                          _ctrl.invalidatePendingSearch();
+                          _scheduleLiveSearch(query);
                         }
                         if (mounted) setState(() {});
                       },
-                      onSubmitted: (query) => unawaited(_ctrl.searchPlace(
-                        query,
-                        language: Localizations.localeOf(context).languageCode,
-                      )),
+                      onSubmitted: (_) => _submitSearch(),
                       decoration: InputDecoration(
                         hintText: l10n.attractionSearchHint,
-                        prefixIcon: Icon(Icons.search_rounded,
-                            color: context.uiMuted, size: 20),
+                        prefixIcon: IconButton(
+                          tooltip: l10n.homeSearchButton,
+                          onPressed: _submitSearch,
+                          icon: const Icon(Icons.search_rounded,
+                              color: AppColors.textSecondary, size: 20),
+                        ),
                         suffixIcon: _searchCtrl.text.isEmpty
                             ? null
                             : IconButton(
@@ -242,8 +308,7 @@ class _AttractionsScreenState extends State<AttractionsScreen> {
               builder: (_, __) {
                 if (_ctrl.isLoading) {
                   return const Center(
-                      child: CircularProgressIndicator(
-                          color: AppColors.accentPurple));
+                      child: ScoutlyLoadingIndicator());
                 }
                 if (_ctrl.hasError) {
                   return AppEmptyState(
@@ -331,10 +396,7 @@ class _AttractionsScreenState extends State<AttractionsScreen> {
                           child: SizedBox(
                             width: 28,
                             height: 28,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: AppColors.accentPurple,
-                            ),
+                            child: ScoutlyLoadingIndicator(),
                           ),
                         );
                       }

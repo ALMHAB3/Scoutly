@@ -479,6 +479,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Widget _eye(bool obscured, VoidCallback onTap) => IconButton(
+    tooltip: obscured ? AppLocalizations.of(context).hidePassword : AppLocalizations.of(context).showPassword,
         splashRadius: 20,
         icon: Icon(
           obscured ? Icons.visibility_off_outlined : Icons.visibility_outlined,

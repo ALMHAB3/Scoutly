@@ -56,7 +56,7 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.chatHistoryTitle)),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: ScoutlyLoadingIndicator())
           : _sessions.isEmpty
               ? AppEmptyState(
                   icon: Icons.chat_bubble_outline_rounded,

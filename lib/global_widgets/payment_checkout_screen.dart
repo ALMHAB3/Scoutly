@@ -304,8 +304,8 @@ class _PaymentCheckoutScreenState extends State<PaymentCheckoutScreen>
               Positioned.fill(
                 child: ColoredBox(
                   color: Theme.of(context).scaffoldBackgroundColor,
-                  child: Center(
-                    child: CircularProgressIndicator(color: context.uiPrimary),
+                  child: const Center(
+                    child: ScoutlyLoadingIndicator(),
                   ),
                 ),
               ),
@@ -391,7 +391,7 @@ class _HostedPaymentWaitScreenState extends State<HostedPaymentWaitScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                CircularProgressIndicator(color: context.uiPrimary),
+                const ScoutlyLoadingIndicator(),
                 const SizedBox(height: 24),
                 Text(l10n.paymentWaitingTitle,
                     textAlign: TextAlign.center,

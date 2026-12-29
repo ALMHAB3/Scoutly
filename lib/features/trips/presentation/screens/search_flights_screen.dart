@@ -45,7 +45,7 @@ class _SearchFlightsScreenState extends State<SearchFlightsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.searchFlights)),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: ScoutlyLoadingIndicator())
           : SingleChildScrollView(
               padding: const EdgeInsets.all(20),
               child: Column(

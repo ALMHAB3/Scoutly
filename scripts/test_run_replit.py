@@ -20,6 +20,37 @@ def postgres_uri(user, password, host, port, database, scheme="postgresql"):
 
 
 class ConnectionSettingsTest(unittest.TestCase):
+    def test_replit_provider_uses_managed_database_url_and_drops_supabase_credentials(self):
+        result = backend_environment({
+            "SCOUTLY_DATABASE_PROVIDER": "replit",
+            "DATABASE_URL": postgres_uri(
+                "managed-user", "managed-password", "replit.db.example", 5432, "heliumdb"
+            ),
+            "SUPABASE_DB_URL": postgres_uri(
+                "old-user", "old-password", "supabase.db.example", 5432, "postgres"
+            ),
+            "SUPABASE_DB_USER": "old-override",
+            "SUPABASE_DB_PASSWORD": "old-secret",
+        })
+        self.assertEqual(
+            result["DB_URL"],
+            "jdbc:postgresql://replit.db.example:5432/heliumdb?sslmode=require",
+        )
+        self.assertEqual(result["DB_USERNAME"], "managed-user")
+        self.assertEqual(result["DB_PASSWORD"], "managed-password")
+        self.assertNotIn("managed-password", result["DB_URL"])
+        self.assertNotIn("SUPABASE_DB_URL", result)
+        self.assertNotIn("SUPABASE_DB_USER", result)
+        self.assertNotIn("SUPABASE_DB_PASSWORD", result)
+
+    def test_replit_provider_requires_managed_database_url(self):
+        with self.assertRaisesRegex(ValueError, "managed DATABASE_URL"):
+            backend_environment({"SCOUTLY_DATABASE_PROVIDER": "replit"})
+
+    def test_unknown_database_provider_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "must be supabase or replit"):
+            backend_environment({"SCOUTLY_DATABASE_PROVIDER": "other"})
+
     def test_postgres_uri_moves_credentials_out_of_url(self):
         username = "pool" + ".user"
         password = "fixture" + "@value"
@@ -34,6 +65,7 @@ class ConnectionSettingsTest(unittest.TestCase):
             result["SUPABASE_DB_URL"],
             "jdbc:postgresql://db.example:6543/postgres?sslmode=require&prepareThreshold=0",
         )
+        self.assertEqual(result["DB_URL"], result["SUPABASE_DB_URL"])
         self.assertEqual(result["APP_BOOTSTRAP_ENABLED"], "false")
         self.assertEqual(result["DB_SCHEMA_INIT"], "never")
         self.assertEqual(result["SERVER_PORT"], "5000")

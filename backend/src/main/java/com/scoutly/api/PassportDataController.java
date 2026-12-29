@@ -44,8 +44,11 @@ public class PassportDataController {
     private static final String OUTDATED_PASSPORTS = " FROM %s"
             + " WHERE key_id IS NULL OR (key_id <> ? AND key_id = ANY(?))";
     private static final String TRIP_KEY = "details -> '" + SEALED_PASSENGERS + "' ->> 'key_id'";
+    /** Travelers sealed before the seal named its key. */
+    private static final String UNNAMED_PASSENGERS = "passengers_encrypted";
     private static final String OUTDATED_TRIPS = " FROM trips"
             + " WHERE jsonb_typeof(details -> 'passengers') = 'array'"
+            + " OR details -> '" + UNNAMED_PASSENGERS + "' IS NOT NULL"
             + " OR (" + TRIP_KEY + " <> ? AND " + TRIP_KEY + " = ANY(?))";
 
     private final JdbcTemplate jdbc;
@@ -88,6 +91,12 @@ public class PassportDataController {
             resealed += resealPassports(table.getKey(), table.getValue(), current, known);
             remaining += count(OUTDATED_PASSPORTS.formatted(table.getKey()), current, known);
         }
+        if (Boolean.TRUE.equals(
+                CustomerRequestController.sealsPassports(jdbc, "user_passport_profiles"))) {
+            resealed += resealProfiles(current, known);
+            remaining += count(
+                    OUTDATED_PASSPORTS.formatted("user_passport_profiles"), current, known);
+        }
         return Map.of("resealed", resealed, "remaining", remaining);
     }
 
@@ -96,15 +105,62 @@ public class PassportDataController {
                 "SELECT id, user_id, details::text AS details" + OUTDATED_TRIPS
                         + " ORDER BY id LIMIT " + RESEAL_BATCH + " FOR UPDATE",
                 current, known);
+        int resealed = 0;
         for (Map<String, Object> row : rows) {
             long owner = ((Number) row.get("user_id")).longValue();
-            Map<String, Object> sealed = seal(
-                    encryption, owner, passengers(owner, details(row.get("details"))));
-            jdbc.update("""
-                    UPDATE trips SET details = (details - 'passengers') || ?::jsonb WHERE id = ?
-                    """, write(Map.of(SEALED_PASSENGERS, sealed)), row.get("id"));
+            Map<String, Object> sealed;
+            try {
+                sealed = seal(
+                        encryption, owner, passengers(owner, details(row.get("details"))));
+            } catch (ResponseStatusException exception) {
+                LOG.error("The travelers of trip {} cannot be opened with the configured keys",
+                        row.get("id"));
+                continue;
+            }
+            jdbc.update("UPDATE trips SET details = (details - 'passengers' - '"
+                    + UNNAMED_PASSENGERS + "') || ?::jsonb WHERE id = ?",
+                    write(Map.of(SEALED_PASSENGERS, sealed)), row.get("id"));
+            resealed++;
         }
-        return rows.size();
+        return resealed;
+    }
+
+    private int resealProfiles(String current, String[] known) {
+        List<Map<String, Object>> rows = jdbc.queryForList("SELECT *"
+                + OUTDATED_PASSPORTS.formatted("user_passport_profiles")
+                + " ORDER BY user_id LIMIT " + RESEAL_BATCH + " FOR UPDATE", current, known);
+        int resealed = 0;
+        for (Map<String, Object> row : rows) {
+            long owner = ((Number) row.get("user_id")).longValue();
+            try {
+                var profile = resealPart(owner, PassportProfileController.PROFILE_FIELD,
+                        row, "profile");
+                var image = row.get("image_ciphertext") == null ? null : resealPart(
+                        owner, PassportProfileController.IMAGE_FIELD, row, "image");
+                jdbc.update("""
+                        UPDATE user_passport_profiles SET key_id = ?, profile_key_envelope = ?,
+                            profile_nonce = ?, profile_ciphertext = ?, image_key_envelope = ?,
+                            image_nonce = ?, image_ciphertext = ? WHERE user_id = ?
+                        """, current, profile.wrappedKey(), profile.nonce(), profile.ciphertext(),
+                        image == null ? null : image.wrappedKey(),
+                        image == null ? null : image.nonce(),
+                        image == null ? null : image.ciphertext(), owner);
+                resealed++;
+            } catch (ResponseStatusException exception) {
+                LOG.error("The passport profile of user {} cannot be opened with the"
+                        + " configured keys", owner);
+            }
+        }
+        return resealed;
+    }
+
+    private PassportDataEncryptionService.Parts resealPart(
+            long owner, String field, Map<String, Object> row, String column) {
+        byte[] plaintext = encryption.open(owner, field, encryption.fromParts(
+                (byte[]) row.get(column + "_key_envelope"),
+                (byte[]) row.get(column + "_nonce"),
+                (byte[]) row.get(column + "_ciphertext")));
+        return PassportDataEncryptionService.parts(encryption.seal(owner, field, plaintext));
     }
 
     private int resealPassports(String table, String field, String current, String[] known) {
@@ -153,11 +209,20 @@ public class PassportDataController {
                         Base64.getDecoder().decode(String.valueOf(sealed.get("data"))))),
                         new TypeReference<>() { });
             }
+            if (details.get(UNNAMED_PASSENGERS) instanceof Map<?, ?> sealed) {
+                return JSON.readValue(encryption.open(owner, PASSENGERS, encryption.fromParts(
+                        decoded(sealed.get("wrapped_key")), decoded(sealed.get("nonce")),
+                        decoded(sealed.get("ciphertext")))), new TypeReference<>() { });
+            }
             return details.get("passengers") == null ? List.of()
                     : JSON.convertValue(details.get("passengers"), new TypeReference<>() { });
         } catch (IOException exception) {
             throw new IllegalStateException("Stored travelers are not valid JSON");
         }
+    }
+
+    private static byte[] decoded(Object base64) {
+        return base64 == null ? null : Base64.getDecoder().decode(base64.toString());
     }
 
     /** What a trip's details keep instead of its travelers. */

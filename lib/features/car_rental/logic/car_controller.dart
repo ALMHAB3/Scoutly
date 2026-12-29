@@ -180,7 +180,9 @@ class CarController extends ChangeNotifier {
     try {
       final cars = await ApiService.instance.searchCars(city: location.city);
       if (!identical(customer, location)) return;
-      results = carsInCustomerCity(cars, location);
+      results = carsInCustomerCity(cars, location)
+          .where((car) => car.vehicleType != 'rental_office')
+          .toList();
     } catch (_) {
       if (!identical(customer, location)) return;
       results = [];

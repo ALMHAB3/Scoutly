@@ -45,7 +45,7 @@ class _SearchHotelsScreenState extends State<SearchHotelsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.searchHotels)),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: ScoutlyLoadingIndicator())
           : SingleChildScrollView(
               padding: const EdgeInsets.all(20),
               child: Column(

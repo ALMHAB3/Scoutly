@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:scoutly/features/home/presentation/screens/packages_list_screen.dart';
+import 'package:scoutly/features/home/presentation/widgets/travel_offer_card.dart';
 import 'package:scoutly/features/profile/logic/profile_controller.dart';
 import 'package:scoutly/features/trips/logic/trips_controller.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
@@ -19,6 +20,7 @@ import 'package:scoutly/models/travel_preferences.dart';
 import 'package:scoutly/models/transfer_model.dart';
 import 'package:scoutly/global_widgets/payment_checkout_screen.dart';
 import 'package:scoutly/global_widgets/confirm_dialog.dart';
+import 'package:scoutly/global_widgets/scoutly_loading_indicator.dart';
 
 void main() {
   testWidgets('mock payment loader stays centered while payment completes',
@@ -39,10 +41,10 @@ void main() {
     await tester.tap(find.text('Simulate Successful Payment'));
     await tester.pump();
 
-    final spinner = find.byType(CircularProgressIndicator);
-    expect(spinner, findsOneWidget);
+    final loader = find.byType(ScoutlyLoadingIndicator);
+    expect(loader, findsOneWidget);
     expect(
-      tester.getCenter(spinner).dx,
+      tester.getCenter(loader).dx,
       closeTo(tester.view.physicalSize.width / 2, 0.5),
     );
 
@@ -142,9 +144,9 @@ void main() {
           'premium_van',
           'large_suv',
         ]));
-    expect(taxis.every((taxi) => taxi.maxPassengers > 0), isTrue);
+    expect(taxis.every((taxi) => (taxi.maxPassengers ?? 0) > 0), isTrue);
     expect(taxis.every((taxi) => taxi.priceUSD > 0), isTrue);
-    expect(taxis.where((taxi) => taxi.maxPassengers >= 6), isNotEmpty);
+    expect(taxis.where((taxi) => (taxi.maxPassengers ?? 0) >= 6), isNotEmpty);
   });
 
   group('FavoritePlace.fromMapSearchResult', () {
@@ -350,7 +352,7 @@ void main() {
     });
 
     testWidgets(
-        'Deals shows featured offers, falling back to all if none are featured',
+        'Deals keeps all offers with featured first and falls back when needed',
         (tester) async {
       await tester.pumpWidget(_localizedApp(
         PackagesListScreen(
@@ -367,7 +369,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Featured Deal'), findsOneWidget);
-      expect(find.text('Regular Idea'), findsNothing);
+      expect(find.text('Regular Idea'), findsOneWidget);
+      expect(
+        tester
+            .widgetList<TravelOfferCard>(find.byType(TravelOfferCard))
+            .map((card) => card.package.id),
+        ['featured', 'regular'],
+      );
 
       await tester.pumpWidget(_localizedApp(
         PackagesListScreen(

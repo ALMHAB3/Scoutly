@@ -418,8 +418,7 @@ Future<bool?> showBookingDetailsSheet(BuildContext context, TripItem item) {
                             ? const SizedBox(
                                 width: 16,
                                 height: 16,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2))
+                                child: ScoutlyLoadingIndicator())
                             : const Icon(Icons.cancel_outlined, size: 16),
                         label: Text(isCancelling
                             ? l10n.cancellingTrip

@@ -96,6 +96,7 @@ class _ReviewFormSheetState extends State<ReviewFormSheet> {
               children: List.generate(5, (i) {
                 final starIndex = i + 1;
                 return IconButton(
+                  tooltip: l10n.rateStars(starIndex),
                   onPressed: () => setState(() => _rating = starIndex),
                   icon: Icon(
                       starIndex <= _rating
@@ -128,8 +129,7 @@ class _ReviewFormSheetState extends State<ReviewFormSheet> {
                     ? const SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: AppColors.white))
+                        child: ScoutlyLoadingIndicator(color: AppColors.white))
                     : Text(l10n.submitReview),
               ),
             ),

@@ -88,6 +88,12 @@ class TravelPackage {
           ? highlightsAr
           : highlights;
 
+  /// Planning-only programs use a stored total and intentionally have no flight
+  /// or hotel price breakdown.
+  bool get isEstimated =>
+      flightListingId == null &&
+      (badge.toLowerCase().contains('estimated') || badge.contains('تقديري'));
+
   static String _localized(
           String original, String localized, String languageCode) =>
       languageCode.toLowerCase().startsWith('ar') && localized.trim().isNotEmpty
@@ -96,7 +102,9 @@ class TravelPackage {
 
   /// إجمالي سعر العرض للشخص الواحد (تذكرة + إقامة الليالي كلها).
   double get totalPricePerPerson =>
-      flightPricePerPerson + (hotelPricePerNight * durationNights);
+      isEstimated
+          ? pricePerPerson
+          : flightPricePerPerson + (hotelPricePerNight * durationNights);
 
   /// Only while the price before is really higher than what is paid now.
   bool get isDiscounted => (originalPricePerPerson ?? 0) > totalPricePerPerson;

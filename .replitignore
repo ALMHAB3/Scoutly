@@ -1,4 +1,5 @@
 .local/toolchains/
 generated-artifacts/
 attached_assets/*.env
+attached_assets/generated_images/
 backend/.env

@@ -81,19 +81,17 @@ class _NearbyScreenState extends State<NearbyScreen> {
                       ListenableBuilder(
                         listenable: _ctrl,
                         builder: (_, __) => IconButton.filledTonal(
-                          onPressed: _ctrl.isLoadingLocation ||
-                                  _ctrl.isLoadingPlaces ||
-                                  (_ctrl.allPlaces.isEmpty &&
-                                      FavoritesController.instance.all.isEmpty)
-                              ? null
-                              : () => Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => PlacesMapScreen(
-                                        places: _ctrl.allPlaces,
+                          onPressed:
+                              _ctrl.isLoadingLocation || _ctrl.isLoadingPlaces
+                                  ? null
+                                  : () => Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => PlacesMapScreen(
+                                            places: _ctrl.allPlaces,
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                  ),
                           icon: const Icon(Icons.map_rounded),
                           tooltip: l10n.placesMapTitle,
                         ),
@@ -130,6 +128,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
                               horizontal: 4, vertical: 14),
                           suffixIcon: _searchCtrl.text.isNotEmpty
                               ? IconButton(
+                                  tooltip: l10n.clearSearch,
                                   icon:
                                       const Icon(Icons.clear_rounded, size: 18),
                                   onPressed: () {
@@ -159,7 +158,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          CircularProgressIndicator(color: context.uiPrimary),
+                          const ScoutlyLoadingIndicator(),
                           const SizedBox(height: 14),
                           Text(l10n.nearbySearching,
                               style: TextStyle(color: context.uiMuted)),

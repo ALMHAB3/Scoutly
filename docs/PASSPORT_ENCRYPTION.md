@@ -6,6 +6,7 @@ Passports are sealed by the backend before they reach the database:
 |---|---|---|
 | Passport requests and their photo | `passport_requests.sealed_details`, `sealed_photo` | the customer (details), administrators |
 | Passport in a visa application | `visa_applications.sealed_details` | the customer, administrators |
+| Passport kept in the profile, and its photo | `user_passport_profiles` | only the customer |
 | Travelers of a booked flight | `trips.details -> 'passengers_sealed'` | `GET /api/admin/trips/{id}/passengers`, `GET /api/partner/trips/{id}/passengers` (the airline's own flights) |
 
 Each value has its own AES-256-GCM key, wrapped with the server's RSA key
@@ -16,8 +17,10 @@ moved to another account. Administrator and airline reads are logged as
 This protects a leaked database or backup. It does not protect against someone
 who controls the server, because the server holds the key.
 
-**Not sealed:** contact details, dates of travel and decisions, which are not
-passport data.
+**Not sealed:** the approval document the administrator uploads for a visa. It is
+a file in `uploads/visa-approvals/`, open to anyone who has its address, and a
+new deployment can erase it. Contact details, dates of travel and decisions are
+not passport data and are not sealed either.
 
 ## First deployment
 
@@ -30,9 +33,10 @@ passport data.
 2. Keep a protected copy outside Replit. **If the key is lost, the sealed
    passports cannot be recovered.** Never commit it or send it in a chat.
 3. Save the file's whole content as the secret `PASSPORT_RSA_PRIVATE_KEY`.
-4. Back up the database, then apply both files from
-   `backend/src/main/resources/migrations/`: `20261229_passport_encryption.sql`
-   and `20261229_visa_passport_encryption.sql`.
+4. Back up the database, then apply from
+   `backend/src/main/resources/migrations/`: `20261229_passport_encryption.sql`,
+   `20261229_visa_passport_encryption.sql`, `20261228_user_passport_profiles.sql`
+   and `20261229_passport_profile_keys.sql`.
 5. Deploy the backend.
 6. Seal what was stored earlier (below). Older backups still hold it readable.
 
@@ -49,7 +53,13 @@ As an administrator, repeat this until `remaining` is 0:
 curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" "$API_URL/admin/passport-data/reseal"
 ```
 
-It seals up to 50 trips, 50 passport requests and 50 visa applications per call.
+It seals up to 50 trips, passport requests, visa applications and profiles each
+per call. If `remaining` stops falling, the server log names the rows no
+configured key can open.
+
+Travelers in `passengers_encrypted` and profiles without a `key_id` were sealed
+by an earlier version. They stay readable as long as the key they were sealed
+with is configured, and resealing converts them.
 
 ## Replacing the key
 

@@ -61,8 +61,11 @@ class Announcement {
       body: text('body'),
       bodyAr: text('body_ar'),
       imageUrl: text('image_url'),
-      target: AnnouncementTarget.values.asNameMap()[text('target')] ??
-          AnnouncementTarget.none,
+      // Announcements saved before 'offer' existed name their offer too.
+      target: text('target') == 'offers' && text('offer_id').isNotEmpty
+          ? AnnouncementTarget.offer
+          : AnnouncementTarget.values.asNameMap()[text('target')] ??
+              AnnouncementTarget.none,
       linkUrl: text('link_url'),
       offerId: text('offer_id'),
       startsOn: DateTime.tryParse(text('starts_on')),

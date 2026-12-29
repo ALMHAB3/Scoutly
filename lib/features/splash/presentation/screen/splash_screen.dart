@@ -27,16 +27,16 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with TickerProviderStateMixin {
-  /// Oasis grows in, palms sway, camels walk, words in: about three seconds.
+  /// Oasis grows in, palms sway, camels walk, words in: crisp 1.8s intro.
   late final AnimationController _intro = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 3200),
+    duration: const Duration(milliseconds: 1800),
   );
 
   /// The scene fades out before the next screen fades in.
   late final AnimationController _outro = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 300),
+    duration: const Duration(milliseconds: 250),
   );
 
   final Completer<void> _introDone = Completer<void>();
@@ -51,22 +51,19 @@ class _SplashScreenState extends State<SplashScreen>
     _still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     if (_still) {
       _intro.value = 1;
-      Future<void>.delayed(const Duration(milliseconds: 700), () {
+      Future<void>.delayed(const Duration(milliseconds: 500), () {
         if (!_introDone.isCompleted) _introDone.complete();
       });
     } else {
-      // Load the camel images first so the herd is there from the first
-      // frame instead of popping in once decoded.
-      Future.wait([
-        for (final c in _herd) precacheImage(AssetImage(c.asset), context),
-      ])
-          .timeout(const Duration(seconds: 1), onTimeout: () => const [])
-          .catchError((Object _) => const <void>[])
-          .whenComplete(() {
-        if (!mounted) return;
-        _intro.forward().whenComplete(() {
-          if (!_introDone.isCompleted) _introDone.complete();
-        });
+      // Preload camel assets in parallel without blocking the first splash frame.
+      for (final c in _herd) {
+        unawaited(
+          precacheImage(AssetImage(c.asset), context)
+              .catchError((Object _) {}),
+        );
+      }
+      _intro.forward().whenComplete(() {
+        if (!_introDone.isCompleted) _introDone.complete();
       });
     }
     _init();
@@ -206,7 +203,7 @@ class _SplashScene extends StatelessWidget {
 
   const _SplashScene({required this.progress});
 
-  static const double seconds = 3.2; // length of the intro
+  static const double seconds = 1.8; // length of the intro
 
   static double _part(double t, double from, double to, Curve curve) =>
       curve.transform(((t - from) / (to - from)).clamp(0.0, 1.0));
@@ -214,10 +211,11 @@ class _SplashScene extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = progress * seconds;
-    final words = _part(progress, 0.06, 0.28, Curves.easeOutCubic);
-    final tagline = _part(progress, 0.14, 0.34, Curves.easeOutCubic);
-    final pool = _part(progress, 0.0, 0.3, Curves.easeOutCubic);
-    final grow = _part(progress, 0.04, 0.4, Curves.easeOutBack);
+    final words = 0.25 + 0.75 * _part(progress, 0.0, 0.28, Curves.easeOutCubic);
+    final tagline =
+        0.2 + 0.8 * _part(progress, 0.05, 0.34, Curves.easeOutCubic);
+    final pool = 0.2 + 0.8 * _part(progress, 0.0, 0.35, Curves.easeOutCubic);
+    final grow = 0.15 + 0.85 * _part(progress, 0.0, 0.42, Curves.easeOutBack);
 
     return TiltBuilder(
         builder: (context, tilt, _) => LayoutBuilder(builder: (context, box) {
@@ -392,7 +390,11 @@ const double _camelScale = 1.9;
       top: feet.dy - size.height + 4 * v.s,
       width: size.width,
       height: size.height,
-      child: Image(image: AssetImage(c.asset), fit: BoxFit.fill),
+      child: Image(
+        image: AssetImage(c.asset),
+        fit: BoxFit.fill,
+        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+      ),
     ),
   );
 }

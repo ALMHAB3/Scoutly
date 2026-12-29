@@ -81,7 +81,7 @@ class _TravelPreferencesScreenState extends State<TravelPreferencesScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.travelPreferencesTitle)),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: ScoutlyLoadingIndicator())
           : ListView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
               children: [
@@ -129,6 +129,8 @@ class _TravelPreferencesScreenState extends State<TravelPreferencesScreen> {
                     max: 30,
                     divisions: 29,
                     label: '${_preferences.tripDurationDays}',
+                    semanticFormatterCallback: (value) =>
+                        l10n.travelDurationLabel(value.round()),
                     onChanged: (value) => setState(() => _preferences =
                         _preferences.copyWith(tripDurationDays: value.round())),
                   ),
@@ -139,6 +141,7 @@ class _TravelPreferencesScreenState extends State<TravelPreferencesScreen> {
                   child: Row(
                     children: [
                       IconButton.outlined(
+                        tooltip: l10n.decrease,
                         onPressed: _preferences.travelers > 1
                             ? () => setState(() => _preferences =
                                 _preferences.copyWith(
@@ -152,6 +155,7 @@ class _TravelPreferencesScreenState extends State<TravelPreferencesScreen> {
                             style: Theme.of(context).textTheme.titleMedium),
                       ),
                       IconButton.outlined(
+                        tooltip: l10n.increase,
                         onPressed: _preferences.travelers < 12
                             ? () => setState(() => _preferences =
                                 _preferences.copyWith(
@@ -192,7 +196,7 @@ class _TravelPreferencesScreenState extends State<TravelPreferencesScreen> {
                       ? const SizedBox(
                           width: 18,
                           height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                          child: ScoutlyLoadingIndicator(),
                         )
                       : const Icon(Icons.save_rounded),
                   label: Text(l10n.saveChanges),

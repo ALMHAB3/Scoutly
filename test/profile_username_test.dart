@@ -41,6 +41,20 @@ void main() {
     expect(find.text('ali@example.com'), findsNothing);
   });
 
+  testWidgets('profile removes the summary box but keeps the detail links',
+      (tester) async {
+    await open(tester, 'ali_s');
+    final l10n =
+        AppLocalizations.of(tester.element(find.byType(ProfileScreen)));
+
+    expect(find.text(l10n.profileStatTrips), findsNothing);
+    expect(find.text(l10n.profileStatChats), findsNothing);
+    expect(find.text(l10n.profileStatSaved), findsNothing);
+    expect(find.text(l10n.myTrips), findsOneWidget);
+    expect(find.text(l10n.favorites), findsOneWidget);
+    expect(find.text(l10n.chatHistory), findsOneWidget);
+  });
+
   testWidgets('the personal data button opens the account details',
       (tester) async {
     await open(tester, null);
