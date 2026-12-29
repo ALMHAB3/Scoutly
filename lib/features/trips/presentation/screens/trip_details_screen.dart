@@ -91,13 +91,13 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
         slivers: [
           SliverAppBar(
             expandedHeight: 120,
+            backgroundColor: AppColors.primary,
+            foregroundColor: AppColors.white,
             pinned: true,
             flexibleSpace: FlexibleSpaceBar(
               title: Text(l10n.tripDetails,
-                  style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color:
-                          isDark ? AppColors.darkTextPrimary : context.uiInk)),
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w700, color: AppColors.white)),
               background: Container(
                   decoration:
                       const BoxDecoration(gradient: AppColors.primaryGradient)),
