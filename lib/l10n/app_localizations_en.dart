@@ -2267,126 +2267,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get packageTotalPrice => 'Total per person';
 
   @override
-  String get bookThisOffer => 'Book This Offer';
-
-  @override
-  String get offerEstimatedShort => 'Estimate · request required';
-
-  @override
-  String get offerPlanningSummary => '7-day guide · hotel and meal estimates';
-
-  @override
-  String get offerEstimatedTotalShort => 'Estimated total';
-
-  @override
-  String get offerEstimatedTotalPerPerson => 'Estimated total per person';
-
-  @override
-  String get offerEstimateNotice =>
-      'Planning estimate only, not a booking. Confirm the hotel, restaurant, guide, entry fees, route access and local safety before travel. Flights and intercity transport are not included.';
-
-  @override
-  String get offerPlanningOnlyFooter =>
-      'Estimate only. Send a request so the team can check availability and the final price.';
-
-  @override
-  String get requestOfferBooking => 'Request to book';
-
-  @override
-  String get requestBookingFormTitle => 'Request this travel program';
-
-  @override
-  String get requestBookingNotice =>
-      'This program is an estimate. The team will check availability and the final price before confirming.';
-
-  @override
-  String get requestBookingDate => 'Preferred travel date';
-
-  @override
-  String get requestBookingTravelers => 'Number of travelers';
-
-  @override
-  String get requestBookingTravelersHint => 'Enter 1 to 10';
-
-  @override
-  String get requestBookingTravelersInvalid =>
-      'Enter a whole number from 1 to 10.';
-
-  @override
-  String get requestBookingNotes => 'Notes for the team (optional)';
-
-  @override
-  String get requestBookingSend => 'Send request';
-
-  @override
-  String get requestBookingSent => 'Your request was sent to the team.';
-
-  @override
-  String get requestBookingNoCharge =>
-      'This is not a confirmed reservation. No payment is taken now.';
-
-  @override
-  String get myOfferRequests => 'Offer requests';
-
-  @override
-  String get noOfferRequests => 'You have not sent any offer requests yet.';
-
-  @override
-  String get offerRequestPending => 'Waiting for admin review';
-
-  @override
-  String get offerRequestAvailabilityConfirmed =>
-      'Availability and price confirmed by admin';
-
-  @override
-  String get offerRequestFollowup =>
-      'Availability and price are checked only. No reservation exists until you complete it with the team.';
-
-  @override
-  String get offerRequestUnavailable =>
-      'This program is unavailable for the requested date';
-
-  @override
-  String get offerRequestReference => 'Request reference';
-
-  @override
-  String get offerRequestCustomer => 'Customer';
-
-  @override
-  String get offerRequestAdminNote => 'Message from the team';
-
-  @override
-  String get offerRequestEstimatedPrice => 'Estimated price per traveler';
-
-  @override
-  String get offerRequestConfirmedPrice => 'Confirmed price per traveler';
-
-  @override
-  String offerRequestTravelersCount(int count) {
-    return '$count travelers';
-  }
-
-  @override
-  String get adminOfferRequests => 'Offer requests';
-
-  @override
-  String get adminOfferRequestInstructions =>
-      'Check with suppliers before confirming availability and price. This does not create a reservation or collect payment.';
-
-  @override
-  String get adminConfirmAvailability => 'Confirm availability';
-
-  @override
-  String get adminMarkUnavailable => 'Mark unavailable';
-
-  @override
-  String get adminFinalPriceUsd => 'Final verified price per traveler (USD)';
-
-  @override
-  String get adminInvalidConfirmedPrice =>
-      'Enter a valid price greater than zero.';
-
-  @override
   String get adminReviewNote => 'Note for the customer (optional)';
 
   @override
@@ -4279,7 +4159,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offerRouteNote =>
-      'Stops follow the plan\'s times; travel times are estimates.';
+      'Stops follow the plan\'s times; travel times may vary.';
 
   @override
   String get offerStartNavigation => 'Start navigation';
@@ -4287,11 +4167,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get offerNoMapStops =>
       'The stops of this day have no map location yet.';
-
-  @override
-  String offerBookFor(String price) {
-    return 'Book this offer · $price';
-  }
 
   @override
   String get offerNavigationFailed => 'Couldn\'t open the maps app.';
@@ -5176,7 +5051,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminFlightOptional =>
-      'Optional. Without one the offer is not booked at once: users request it and you approve.';
+      'Optional. Its price is added to the offer\'s total.';
 
   @override
   String get offerWithoutFlight => 'No flight included';
@@ -5200,4 +5075,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String offerPriceBefore(String price) {
     return 'Price before discount $price';
   }
+
+  @override
+  String get offerWithoutTransport =>
+      'The price does not include flights or travel between cities. The administrator confirms availability when reviewing your request.';
+
+  @override
+  String get adminOfferShowOnBoard => 'Show on the announcement board';
+
+  @override
+  String get adminOfferShowOnBoardHint =>
+      'An announcement appears on the home screen; tapping it opens the offer.';
+
+  @override
+  String get adminOfferOnBoard => 'On the announcement board';
+
+  @override
+  String get adminOfferAnnouncement => 'Edit its announcement';
 }

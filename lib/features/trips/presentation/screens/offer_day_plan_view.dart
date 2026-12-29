@@ -4,7 +4,6 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/utils/price_format.dart';
 import '../../../../features/favorites/logic/favorites_controller.dart';
 import '../../../../global_widgets/app_network_image.dart';
 import '../../../../global_widgets/app_snackbar.dart';
@@ -51,19 +50,15 @@ class OfferDayPlanView extends StatefulWidget {
 
   /// The offer's price/description/highlights ("Offer details" tab).
   final List<Widget> details;
-  final bool booking;
-  final VoidCallback? onBook;
 
-  /// Asks the administrator for the trip instead of booking it.
-  final VoidCallback? onRequest;
+  /// Asks the administrator for the trip; nothing is paid here.
+  final VoidCallback onRequest;
 
   const OfferDayPlanView({
     super.key,
     required this.package,
     required this.details,
-    required this.booking,
-    required this.onBook,
-    this.onRequest,
+    required this.onRequest,
   });
 
   @override
@@ -194,10 +189,7 @@ class _OfferDayPlanViewState extends State<OfferDayPlanView> {
               ),
             ),
             _BottomBar(
-              package: package,
               stops: _planTab ? stops : null,
-              booking: widget.booking,
-              onBook: widget.onBook,
               onRequest: widget.onRequest,
               onRoute: () => Navigator.push(
                 context,
@@ -425,20 +417,13 @@ class _TimelineStop extends StatelessWidget {
 }
 
 class _BottomBar extends StatelessWidget {
-  final TravelPackage package;
-
   /// The day's stops on the plan tab (null on the details tab).
   final List<OfferStop>? stops;
-  final bool booking;
-  final VoidCallback? onBook;
-  final VoidCallback? onRequest;
+  final VoidCallback onRequest;
   final VoidCallback onRoute;
 
   const _BottomBar({
-    required this.package,
     required this.stops,
-    required this.booking,
-    required this.onBook,
     required this.onRequest,
     required this.onRoute,
   });
@@ -514,66 +499,11 @@ class _BottomBar extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
               ],
-              if (package.isEstimated)
-                Column(
-                  children: [
-                    Container(
-                      key: const ValueKey('offer-estimate-request-notice'),
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: context.uiWarning.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.info_outline_rounded,
-                              size: 18, color: context.uiWarning),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              l10n.offerPlanningOnlyFooter,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: context.uiInk,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    AppButton(
-                      key: const ValueKey('offer-request-book'),
-                      loading: booking,
-                      onPressed: onBook,
-                      child: Text(l10n.requestOfferBooking),
-                    ),
-                  ],
-                )
-              else if (onBook != null || booking || onRequest == null)
-                AppButton(
-                  key: const ValueKey('offer-book'),
-                  loading: booking,
-                  onPressed: onBook,
-                  child: Text(l10n.offerBookFor(
-                      formatPrice(context, package.totalPricePerPerson))),
-                ),
-              if (onRequest != null) ...[
-                if (onBook != null) const SizedBox(height: 8),
-                AppButton(
-                  key: const ValueKey('offer-request'),
-                  onPressed: onRequest,
-                  variant: onBook == null
-                      ? AppButtonVariant.primary
-                      : AppButtonVariant.secondary,
-                  child: Text(l10n.tripRequestButton),
-                ),
-              ],
+              AppButton(
+                key: const ValueKey('offer-request'),
+                onPressed: onRequest,
+                child: Text(l10n.tripRequestButton),
+              ),
             ],
           ),
         ),

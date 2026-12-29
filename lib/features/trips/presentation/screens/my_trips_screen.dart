@@ -8,7 +8,7 @@ import '../../logic/trips_controller.dart';
 import 'trip_details_screen.dart';
 import 'trip_item_card.dart';
 import 'itinerary_screen.dart';
-import 'offer_booking_request_screens.dart';
+import '../../../requests/presentation/screens/trip_request_screens.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../global_widgets/app_snackbar.dart';
 
@@ -83,12 +83,12 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => const OfferBookingRequestsScreen(),
+                            builder: (_) => const MyTripRequestsScreen(),
                           ),
                         );
                       },
                       icon: const Icon(Icons.request_quote_outlined),
-                      tooltip: l10n.myOfferRequests,
+                      tooltip: l10n.tripRequestsMine,
                     ),
                     IconButton(
                       onPressed: () => Navigator.push(

@@ -83,7 +83,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('an announced offer shows its discount and opens that offer',
+  testWidgets('an announced offer shows its discount and opens at once',
       (tester) async {
     Announcement? opened;
     await tester.pumpWidget(_app(AnnouncementBoard(
@@ -107,9 +107,6 @@ void main() {
     )));
     expect(find.text(ar.offerDiscount(20)), findsOneWidget);
     await tester.tap(find.text('غدامس'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(ar.announcementTargetOffer));
-    await tester.pumpAndSettle();
     expect(opened?.offerId, 'ghadames');
     await tester.pumpWidget(const SizedBox.shrink());
   });

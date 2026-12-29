@@ -71,13 +71,13 @@ void main() {
     expect(offer(250).toJson()['original_price_per_person'], 250);
   });
 
-  test('estimated non-bookable offer uses its stored total', () {
+  test('an offer with one price uses its stored total', () {
     final offer = TravelPackage.fromJson({
       'id': 'libya-estimated-tripoli',
       'title': 'Tripoli Heritage Week',
       'location': 'Tripoli',
       'country': 'Libya',
-      'description': 'A seven-day planning estimate',
+      'description': 'A seven-day program',
       'price_per_person': 500,
       'total_price_per_person': 500,
       'flight_price_per_person': 0,
@@ -86,7 +86,8 @@ void main() {
       'badge': 'Estimated · تقديري',
     });
 
-    expect(offer.isEstimated, isTrue);
+    expect(offer.hasPriceBreakdown, isFalse);
+    expect(offer.badge, isEmpty);
     expect(offer.totalPricePerPerson, 500);
     expect(offer.flightListingId, isNull);
   });

@@ -4,10 +4,7 @@ import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/api_service.dart';
 import '../../../../features/favorites/logic/favorites_controller.dart';
-import '../../../../features/flight_booking/logic/flight_controller.dart';
-import '../../../../features/flight_booking/presentation/screens/flight_trip_details_screen.dart';
 import '../../../../global_widgets/app_network_image.dart';
-import '../../../../global_widgets/app_snackbar.dart';
 import '../../../../global_widgets/currency_amount_text.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../routes/app_routes.dart';
@@ -15,7 +12,6 @@ import '../../../../models/travel_package_model.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../requests/presentation/screens/trip_request_screens.dart';
 import '../widgets/offer_price.dart';
-import 'offer_booking_request_screens.dart';
 import 'offer_day_plan_view.dart';
 
 class PackageDetailScreen extends StatefulWidget {
@@ -27,97 +23,15 @@ class PackageDetailScreen extends StatefulWidget {
 }
 
 class _PackageDetailScreenState extends State<PackageDetailScreen> {
-  bool _isBooking = false;
-
-  Future<void> _requestOffer() async {
-    final l10n = AppLocalizations.of(context);
+  /// Every order for an offer waits for the administrator's decision.
+  void _request() {
     if (ApiService.instance.currentUser == null) {
-      await Navigator.of(context).pushNamed(AppRoutes.auth);
+      Navigator.of(context).pushNamed(AppRoutes.auth);
       return;
     }
-    final draft = await showOfferBookingRequestDialog(context);
-    if (draft == null || !mounted) return;
-
-    setState(() => _isBooking = true);
-    final result = await ApiService.instance.createOfferBookingRequest(
-      offerId: widget.package.id,
-      preferredTravelDate: draft.preferredTravelDate,
-      travelers: draft.travelers,
-      customerNote: draft.customerNote,
-    );
-    if (!mounted) return;
-    setState(() => _isBooking = false);
-    if (!result.isSuccess || result.data == null) {
-      AppSnackbar.error(context, result.errorMessage ?? l10n.adminLoadFailed);
-      return;
-    }
-    final request = result.data!;
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.requestBookingSent),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('${l10n.offerRequestReference}: ${request.reference}'),
-            const SizedBox(height: 8),
-            Text(l10n.requestBookingNoCharge),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l10n.adminReviewCancel),
-          ),
-        ],
-      ),
-    );
+    Navigator.of(context).push<void>(MaterialPageRoute(
+        builder: (_) => TripRequestScreen(package: widget.package)));
   }
-
-  Future<void> _bookOffer() async {
-    final l10n = AppLocalizations.of(context);
-    final package = widget.package;
-    final flight = package.flight;
-    if (flight == null || !flight.isActive) {
-      AppSnackbar.error(context, l10n.flightProviderUnavailable);
-      return;
-    }
-    final controller = FlightController();
-    controller.selectFlight(flight);
-    controller.searchParams = FlightSearchParams(
-      originCode: flight.originCode,
-      originCity: flight.originCity,
-      destinationCode: flight.destinationCode,
-      destinationCity: flight.destinationCity,
-      departureDate: flight.departureTime,
-      passengers: 1,
-      seatClass: 'economy',
-      isRoundTrip: false,
-    );
-    setState(() => _isBooking = true);
-    try {
-      await Navigator.of(context).push<void>(
-        MaterialPageRoute(
-          builder: (_) => FlightTripDetailsScreen(
-            controller: controller,
-            packageOffer: package,
-          ),
-        ),
-      );
-    } finally {
-      controller.dispose();
-      if (mounted) setState(() => _isBooking = false);
-    }
-  }
-
-  /// The admin's own offers can be requested; partners sell theirs themselves
-  /// and estimated programs have [_requestOffer].
-  VoidCallback? get _onRequest =>
-      widget.package.partnerListingId != null || widget.package.isEstimated
-          ? null
-          : () => Navigator.of(context).push<void>(MaterialPageRoute(
-              builder: (_) => TripRequestScreen(package: widget.package)));
 
   /// Offer content (price, destination info, description, highlights);
   /// the "Offer details" tab of the day-plan view, or the whole page.
@@ -174,28 +88,6 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
                         style: const TextStyle(
                             fontWeight: FontWeight.w800, fontSize: 15)),
                   ),
-                  if (package.isEstimated || _canBook) ...[
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                          color: package.isEstimated
-                              ? context.uiWarning.withValues(alpha: 0.12)
-                              : AppColors.accentGreen.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(8)),
-                      child: Text(
-                          package.isEstimated
-                              ? l10n.offerEstimatedShort
-                              : l10n.bookThisOffer,
-                          style: TextStyle(
-                              color: package.isEstimated
-                                  ? context.uiWarning
-                                  : context.uiSuccess,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12)),
-                    ),
-                  ],
                 ],
               ),
               const Padding(
@@ -222,32 +114,24 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
                     ),
                   ],
                 )
-              else if (package.isEstimated)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: context.uiWarning.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.info_outline_rounded,
-                          size: 18, color: context.uiWarning),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          l10n.offerEstimateNotice,
-                          style: TextStyle(
-                            color: context.uiInk,
-                            fontSize: 12,
-                            height: 1.5,
-                          ),
+              else if (!package.hasPriceBreakdown)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.info_outline_rounded,
+                        size: 18, color: context.uiPrimary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.offerWithoutTransport,
+                        style: TextStyle(
+                          color: context.uiInk,
+                          fontSize: 13,
+                          height: 1.5,
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 )
               else
                 Align(
@@ -262,7 +146,7 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
                     ),
                   ),
                 ),
-              if (!package.isEstimated) ...[
+              if (package.hasPriceBreakdown) ...[
                 const SizedBox(height: 12),
                 if (package.flight != null || package.flightPricePerPerson > 0)
                   Padding(
@@ -285,10 +169,7 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Expanded(
-                      child: Text(
-                          package.isEstimated
-                              ? l10n.offerEstimatedTotalPerPerson
-                              : l10n.packageTotalPrice,
+                      child: Text(l10n.packageTotalPrice,
                           style: const TextStyle(
                               fontWeight: FontWeight.w700, fontSize: 14))),
                   const SizedBox(width: 12),
@@ -368,61 +249,14 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
               .toList(),
         ),
         const SizedBox(height: 32),
-        if (withBookButton && package.isEstimated)
-          SizedBox(
-            width: double.infinity,
-            child: AppButton.icon(
-              onPressed: _isBooking ? null : _requestOffer,
-              icon: _isBooking
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: ScoutlyLoadingIndicator(color: AppColors.white))
-                  : const Icon(Icons.request_quote_outlined, size: 18),
-              label: Text(_isBooking
-                  ? l10n.flightBookingInProgress
-                  : l10n.requestOfferBooking),
-            ),
-          ).animate().fade(delay: 300.ms)
-        else if (withBookButton && (_canBook || _onRequest == null))
-          // ── زرار حجز واحد للعرض بالكامل ─────────────────────
-          SizedBox(
-            width: double.infinity,
-            child: AppButton.icon(
-              onPressed: _isBooking ||
-                      package.flight == null ||
-                      !package.flight!.isActive
-                  ? null
-                  : _bookOffer,
-              icon: _isBooking
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: ScoutlyLoadingIndicator(color: AppColors.white))
-                  : const Icon(Icons.card_travel_rounded, size: 18),
-              label: Text(_isBooking
-                  ? l10n.flightBookingInProgress
-                  : l10n.bookThisOffer),
-            ),
-          ).animate().fade(delay: 300.ms),
-        if (withBookButton && _onRequest != null) ...[
-          const SizedBox(height: 12),
+        if (withBookButton)
           AppButton(
             key: const ValueKey('offer-request'),
-            onPressed: _onRequest,
-            variant: _canBook
-                ? AppButtonVariant.secondary
-                : AppButtonVariant.primary,
+            onPressed: _request,
             child: Text(l10n.tripRequestButton),
           ),
-        ],
         const SizedBox(height: 16),
       ];
-
-  bool get _canBook =>
-      !_isBooking &&
-      widget.package.flight != null &&
-      widget.package.flight!.isActive;
 
   @override
   Widget build(BuildContext context) {
@@ -434,11 +268,7 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
         package: package,
         details: _details(context, l10n, package, languageCode,
             withBookButton: false),
-        booking: _isBooking,
-        onBook: package.isEstimated
-            ? _requestOffer
-            : (_canBook ? _bookOffer : null),
-        onRequest: _onRequest,
+        onRequest: _request,
       );
     }
     return Scaffold(

@@ -94,8 +94,7 @@ void main() {
     await tester.pumpWidget(_app(OfferDayPlanView(
       package: _offer(),
       details: const [Text('details-content')],
-      booking: false,
-      onBook: () {},
+      onRequest: () {},
     )));
     await tester.pumpAndSettle();
 
@@ -116,7 +115,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('details-content'), findsOneWidget);
     expect(find.byKey(const ValueKey('offer-view-route')), findsNothing);
-    expect(find.byKey(const ValueKey('offer-book')), findsOneWidget);
+    expect(find.byKey(const ValueKey('offer-request')), findsOneWidget);
   });
 
   testWidgets('route screen numbers the stops and sums the route',
