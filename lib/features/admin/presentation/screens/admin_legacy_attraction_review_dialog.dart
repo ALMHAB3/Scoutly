@@ -66,6 +66,7 @@ class _AdminLegacyAttractionReviewDialogState
                     ),
                   ),
                   IconButton(
+                    tooltip: l10n.close,
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close_rounded),
                   ),

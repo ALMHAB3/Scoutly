@@ -210,13 +210,25 @@ class CheckoutLabels {
   String get passportPrompt => _ar
       ? 'أدخل بياناتك تماماً كما تظهر في جواز السفر'
       : 'Enter your details exactly as they appear on your passport';
+  String get passportFullName => l10n.passportFullName;
   String get dateOfBirth => _ar ? 'تاريخ الميلاد' : 'Date of birth';
+  String get gender => l10n.passportGender;
+  String get male => l10n.passportSexMale;
+  String get female => l10n.passportSexFemale;
+  String get unspecified => l10n.passportSexUnspecified;
+  String genderLabel(String value) => switch (value) {
+        'M' => male,
+        'F' => female,
+        'X' => unspecified,
+        _ => '',
+      };
   String get nationality => _ar ? 'الجنسية' : 'Nationality';
   String get passportNumber => _ar ? 'رقم جواز السفر' : 'Passport number';
+  String get passportIssuingCountry => l10n.passportIssuingCountry;
   String get passportExpiry => _ar ? 'تاريخ انتهاء الجواز' : 'Passport expiry';
   String get passportPrivacy => _ar
-      ? 'تُرسل بيانات جواز السفر إلى شركة الطيران وإجراءات الحدود فقط.'
-      : 'Passport details are shared with the airline and border control only.';
+      ? 'تُشفّر بيانات الجواز قبل حفظها مع تفاصيل الحجز.'
+      : 'Passport details are encrypted before they are stored with the booking.';
   String get noPassengerData => _ar
       ? 'لا توجد بيانات مسافرين.'
       : 'Passenger details have not been provided.';
@@ -274,6 +286,7 @@ class CheckoutLabels {
   String get invalidName => _ar ? 'استخدم الحروف فقط' : 'Use letters only';
   String get invalidPassport =>
       _ar ? 'استخدم من 5 إلى 20 حرفًا أو رقمًا' : 'Use 5–20 letters or digits';
+  String get invalidIssuingCountry => l10n.passportCountryCodeInvalid;
   String get invalidEmail =>
       _ar ? 'أدخل بريدًا إلكترونيًا صحيحًا' : 'Enter a valid email';
   String get invalidPhone =>

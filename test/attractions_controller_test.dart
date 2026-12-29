@@ -138,6 +138,29 @@ void main() {
     controller.dispose();
   });
 
+  test('search submits the typed place when no suggestion matches', () async {
+    SharedPreferences.setMockInitialValues({});
+    String? searchedCity;
+    final controller = AttractionsController(
+      searchSuggestions: (query, {language}) async => const [],
+      searchAttractions: ({
+        required String city,
+        String? country,
+        String? language,
+      }) async {
+        searchedCity = city;
+        return [_place(id: 'tripoli-landmark', category: 'historical')];
+      },
+    );
+
+    await controller.searchPlace('  Tripoli  ');
+
+    expect(searchedCity, 'Tripoli');
+    expect(controller.results.single.id, 'tripoli-landmark');
+    expect(controller.isLoading, isFalse);
+    controller.dispose();
+  });
+
   test('only country-type suggestions trigger country searches', () async {
     String? searchedCity;
     String? searchedCountry;

@@ -4,32 +4,62 @@ import 'package:scoutly/features/home/presentation/widgets/scoutly_fact_buddy.da
 import 'package:scoutly/features/home/presentation/widgets/scoutly_facts.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 
-Widget _host() => const MaterialApp(
-      locale: Locale('en'),
+Widget _host({Key? buddyKey}) => MaterialApp(
+      locale: const Locale('en'),
       home: Scaffold(
         body: SizedBox.expand(
-          child: Stack(children: [Positioned.fill(child: ScoutlyFactBuddy())]),
+          child: Stack(
+            children: [
+              Positioned.fill(child: ScoutlyFactBuddy(key: buddyKey)),
+            ],
+          ),
         ),
       ),
     );
 
 void main() {
-  testWidgets('the fact bubble folds away on its own and the bot reopens it',
+  testWidgets(
+      'closing hides bot and bubble into a right-edge arrow that reopens with a new fact',
       (tester) async {
     await tester.pumpWidget(_host());
+    expect(find.text('Did you know · Leptis Magna'), findsOneWidget);
+    expect(find.bySemanticsLabel('Scoutly assistant'), findsOneWidget);
+    expect(find.byIcon(Icons.chevron_left_rounded), findsNothing);
+
+    await tester.tap(find.bySemanticsLabel('Close'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Did you know'), findsNothing);
+    expect(find.bySemanticsLabel('Scoutly assistant'), findsNothing);
+    expect(find.byIcon(Icons.chevron_left_rounded), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Show Scoutly assistant'));
+    await tester.pumpAndSettle();
+
+    expect(find.bySemanticsLabel('Scoutly assistant'), findsOneWidget);
+    expect(find.text('Did you know · Cyrene'), findsOneWidget);
+    expect(find.byIcon(Icons.chevron_left_rounded), findsNothing);
+
+    // Reopened on purpose: stays open until closed again.
+    await tester.pump(const Duration(seconds: 20));
+    expect(find.text('Did you know · Cyrene'), findsOneWidget);
+  });
+
+  testWidgets('auto-hide collapses to the arrow tab and fresh mount shows bot again',
+      (tester) async {
+    await tester.pumpWidget(_host(buddyKey: const ValueKey('session-1')));
     expect(find.text('Did you know · Leptis Magna'), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 9));
     await tester.pumpAndSettle();
     expect(find.textContaining('Did you know'), findsNothing);
+    expect(find.bySemanticsLabel('Scoutly assistant'), findsNothing);
+    expect(find.byIcon(Icons.chevron_left_rounded), findsOneWidget);
 
-    await tester.tap(find.bySemanticsLabel('Scoutly assistant'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Did you know'), findsOneWidget);
-
-    // Reopened on purpose: it stays until closed.
-    await tester.pump(const Duration(seconds: 20));
-    expect(find.textContaining('Did you know'), findsOneWidget);
+    // Reopening the app mounts the widget fresh and shows the bot again.
+    await tester.pumpWidget(_host(buddyKey: const ValueKey('session-2')));
+    expect(find.text('Did you know · Leptis Magna'), findsOneWidget);
+    expect(find.bySemanticsLabel('Scoutly assistant'), findsOneWidget);
   });
 
   testWidgets('X tucks the bot behind an edge arrow that brings a new fact',

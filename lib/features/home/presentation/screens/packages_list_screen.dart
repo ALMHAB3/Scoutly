@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/api_service.dart';
-import '../../../../global_widgets/app_network_image.dart';
-import '../../../../global_widgets/currency_amount_text.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/travel_package_model.dart';
 import '../../../trips/presentation/screens/package_detail_screen.dart';
 import '../../../../global_widgets/ui/ui.dart';
+import '../widgets/travel_offer_card.dart';
 
 /// نوع القائمة: "أفكار جديدة" (كل الوجهات) أو "العروض" (المميّزة أولاً).
 enum PackagesListKind { ideas, deals }
@@ -64,15 +62,12 @@ class _PackagesListScreenState extends State<PackagesListScreen> {
 
   List<TravelPackage> get _visible {
     var list = List<TravelPackage>.of(_packages);
-    if (widget.args.kind == PackagesListKind.deals) {
-      final featured = list.where((p) => p.isFeatured).toList();
-      if (featured.isNotEmpty) list = featured;
-    }
     if (_category != 'all') {
       list = list.where((p) => p.category == _category).toList();
     }
     if (widget.args.kind == PackagesListKind.deals) {
-      // Keep the same featured-first fallback used by the Home offers row.
+      // Keep every API offer visible while leading with featured packages,
+      // matching the home carousel's featured-first order.
       list.sort((a, b) {
         if (a.isFeatured != b.isFeatured) return a.isFeatured ? -1 : 1;
         return a.pricePerPerson.compareTo(b.pricePerPerson);
@@ -127,8 +122,7 @@ class _PackagesListScreenState extends State<PackagesListScreen> {
               ),
             ),
           Expanded(
-            child: RefreshIndicator(
-              color: AppColors.primary,
+            child: ScoutlyRefreshIndicator(
               onRefresh: _reload,
               child: _buildBody(l10n, visible, isDeals),
             ),
@@ -141,7 +135,7 @@ class _PackagesListScreenState extends State<PackagesListScreen> {
   Widget _buildBody(
       AppLocalizations l10n, List<TravelPackage> visible, bool isDeals) {
     if (_loading && _packages.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: ScoutlyLoadingIndicator());
     }
     if (visible.isEmpty) {
       final message = _error != null
@@ -173,175 +167,19 @@ class _PackagesListScreenState extends State<PackagesListScreen> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: 440,
-        mainAxisExtent: 250,
+        mainAxisExtent: 292,
         crossAxisSpacing: 14,
         mainAxisSpacing: 14,
       ),
       itemCount: visible.length,
-      itemBuilder: (context, i) => _PackageTile(
+      itemBuilder: (context, i) => TravelOfferCard(
         package: visible[i],
-        l10n: l10n,
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute(
               builder: (_) => PackageDetailScreen(package: visible[i])),
         ),
-      )
-          .animate(delay: Duration(milliseconds: 50 * (i % 8)))
-          .fade()
-          .slideY(begin: 0.05, end: 0),
+      ).animate(delay: Duration(milliseconds: 50 * (i % 8))).fade(),
     );
   }
-}
-
-class _PackageTile extends StatelessWidget {
-  final TravelPackage package;
-  final AppLocalizations l10n;
-  final VoidCallback onTap;
-  const _PackageTile(
-      {required this.package, required this.l10n, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.transparent,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Ink(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            gradient: package.gradient,
-            boxShadow: [
-              BoxShadow(
-                color: package.gradient.colors.first.withValues(alpha: 0.25),
-                blurRadius: 14,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(18),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                AppNetworkImage(
-                  url: package.imageUrl,
-                  fallbackIcon: package.icon,
-                  fallbackGradient: package.gradient,
-                ),
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        AppColors.overlayLight,
-                        AppColors.overlayClear,
-                        AppColors.overlayHeavy
-                      ],
-                      stops: [0, 0.4, 1],
-                    ),
-                  ),
-                ),
-                PositionedDirectional(
-                  top: 12,
-                  start: 12,
-                  child: _Badge(
-                    text: package.displayCountry(
-                      Localizations.localeOf(context).languageCode,
-                    ),
-                  ),
-                ),
-                if (package.isFeatured)
-                  PositionedDirectional(
-                    top: 12,
-                    end: 12,
-                    child: _Badge(
-                        text: l10n.homeFeaturedOffer,
-                        color: AppColors.accentOrange),
-                  ),
-                Positioned(
-                  left: 14,
-                  right: 14,
-                  bottom: 12,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(children: [
-                        const Icon(Icons.star_rounded,
-                            color: AppColors.accentYellow, size: 15),
-                        const SizedBox(width: 3),
-                        Text(package.rating.toStringAsFixed(1),
-                            style: const TextStyle(
-                                color: AppColors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700)),
-                        const SizedBox(width: 7),
-                        Expanded(
-                          child: Text(
-                              package.displayLocation(
-                                Localizations.localeOf(context).languageCode,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  color:
-                                      AppColors.white.withValues(alpha: 0.85),
-                                  fontSize: 12)),
-                        ),
-                      ]),
-                      const SizedBox(height: 4),
-                      Text(
-                          package.displayTitle(
-                            Localizations.localeOf(context).languageCode,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.white)),
-                      const SizedBox(height: 2),
-                      CurrencyAmountText(
-                        amount: package.pricePerPerson,
-                        prefix: '${l10n.homeStartingFrom} ',
-                        suffix:
-                            ' · ${l10n.hotelNightsSummary(package.durationNights)}',
-                        decimalDigits: 0,
-                        style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.white.withValues(alpha: 0.9)),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Badge extends StatelessWidget {
-  final String text;
-  final Color color;
-  const _Badge({required this.text, this.color = AppColors.primary});
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.92),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Text(text,
-            style: const TextStyle(
-                color: AppColors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.w700)),
-      );
 }

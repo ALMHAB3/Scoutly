@@ -1,0 +1,93 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:scoutly/global_widgets/scoutly_loading_indicator.dart';
+import 'package:scoutly/global_widgets/scoutly_refresh_indicator.dart';
+import 'package:scoutly/l10n/app_localizations.dart';
+
+void main() {
+  testWidgets('camel loader animates inside a compact Arabic layout',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        locale: Locale('ar'),
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 20,
+              height: 20,
+              child: ScoutlyLoadingIndicator(),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.getSize(find.byType(ScoutlyLoadingIndicator)),
+        const Size(20, 20));
+    expect(find.bySemanticsLabel('جارٍ التحميل'), findsOneWidget);
+
+    final artwork = find.byKey(const ValueKey('camel-artwork'));
+    final originalPosition = tester.getTopLeft(artwork);
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(tester.getTopLeft(artwork), originalPosition);
+    for (var leg = 1; leg <= 4; leg++) {
+      final transform = tester.widget<Transform>(
+        find.byKey(ValueKey('assets/images/camel_rider_leg_$leg.png')),
+      );
+      expect(transform.transform.storage[1].abs(), greaterThan(0.1));
+    }
+
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('pull-to-refresh uses the camel loader', (tester) async {
+    final refresh = Completer<void>();
+    var refreshStarted = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: ScoutlyRefreshIndicator(
+          onRefresh: () {
+            refreshStarted = true;
+            return refresh.future;
+          },
+          child: ListView(
+            physics: const BouncingScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics(),
+            ),
+            children: const [SizedBox(height: 80)],
+          ),
+        ),
+      ),
+    );
+
+    await tester.dragFrom(const Offset(200, 5), const Offset(0, 400));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(refreshStarted, isTrue);
+    expect(find.byType(ScoutlyLoadingIndicator), findsOneWidget);
+    refresh.complete();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(ScoutlyLoadingIndicator), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+}

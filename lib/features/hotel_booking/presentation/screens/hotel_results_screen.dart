@@ -50,7 +50,7 @@ class _HotelResultsScreenState extends State<HotelResultsScreen> {
     final labels = HotelLabels(l10n);
     final ctrl = _ctrl;
     if (ctrl == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: Center(child: ScoutlyLoadingIndicator()));
     }
     _showSearchWarnings(
       ctrl.searchWarnings.isNotEmpty
@@ -135,7 +135,7 @@ class _HotelResultsScreenState extends State<HotelResultsScreen> {
               const SliverPadding(
                 padding: EdgeInsets.only(top: 40),
                 sliver: SliverToBoxAdapter(
-                  child: Center(child: CircularProgressIndicator()),
+                  child: Center(child: ScoutlyLoadingIndicator()),
                 ),
               )
             else if (ctrl.results.isEmpty)
@@ -207,8 +207,7 @@ class _HotelCard extends StatelessWidget {
     final partner = hotel.partnerName?.trim() ?? '';
     return Semantics(
       button: true,
-      label: '${hotel.name}, ${hotelNightlyText(context, hotel, labels)} '
-          '${labels.perNight}'
+      label: '${hotel.name}, ${hotelNightlyLabel(context, hotel, labels)}'
           '${partner.isEmpty ? '' : ', ${labels.providedBy(partner)}'}',
       excludeSemantics: true,
       child: InkWell(
@@ -277,7 +276,7 @@ class _HotelCard extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              HotelStars(stars: hotel.starRating),
+                              HotelRatingLine(hotel: hotel),
                             ],
                           ),
                         ),

@@ -42,4 +42,21 @@ class AnnouncementControllerTest {
         assertEquals("ANNOUNCEMENTS_NOT_INSTALLED",
                 assertThrows(ResponseStatusException.class, controller::all).getReason());
     }
+
+    @Test
+    void retainsTheSelectedOfferOnlyForOfferAnnouncements() {
+        AnnouncementController.Announcement linked =
+                AnnouncementController.Announcement.from(Map.of(
+                        "title", "Tripoli week",
+                        "target", "offers",
+                        "offer_id", "tripoli-week"));
+        assertEquals("tripoli-week", linked.offerId());
+
+        AnnouncementController.Announcement otherTarget =
+                AnnouncementController.Announcement.from(Map.of(
+                        "title", "Tripoli week",
+                        "target", "hotels",
+                        "offer_id", "tripoli-week"));
+        assertEquals("", otherTarget.offerId());
+    }
 }

@@ -1,4 +1,4 @@
-modules = ["java-graalvm22.3", "python-base-3.13", "nodejs-24"]
+modules = ["java-graalvm22.3", "python-3.12", "nodejs-20", "postgresql-16"]
 
 [nix]
 channel = "stable-25_05"
@@ -14,8 +14,9 @@ SUPABASE_ANON_KEY = "sb_publishable_RMsZOpssbB7g8wqIyM3yzQ_i7s8qUp1"
 SUPABASE_URL = "https://zrzhgotsnqclzrkybuzj.supabase.co"
 
 [userenv.development]
-SCOUTLY_PROVIDER_ENV_FILE = "attached_assets/_1793470398811.env"
 SCOUTLY_SECURITY_ALLOW_REPLIT_PREVIEW_EMBEDDING = "true"
+PAYMENT_MODE = "simulator"
+SCOUTLY_DATABASE_PROVIDER = "supabase"
 
 [workflows]
 runButton = "Project"
@@ -33,17 +34,21 @@ args = "Start Scoutly"
 name = "Start Scoutly"
 author = "agent"
 
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "bash scripts/start-replit.sh"
-waitForPort = 5000
-
 [workflows.workflow.metadata]
 outputType = "webview"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "env -u SUPABASE_DB_USER -u DB_USERNAME bash scripts/start-replit.sh"
+waitForPort = 5000
 
 [[ports]]
 localPort = 5000
 externalPort = 80
+
+[[ports]]
+localPort = 5001
+externalPort = 5173
 
 [[ports]]
 localPort = 5010
@@ -72,3 +77,8 @@ externalPort = 3002
 [postMerge]
 path = "scripts/build-replit.sh"
 timeoutMs = 600000
+
+[deployment]
+deploymentTarget = "autoscale"
+run = ["env", "-u", "SUPABASE_DB_USER", "-u", "DB_USERNAME", "bash", "scripts/start-replit.sh"]
+build = ["bash", "scripts/build-replit.sh"]

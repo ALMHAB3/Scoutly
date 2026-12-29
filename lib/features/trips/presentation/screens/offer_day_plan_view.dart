@@ -484,33 +484,78 @@ class _BottomBar extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    AppButton(
-                      key: const ValueKey('offer-view-route'),
-                      onPressed: onRoute,
-                      variant: AppButtonVariant.secondary,
-                      expand: false,
-                      height: 44,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(l10n.offerViewRoute),
-                          const SizedBox(width: 6),
-                          const Icon(Icons.arrow_forward_rounded, size: 18),
-                        ],
+                    if (stops.where((stop) => stop.hasLocation).length >=
+                        2) ...[
+                      const SizedBox(width: 10),
+                      AppButton(
+                        key: const ValueKey('offer-view-route'),
+                        onPressed: onRoute,
+                        variant: AppButtonVariant.secondary,
+                        expand: false,
+                        height: 44,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(l10n.offerViewRoute),
+                            const SizedBox(width: 6),
+                            const Icon(Icons.arrow_forward_rounded, size: 18),
+                          ],
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 10),
               ],
-              AppButton(
-                key: const ValueKey('offer-book'),
-                loading: booking,
-                onPressed: onBook,
-                child: Text(l10n.offerBookFor(
-                    formatPrice(context, package.totalPricePerPerson))),
-              ),
+              if (package.isEstimated)
+                Column(
+                  children: [
+                    Container(
+                      key: const ValueKey('offer-estimate-request-notice'),
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: context.uiWarning.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.info_outline_rounded,
+                              size: 18, color: context.uiWarning),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              l10n.offerPlanningOnlyFooter,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: context.uiInk,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    AppButton(
+                      key: const ValueKey('offer-request-book'),
+                      loading: booking,
+                      onPressed: onBook,
+                      child: Text(l10n.requestOfferBooking),
+                    ),
+                  ],
+                )
+              else
+                AppButton(
+                  key: const ValueKey('offer-book'),
+                  loading: booking,
+                  onPressed: onBook,
+                  child: Text(l10n.offerBookFor(
+                      formatPrice(context, package.totalPricePerPerson))),
+                ),
             ],
           ),
         ),

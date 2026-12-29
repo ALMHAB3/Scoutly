@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -129,6 +130,30 @@ class ApiControllerTest {
         } finally {
             controller.setMyPayClient(new MyPayClient("", "", ""));
             controller.setPublicApiUrl("");
+        }
+    }
+
+    @Test
+    void simulatorModeKeepsLegacyCheckoutEvenWhenMyPayIsConfigured() {
+        controller.setMyPayClient(new MyPayClient("http://127.0.0.1:1", "client", "secret"));
+        controller.setPublicApiUrl("https://api.example.test/api");
+        controller.setPaymentMode(" SIMULATOR ");
+        try {
+            Map<String, Object> methods = controller.paymentMethods(authenticatedRequest());
+            assertEquals(false, methods.get("live"));
+            assertEquals(ids(methods, false), ids(methods, true));
+
+            ResponseEntity<?> response = controller.checkout(
+                    Map.of("amount", 10, "currency", "LYD", "payment_method", "sadad"),
+                    authenticatedRequest());
+            Map<?, ?> session = (Map<?, ?>) response.getBody();
+            assertEquals("simulated", session.get("flow"));
+            assertEquals("sadad", session.get("payment_method"));
+            assertTrue(session.get("session_id").toString().startsWith("mock_"));
+        } finally {
+            controller.setMyPayClient(new MyPayClient("", "", ""));
+            controller.setPublicApiUrl("");
+            controller.setPaymentMode("auto");
         }
     }
 
@@ -452,6 +477,83 @@ class ApiControllerTest {
                 assertEquals("Featured Offer", offer.get("badge"));
                 assertEquals(new BigDecimal("1085.00"), offer.get("total_price_per_person"));
         }
+
+    @Test
+    void estimatedUnlinkedOfferUsesStoredTotalInsteadOfFlightAndHotelBreakdown() {
+        when(jdbc.queryForObject(contains("SELECT EXISTS"), eq(Boolean.class)))
+                .thenReturn(true);
+        Map<String, Object> estimatedRow = new java.util.LinkedHashMap<>(Map.ofEntries(
+                Map.entry("id", "libya-estimated-tripoli"),
+                Map.entry("title", "Tripoli Heritage Week"),
+                Map.entry("location", "Tripoli"),
+                Map.entry("country", "Libya"),
+                Map.entry("destination_code", ""),
+                Map.entry("description", "Seven-day indicative itinerary"),
+                Map.entry("image_url", ""),
+                Map.entry("price_per_person", new BigDecimal("500.00")),
+                Map.entry("flight_price_per_person", BigDecimal.ZERO),
+                Map.entry("hotel_price_per_night", BigDecimal.ZERO),
+                Map.entry("duration_nights", 6),
+                Map.entry("rating", BigDecimal.ZERO),
+                Map.entry("review_count", 0),
+                Map.entry("highlights", "[]"),
+                Map.entry("highlights_ar", "[]"),
+                Map.entry("itinerary", "[]"),
+                Map.entry("is_featured", false),
+                Map.entry("category", "cultural"),
+                Map.entry("badge", "Estimated · تقديري")));
+        when(jdbc.queryForList(contains("FROM offers"))).thenReturn(List.of(estimatedRow));
+
+        Map<String, Object> response = controller.offers();
+        List<?> offers = (List<?>) response.get("offers");
+        Map<?, ?> offer = (Map<?, ?>) offers.getFirst();
+
+        assertEquals(true, response.get("flight_link_schema_ready"));
+        assertEquals(null, offer.get("flight"));
+        assertEquals(BigDecimal.ZERO, offer.get("flight_price_per_person"));
+        assertEquals(new BigDecimal("500.00"), offer.get("price_per_person"));
+        assertEquals(new BigDecimal("500.00"), offer.get("total_price_per_person"));
+        assertEquals("Estimated · تقديري", offer.get("badge"));
+    }
+
+    @Test
+    void curatedSearchUsesStoredCountryWhenCoordinatesAreUnknown() {
+        when(jdbc.queryForList(contains("FROM tourist_monuments monument"),
+                eq(""), eq(""), eq(""), eq("")))
+                .thenReturn(List.of(
+                        Map.of("id", "tripoli-place", "title", "Tripoli place",
+                                "city", "Tripoli", "country", "Libya",
+                                "location", "Tripoli, Libya", "tags_json", "[]",
+                                "visit_count", 1L, "country_visit_count", 2L),
+                        Map.of("id", "benghazi-place", "title", "Benghazi place",
+                                "city", "Benghazi", "country", "Libya",
+                                "location", "Benghazi, Libya", "tags_json", "[]",
+                                "visit_count", 1L, "country_visit_count", 2L),
+                        Map.of("id", "foreign-place", "title", "Foreign place",
+                                "city", "Tunis", "country", "Tunisia",
+                                "location", "Tunis, Tunisia", "tags_json", "[]")));
+
+        Map<String, Object> response = controller.searchMonuments(
+                "", null, "", "en", null, null, null,
+                null, null, null, null, null, 40, 0, false);
+        List<?> places = (List<?>) response.get("attractions");
+
+        assertEquals(2, places.size());
+        assertEquals(2, response.get("total_count"));
+        assertEquals("database", response.get("source"));
+        assertEquals(List.of("tripoli-place", "benghazi-place"),
+                places.stream().map(place -> ((Map<?, ?>) place).get("id")).toList());
+        for (Object raw : places) {
+            Map<?, ?> place = (Map<?, ?>) raw;
+            assertTrue(place.containsKey("latitude"));
+            assertTrue(place.containsKey("longitude"));
+            assertNull(place.get("latitude"));
+            assertNull(place.get("longitude"));
+            assertEquals(1L, place.get("visit_count"));
+            assertEquals(2L, place.get("country_visit_count"));
+        }
+        verifyNoInteractions(openTripMapAttractionService);
+    }
 
     @Test
     void monumentSearchReturnsVerifiedProviderPlacesAndCityStatus() {

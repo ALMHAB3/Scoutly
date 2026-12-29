@@ -225,8 +225,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                   children: [
                     _topBar(l10n, user!.name, isWide),
                     Expanded(
-                      child: RefreshIndicator(
-                        color: AppColors.primary,
+                      child: ScoutlyRefreshIndicator(
                         onRefresh: _refresh,
                         child: _content(l10n, isWide),
                       ),
@@ -415,13 +414,13 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
 
   Widget _content(AppLocalizations l10n, bool isWide) {
     if (_loading && _dashboard == null) {
-      return Center(child: CircularProgressIndicator(color: context.uiPrimary));
+      return const Center(child: ScoutlyLoadingIndicator());
     }
     if (_error != null && _dashboard == null) {
       return _errorState(l10n.partnerLoadFailed);
     }
     if (_loadingSection) {
-      return Center(child: CircularProgressIndicator(color: context.uiPrimary));
+      return const Center(child: ScoutlyLoadingIndicator());
     }
     if (_error != null) return _errorState(l10n.partnerLoadFailed);
     return SingleChildScrollView(
@@ -1843,7 +1842,7 @@ class _PartnerListingDialogState extends State<_PartnerListingDialog> {
                         ? const SizedBox(
                             width: 18,
                             height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: ScoutlyLoadingIndicator(),
                           )
                         : Text(l10n.partnerSave),
                     expand: false,

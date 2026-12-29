@@ -49,20 +49,22 @@ void main() {
 
   testWidgets('the board moves on, and its button opens the target',
       (tester) async {
-    AnnouncementTarget? opened;
+    Announcement? opened;
     await tester.pumpWidget(_app(AnnouncementBoard(
       announcements: const [
         Announcement(
             id: '1', titleAr: 'أول', target: AnnouncementTarget.offers),
         Announcement(id: '2', titleAr: 'ثانٍ', bodyAr: 'نص الإعلان الثاني'),
       ],
-      onOpenTarget: (target) => opened = target,
+      onOpenTarget: (target) async {
+        opened = target;
+      },
     )));
     await tester.tap(find.text('أول'));
     await tester.pumpAndSettle();
     await tester.tap(find.text(ar.announcementTargetOffers));
     await tester.pumpAndSettle();
-    expect(opened, AnnouncementTarget.offers);
+    expect(opened?.target, AnnouncementTarget.offers);
 
     await tester.pump(AnnouncementBoard.interval);
     await tester.pumpAndSettle();
@@ -85,7 +87,7 @@ void main() {
         announcements: [
           Announcement(titleAr: 'عنوان طويل ' * 9, bodyAr: 'نص طويل ' * 90),
         ],
-        onOpenTarget: (_) {},
+        onOpenTarget: (_) async {},
       ),
     )));
     expect(tester.takeException(), isNull);

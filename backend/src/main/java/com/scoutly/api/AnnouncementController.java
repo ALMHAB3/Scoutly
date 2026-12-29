@@ -41,10 +41,6 @@ public class AnnouncementController {
     private static final int SHOWN_AT_ONCE = 10;
     private static final int MAX_IMAGE_BYTES = 3 * 1024 * 1024;
     private static final String IMAGE_PATH = "/api/announcements/images/";
-    private static final String COLUMNS = """
-            id, title, title_ar, body, body_ar, image_url, target, link_url,
-            starts_on::text AS starts_on, ends_on::text AS ends_on, is_active, sort_order
-            """;
     /** Dates are Libyan days, wherever the server runs. */
     private static final String TODAY = "(NOW() AT TIME ZONE 'Africa/Tripoli')::date";
 
@@ -64,7 +60,7 @@ public class AnnouncementController {
                   AND (starts_on IS NULL OR starts_on <= %s)
                   AND (ends_on IS NULL OR ends_on >= %s)
                 ORDER BY sort_order, id DESC LIMIT %d
-                """.formatted(COLUMNS, TODAY, TODAY, SHOWN_AT_ONCE)));
+                """.formatted(columns(), TODAY, TODAY, SHOWN_AT_ONCE)));
     }
 
     @GetMapping("/admin/announcements")
@@ -77,7 +73,7 @@ public class AnnouncementController {
                             WHEN starts_on > %s THEN 'scheduled'
                             ELSE 'live' END AS status
                 FROM announcements ORDER BY sort_order, id DESC
-                """.formatted(COLUMNS, TODAY, TODAY)));
+                """.formatted(columns(), TODAY, TODAY)));
     }
 
     @PostMapping("/admin/announcements")
@@ -86,13 +82,28 @@ public class AnnouncementController {
             @RequestBody Map<String, Object> body, HttpServletRequest request) {
         requireInstalled();
         Announcement value = Announcement.from(body);
-        Long id = jdbc.queryForObject("""
-                INSERT INTO announcements (title, title_ar, body, body_ar, image_url, target,
-                    link_url, starts_on, ends_on, is_active, sort_order, created_by)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
-                """, Long.class, value.title, value.titleAr, value.body, value.bodyAr,
-                value.imageUrl, value.target, value.linkUrl, value.startsOn, value.endsOn,
-                value.active, value.sortOrder, request.getAttribute("authUserId"));
+        boolean offerLinksReady = offerLinksReady();
+        validateOfferLink(value, offerLinksReady);
+        Long id;
+        if (offerLinksReady) {
+            id = jdbc.queryForObject("""
+                    INSERT INTO announcements (title, title_ar, body, body_ar, image_url,
+                        target, offer_id, link_url, starts_on, ends_on, is_active, sort_order,
+                        created_by)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
+                    """, Long.class, value.title, value.titleAr, value.body, value.bodyAr,
+                    value.imageUrl, value.target, nullable(value.offerId), value.linkUrl,
+                    value.startsOn, value.endsOn, value.active, value.sortOrder,
+                    request.getAttribute("authUserId"));
+        } else {
+            id = jdbc.queryForObject("""
+                    INSERT INTO announcements (title, title_ar, body, body_ar, image_url, target,
+                        link_url, starts_on, ends_on, is_active, sort_order, created_by)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
+                    """, Long.class, value.title, value.titleAr, value.body, value.bodyAr,
+                    value.imageUrl, value.target, value.linkUrl, value.startsOn, value.endsOn,
+                    value.active, value.sortOrder, request.getAttribute("authUserId"));
+        }
         return Map.of("id", id);
     }
 
@@ -101,14 +112,27 @@ public class AnnouncementController {
             @PathVariable long id, @RequestBody Map<String, Object> body) {
         requireInstalled();
         Announcement value = Announcement.from(body);
-        requireFound(jdbc.update("""
-                UPDATE announcements SET title = ?, title_ar = ?, body = ?, body_ar = ?,
-                    image_url = ?, target = ?, link_url = ?, starts_on = ?, ends_on = ?,
-                    is_active = ?, sort_order = ?, updated_at = NOW()
-                WHERE id = ?
-                """, value.title, value.titleAr, value.body, value.bodyAr, value.imageUrl,
-                value.target, value.linkUrl, value.startsOn, value.endsOn, value.active,
-                value.sortOrder, id));
+        boolean offerLinksReady = offerLinksReady();
+        validateOfferLink(value, offerLinksReady);
+        if (offerLinksReady) {
+            requireFound(jdbc.update("""
+                    UPDATE announcements SET title = ?, title_ar = ?, body = ?, body_ar = ?,
+                        image_url = ?, target = ?, offer_id = ?, link_url = ?, starts_on = ?,
+                        ends_on = ?, is_active = ?, sort_order = ?, updated_at = NOW()
+                    WHERE id = ?
+                    """, value.title, value.titleAr, value.body, value.bodyAr, value.imageUrl,
+                    value.target, nullable(value.offerId), value.linkUrl, value.startsOn,
+                    value.endsOn, value.active, value.sortOrder, id));
+        } else {
+            requireFound(jdbc.update("""
+                    UPDATE announcements SET title = ?, title_ar = ?, body = ?, body_ar = ?,
+                        image_url = ?, target = ?, link_url = ?, starts_on = ?, ends_on = ?,
+                        is_active = ?, sort_order = ?, updated_at = NOW()
+                    WHERE id = ?
+                    """, value.title, value.titleAr, value.body, value.bodyAr, value.imageUrl,
+                    value.target, value.linkUrl, value.startsOn, value.endsOn, value.active,
+                    value.sortOrder, id));
+        }
         return Map.of("id", id);
     }
 
@@ -167,6 +191,44 @@ public class AnnouncementController {
                 "SELECT to_regclass('public.announcement_images') IS NOT NULL", Boolean.class));
     }
 
+    private String columns() {
+        String offerId = offerLinksReady() ? "offer_id" : "NULL::varchar AS offer_id";
+        return """
+                id, title, title_ar, body, body_ar, image_url, target, %s, link_url,
+                starts_on::text AS starts_on, ends_on::text AS ends_on, is_active, sort_order
+                """.formatted(offerId);
+    }
+
+    private boolean offerLinksReady() {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1 FROM pg_attribute
+                    WHERE attrelid = 'public.announcements'::regclass
+                      AND attname = 'offer_id' AND NOT attisdropped
+                )
+                """, Boolean.class));
+    }
+
+    private void validateOfferLink(Announcement value, boolean offerLinksReady) {
+        if (value.offerId.isEmpty()) return;
+        if (!offerLinksReady) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "ANNOUNCEMENT_OFFER_LINKS_NOT_INSTALLED");
+        }
+        if (!Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1 FROM offers WHERE id = ? AND is_active = TRUE
+                )
+                """, Boolean.class, value.offerId))) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY, "ANNOUNCEMENT_OFFER_UNAVAILABLE");
+        }
+    }
+
+    private static String nullable(String value) {
+        return value.isEmpty() ? null : value;
+    }
+
     private void requireInstalled() {
         if (!installed()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "ANNOUNCEMENTS_NOT_INSTALLED");
@@ -180,7 +242,7 @@ public class AnnouncementController {
     }
 
     record Announcement(String title, String titleAr, String body, String bodyAr,
-                        String imageUrl, String target, String linkUrl,
+                        String imageUrl, String target, String offerId, String linkUrl,
                         LocalDate startsOn, LocalDate endsOn, boolean active, int sortOrder) {
 
         static Announcement from(Map<String, Object> raw) {
@@ -192,6 +254,7 @@ public class AnnouncementController {
             if (!TARGETS.contains(target)) throw invalid("Unknown target");
             String link = "url".equals(target) ? httpsLink(raw, "link_url") : "";
             if ("url".equals(target) && link.isEmpty()) throw invalid("link_url is required");
+            String offerId = "offers".equals(target) ? text(raw, "offer_id", 64) : "";
             LocalDate starts = date(raw, "starts_on");
             LocalDate ends = date(raw, "ends_on");
             if (starts != null && ends != null && ends.isBefore(starts)) {
@@ -199,7 +262,7 @@ public class AnnouncementController {
             }
             Object order = raw.get("sort_order");
             return new Announcement(title, titleAr, text(raw, "body", 1000),
-                    text(raw, "body_ar", 1000), imageAddress(raw), target, link,
+                    text(raw, "body_ar", 1000), imageAddress(raw), target, offerId, link,
                     starts, ends, !Boolean.FALSE.equals(raw.get("is_active")),
                     order instanceof Number number ? number.intValue() : 0);
         }

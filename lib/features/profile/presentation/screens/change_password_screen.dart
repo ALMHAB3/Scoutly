@@ -63,6 +63,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   validator:
                       Validators.requiredValidator(l10n.currentPasswordLabel),
                   suffixIcon: IconButton(
+                    tooltip: _showCurrent ? l10n.hidePassword : l10n.showPassword,
                       icon: Icon(_showCurrent
                           ? Icons.visibility_off_outlined
                           : Icons.visibility_outlined),
@@ -77,6 +78,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   validator: Validators.passwordValidator(
                       l10n.newPasswordLabel, l10n.genericError),
                   suffixIcon: IconButton(
+                    tooltip: _showNew ? l10n.hidePassword : l10n.showPassword,
                       icon: Icon(_showNew
                           ? Icons.visibility_off_outlined
                           : Icons.visibility_outlined),
@@ -94,6 +96,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                       l10n.genericError),
                   onFieldSubmitted: (_) => _change(),
                   suffixIcon: IconButton(
+                    tooltip: _showConfirm ? l10n.hidePassword : l10n.showPassword,
                       icon: Icon(_showConfirm
                           ? Icons.visibility_off_outlined
                           : Icons.visibility_outlined),

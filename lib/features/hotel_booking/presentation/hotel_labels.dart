@@ -49,6 +49,7 @@ class HotelLabels {
       };
   String get perNight => _t('/ night', '/ ليلة');
   String get priceUnavailable => l10n.priceUnavailable;
+  String get priceOnRequest => l10n.priceOnRequest;
   String get noResults => l10n.hotelNoResults;
   String get searchUnavailable => l10n.hotelSearchUnavailable;
   String get tryAgain => l10n.tryAgain;

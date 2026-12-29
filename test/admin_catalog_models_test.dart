@@ -55,6 +55,26 @@ void main() {
     expect(offer.toJson()['highlights'], ['Grand Bazaar', 'Hagia Sophia']);
   });
 
+  test('estimated non-bookable offer uses its stored total', () {
+    final offer = TravelPackage.fromJson({
+      'id': 'libya-estimated-tripoli',
+      'title': 'Tripoli Heritage Week',
+      'location': 'Tripoli',
+      'country': 'Libya',
+      'description': 'A seven-day planning estimate',
+      'price_per_person': 500,
+      'total_price_per_person': 500,
+      'flight_price_per_person': 0,
+      'hotel_price_per_night': 0,
+      'duration_nights': 6,
+      'badge': 'Estimated · تقديري',
+    });
+
+    expect(offer.isEstimated, isTrue);
+    expect(offer.totalPricePerPerson, 500);
+    expect(offer.flightListingId, isNull);
+  });
+
   test('offer maps its selected partner flight and airline data', () {
     final offer = TravelPackage.fromJson({
       'id': 'tripoli-escape',

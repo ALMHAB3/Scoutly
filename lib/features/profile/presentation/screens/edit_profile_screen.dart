@@ -11,6 +11,8 @@ import '../../../auth/presentation/widgets/auth_text_field.dart';
 import '../../../auth/presentation/widgets/photo_picker_avatar.dart';
 import '../../logic/profile_controller.dart';
 import '../../../../global_widgets/ui/ui.dart';
+import '../../../../core/security/no_screenshot_mixin.dart';
+import '../widgets/passport_details_section.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -18,7 +20,8 @@ class EditProfileScreen extends StatefulWidget {
   State<EditProfileScreen> createState() => _EditProfileScreenState();
 }
 
-class _EditProfileScreenState extends State<EditProfileScreen> {
+class _EditProfileScreenState extends State<EditProfileScreen>
+    with NoScreenshotMixin<EditProfileScreen> {
   final _formKey = GlobalKey<FormState>();
   final _ctrl = ProfileController();
   late final TextEditingController _nameCtrl;
@@ -123,6 +126,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       color: AppColors.textSecondary, size: 20),
                 ),
               ),
+              const SizedBox(height: 24),
+              const PassportDetailsSection(),
               const SizedBox(height: 28),
               ListenableBuilder(
                 listenable: _ctrl,

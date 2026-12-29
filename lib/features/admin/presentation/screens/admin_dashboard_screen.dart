@@ -12,6 +12,7 @@ import '../../../../models/admin_dashboard_model.dart';
 import '../../../../routes/app_routes.dart';
 import 'admin_announcements.dart';
 import 'admin_catalog_management.dart';
+import '../../../trips/presentation/screens/offer_booking_request_screens.dart';
 import 'admin_partners_management.dart';
 import '../../../visa/presentation/screens/admin_visa_screen.dart';
 import '../../../../global_widgets/ui/ui.dart';
@@ -45,7 +46,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   final _partnersKey = GlobalKey<AdminPartnersManagementState>();
   final _catalogKey = GlobalKey<AdminCatalogManagementState>();
   final _announcementsKey = GlobalKey<AdminAnnouncementsState>();
+  final _offerRequestsKey = GlobalKey<AdminOfferBookingRequestsState>();
   AdminCatalogKind _catalogKind = AdminCatalogKind.offers;
+  bool _showOfferRequests = false;
 
   @override
   void initState() {
@@ -127,6 +130,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     await _loadDashboard();
     if (!mounted) return;
     if (_section == _AdminSection.reservations) {
+      if (_showOfferRequests) {
+        await _offerRequestsKey.currentState?.reload();
+        return;
+      }
       final result = await ApiService.instance.getAdminReservations();
       if (!mounted) return;
       if (result.isSuccess && result.data != null) {
@@ -186,8 +193,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       child: _section == _AdminSection.partners ||
                               _section == _AdminSection.offers
                           ? _managementContent()
-                          : RefreshIndicator(
-                              color: AppColors.primary,
+                          : ScoutlyRefreshIndicator(
                               onRefresh: _refresh,
                               child: _content(l10n, isWide),
                             ),
@@ -493,8 +499,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Widget _content(AppLocalizations l10n, bool isWide) {
     if (_loading && _dashboard == null) {
-      return Center(
-        child: CircularProgressIndicator(color: context.uiPrimary),
+      return const Center(
+        child: ScoutlyLoadingIndicator(),
       );
     }
     if (_error != null && _dashboard == null) {
@@ -507,8 +513,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       );
     }
     if (_loadingSection) {
-      return Center(
-        child: CircularProgressIndicator(color: context.uiPrimary),
+      return const Center(
+        child: ScoutlyLoadingIndicator(),
       );
     }
     if (_error != null) {
@@ -768,18 +774,48 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 
   Widget _reservationsView(AppLocalizations l10n) {
-    return _Panel(
-      title: l10n.adminReservations,
-      child: _reservations.isEmpty
-          ? _EmptyText(l10n.adminNoReservations)
-          : Column(
-              children: _reservations
-                  .map((item) => _ReservationTile(
-                        reservation: item,
-                        detailed: true,
-                      ))
-                  .toList(),
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: SegmentedButton<bool>(
+            segments: [
+              ButtonSegment(
+                value: false,
+                icon: const Icon(Icons.book_online_outlined),
+                label: Text(l10n.adminReservations),
+              ),
+              ButtonSegment(
+                value: true,
+                icon: const Icon(Icons.request_quote_outlined),
+                label: Text(l10n.adminOfferRequests),
+              ),
+            ],
+            selected: {_showOfferRequests},
+            onSelectionChanged: (selection) {
+              setState(() => _showOfferRequests = selection.first);
+            },
+          ),
+        ),
+        const SizedBox(height: 14),
+        if (_showOfferRequests)
+          AdminOfferBookingRequests(key: _offerRequestsKey)
+        else
+          _Panel(
+            title: l10n.adminReservations,
+            child: _reservations.isEmpty
+                ? _EmptyText(l10n.adminNoReservations)
+                : Column(
+                    children: _reservations
+                        .map((item) => _ReservationTile(
+                              reservation: item,
+                              detailed: true,
+                            ))
+                        .toList(),
+                  ),
+          ),
+      ],
     );
   }
 

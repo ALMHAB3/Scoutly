@@ -1,0 +1,269 @@
+{
+  "lyd_per_usd_at_import": 6.4,
+  "offers": [
+    {
+      "id": "libya-estimated-tripoli",
+      "title": "Tripoli Heritage Week",
+      "title_ar": "أسبوع تراث طرابلس",
+      "location": "Tripoli",
+      "city_ar": "طرابلس",
+      "price_lyd": 3200,
+      "category": "cultural",
+      "hotel": "ATTAWFEEK PLAZA HOTEL (partner listing; confirm availability)",
+      "hotel_ar": "فندق التوفيق بلازا (إدراج شريك؛ يؤكد التوفر)",
+      "food": "Libyan couscous, bazin and local seafood",
+      "food_ar": "الكسكسي والبازين الليبي والمأكولات البحرية المحلية",
+      "days": [
+        [["Martyrs' Square", "الساحة الخضراء (ميدان الشهداء)"], ["Libyan lunch: couscous and bazin", "غداء ليبي: كسكسي وبازين"], ["Red Castle of Tripoli", "السراي الحمراء"], ["Old-city dinner: local fish or Libyan dishes", "عشاء في المدينة القديمة: سمك محلي أو أطباق ليبية"]],
+        [["Arch of Marcus Aurelius", "قوس ماركوس أوريليوس"], ["Local restaurant: Libyan home-style dishes", "مطعم محلي: أطباق ليبية منزلية"], ["Gurgi Mosque", "جامع قرجي"], ["Dinner near the old medina", "عشاء قرب المدينة القديمة"]],
+        [["Tripoli Old Medina walking route", "مسار مشي في المدينة القديمة بطرابلس"], ["Libyan lunch: couscous and seasonal vegetables", "غداء ليبي: كسكسي وخضروات موسمية"], ["Tripoli Clock Tower", "برج الساعة في طرابلس"], ["Local restaurant: grilled fish or bazin", "مطعم محلي: سمك مشوي أو بازين"]],
+        [["Al-Naqah Mosque", "جامع الناقة"], ["Lunch in the central market area", "غداء في منطقة السوق المركزي"], ["Algeria Square", "ميدان الجزائر"], ["Dinner: local Libyan specialties", "عشاء: أطباق ليبية محلية"]],
+        [["Dragut Mosque", "جامع درغوث"], ["Libyan lunch: couscous or bazin", "غداء ليبي: كسكسي أو بازين"], ["Church of Santa Maria degli Angeli (exterior visit; confirm access)", "كنيسة سانتا ماريا ديلي أنجيلي (زيارة خارجية؛ يؤكد الدخول)"], ["Dinner in a currently open local restaurant", "عشاء في مطعم محلي مفتوح بعد التحقق"]],
+        [["Tripoli Tower (exterior viewpoint; confirm public access)", "برج طرابلس (مشاهدة خارجية؛ يؤكد الدخول العام)"], ["Local lunch near the waterfront", "غداء محلي قرب الواجهة البحرية"], ["Tripoli waterfront walking route", "مسار مشي على الواجهة البحرية لطرابلس"], ["Dinner: seafood or traditional Libyan dishes", "عشاء: مأكولات بحرية أو أطباق ليبية تقليدية"]],
+        [["Old-medina crafts and souk walk", "جولة في الحرف والسوق بالمدينة القديمة"], ["Farewell lunch: Libyan couscous", "غداء الوداع: كسكسي ليبي"], ["Martyrs' Square closing walk", "جولة ختامية في ميدان الشهداء"], ["Early farewell meal before departure", "وجبة وداع مبكرة قبل المغادرة"]]
+      ]
+    },
+    {
+      "id": "libya-estimated-benghazi",
+      "title": "Benghazi Coast & Culture Week",
+      "title_ar": "أسبوع بنغازي الساحلي والثقافي",
+      "location": "Benghazi",
+      "city_ar": "بنغازي",
+      "price_lyd": 3000,
+      "category": "cultural",
+      "hotel": "فندق برنسة للشقق الفندقية (partner listing; confirm availability)",
+      "hotel_ar": "فندق برنسة للشقق الفندقية (إدراج شريك؛ يؤكد التوفر)",
+      "food": "Benghazi-style couscous, bazin and seafood",
+      "food_ar": "كسكسي وبازين بنغازي ومأكولات بحرية",
+      "days": [
+        [["Benghazi Lighthouse", "منارة بنغازي"], ["Lunch: Libyan couscous and local salad", "غداء: كسكسي ليبي وسلطة محلية"], ["Benghazi 23 July Lake", "بحيرة 23 يوليو في بنغازي"], ["Dinner: local seafood restaurant suggestion", "عشاء: اقتراح مطعم مأكولات بحرية محلي"]],
+        [["Atiq Mosque, Benghazi (visit outside prayer times)", "الجامع العتيق في بنغازي (الزيارة خارج أوقات الصلاة)"], ["Lunch in the central market district", "غداء في منطقة السوق المركزي"], ["Old-city heritage walk", "جولة تراثية في وسط المدينة القديم"], ["Dinner: bazin or couscous", "عشاء: بازين أو كسكسي"]],
+        [["Benghazi Cathedral (exterior; confirm access)", "كاتدرائية بنغازي (زيارة خارجية؛ يؤكد الدخول)"], ["Lunch: local Libyan dishes", "غداء: أطباق ليبية محلية"], ["Central Benghazi walking route", "مسار مشي في وسط بنغازي"], ["Dinner near the coast", "عشاء قرب الساحل"]],
+        [["Waterfront and harbor-view walk", "جولة على الواجهة البحرية ومطل الميناء"], ["Lunch: grilled fish where open", "غداء: سمك مشوي في مطعم مفتوح"], ["Benghazi Lighthouse revisit and photo stop", "زيارة ثانية لمنارة بنغازي والتقاط الصور"], ["Dinner: seasonal seafood or local cuisine", "عشاء: مأكولات بحرية موسمية أو مطبخ محلي"]],
+        [["Local craft and produce market", "سوق محلي للحرف والمنتجات"], ["Lunch: couscous with seasonal vegetables", "غداء: كسكسي مع خضروات موسمية"], ["Benghazi 23 July Lake leisure walk", "جولة ترفيهية حول بحيرة 23 يوليو"], ["Dinner: traditional Libyan meal", "عشاء: وجبة ليبية تقليدية"]],
+        [["Guided city-history route (stops confirmed locally)", "مسار تاريخي بإرشاد محلي (تؤكد المحطات محليًا)"], ["Lunch: local restaurant suggestion", "غداء: اقتراح مطعم محلي"], ["Public coastal promenade, subject to access", "ممشى ساحلي عام حسب إمكانية الوصول"], ["Dinner: fish or Libyan specialties", "عشاء: سمك أو أطباق ليبية"]],
+        [["Souk and souvenir walk", "جولة في السوق وشراء التذكارات"], ["Farewell lunch: Libyan couscous", "غداء الوداع: كسكسي ليبي"], ["Short city-center closing walk", "جولة ختامية قصيرة في وسط المدينة"], ["Early farewell meal before departure", "وجبة وداع مبكرة قبل المغادرة"]]
+      ]
+    },
+    {
+      "id": "libya-estimated-misrata",
+      "title": "Misrata City & Coast Week",
+      "title_ar": "أسبوع مصراتة والمدينة الساحلية",
+      "location": "Misrata",
+      "city_ar": "مصراتة",
+      "price_lyd": 2800,
+      "category": "city",
+      "hotel": "Al Safwa Apartments Hotel (partner listing; confirm availability)",
+      "hotel_ar": "فندق الصفوة للشقق الفندقية (إدراج شريك؛ يؤكد التوفر)",
+      "food": "Local Libyan dishes, couscous and coastal seafood",
+      "food_ar": "أطباق ليبية محلية وكسكسي ومأكولات بحرية ساحلية",
+      "days": [
+        [["Al-Aali Mosque and surrounding district", "جامع العالي والمنطقة المحيطة"], ["Lunch: Libyan couscous and bazin", "غداء: كسكسي وبازين ليبي"], ["Central Misrata orientation walk", "جولة تعريفية في وسط مصراتة"], ["Dinner: local seafood or Libyan dishes", "عشاء: مأكولات بحرية محلية أو أطباق ليبية"]],
+        [["Misrata heritage walk (stops confirmed locally)", "جولة تراثية في مصراتة (تؤكد المحطات محليًا)"], ["Lunch near the central market", "غداء قرب السوق المركزي"], ["Local market and crafts route", "مسار السوق المحلي والحرف"], ["Dinner: traditional home-style dishes", "عشاء: أطباق تقليدية بطابع منزلي"]],
+        [["City-center cultural visit (venue hours to confirm)", "زيارة ثقافية في وسط المدينة (تؤكد ساعات المكان)"], ["Lunch: couscous with seasonal vegetables", "غداء: كسكسي مع خضروات موسمية"], ["Public coastal walk, subject to access", "جولة على الساحل العام حسب إمكانية الوصول"], ["Dinner: fish or local specialties", "عشاء: سمك أو أطباق محلية"]],
+        [["Local produce and date market", "سوق المنتجات المحلية والتمور"], ["Lunch: Libyan stew and couscous", "غداء: مرق ليبي وكسكسي"], ["Misrata neighborhood walking route", "مسار مشي في أحياء مصراتة"], ["Dinner in a currently open local restaurant", "عشاء في مطعم محلي مفتوح بعد التحقق"]],
+        [["Coastal viewpoint and photography stop", "مطل ساحلي ومحطة للتصوير"], ["Lunch: grilled fish where open", "غداء: سمك مشوي في مطعم مفتوح"], ["Local heritage and architecture route", "مسار للتراث والعمارة المحلية"], ["Dinner: bazin or couscous", "عشاء: بازين أو كسكسي"]],
+        [["Guided local-history route", "مسار للتاريخ المحلي بإرشاد سياحي"], ["Lunch: local restaurant suggestion", "غداء: اقتراح مطعم محلي"], ["Craft and souvenir shopping", "تسوق للحرف والتذكارات"], ["Dinner: seasonal Libyan dishes", "عشاء: أطباق ليبية موسمية"]],
+        [["Easy city-center walk and check-out", "جولة هادئة في وسط المدينة وتسجيل المغادرة"], ["Farewell lunch: local specialties", "غداء الوداع: أطباق محلية"], ["Final market visit", "زيارة أخيرة للسوق"], ["Early farewell meal before departure", "وجبة وداع مبكرة قبل المغادرة"]]
+      ]
+    },
+    {
+      "id": "libya-estimated-khoms",
+      "title": "Leptis Magna & Khoms Week",
+      "title_ar": "أسبوع لبدة الكبرى والخمس",
+      "location": "Khoms",
+      "city_ar": "الخمس",
+      "price_lyd": 3200,
+      "category": "cultural",
+      "hotel": "Al Hassanein Grand Hotel (partner listing; confirm availability)",
+      "hotel_ar": "فندق الحسناين الكبير (إدراج شريك؛ يؤكد التوفر)",
+      "food": "Khoms-style Libyan dishes and local seafood",
+      "food_ar": "أطباق ليبية من الخمس ومأكولات بحرية محلية",
+      "days": [
+        [["Leptis Magna archaeological site", "موقع لبدة الكبرى الأثري"], ["Lunch: Libyan couscous near Khoms", "غداء: كسكسي ليبي قرب الخمس"], ["Leptis Magna Roman Theatre", "المسرح الروماني في لبدة الكبرى"], ["Dinner: local seafood suggestion", "عشاء: اقتراح مأكولات بحرية محلية"]],
+        [["Arch of Septimius Severus", "قوس سيبتيموس سيفيروس"], ["Lunch: local restaurant and seasonal dishes", "غداء: مطعم محلي وأطباق موسمية"], ["Severan Basilica", "بازيليكا سيفيروس"], ["Dinner: bazin or couscous", "عشاء: بازين أو كسكسي"]],
+        [["Leptis Magna forum and public areas", "المنتدى والمساحات العامة في لبدة الكبرى"], ["Lunch: local Libyan meal", "غداء: وجبة ليبية محلية"], ["Guided overview of the archaeological site", "جولة تعريفية بإرشاد في الموقع الأثري"], ["Dinner in a currently open local restaurant", "عشاء في مطعم محلي مفتوح بعد التحقق"]],
+        [["Leptis Magna coastal-facing ruins", "آثار لبدة الكبرى المطلة على البحر"], ["Lunch: seafood where available", "غداء: مأكولات بحرية حسب المتاح"], ["Khoms central market walk", "جولة في السوق المركزي بالخمس"], ["Dinner: traditional Libyan dishes", "عشاء: أطباق ليبية تقليدية"]],
+        [["Leptis Magna architecture walk", "جولة معمارية في لبدة الكبرى"], ["Lunch: couscous with seasonal vegetables", "غداء: كسكسي مع خضروات موسمية"], ["Khoms heritage walk (stops confirmed locally)", "جولة تراثية في الخمس (تؤكد المحطات محليًا)"], ["Dinner: local fish or bazin", "عشاء: سمك محلي أو بازين"]],
+        [["Leptis Magna Amphitheatre", "مدرج لبدة الكبرى"], ["Lunch: local restaurant suggestion", "غداء: اقتراح مطعم محلي"], ["Leptis Magna revisit for photography", "زيارة ثانية إلى لبدة الكبرى للتصوير"], ["Dinner: seasonal Libyan specialties", "عشاء: أطباق ليبية موسمية"]],
+        [["Khoms market and check-out", "سوق الخمس وتسجيل المغادرة"], ["Farewell lunch: local specialties", "غداء الوداع: أطباق محلية"], ["Short closing walk", "جولة ختامية قصيرة"], ["Early farewell meal before departure", "وجبة وداع مبكرة قبل المغادرة"]]
+      ]
+    },
+    {
+      "id": "libya-estimated-sabratha",
+      "title": "Sabratha Heritage Week",
+      "title_ar": "أسبوع صبراتة الأثري",
+      "location": "Sabratha",
+      "city_ar": "صبراتة",
+      "price_lyd": 2900,
+      "category": "cultural",
+      "hotel": "Local hotel or guesthouse near the city center (name and availability to confirm)",
+      "hotel_ar": "فندق أو بيت ضيافة محلي قرب وسط المدينة (يؤكد الاسم والتوفر)",
+      "food": "Libyan couscous, bazin and coastal seafood",
+      "food_ar": "كسكسي وبازين ليبي ومأكولات بحرية ساحلية",
+      "days": [
+        [["Sabratha archaeological site", "موقع صبراتة الأثري"], ["Lunch: Libyan couscous near town", "غداء: كسكسي ليبي قرب المدينة"], ["Sabratha Roman Theatre (entry conditions to confirm)", "المسرح الروماني في صبراتة (تؤكد شروط الدخول)"], ["Dinner: local seafood suggestion", "عشاء: اقتراح مأكولات بحرية محلية"]],
+        [["Mausoleum of Bes", "ضريح بس"], ["Lunch: traditional Libyan dishes", "غداء: أطباق ليبية تقليدية"], ["Guided walk through Sabratha's archaeological areas", "جولة بإرشاد في المناطق الأثرية بصبراتة"], ["Dinner: couscous or bazin", "عشاء: كسكسي أو بازين"]],
+        [["Sabratha archaeological site, north route", "المسار الشمالي في موقع صبراتة الأثري"], ["Lunch: local restaurant suggestion", "غداء: اقتراح مطعم محلي"], ["Roman-era ruins and sea-facing viewpoints", "آثار رومانية ومطلات باتجاه البحر"], ["Dinner in a currently open local restaurant", "عشاء في مطعم محلي مفتوح بعد التحقق"]],
+        [["Sabratha old-town orientation walk", "جولة تعريفية في وسط صبراتة القديم"], ["Lunch: seasonal local dishes", "غداء: أطباق محلية موسمية"], ["Local crafts and market route", "مسار للحرف والسوق المحلي"], ["Dinner: fish or Libyan specialties", "عشاء: سمك أو أطباق ليبية"]],
+        [["Coastal walking route, subject to access", "مسار مشي ساحلي حسب إمكانية الوصول"], ["Lunch: grilled fish where open", "غداء: سمك مشوي في مطعم مفتوح"], ["Sabratha heritage revisit", "زيارة ثانية لمعالم صبراتة"], ["Dinner: local couscous and salad", "عشاء: كسكسي محلي وسلطة"]],
+        [["Guided archaeology and architecture session", "جولة إرشادية للآثار والعمارة"], ["Lunch: local restaurant suggestion", "غداء: اقتراح مطعم محلي"], ["Souk and souvenir walk", "جولة في السوق وشراء التذكارات"], ["Dinner: traditional Libyan dishes", "عشاء: أطباق ليبية تقليدية"]],
+        [["Short heritage walk and check-out", "جولة تراثية قصيرة وتسجيل المغادرة"], ["Farewell lunch: local specialties", "غداء الوداع: أطباق محلية"], ["Final market stop", "محطة أخيرة في السوق"], ["Early farewell meal before departure", "وجبة وداع مبكرة قبل المغادرة"]]
+      ]
+    },
+    {
+      "id": "libya-estimated-ghadames",
+      "title": "Ghadames Oasis Week",
+      "title_ar": "أسبوع واحة غدامس",
+      "location": "Ghadames",
+      "city_ar": "غدامس",
+      "price_lyd": 3500,
+      "category": "desert",
+      "hotel": "Local heritage guesthouse near the old town (name, access and availability to confirm)",
+      "hotel_ar": "بيت ضيافة تراثي محلي قرب المدينة القديمة (يؤكد الاسم والدخول والتوفر)",
+      "food": "Ghadames-style local dishes, couscous and dates",
+      "food_ar": "أطباق غدامسية محلية وكسكسي وتمور",
+      "days": [
+        [["Old Town of Ghadames", "مدينة غدامس القديمة"], ["Lunch: local Ghadames dishes and dates", "غداء: أطباق غدامسية محلية وتمور"], ["Covered-lane architecture walk with a local guide", "جولة بإرشاد محلي في الأزقة المسقوفة"], ["Dinner: traditional local meal", "عشاء: وجبة محلية تقليدية"]],
+        [["Old Town of Ghadames, north quarter", "مدينة غدامس القديمة، الحي الشمالي"], ["Lunch: couscous and seasonal vegetables", "غداء: كسكسي وخضروات موسمية"], ["Historic homes and covered passages", "البيوت التاريخية والممرات المسقوفة"], ["Dinner: local restaurant suggestion", "عشاء: اقتراح مطعم محلي"]],
+        [["Ghadames palm-grove and oasis walk", "جولة في واحة ونخيل غدامس"], ["Lunch: local dishes and dates", "غداء: أطباق محلية وتمور"], ["Old-town heritage route", "مسار تراثي في المدينة القديمة"], ["Dinner: traditional Ghadames meal", "عشاء: وجبة غدامسية تقليدية"]],
+        [["Old Town of Ghadames guided visit", "زيارة إرشادية لمدينة غدامس القديمة"], ["Lunch: Libyan couscous", "غداء: كسكسي ليبي"], ["Oasis gardens and local agriculture", "حدائق الواحة والزراعة المحلية"], ["Dinner: local restaurant suggestion", "عشاء: اقتراح مطعم محلي"]],
+        [["Desert-edge outing with licensed local guide", "رحلة إلى أطراف الصحراء مع دليل محلي مرخص"], ["Lunch: packed or local meal arranged locally", "غداء: وجبة محلية أو معدة للرحلة بالتنسيق محليًا"], ["Dune viewpoint (route and weather permitting)", "مطل على الكثبان حسب الطريق والطقس"], ["Dinner: local meal after return", "عشاء: وجبة محلية بعد العودة"]],
+        [["Ghadames craft and date market", "سوق الحرف والتمور في غدامس"], ["Lunch: local couscous and vegetables", "غداء: كسكسي محلي وخضروات"], ["Oasis walking route", "مسار مشي في الواحة"], ["Dinner: traditional local dishes", "عشاء: أطباق محلية تقليدية"]],
+        [["Old-town closing visit and check-out", "زيارة ختامية للمدينة القديمة وتسجيل المغادرة"], ["Farewell lunch: Ghadames specialties", "غداء الوداع: أطباق غدامسية"], ["Final souk stop", "محطة أخيرة في السوق"], ["Early farewell meal before departure", "وجبة وداع مبكرة قبل المغادرة"]]
+      ]
+    },
+    {
+      "id": "libya-estimated-sabha",
+      "title": "Sabha & Fezzan Week",
+      "title_ar": "أسبوع سبها وفزان",
+      "location": "Sabha",
+      "city_ar": "سبها",
+      "price_lyd": 3100,
+      "category": "desert",
+      "hotel": "Sabha partner hotel apartment listing (confirm property name and availability)",
+      "hotel_ar": "شقق فندقية مدرجة في سبها (يؤكد اسم المنشأة والتوفر)",
+      "food": "Fezzani couscous, bazin, dates and local dishes",
+      "food_ar": "كسكسي فزاني وبازين وتمور وأطباق محلية",
+      "days": [
+        [["Sabha city-center orientation walk", "جولة تعريفية في وسط سبها"], ["Lunch: Fezzani couscous and dates", "غداء: كسكسي فزاني وتمور"], ["Local market and produce route", "مسار السوق المحلي والمنتجات"], ["Dinner: local Fezzani dishes", "عشاء: أطباق فزانية محلية"]],
+        [["Sabha traditional market", "السوق التقليدي في سبها"], ["Lunch: bazin and seasonal vegetables", "غداء: بازين وخضروات موسمية"], ["Guided local-history walk (stops confirmed locally)", "جولة بإرشاد محلي للتاريخ (تؤكد المحطات محليًا)"], ["Dinner in a currently open local restaurant", "عشاء في مطعم محلي مفتوح بعد التحقق"]],
+        [["Palm-grove and oasis-area walk", "جولة في بساتين النخيل ومنطقة الواحة"], ["Lunch: local couscous", "غداء: كسكسي محلي"], ["Craft and date market", "سوق الحرف والتمور"], ["Dinner: traditional Fezzani meal", "عشاء: وجبة فزانية تقليدية"]],
+        [["Sabha neighborhood heritage route", "مسار تراثي في أحياء سبها"], ["Lunch: local restaurant suggestion", "غداء: اقتراح مطعم محلي"], ["Local cultural stop (venue and hours to confirm)", "محطة ثقافية محلية (يؤكد المكان وساعات العمل)"], ["Dinner: bazin or couscous", "عشاء: بازين أو كسكسي"]],
+        [["Optional Germa day trip (road and access must be confirmed)", "رحلة اختيارية إلى جرمة (يؤكد الطريق وإمكانية الوصول)"], ["Lunch arranged with a local guide", "غداء بالتنسيق مع دليل محلي"], ["Fezzan landscape viewpoint (route permitting)", "مطل على طبيعة فزان حسب الطريق"], ["Dinner after return to Sabha", "عشاء بعد العودة إلى سبها"]],
+        [["Local market and daily-life walk", "جولة في السوق والحياة اليومية"], ["Lunch: Fezzani specialties", "غداء: أطباق فزانية"], ["Oasis-area visit with local guide", "زيارة منطقة الواحة مع دليل محلي"], ["Dinner: local restaurant suggestion", "عشاء: اقتراح مطعم محلي"]],
+        [["Short city walk and check-out", "جولة قصيرة في المدينة وتسجيل المغادرة"], ["Farewell lunch: local dishes", "غداء الوداع: أطباق محلية"], ["Final souk visit", "زيارة أخيرة للسوق"], ["Early farewell meal before departure", "وجبة وداع مبكرة قبل المغادرة"]]
+      ]
+    },
+    {
+      "id": "libya-estimated-shahat",
+      "title": "Cyrene & Jebel Akhdar Week",
+      "title_ar": "أسبوع قورينا والجبل الأخضر",
+      "location": "Shahat",
+      "city_ar": "شحات",
+      "price_lyd": 3300,
+      "category": "cultural",
+      "hotel": "Local guesthouse near Shahat and Cyrene (name and availability to confirm)",
+      "hotel_ar": "بيت ضيافة محلي قرب شحات وقورينا (يؤكد الاسم والتوفر)",
+      "food": "Jebel Akhdar produce and Libyan couscous",
+      "food_ar": "منتجات الجبل الأخضر والكسكسي الليبي",
+      "days": [
+        [["Cyrene archaeological site", "موقع قورينا الأثري"], ["Lunch: local Libyan dishes", "غداء: أطباق ليبية محلية"], ["Sanctuary of Apollo, Cyrene", "معبد أبولو في قورينا"], ["Dinner: Jebel Akhdar seasonal dishes", "عشاء: أطباق موسمية من الجبل الأخضر"]],
+        [["North Necropolis, Cyrene", "المقبرة الشمالية في قورينا"], ["Lunch: couscous and local produce", "غداء: كسكسي ومنتجات محلية"], ["Cyrene heritage route with a local guide", "مسار تراث قورينا مع دليل محلي"], ["Dinner in a currently open local restaurant", "عشاء في مطعم محلي مفتوح بعد التحقق"]],
+        [["Cyrene archaeological areas", "المناطق الأثرية في قورينا"], ["Lunch: seasonal Libyan meal", "غداء: وجبة ليبية موسمية"], ["Jebel Akhdar viewpoint (route and weather permitting)", "مطل في الجبل الأخضر حسب الطريق والطقس"], ["Dinner: local restaurant suggestion", "عشاء: اقتراح مطعم محلي"]],
+        [["Sanctuary of Apollo revisit and interpretation", "زيارة ثانية لمعبد أبولو وشرح تاريخي"], ["Lunch: local couscous", "غداء: كسكسي محلي"], ["Shahat town-center walk", "جولة في وسط مدينة شحات"], ["Dinner: Libyan specialties", "عشاء: أطباق ليبية"]],
+        [["Optional Apollonia/Susa day trip (transfer and access to confirm)", "رحلة اختيارية إلى أبولونيا/سوسة (يؤكد النقل والدخول)"], ["Lunch arranged locally", "غداء بالتنسيق محليًا"], ["Coastal heritage walk if open", "جولة تراثية ساحلية إذا كان الموقع مفتوحًا"], ["Dinner after return to Shahat", "عشاء بعد العودة إلى شحات"]],
+        [["Jebel Akhdar scenery walk with a local guide", "جولة في طبيعة الجبل الأخضر مع دليل محلي"], ["Lunch: local produce and couscous", "غداء: منتجات محلية وكسكسي"], ["Cyrene architecture and photography route", "مسار عمارة وتصوير في قورينا"], ["Dinner: seasonal local dishes", "عشاء: أطباق محلية موسمية"]],
+        [["Short Cyrene closing visit and check-out", "زيارة ختامية قصيرة لقورينا وتسجيل المغادرة"], ["Farewell lunch: Libyan specialties", "غداء الوداع: أطباق ليبية"], ["Shahat market stop", "محطة في سوق شحات"], ["Early farewell meal before departure", "وجبة وداع مبكرة قبل المغادرة"]]
+      ]
+    },
+    {
+      "id": "libya-estimated-derna",
+      "title": "Derna Heritage & Nature Week",
+      "title_ar": "أسبوع درنة للتاريخ والطبيعة",
+      "location": "Derna",
+      "city_ar": "درنة",
+      "price_lyd": 3200,
+      "category": "cultural",
+      "hotel": "Local hotel subject to current access and availability checks",
+      "hotel_ar": "فندق محلي بعد التحقق من إمكانية الوصول والتوفر حاليًا",
+      "food": "Local Libyan cuisine and coastal seafood where available",
+      "food_ar": "مطبخ ليبي محلي ومأكولات بحرية ساحلية حسب المتاح",
+      "days": [
+        [["Sahaba Mosque (access and visit times to confirm)", "مسجد الصحابة (يؤكد الدخول ومواعيد الزيارة)"], ["Lunch: local Libyan dishes", "غداء: أطباق ليبية محلية"], ["Derna city-center heritage walk, only if locally cleared", "جولة تراثية في وسط درنة بعد تأكيد السماح محليًا"], ["Dinner at an operating local restaurant", "عشاء في مطعم محلي يعمل بعد التحقق"]],
+        [["Derna Waterfall (current route and safety must be checked)", "شلال درنة (يجب التحقق من الطريق والسلامة حاليًا)"], ["Lunch arranged with a local guide", "غداء بالتنسيق مع دليل محلي"], ["Nature viewpoint, if access is cleared", "مطل طبيعي إذا تم السماح بالوصول"], ["Dinner: local restaurant suggestion", "عشاء: اقتراح مطعم محلي"]],
+        [["Old-town route only where access is authorized", "مسار في المدينة القديمة حيث يسمح الدخول فقط"], ["Lunch: couscous or bazin", "غداء: كسكسي أو بازين"], ["Local-history stop confirmed on arrival", "محطة للتاريخ المحلي تؤكد عند الوصول"], ["Dinner: seafood if currently available", "عشاء: مأكولات بحرية إذا كانت متاحة حاليًا"]],
+        [["Public coastal walk only after local safety check", "جولة ساحلية عامة بعد التحقق المحلي من السلامة"], ["Lunch: local Libyan meal", "غداء: وجبة ليبية محلية"], ["Sahaba Mosque area, subject to access", "منطقة مسجد الصحابة حسب إمكانية الوصول"], ["Dinner at a currently open venue", "عشاء في مكان مفتوح حاليًا"]],
+        [["Derna Waterfall revisit only if approved locally", "زيارة ثانية لشلال درنة إذا وافق المسؤولون محليًا"], ["Lunch arranged locally", "غداء بالتنسيق محليًا"], ["Guided nature route, subject to conditions", "مسار طبيعي بإرشاد حسب الظروف"], ["Dinner: local specialties", "عشاء: أطباق محلية"]],
+        [["Local market and crafts if operating", "السوق المحلي والحرف إذا كانا يعملان"], ["Lunch: Libyan couscous", "غداء: كسكسي ليبي"], ["Short city walk after access check", "جولة قصيرة في المدينة بعد التحقق من الدخول"], ["Dinner: local restaurant suggestion", "عشاء: اقتراح مطعم محلي"]],
+        [["Check-out and brief city visit only if cleared", "تسجيل المغادرة وزيارة قصيرة للمدينة بعد السماح"], ["Farewell lunch: local dishes", "غداء الوداع: أطباق محلية"], ["Departure preparation", "الاستعداد للمغادرة"], ["Early farewell meal before departure", "وجبة وداع مبكرة قبل المغادرة"]]
+      ]
+    },
+    {
+      "id": "libya-estimated-tobruk",
+      "title": "Tobruk History & Coast Week",
+      "title_ar": "أسبوع طبرق التاريخي والساحلي",
+      "location": "Tobruk",
+      "city_ar": "طبرق",
+      "price_lyd": 3000,
+      "category": "cultural",
+      "hotel": "Local hotel in central Tobruk (property and availability to confirm)",
+      "hotel_ar": "فندق محلي في وسط طبرق (يؤكد اسم المنشأة والتوفر)",
+      "food": "Local Libyan dishes and seafood suggestions",
+      "food_ar": "أطباق ليبية محلية واقتراحات للمأكولات البحرية",
+      "days": [
+        [["Tobruk War Cemetery (visitor rules to confirm)", "مقبرة طبرق الحربية (تؤكد تعليمات الزيارة)"], ["Lunch: Libyan couscous", "غداء: كسكسي ليبي"], ["Guided Tobruk history overview", "جولة تعريفية بتاريخ طبرق بإرشاد سياحي"], ["Dinner: local seafood suggestion", "عشاء: اقتراح مأكولات بحرية محلية"]],
+        [["German War Memorial, Tobruk (access to confirm)", "النصب التذكاري الألماني في طبرق (يؤكد الدخول)"], ["Lunch: local Libyan dishes", "غداء: أطباق ليبية محلية"], ["Tobruk heritage route with a local guide", "مسار تراثي في طبرق مع دليل محلي"], ["Dinner: couscous or bazin", "عشاء: كسكسي أو بازين"]],
+        [["Tobruk War Cemetery visit and reflection", "زيارة مقبرة طبرق الحربية والتعرف على تاريخها"], ["Lunch: local restaurant suggestion", "غداء: اقتراح مطعم محلي"], ["Public coastal viewpoint, subject to access", "مطل ساحلي عام حسب إمكانية الوصول"], ["Dinner: fish where available", "عشاء: سمك حسب المتاح"]],
+        [["Harbor-view and city-center walk", "جولة في وسط المدينة ومطل الميناء"], ["Lunch: seasonal local meal", "غداء: وجبة محلية موسمية"], ["German War Memorial revisit if open", "زيارة ثانية للنصب الألماني إذا كان مفتوحًا"], ["Dinner: traditional Libyan specialties", "عشاء: أطباق ليبية تقليدية"]],
+        [["Local market and daily-life route", "مسار في السوق والحياة اليومية"], ["Lunch: local couscous and vegetables", "غداء: كسكسي محلي وخضروات"], ["Coastal walk with a local guide", "جولة ساحلية مع دليل محلي"], ["Dinner: seafood or Libyan dishes", "عشاء: مأكولات بحرية أو أطباق ليبية"]],
+        [["Guided history route (stops confirmed locally)", "مسار تاريخي بإرشاد (تؤكد المحطات محليًا)"], ["Lunch: local restaurant suggestion", "غداء: اقتراح مطعم محلي"], ["Souk and souvenir walk", "جولة في السوق وشراء التذكارات"], ["Dinner in a currently open local restaurant", "عشاء في مطعم محلي مفتوح بعد التحقق"]],
+        [["Short heritage walk and check-out", "جولة تراثية قصيرة وتسجيل المغادرة"], ["Farewell lunch: local dishes", "غداء الوداع: أطباق محلية"], ["Final coast-view stop", "محطة أخيرة لمشاهدة الساحل"], ["Early farewell meal before departure", "وجبة وداع مبكرة قبل المغادرة"]]
+      ]
+    },
+    {
+      "id": "libya-estimated-zuwara",
+      "title": "Zuwara Amazigh Coast Week",
+      "title_ar": "أسبوع زوارة الأمازيغي والساحلي",
+      "location": "Zuwara",
+      "city_ar": "زوارة",
+      "price_lyd": 2800,
+      "category": "beach",
+      "hotel": "Local coastal guesthouse or hotel (name and availability to confirm)",
+      "hotel_ar": "بيت ضيافة أو فندق ساحلي محلي (يؤكد الاسم والتوفر)",
+      "food": "Local Amazigh and Libyan dishes with seafood",
+      "food_ar": "أطباق أمازيغية وليبية محلية ومأكولات بحرية",
+      "days": [
+        [["Zuwara old-town cultural walk", "جولة ثقافية في وسط زوارة القديم"], ["Lunch: local Amazigh and Libyan dishes", "غداء: أطباق أمازيغية وليبية محلية"], ["Public beach walk, weather permitting", "جولة على الشاطئ العام حسب الطقس"], ["Dinner: local seafood suggestion", "عشاء: اقتراح مأكولات بحرية محلية"]],
+        [["Farwa Island day visit (boat, weather and access to confirm)", "زيارة يومية إلى جزيرة فروة (يؤكد القارب والطقس وإمكانية الوصول)"], ["Lunch arranged with a local guide", "غداء بالتنسيق مع دليل محلي"], ["Coastal nature observation, subject to conditions", "مشاهدة الطبيعة الساحلية حسب الظروف"], ["Dinner: Amazigh or Libyan specialties", "عشاء: أطباق أمازيغية أو ليبية"]],
+        [["Local craft and market route", "مسار للحرف والسوق المحلي"], ["Lunch: couscous with seasonal produce", "غداء: كسكسي بمنتجات موسمية"], ["Zuwara coastal walking route", "مسار مشي ساحلي في زوارة"], ["Dinner: fish where currently available", "عشاء: سمك حسب المتاح حاليًا"]],
+        [["Cultural introduction with a local guide", "تعريف بالثقافة المحلية مع دليل سياحي"], ["Lunch: local restaurant suggestion", "غداء: اقتراح مطعم محلي"], ["Old-town streets and architecture walk", "جولة في شوارع وسط المدينة والعمارة"], ["Dinner: traditional Amazigh dishes", "عشاء: أطباق أمازيغية تقليدية"]],
+        [["Farwa Island or alternative coast route, if cleared", "جزيرة فروة أو مسار ساحلي بديل بعد السماح"], ["Lunch: seafood or local meal", "غداء: مأكولات بحرية أو وجبة محلية"], ["Beach and shoreline viewpoint", "مطل على الشاطئ وخط الساحل"], ["Dinner in a currently open local restaurant", "عشاء في مطعم محلي مفتوح بعد التحقق"]],
+        [["Local produce and date market", "سوق المنتجات المحلية والتمور"], ["Lunch: Libyan couscous", "غداء: كسكسي ليبي"], ["Coastal photography and heritage walk", "جولة ساحلية وتصويرية وتراثية"], ["Dinner: local specialties", "عشاء: أطباق محلية"]],
+        [["Short city walk and check-out", "جولة قصيرة في المدينة وتسجيل المغادرة"], ["Farewell lunch: local dishes", "غداء الوداع: أطباق محلية"], ["Final market visit", "زيارة أخيرة للسوق"], ["Early farewell meal before departure", "وجبة وداع مبكرة قبل المغادرة"]]
+      ]
+    },
+    {
+      "id": "libya-estimated-ubari",
+      "title": "Ubari Lakes & Desert Week",
+      "title_ar": "أسبوع بحيرات أوباري والصحراء",
+      "location": "Ubari",
+      "city_ar": "أوباري",
+      "price_lyd": 3500,
+      "category": "desert",
+      "hotel": "Local guesthouse in Ubari (name and availability to confirm)",
+      "hotel_ar": "بيت ضيافة محلي في أوباري (يؤكد الاسم والتوفر)",
+      "food": "Fezzani dishes, couscous, dates and local meals",
+      "food_ar": "أطباق فزانية وكسكسي وتمور ووجبات محلية",
+      "days": [
+        [["Gaberoun Lake (4x4 guide and route must be confirmed)", "بحيرة قبرعون (يؤكد الدليل ومركبة الدفع الرباعي والطريق)"], ["Lunch arranged for the desert route", "غداء مجهز لمسار الصحراء"], ["Ubari Sand Sea viewpoint, conditions permitting", "مطل على بحر رمال أوباري حسب الظروف"], ["Dinner: local Fezzani dishes", "عشاء: أطباق فزانية محلية"]],
+        [["Umm al-Maa Lake (access and local guide to confirm)", "بحيرة أم الماء (يؤكد الدخول والدليل المحلي)"], ["Lunch: local meal arranged in advance", "غداء: وجبة محلية يتم تنسيقها مسبقًا"], ["Oasis and dunes route with a licensed guide", "مسار الواحة والكثبان مع دليل مرخص"], ["Dinner: couscous and dates", "عشاء: كسكسي وتمور"]],
+        [["Gaberoun Lake shoreline visit", "زيارة ضفاف بحيرة قبرعون"], ["Lunch: Fezzani couscous", "غداء: كسكسي فزاني"], ["Palm-grove and oasis walk", "جولة في بساتين النخيل والواحة"], ["Dinner: local restaurant suggestion", "عشاء: اقتراح مطعم محلي"]],
+        [["Umm al-Maa Lake photography stop", "محطة تصوير عند بحيرة أم الماء"], ["Lunch arranged with the local guide", "غداء بالتنسيق مع الدليل المحلي"], ["Desert landscape route, permit and weather permitting", "مسار في طبيعة الصحراء حسب التصريح والطقس"], ["Dinner: local Fezzani meal", "عشاء: وجبة فزانية محلية"]],
+        [["Ubari oasis and local agriculture", "واحة أوباري والزراعة المحلية"], ["Lunch: local dishes and dates", "غداء: أطباق محلية وتمور"], ["Dune-edge guided walk, conditions permitting", "جولة إرشادية عند أطراف الكثبان حسب الظروف"], ["Dinner: couscous or bazin", "عشاء: كسكسي أو بازين"]],
+        [["Gaberoun or Umm al-Maa alternate route", "مسار بديل إلى قبرعون أو أم الماء"], ["Lunch arranged for the excursion", "غداء منسق للرحلة"], ["Local heritage and oasis visit", "زيارة للتراث المحلي والواحة"], ["Dinner after return to Ubari", "عشاء بعد العودة إلى أوباري"]],
+        [["Short oasis walk and check-out", "جولة قصيرة في الواحة وتسجيل المغادرة"], ["Farewell lunch: Fezzani specialties", "غداء الوداع: أطباق فزانية"], ["Final market stop", "محطة أخيرة في السوق"], ["Early farewell meal before departure", "وجبة وداع مبكرة قبل المغادرة"]]
+      ]
+    }
+  ]
+}

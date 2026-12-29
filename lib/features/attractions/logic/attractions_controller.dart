@@ -413,27 +413,47 @@ class AttractionsController extends ChangeNotifier {
   Future<void> searchPlace(
     String query, {
     String language = 'en',
+    Future<List<AttractionPlaceSuggestion>>? suggestionsFuture,
   }) async {
     final normalizedQuery = query.trim();
     if (normalizedQuery.isEmpty) {
       await loadDefault(language: language);
       return;
     }
-    final suggestions = await suggestionsFor(
-      normalizedQuery,
-      language: language,
-      debounce: false,
-    );
+    final requestGeneration = ++_requestGeneration;
+    isLoading = true;
+    isLoadingMore = false;
+    hasError = false;
+    cityNotFound = false;
+    hasSearched = true;
+    notifyListeners();
+
+    final suggestions = await (suggestionsFuture ??
+        suggestionsFor(
+          normalizedQuery,
+          language: language,
+          debounce: false,
+        ));
+    if (requestGeneration != _requestGeneration) return;
     if (suggestions.isNotEmpty) {
       await loadSuggestion(suggestions.first, language: language);
       return;
     }
+    if (requestGeneration != _requestGeneration) return;
     await load(
       city: normalizedQuery,
       language: language,
       displayQuery: normalizedQuery,
       query: normalizedQuery,
     );
+  }
+
+  void invalidatePendingSearch() {
+    _requestGeneration++;
+    if (!isLoading && !isLoadingMore) return;
+    isLoading = false;
+    isLoadingMore = false;
+    notifyListeners();
   }
 
   void clearSearch() {

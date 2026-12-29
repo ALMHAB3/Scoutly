@@ -1131,6 +1131,10 @@ public class AdminController {
         payload.put("highlights_ar", parseStringList(row.get("highlights_ar")));
         payload.put("itinerary", parseItinerary(row.get("itinerary")));
         Map<String, Object> flight = flightListingPayload(row);
+        String badge = text(row.get("badge")).trim();
+        boolean estimated = flight == null
+                && (badge.toLowerCase(java.util.Locale.ROOT).contains("estimated")
+                        || badge.contains("تقديري"));
         if (flight != null) {
             payload.put("flight", flight);
             BigDecimal flightPrice = row.get("linked_flight_price") == null
@@ -1143,6 +1147,14 @@ public class AdminController {
             BigDecimal total = flightPrice.add(
                     hotelPrice.multiply(BigDecimal.valueOf(nights)));
             payload.put("flight_price_per_person", flightPrice);
+            payload.put("price_per_person", total);
+            payload.put("total_price_per_person", total);
+        } else if (estimated) {
+            BigDecimal total = row.get("price_per_person") == null
+                    ? BigDecimal.ZERO
+                    : decimal(row.get("price_per_person"), "estimate total");
+            payload.put("flight", null);
+            payload.put("flight_price_per_person", BigDecimal.ZERO);
             payload.put("price_per_person", total);
             payload.put("total_price_per_person", total);
         } else {
@@ -1159,7 +1171,6 @@ public class AdminController {
                                             ? n.intValue() : 0)));
             payload.put("total_price_per_person", total);
         }
-        String badge = text(row.get("badge")).trim();
         boolean featured = Boolean.TRUE.equals(row.get("is_featured"))
                 || "1".equals(String.valueOf(row.get("is_featured")))
                 || "true".equalsIgnoreCase(String.valueOf(row.get("is_featured")));

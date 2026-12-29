@@ -25,7 +25,7 @@ class AnnouncementBoard extends StatefulWidget {
   final List<Announcement> announcements;
 
   /// Opens the app screen an announcement points to.
-  final ValueChanged<AnnouncementTarget> onOpenTarget;
+  final Future<void> Function(Announcement) onOpenTarget;
 
   @override
   State<AnnouncementBoard> createState() => _AnnouncementBoardState();
@@ -82,6 +82,11 @@ class _AnnouncementBoardState extends State<AnnouncementBoard> {
   }
 
   Future<void> _open(Announcement announcement) async {
+    if (announcement.target == AnnouncementTarget.offers &&
+        announcement.offerId.isNotEmpty) {
+      await widget.onOpenTarget(announcement);
+      return;
+    }
     final follow = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -95,7 +100,7 @@ class _AnnouncementBoardState extends State<AnnouncementBoard> {
       await launchUrl(uri, mode: LaunchMode.externalApplication)
           .catchError((_) => false);
     } else {
-      widget.onOpenTarget(announcement.target);
+      await widget.onOpenTarget(announcement);
     }
   }
 

@@ -168,7 +168,7 @@ class AdminCatalogManagementState extends State<AdminCatalogManagement> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     if (_loading) {
-      return Center(child: CircularProgressIndicator(color: context.uiPrimary));
+      return const Center(child: ScoutlyLoadingIndicator());
     }
     if (_error != null) {
       return Center(
@@ -192,8 +192,7 @@ class AdminCatalogManagementState extends State<AdminCatalogManagement> {
     }
 
     final count = _isOffer ? _offers.length : _monuments.length;
-    return RefreshIndicator(
-      color: AppColors.primary,
+    return ScoutlyRefreshIndicator(
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -934,6 +933,7 @@ class _CatalogEditorState extends State<_CatalogEditor> {
                         style: Theme.of(context).textTheme.titleLarge),
                   ),
                   IconButton(
+                    tooltip: l10n.close,
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close_rounded),
                   ),
@@ -1005,6 +1005,7 @@ class _CatalogEditorState extends State<_CatalogEditor> {
                           ),
                         ),
                         IconButton(
+                          tooltip: l10n.add,
                           onPressed: () => _addTags(_tagInput.text),
                           icon: const Icon(Icons.add_circle_outline_rounded),
                           color: AppColors.primary,
@@ -1053,6 +1054,7 @@ class _CatalogEditorState extends State<_CatalogEditor> {
                             ),
                           ),
                           IconButton(
+                            tooltip: l10n.add,
                             onPressed: () => _addArabicTags(_tagInputAr.text),
                             icon: const Icon(Icons.add_circle_outline_rounded),
                             color: AppColors.primary,

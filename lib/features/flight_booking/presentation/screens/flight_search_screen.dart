@@ -265,7 +265,7 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
                     child: airports.isEmpty
                         ? Center(
                             child: isLoading
-                                ? const CircularProgressIndicator()
+                                ? const ScoutlyLoadingIndicator()
                                 : Text(l10n.noResults),
                           )
                         : ListView.separated(
@@ -431,8 +431,7 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
                               ? const SizedBox(
                                   width: 16,
                                   height: 16,
-                                  child:
-                                      CircularProgressIndicator(strokeWidth: 2),
+                                  child: ScoutlyLoadingIndicator(),
                                 )
                               : null,
                           onTap: () => _pickAirport(isOrigin: true)),

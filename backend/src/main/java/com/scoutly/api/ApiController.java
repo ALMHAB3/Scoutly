@@ -70,6 +70,7 @@ public class ApiController {
     private final ProfilePhotoStorage profilePhotoStorage;
     private final PasswordResetService passwordResetService;
     private final LandmarkProvider openTripMapAttractionService;
+    private PassportDataEncryptionService passportDataEncryptionService;
     private LandmarkCatalogService landmarkCatalogService;
     private FeaturedLandmarkService featuredLandmarkService;
     private LandmarkDataset landmarkDataset = LandmarkDataset.empty();
@@ -103,6 +104,12 @@ public class ApiController {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     void setSharedRateLimiter(SharedRateLimiter sharedLimits) {
         this.sharedLimits = sharedLimits;
+    }
+
+    @Autowired(required = false)
+    void setPassportDataEncryptionService(
+            PassportDataEncryptionService passportDataEncryptionService) {
+        this.passportDataEncryptionService = passportDataEncryptionService;
     }
 
     private boolean sharedAcquire(String scope, String key, Duration window, int max) {
@@ -147,10 +154,18 @@ public class ApiController {
      * e.g. "sadad,edfaali"). Empty = {@link #DEFAULT_PAYMENT_METHODS}.
      */
     private List<String> paymentMethods = List.of();
+    private String paymentMode = "auto";
 
     @Value("${scoutly.payments.methods:}")
     public void setPaymentMethods(String configured) {
         this.paymentMethods = parsePaymentMethods(configured);
+    }
+
+    @Value("${scoutly.payments.mode:auto}")
+    public void setPaymentMode(String configured) {
+        this.paymentMode = configured == null
+                ? "auto"
+                : configured.trim().toLowerCase(Locale.ROOT);
     }
 
     static List<String> parsePaymentMethods(String configured) {
@@ -233,9 +248,9 @@ public class ApiController {
         this.publicApiUrl = value;
     }
 
-    /** Real money: MyPay's keys are set. The simulator is then off for every method. */
+    /** Real money is enabled by configured MyPay keys unless simulation is forced. */
     boolean livePayments() {
-        return mypay != null && mypay.configured();
+        return !"simulator".equals(paymentMode) && mypay != null && mypay.configured();
     }
 
     /** MyPay can take payments: keys set and a public https URL to return to. */
@@ -811,19 +826,26 @@ public class ApiController {
                     Map<String, Object> flight = offerFlightPayload(row);
                     offer.put("flight", flight.isEmpty() ? null : flight);
                     String badge = row.get("badge") == null ? "" : row.get("badge").toString();
+                    boolean estimated = flight.isEmpty()
+                            && (badge.toLowerCase(java.util.Locale.ROOT).contains("estimated")
+                                    || badge.contains("تقديري"));
                     boolean featured = Boolean.TRUE.equals(row.get("is_featured"))
                             || "1".equals(String.valueOf(row.get("is_featured")))
                             || "true".equalsIgnoreCase(String.valueOf(row.get("is_featured")));
                     offer.put("badge", badge.isEmpty() && featured ? "Featured Offer" : badge);
                     Object linkedPrice = row.get("linked_flight_price");
-                    Object flightPrice = linkedPrice == null
-                            ? row.get("flight_price_per_person") : linkedPrice;
-                    BigDecimal total = new BigDecimal(String.valueOf(
-                            flightPrice == null ? 0 : flightPrice))
-                            .add(new BigDecimal(String.valueOf(
-                                    row.getOrDefault("hotel_price_per_night", 0)))
-                                    .multiply(new BigDecimal(String.valueOf(
-                                            row.getOrDefault("duration_nights", 0)))));
+                    Object flightPrice = estimated ? BigDecimal.ZERO
+                            : linkedPrice == null
+                                    ? row.get("flight_price_per_person") : linkedPrice;
+                    BigDecimal total = estimated
+                            ? new BigDecimal(String.valueOf(
+                                    row.getOrDefault("price_per_person", 0)))
+                            : new BigDecimal(String.valueOf(
+                                    flightPrice == null ? 0 : flightPrice))
+                                    .add(new BigDecimal(String.valueOf(
+                                            row.getOrDefault("hotel_price_per_night", 0)))
+                                            .multiply(new BigDecimal(String.valueOf(
+                                                    row.getOrDefault("duration_nights", 0)))));
                     offer.put("flight_price_per_person", flightPrice);
                     offer.put("price_per_person", total);
                     offer.put("total_price_per_person", total);
@@ -1673,8 +1695,10 @@ public class ApiController {
         place.put("country_visit_count", row.get("country_visit_count"));
         place.put("entry_fee", row.get("entry_fee"));
         place.put("image_url", row.get("image_url"));
-        place.put("latitude", 0);
-        place.put("longitude", 0);
+        // Curated records have no coordinates. Inventing (0, 0) makes the
+        // country-scope filter reject valid Libyan places as outside Libya.
+        place.put("latitude", null);
+        place.put("longitude", null);
         place.put("opening_hours", row.get("working_hours"));
         place.put("best_time_to_visit", row.get("best_time_to_visit"));
         place.put("tags", parseAttractionTags(row.get("tags_json")));
@@ -2036,7 +2060,10 @@ public class ApiController {
         providerDetails.put("booking_display_amount", bookingDisplayAmount);
         List<Map<String, Object>> tripPassengers =
                 validatedPassengers(body.get("passengers"), -1);
-        if (!tripPassengers.isEmpty()) providerDetails.put("passengers", tripPassengers);
+        if (!tripPassengers.isEmpty()) {
+            providerDetails.put(
+                    "passengers_encrypted", encryptPassengers(userId, tripPassengers));
+        }
         String providerDetailsJson = JSON.valueToTree(providerDetails).toString();
         jdbc.queryForList("SELECT id FROM users WHERE id = ? FOR UPDATE", userId);
         if (hasFlightScheduleConflict(userId, departure, arrival, returnDate)) {
@@ -2292,7 +2319,9 @@ public class ApiController {
         details.put("extras", extras);
         List<Map<String, Object>> passengers =
                 validatedPassengers(body.get("passengers"), seats.size());
-        if (!passengers.isEmpty()) details.put("passengers", passengers);
+        if (!passengers.isEmpty()) {
+            details.put("passengers_encrypted", encryptPassengers(userId, passengers));
+        }
         details.put("booking_currency", bookingCurrency);
         details.put("booking_display_amount", bookingDisplayAmount);
         if (packageOffer != null) {
@@ -4469,6 +4498,9 @@ public class ApiController {
             String name = text(row.get("name")).trim();
             String nationality = text(row.get("nationality")).trim();
             String passport = text(row.get("passport_number")).trim().toUpperCase(Locale.ROOT);
+            String gender = text(row.get("gender")).trim().toUpperCase(Locale.ROOT);
+            String issuingCountry = text(row.get("passport_issuing_country"))
+                    .trim().toUpperCase(Locale.ROOT);
             String dob = text(row.get("date_of_birth")).trim();
             String expiry = text(row.get("passport_expiry")).trim();
             String email = text(row.get("email")).trim();
@@ -4478,6 +4510,9 @@ public class ApiController {
                     || !PASSPORT.matcher(passport).matches()
                     || !ISO_DATE.matcher(dob).matches()
                     || !ISO_DATE.matcher(expiry).matches()
+                    || (!gender.isEmpty() && !Set.of("M", "F", "X").contains(gender))
+                    || (!issuingCountry.isEmpty()
+                            && !issuingCountry.matches("^[A-Z]{2}$"))
                     || email.length() > 254 || phone.length() > 20) {
                 throw new ResponseStatusException(
                         HttpStatus.UNPROCESSABLE_ENTITY, "Invalid passenger details");
@@ -4486,8 +4521,12 @@ public class ApiController {
             passenger.put("type", type);
             passenger.put("name", name);
             passenger.put("date_of_birth", dob);
+            if (!gender.isEmpty()) passenger.put("gender", gender);
             passenger.put("nationality", nationality);
             passenger.put("passport_number", passport);
+            if (!issuingCountry.isEmpty()) {
+                passenger.put("passport_issuing_country", issuingCountry);
+            }
             passenger.put("passport_expiry", expiry);
             if (!email.isEmpty()) passenger.put("email", email);
             if (!phone.isEmpty()) passenger.put("phone", phone);
@@ -4506,6 +4545,37 @@ public class ApiController {
                     HttpStatus.UNPROCESSABLE_ENTITY, "Passengers must match the booked seats");
         }
         return passengers;
+    }
+
+    private Map<String, Object> encryptPassengers(
+            long userId, List<Map<String, Object>> passengers) {
+        if (passportDataEncryptionService == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE, "PASSPORT_ENCRYPTION_UNAVAILABLE");
+        }
+        byte[] plaintext;
+        try {
+            plaintext = JSON.writeValueAsBytes(passengers);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException exception) {
+            throw new IllegalStateException("Could not encode booking passenger data", exception);
+        }
+        try {
+            PassportDataEncryptionService.EncryptedValue encrypted =
+                    passportDataEncryptionService.encrypt(
+                            userId, "booking-passengers", plaintext);
+            return Map.of(
+                    "algorithm", "RSA-OAEP-SHA256+A256GCM",
+                    "wrapped_key", java.util.Base64.getEncoder()
+                            .encodeToString(encrypted.wrappedKey()),
+                    "nonce", java.util.Base64.getEncoder().encodeToString(encrypted.nonce()),
+                    "ciphertext", java.util.Base64.getEncoder()
+                            .encodeToString(encrypted.ciphertext()));
+        } catch (PassportDataEncryptionService.EncryptionKeyUnavailableException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE, "PASSPORT_ENCRYPTION_UNAVAILABLE");
+        } finally {
+            java.util.Arrays.fill(plaintext, (byte) 0);
+        }
     }
 
     private long insert(String sql, Object... args) {

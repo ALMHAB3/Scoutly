@@ -20,6 +20,7 @@ class Announcement {
   final String bodyAr;
   final String imageUrl;
   final AnnouncementTarget target;
+  final String offerId;
   final String linkUrl;
 
   /// First and last day it is shown, both included; null means no limit.
@@ -39,6 +40,7 @@ class Announcement {
     this.bodyAr = '',
     this.imageUrl = '',
     this.target = AnnouncementTarget.none,
+    this.offerId = '',
     this.linkUrl = '',
     this.startsOn,
     this.endsOn,
@@ -58,6 +60,7 @@ class Announcement {
       imageUrl: text('image_url'),
       target: AnnouncementTarget.values.asNameMap()[text('target')] ??
           AnnouncementTarget.none,
+      offerId: text('offer_id'),
       linkUrl: text('link_url'),
       startsOn: DateTime.tryParse(text('starts_on')),
       endsOn: DateTime.tryParse(text('ends_on')),
@@ -74,6 +77,7 @@ class Announcement {
         'body_ar': bodyAr,
         'image_url': imageUrl,
         'target': target.name,
+        'offer_id': offerId,
         'link_url': linkUrl,
         'starts_on': _day(startsOn),
         'ends_on': _day(endsOn),

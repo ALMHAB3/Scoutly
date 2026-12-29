@@ -7,6 +7,9 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../models/booking_model.dart';
 import '../../../../global_widgets/ui/ui.dart';
 
+import 'package:scoutly/global_widgets/scoutly_refresh_indicator.dart';
+import 'package:scoutly/global_widgets/scoutly_loading_indicator.dart';
+
 class _ItineraryItem {
   final DateTime date;
   final IconData icon;
@@ -108,7 +111,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.itineraryTitle)),
       body: _isLoading
-          ? Center(child: CircularProgressIndicator(color: context.uiPrimary))
+          ? const Center(child: ScoutlyLoadingIndicator())
           : _loadError != null
               ? AppEmptyState(
                   icon: Icons.cloud_off_rounded,
@@ -122,92 +125,94 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                   ],
                 )
               : _items.isEmpty
-              ? AppEmptyState(
-                  icon: Icons.map_outlined,
-                  title: l10n.itineraryEmpty,
-                  actions: [
-                    AppButton.label(
-                      text: l10n.searchFlightsBtn,
-                      expand: false,
-                      onPressed: () =>
-                          Navigator.pushNamed(context, AppRoutes.searchFlights),
-                    ),
-                  ],
-                )
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView.builder(
-                    padding: const EdgeInsets.all(20),
-                    itemCount: _items.length,
-                    itemBuilder: (_, i) {
-                      final item = _items[i];
-                      final showDateHeader =
-                          i == 0 || !_sameDay(_items[i - 1].date, item.date);
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (showDateHeader) ...[
-                            if (i != 0) const SizedBox(height: 12),
-                            Text(
-                              DateTimeUtils.formatDate(item.date,
-                                  locale: locale),
-                              style: TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 14,
-                                  color: context.uiMuted),
-                            ),
-                            const SizedBox(height: 10),
-                          ],
-                          Row(
+                  ? AppEmptyState(
+                      icon: Icons.map_outlined,
+                      title: l10n.itineraryEmpty,
+                      actions: [
+                        AppButton.label(
+                          text: l10n.searchFlightsBtn,
+                          expand: false,
+                          onPressed: () => Navigator.pushNamed(
+                              context, AppRoutes.searchFlights),
+                        ),
+                      ],
+                    )
+                  : ScoutlyRefreshIndicator(
+                      onRefresh: _load,
+                      child: ListView.builder(
+                        padding: const EdgeInsets.all(20),
+                        itemCount: _items.length,
+                        itemBuilder: (_, i) {
+                          final item = _items[i];
+                          final showDateHeader = i == 0 ||
+                              !_sameDay(_items[i - 1].date, item.date);
+                          return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Column(children: [
-                                Container(
-                                  width: 34,
-                                  height: 34,
-                                  decoration: BoxDecoration(
-                                      color: item.color.withValues(alpha: 0.12),
-                                      shape: BoxShape.circle),
-                                  child: Icon(item.icon,
-                                      size: 17,
-                                      color: context.uiAccent(item.color)),
+                              if (showDateHeader) ...[
+                                if (i != 0) const SizedBox(height: 12),
+                                Text(
+                                  DateTimeUtils.formatDate(item.date,
+                                      locale: locale),
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 14,
+                                      color: context.uiMuted),
                                 ),
-                                if (i != _items.length - 1)
-                                  Container(
-                                      width: 2,
-                                      height: 40,
-                                      color: isDark
-                                          ? AppColors.darkBorder
-                                          : context.uiBorder),
-                              ]),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Padding(
-                                  padding: const EdgeInsets.only(bottom: 20),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(item.title,
-                                          style: const TextStyle(
-                                              fontWeight: FontWeight.w700,
-                                              fontSize: 14)),
-                                      const SizedBox(height: 3),
-                                      Text(item.subtitle,
-                                          style: TextStyle(
-                                              color: context.uiMuted,
-                                              fontSize: 12.5)),
-                                    ],
+                                const SizedBox(height: 10),
+                              ],
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Column(children: [
+                                    Container(
+                                      width: 34,
+                                      height: 34,
+                                      decoration: BoxDecoration(
+                                          color: item.color
+                                              .withValues(alpha: 0.12),
+                                          shape: BoxShape.circle),
+                                      child: Icon(item.icon,
+                                          size: 17,
+                                          color: context.uiAccent(item.color)),
+                                    ),
+                                    if (i != _items.length - 1)
+                                      Container(
+                                          width: 2,
+                                          height: 40,
+                                          color: isDark
+                                              ? AppColors.darkBorder
+                                              : context.uiBorder),
+                                  ]),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Padding(
+                                      padding:
+                                          const EdgeInsets.only(bottom: 20),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(item.title,
+                                              style: const TextStyle(
+                                                  fontWeight: FontWeight.w700,
+                                                  fontSize: 14)),
+                                          const SizedBox(height: 3),
+                                          Text(item.subtitle,
+                                              style: TextStyle(
+                                                  color: context.uiMuted,
+                                                  fontSize: 12.5)),
+                                        ],
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                ],
                               ),
                             ],
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
+                          );
+                        },
+                      ),
+                    ),
     );
   }
 

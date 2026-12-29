@@ -51,7 +51,7 @@ class VisaControllerTest {
 
     @Test
     void customerSubmitsAPendingApplication() {
-        when(jdbc.queryForObject(contains("status = 'pending'"), eq(Integer.class), eq(7L)))
+        when(jdbc.queryForObject(contains("submitted_to_ministry"), eq(Integer.class), eq(7L)))
                 .thenReturn(0);
         when(jdbc.queryForMap(contains("INSERT INTO public.visa_applications"), any(Object[].class)))
                 .thenReturn(Map.of("id", 3L, "reference", "LYV-ABCDEFGH", "status", "pending",
@@ -65,9 +65,9 @@ class VisaControllerTest {
         Object[] values = args.getValue();
         assertEquals(7L, values[0]);
         assertTrue(values[1].toString().matches("LYV-[A-Z2-9]{8}"));
-        assertEquals("YA1234567", values[5]); // passport normalized
-        assertEquals(14, values[10]);
-        assertEquals("tourism", values[11]);
+        assertEquals("YA1234567", values[6]); // passport normalized
+        assertEquals(14, values[11]);
+        assertEquals("tourism", values[12]);
     }
 
     @Test
@@ -83,18 +83,50 @@ class VisaControllerTest {
         assertTrue(expiry.getReason().contains("6 months"));
 
         Map<String, Object> stay = validBody();
-        stay.put("stay_days", 120);
+        stay.put("stay_days", 366);
         assertThrows(ResponseStatusException.class, () -> controller.apply(stay, user(7)));
         verify(jdbc, never()).queryForMap(contains("INSERT"), any(Object[].class));
     }
 
     @Test
     void onlyOneApplicationCanBeUnderReview() {
-        when(jdbc.queryForObject(contains("status = 'pending'"), eq(Integer.class), eq(7L)))
+        when(jdbc.queryForObject(contains("submitted_to_ministry"), eq(Integer.class), eq(7L)))
                 .thenReturn(1);
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
                 () -> controller.apply(validBody(), user(7)));
         assertEquals(409, error.getStatusCode().value());
+    }
+
+    @Test
+    void adminCanSubmitToMinistryAndThenUploadOfficialApproval() {
+        when(jdbc.queryForObject(contains("SELECT role FROM users"), eq(String.class), eq(1L)))
+                .thenReturn("admin");
+        LocalDate arrival = LocalDate.now().plusDays(10);
+        when(jdbc.queryForList(contains("FOR UPDATE"), eq(3L)))
+                .thenReturn(List.of(Map.of("id", 3L, "status", "pending",
+                        "arrival_date", java.sql.Date.valueOf(arrival), "stay_days", 14)));
+        when(jdbc.queryForMap(contains("SET status = 'submitted_to_ministry'"), any(Object[].class)))
+                .thenReturn(Map.of("id", 3L, "status", "submitted_to_ministry",
+                        "ministry_reference", "MOFA-2026-991", "stay_days", 14));
+
+        var submitted = controller.submitToMinistry(
+                3L, Map.of("ministry_reference", "MOFA-2026-991"), user(1));
+        assertEquals("submitted_to_ministry",
+                ((Map<?, ?>) submitted.get("application")).get("status"));
+
+        when(jdbc.queryForList(contains("FOR UPDATE"), eq(3L)))
+                .thenReturn(List.of(Map.of("id", 3L, "status", "submitted_to_ministry",
+                        "arrival_date", java.sql.Date.valueOf(arrival), "stay_days", 14)));
+        when(jdbc.queryForMap(contains("SET status = 'approved'"), any(Object[].class)))
+                .thenReturn(Map.of("id", 3L, "status", "approved",
+                        "visa_number", "MOI-2026-7788", "stay_days", 14));
+
+        var approved = controller.approveWithDocument(3L, null, "MOI-2026-7788", null, user(1));
+        assertEquals("approved", ((Map<?, ?>) approved.get("application")).get("status"));
+
+        ArgumentCaptor<Object[]> args = ArgumentCaptor.forClass(Object[].class);
+        verify(jdbc).queryForMap(contains("SET status = 'approved'"), args.capture());
+        assertEquals("MOI-2026-7788", args.getValue()[0]);
     }
 
     @Test
@@ -103,7 +135,7 @@ class VisaControllerTest {
                 .thenReturn("admin");
         LocalDate arrival = LocalDate.now().plusDays(10);
         when(jdbc.queryForList(contains("FOR UPDATE"), eq(3L)))
-                .thenReturn(List.of(Map.of("id", 3L, "status", "pending",
+                .thenReturn(List.of(Map.of("id", 3L, "status", "submitted_to_ministry",
                         "arrival_date", java.sql.Date.valueOf(arrival), "stay_days", 14)));
         when(jdbc.queryForMap(contains("SET status = 'approved'"), any(Object[].class)))
                 .thenReturn(Map.of("id", 3L, "status", "approved", "stay_days", 14));
@@ -118,7 +150,7 @@ class VisaControllerTest {
         assertEquals(arrival.plusDays(14), values[2]);
         assertTrue(values[3].toString().matches("SIM-[A-Z2-9]{4}(-[A-Z2-9]{4}){3}"));
         assertEquals("Test SIM plan", values[4]);
-        assertEquals(1L, values[5]);
+        assertEquals(1L, values[8]);
     }
 
     @Test

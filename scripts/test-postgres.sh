@@ -10,6 +10,7 @@ elif [[ -n "${JAVA_HOME:-}" ]]; then
 fi
 unset DATABASE_URL SUPABASE_DB_URL SUPABASE_DB_USER SUPABASE_DB_PASSWORD \
   DB_URL DB_USERNAME DB_PASSWORD \
+  MYPAY_CLIENT_ID MYPAY_SECRET_ID MYPAY_BASE_URL PUBLIC_API_URL \
   PGHOST PGHOSTADDR PGPORT PGUSER PGPASSWORD PGDATABASE PGSERVICE PGSERVICEFILE PGSSLMODE
 cluster="$(mktemp -d /tmp/scoutly-postgres-tests.XXXXXX)"
 port="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')"
@@ -134,6 +135,12 @@ psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_te
   -f backend/src/main/resources/migrations/20261122_app_settings.sql \
   > "$cluster/app-settings-idempotency.log"
 psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
+  -f backend/src/main/resources/migrations/20261124_offer_itinerary.sql \
+  > "$cluster/offer-itinerary-migration.log"
+psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
+  -f backend/src/main/resources/migrations/20261124_offer_itinerary.sql \
+  > "$cluster/offer-itinerary-idempotency.log"
+psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
   -f backend/src/main/resources/migrations/20261130_visa_applications.sql \
   > "$cluster/visa-applications-migration.log"
 psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
@@ -158,12 +165,49 @@ psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_te
   -f backend/src/main/resources/migrations/20261210_mypay_payments.sql \
   > "$cluster/mypay-payments-idempotency.log"
 psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
+  -f backend/src/main/resources/migrations/20261212_visa_ministry_workflow.sql \
+  > "$cluster/visa-ministry-workflow-migration.log"
+psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
+  -f backend/src/main/resources/migrations/20261212_visa_ministry_workflow.sql \
+  > "$cluster/visa-ministry-workflow-idempotency.log"
+psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
+  -f backend/src/main/resources/migrations/20261215_visa_types.sql \
+  > "$cluster/visa-types-migration.log"
+psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
+  -f backend/src/main/resources/migrations/20261215_visa_residence.sql \
+  > "$cluster/visa-residence-migration.log"
+psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
   -f backend/src/main/resources/migrations/20261213_flight_seat_occupancy.sql \
   > "$cluster/flight-seat-occupancy-migration.log"
 psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
   -f backend/src/main/resources/migrations/20261213_flight_seat_occupancy.sql \
   > "$cluster/flight-seat-occupancy-idempotency.log"
-# An existing database has no user name column yet.
+psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
+  -f backend/src/main/resources/migrations/20261218_landmark_search_area_purge.sql \
+  > "$cluster/landmark-search-area-purge-migration.log"
+psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
+  -f backend/src/main/resources/migrations/20261218_landmark_search_area_purge.sql \
+  > "$cluster/landmark-search-area-purge-idempotency.log"
+psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
+  -f backend/src/main/resources/migrations/20261218_shared_rate_limits.sql \
+  > "$cluster/shared-rate-limits-migration.log"
+psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
+  -f backend/src/main/resources/migrations/20261218_shared_rate_limits.sql \
+  > "$cluster/shared-rate-limits-idempotency.log"
+psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
+  -f backend/src/main/resources/migrations/20261222_transfer_driver_details.sql \
+  > "$cluster/transfer-driver-details-migration.log"
+psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
+  -f backend/src/main/resources/migrations/20261222_transfer_driver_details.sql \
+  > "$cluster/transfer-driver-details-idempotency.log"
+psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
+  -f backend/src/main/resources/migrations/20261223_refresh_tokens.sql \
+  > "$cluster/refresh-tokens-migration.log"
+psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
+  -f backend/src/main/resources/migrations/20261223_refresh_tokens.sql \
+  > "$cluster/refresh-tokens-idempotency.log"
+# Exercise the username migration from the schema.sql baseline, where the
+# column already exists, and verify applying it repeatedly is safe.
 psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
   -c 'ALTER TABLE public.users DROP COLUMN username' > "$cluster/usernames-before.log"
 for run in 1 2; do
@@ -176,6 +220,15 @@ for run in 1 2; do
   psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
     -f backend/src/main/resources/migrations/20261227_uploaded_images.sql \
     > "$cluster/uploaded-images-migration-$run.log"
+  psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
+    -f backend/src/main/resources/migrations/20261227_offer_booking_requests.sql \
+    > "$cluster/offer-booking-requests-migration-$run.log"
+  psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
+    -f backend/src/main/resources/migrations/20261227_announcement_offer_link.sql \
+    > "$cluster/announcement-offer-link-migration-$run.log"
+  psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
+    -f backend/src/main/resources/migrations/20261228_user_passport_profiles.sql \
+    > "$cluster/user-passport-profiles-migration-$run.log"
 done
 psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test <<'SQL'
 DO $$
@@ -183,8 +236,13 @@ DECLARE
     table_name TEXT;
     role_name TEXT;
 BEGIN
-    IF (SELECT COUNT(*) FROM public.schema_migrations) <> 20 THEN
-        RAISE EXCEPTION 'Expected all 20 SQL migrations to be tracked';
+    IF (SELECT COUNT(*) FROM public.schema_migrations) <> 29 THEN
+        RAISE EXCEPTION 'Expected all 29 SQL migrations to be tracked';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_attribute
+                   WHERE attrelid = to_regclass('public.announcements')
+                     AND attname = 'offer_id' AND NOT attisdropped) THEN
+        RAISE EXCEPTION 'announcements.offer_id is missing';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_attribute
                    WHERE attrelid = to_regclass('public.ai_chat_messages')
@@ -208,6 +266,31 @@ BEGIN
        OR has_table_privilege('authenticated', 'public.uploaded_images', 'SELECT') THEN
         RAISE EXCEPTION 'uploaded_images must only be reachable through the API role';
     END IF;
+    IF NOT (SELECT relrowsecurity FROM pg_class
+            WHERE oid = to_regclass('public.offer_booking_requests'))
+       OR has_table_privilege('anon', 'public.offer_booking_requests', 'SELECT')
+       OR has_table_privilege('authenticated', 'public.offer_booking_requests', 'SELECT') THEN
+        RAISE EXCEPTION 'offer_booking_requests must only be reachable through the API role';
+    END IF;
+    IF NOT (SELECT relrowsecurity FROM pg_class
+            WHERE oid = to_regclass('public.user_passport_profiles'))
+       OR has_table_privilege('anon', 'public.user_passport_profiles', 'SELECT')
+       OR has_table_privilege('anon', 'public.user_passport_profiles', 'INSERT')
+       OR has_table_privilege('authenticated', 'public.user_passport_profiles', 'SELECT')
+       OR has_table_privilege('authenticated', 'public.user_passport_profiles', 'INSERT') THEN
+        RAISE EXCEPTION 'user_passport_profiles must be owner-scoped and API-only';
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns AS columns
+        WHERE columns.table_schema = 'public'
+          AND columns.table_name = 'user_passport_profiles'
+          AND columns.column_name IN (
+              'full_name', 'date_of_birth', 'gender', 'nationality',
+              'passport_number', 'passport_issuing_country', 'passport_expiry'
+          )
+    ) THEN
+         RAISE EXCEPTION 'Passport identity fields must not be stored as plaintext columns';
+    END IF;
     FOREACH role_name IN ARRAY ARRAY['anon', 'authenticated'] LOOP
         IF has_table_privilege(role_name, 'public.visa_applications', 'SELECT')
            OR has_table_privilege(role_name, 'public.visa_applications', 'INSERT') THEN
@@ -218,12 +301,54 @@ BEGIN
             WHERE oid = to_regclass('public.user_notifications')) THEN
         RAISE EXCEPTION 'RLS is not enabled on user_notifications';
     END IF;
+    IF (SELECT COUNT(*) FROM pg_attribute
+        WHERE attrelid = to_regclass('public.transfers')
+          AND attname IN ('driver_name', 'driver_phone', 'driver_photo_url',
+                          'vehicle_plate', 'vehicle_color', 'driver_assigned_at',
+                          'pickup_lat', 'pickup_lng', 'dropoff_lat', 'dropoff_lng')
+          AND NOT attisdropped) <> 10 THEN
+        RAISE EXCEPTION 'Taxi driver and route columns are missing';
+    END IF;
+    IF NOT (SELECT relrowsecurity FROM pg_class
+            WHERE oid = to_regclass('public.api_refresh_tokens')) THEN
+        RAISE EXCEPTION 'RLS is not enabled on api_refresh_tokens';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_attribute
+                   WHERE attrelid = to_regclass('public.api_tokens')
+                     AND attname = 'refresh_family_id' AND NOT attisdropped) THEN
+        RAISE EXCEPTION 'api_tokens.refresh_family_id is missing';
+    END IF;
+    IF NOT has_function_privilege(
+        'zentrip_api_runtime',
+        'public.zentrip_assign_transfer_driver(bigint,text,text,text,text,text)',
+        'EXECUTE')
+       OR NOT has_function_privilege(
+        'zentrip_api_runtime',
+        'public.zentrip_rotate_refresh_token(text,text,text,timestamp with time zone,timestamp with time zone)',
+        'EXECUTE') THEN
+        RAISE EXCEPTION 'Runtime role cannot execute the new protected functions';
+    END IF;
     FOREACH role_name IN ARRAY ARRAY['anon', 'authenticated'] LOOP
         IF has_table_privilege(role_name, 'public.user_notifications', 'SELECT')
            OR has_table_privilege(role_name, 'public.user_notifications', 'INSERT')
            OR has_table_privilege(role_name, 'public.user_notifications', 'UPDATE')
            OR has_table_privilege(role_name, 'public.user_notifications', 'DELETE') THEN
             RAISE EXCEPTION '% has direct access to user_notifications', role_name;
+        END IF;
+        IF has_table_privilege(role_name, 'public.api_refresh_tokens', 'SELECT')
+           OR has_table_privilege(role_name, 'public.api_refresh_tokens', 'INSERT')
+           OR has_table_privilege(role_name, 'public.api_refresh_tokens', 'UPDATE')
+           OR has_table_privilege(role_name, 'public.api_refresh_tokens', 'DELETE')
+           OR has_function_privilege(
+               role_name,
+               'public.zentrip_assign_transfer_driver(bigint,text,text,text,text,text)',
+               'EXECUTE')
+           OR has_function_privilege(
+               role_name,
+               'public.zentrip_rotate_refresh_token(text,text,text,timestamp with time zone,timestamp with time zone)',
+               'EXECUTE') THEN
+            RAISE EXCEPTION '% has direct access to refresh tokens or protected driver functions',
+                role_name;
         END IF;
     END LOOP;
     FOREACH table_name IN ARRAY ARRAY[

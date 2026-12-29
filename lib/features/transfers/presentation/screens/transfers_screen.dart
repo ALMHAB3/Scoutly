@@ -85,13 +85,11 @@ class _TransfersScreenState extends State<TransfersScreen> {
   @override
   void initState() {
     super.initState();
-    final from = widget.initialFromLocation?.trim() ?? '';
-    final to = widget.initialToLocation?.trim() ?? '';
-    _fromCtrl.text = from;
-    _toCtrl.text = to;
-    _matchCity(_Point.pickup, from);
-    _matchCity(_Point.destination, to);
-    if (from.isEmpty) {
+    _fromCtrl.text = widget.initialFromLocation?.trim() ?? '';
+    _toCtrl.text = widget.initialToLocation?.trim() ?? '';
+    _matchCity(_Point.pickup, _fromCtrl.text);
+    _matchCity(_Point.destination, _toCtrl.text);
+    if (_fromCtrl.text.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _useMyLocation());
     }
   }
@@ -298,7 +296,6 @@ class _TransfersScreenState extends State<TransfersScreen> {
       context,
       title: _l10n.quickActionTransfers,
       subtitle: '$from  →  $to',
-      serviceIcon: Icons.local_taxi_rounded,
       action: _ctrl.search,
     );
     if (mounted) setState(() => _showRides = true);
@@ -324,7 +321,7 @@ class _TransfersScreenState extends State<TransfersScreen> {
       final reference =
           'ZT-T-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}';
       final availability = await ApiService.instance.checkTransferAvailability(
-        pickupTime: ride.pickupTime,
+        pickupTime: ride.pickupTime ?? DateTime.now(),
         durationMinutes: ride.durationMinutes,
       );
       if (!mounted) return;
@@ -362,8 +359,7 @@ class _TransfersScreenState extends State<TransfersScreen> {
       );
       if (!mounted) return;
       if (payment?.paid != true) {
-        AppSnackbar.error(
-            context, PaymentCheckoutScreen.unpaidMessage(l10n));
+        AppSnackbar.error(context, PaymentCheckoutScreen.unpaidMessage(l10n));
         return;
       }
 
@@ -371,7 +367,6 @@ class _TransfersScreenState extends State<TransfersScreen> {
         context,
         title: l10n.transferBookedSuccess,
         subtitle: '${ride.pickupLocation} → ${ride.dropoffLocation}',
-        serviceIcon: Icons.local_taxi_rounded,
         action: () => ApiService.instance.createTransferBooking(
           ride,
           passengers: _passengers,
@@ -1166,6 +1161,13 @@ class _RideOffer extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (ride.photoCredit != null && ride.photoLicence != null)
+                        Text(
+                          'Illustrative photo: ${ride.photoCredit} (${ride.photoLicence})',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.labelSmall,
+                        ),
                       if (ride.vehicleType.isNotEmpty)
                         Text(
                           ride.vehicleType.toUpperCase(),
@@ -1188,7 +1190,7 @@ class _RideOffer extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${l10n.transferUpToPassengers(ride.maxPassengers)} · '
+                        '${ride.maxPassengers == null ? '' : '${l10n.transferUpToPassengers(ride.maxPassengers!)} · '}'
                         '${l10n.carBagsCount(ride.maxLuggage)} · '
                         '${l10n.transferMinutes(ride.durationMinutes)}',
                         maxLines: 2,
@@ -1378,8 +1380,8 @@ class TaxiBookingConfirmedScreen extends StatelessWidget {
       lines: [
         (
           Icons.calendar_today_outlined,
-          '${date.formatMediumDate(ride.pickupTime)} · '
-              '${date.formatTimeOfDay(TimeOfDay.fromDateTime(ride.pickupTime))}',
+          '${date.formatMediumDate(ride.pickupTime ?? DateTime.now())} · '
+              '${date.formatTimeOfDay(TimeOfDay.fromDateTime(ride.pickupTime ?? DateTime.now()))}',
         ),
         (
           Icons.location_on_outlined,

@@ -185,8 +185,8 @@ class AdminPartnersManagementState extends State<AdminPartnersManagement> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     if (_loading && _partners.isEmpty) {
-      return Center(
-        child: CircularProgressIndicator(color: context.uiPrimary),
+      return const Center(
+        child: ScoutlyLoadingIndicator(),
       );
     }
     if (_error != null && _partners.isEmpty) {
@@ -209,7 +209,7 @@ class AdminPartnersManagementState extends State<AdminPartnersManagement> {
         ),
       );
     }
-    return RefreshIndicator(
+    return ScoutlyRefreshIndicator(
       onRefresh: reload,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -222,10 +222,7 @@ class AdminPartnersManagementState extends State<AdminPartnersManagement> {
               icon: _saving
                   ? const SizedBox.square(
                       dimension: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.white,
-                      ),
+                      child: ScoutlyLoadingIndicator(color: AppColors.white),
                     )
                   : const Icon(Icons.person_add_alt_1_rounded),
               label: Text(l10n.adminAddPartner),
@@ -247,6 +244,7 @@ class AdminPartnersManagementState extends State<AdminPartnersManagement> {
                 leading: const Icon(Icons.error_outline_rounded),
                 title: Text(_legacyError!),
                 trailing: IconButton(
+                  tooltip: l10n.refresh,
                   onPressed: reload,
                   icon: const Icon(Icons.refresh_rounded),
                 ),
@@ -413,9 +411,7 @@ class _LegacyAttractionCard extends StatelessWidget {
                       icon: saving
                           ? const SizedBox.square(
                               dimension: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                              ),
+                              child: ScoutlyLoadingIndicator(),
                             )
                           : const Icon(Icons.fact_check_outlined),
                       label: Text(l10n.adminLegacyAttractionReviewAction),

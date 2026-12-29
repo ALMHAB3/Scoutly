@@ -222,7 +222,7 @@ class FlightExtrasPanel extends StatelessWidget {
               controlAffinity: ListTileControlAffinity.leading,
               activeColor: AppColors.seatNavy,
               value: selectedExtras.contains(entry.key),
-              title: Text(_extraLabel(entry.key),
+              title: Text(_extraLabel(context, entry.key),
                   style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: CurrencyAmountText(
                 amount: entry.value,
@@ -238,11 +238,21 @@ class FlightExtrasPanel extends StatelessWidget {
     );
   }
 
-  String _extraLabel(String key) => key
-      .split(RegExp(r'[_-]+'))
-      .where((part) => part.isNotEmpty)
-      .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
-      .join(' ');
+  String _extraLabel(BuildContext context, String key) {
+    final l10n = AppLocalizations.of(context);
+    switch (key) {
+      case 'extra_baggage':
+        return l10n.flightExtraBaggage;
+      case 'flexible_ticket':
+        return l10n.flightFlexibleTicket;
+      default:
+        return key
+            .split(RegExp(r'[_-]+'))
+            .where((part) => part.isNotEmpty)
+            .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
+            .join(' ');
+    }
+  }
 }
 
 class FlightSeatMapSkeleton extends StatelessWidget {

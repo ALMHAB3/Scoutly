@@ -6,6 +6,7 @@ import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import '../../../core/services/api_service.dart';
 import '../../../core/services/secure_local_store.dart';
+import '../../../global_widgets/locale_controller.dart';
 import '../../../models/itinerary_plan.dart';
 import '../../../models/travel_package_proposal.dart';
 
@@ -252,6 +253,13 @@ class ChatbotController extends ChangeNotifier {
   Future<void> sendMessage(String text) async {
     final messageText = text.trim();
     if (messageText.isEmpty || isLoading) return;
+
+    try {
+      await LocaleController.instance.ensureLoaded();
+      _isArabic = LocaleController.instance.isArabic;
+    } catch (_) {
+      // Keep the currently rendered locale if browser preferences are unavailable.
+    }
 
     final generation = ++_requestGeneration;
     final requestId = DateTime.now().microsecondsSinceEpoch.toString();

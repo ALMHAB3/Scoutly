@@ -44,6 +44,8 @@ import '../../models/partner_dashboard_model.dart';
 import '../../models/legacy_attraction_review_model.dart';
 import '../../models/visa_application.dart';
 import '../../models/travel_package_proposal.dart';
+import '../../models/offer_booking_request.dart';
+import '../../models/passport_profile.dart';
 
 /// طبقة الشبكة المركزية — كل التواصل مع Spring Boot API يمر من هنا.
 /// الـ Controllers لا تُنشئ Dio مباشرةً أبداً، بل تستدعي ApiService.instance.
@@ -427,7 +429,10 @@ class ApiService {
     });
   }
 
-  Future<MultipartFile> _profilePhotoPart(XFile photo) async {
+  Future<MultipartFile> _profilePhotoPart(
+    XFile photo, {
+    String filenamePrefix = 'profile',
+  }) async {
     const maxBytes = 5 * 1024 * 1024;
     final extension = photo.name.contains('.')
         ? photo.name.split('.').last.toLowerCase()
@@ -462,7 +467,7 @@ class ApiService {
         mimeType == 'image/jpeg' ? 'jpg' : mimeType.substring('image/'.length);
     return MultipartFile.fromBytes(
       bytes,
-      filename: 'profile.$extensionForType',
+      filename: '$filenamePrefix.$extensionForType',
       contentType: DioMediaType.parse(mimeType),
     );
   }
@@ -681,6 +686,89 @@ class ApiService {
       final user = UserModel.fromJson(res.data['user'] as Map<String, dynamic>);
       currentUser = user;
       return user;
+    });
+  }
+
+  Future<ApiResult<PassportProfile>> getPassportProfile() {
+    if (useMockMode) {
+      return Future.value(ApiResult.success(const PassportProfile.empty()));
+    }
+    return _request(() async {
+      final response = await _dio.get('/profile/passport');
+      return PassportProfile.fromJson(
+          Map<String, dynamic>.from(response.data as Map));
+    });
+  }
+
+  Future<ApiResult<Uint8List>> getPassportImage() {
+    if (useMockMode) {
+      return Future.value(
+          ApiResult.failure('Secure passport storage is unavailable.'));
+    }
+    return _request(() async {
+      final response = await _dio.get<List<int>>(
+        '/profile/passport/image',
+        options: Options(responseType: ResponseType.bytes),
+      );
+      final bytes = response.data;
+      if (bytes == null || bytes.isEmpty) {
+        throw const UserFacingException('Passport image is unavailable.');
+      }
+      return Uint8List.fromList(bytes);
+    });
+  }
+
+  Future<ApiResult<PassportProfile>> savePassportProfile({
+    required String fullName,
+    required String dateOfBirth,
+    required String gender,
+    required String nationality,
+    required String passportNumber,
+    required String issuingCountry,
+    required String passportExpiry,
+    XFile? passportPhoto,
+  }) {
+    if (useMockMode) {
+      return Future.value(
+          ApiResult.failure('Secure passport storage is unavailable.'));
+    }
+    return _request(() async {
+      final formData = FormData.fromMap({
+        'full_name': fullName.trim(),
+        'date_of_birth': dateOfBirth.trim(),
+        'gender': gender.trim().toUpperCase(),
+        'nationality': nationality.trim(),
+        'passport_number': passportNumber.trim(),
+        'passport_issuing_country': issuingCountry.trim().toUpperCase(),
+        'passport_expiry': passportExpiry.trim(),
+        if (passportPhoto != null)
+          'passport_image': await _profilePhotoPart(
+            passportPhoto,
+            filenamePrefix: 'passport',
+          ),
+      });
+      final response = await _dio.put('/profile/passport', data: formData);
+      final body = Map<String, dynamic>.from(response.data as Map);
+      return PassportProfile(
+        fullName: fullName.trim(),
+        dateOfBirth: dateOfBirth.trim(),
+        gender: gender.trim().toUpperCase(),
+        nationality: nationality.trim(),
+        passportNumber: passportNumber.trim(),
+        issuingCountry: issuingCountry.trim().toUpperCase(),
+        passportExpiry: passportExpiry.trim(),
+        hasImage: body['has_image'] == true,
+      );
+    });
+  }
+
+  Future<ApiResult<void>> deletePassportProfile() {
+    if (useMockMode) {
+      return Future.value(
+          ApiResult.failure('Secure passport storage is unavailable.'));
+    }
+    return _request(() async {
+      await _dio.delete('/profile/passport');
     });
   }
 
@@ -1055,17 +1143,77 @@ class ApiService {
           .map(VisaApplication.fromJson)
           .toList());
 
-  /// Admin only: approve (issues the visa and SIM code) or reject.
+  /// Admin only: forward a pending application to the Libyan Ministry.
+  Future<ApiResult<VisaApplication>> submitVisaToMinistry(
+    int id, {
+    String? ministryReference,
+  }) =>
+      _request(() async {
+        final response = await _dio.post(
+          '/admin/visa-applications/$id/submit-ministry',
+          data: {
+            if (ministryReference != null &&
+                ministryReference.trim().isNotEmpty)
+              'ministry_reference': ministryReference.trim(),
+          },
+        );
+        return VisaApplication.fromJson(
+            Map<String, dynamic>.from(response.data['application'] as Map));
+      });
+
+  /// Admin only: upload Ministry approval document & approve, or reject.
   Future<ApiResult<VisaApplication>> reviewVisaApplication(
     int id, {
     required bool approve,
     String? note,
+    String? visaNumber,
+    XFile? approvalDocument,
   }) =>
       _request(() async {
-        final response = await _dio.post(
-          '/admin/visa-applications/$id/${approve ? 'approve' : 'reject'}',
-          data: approve ? null : {'note': note ?? ''},
-        );
+        if (!approve) {
+          final response = await _dio.post(
+            '/admin/visa-applications/$id/reject',
+            data: {'note': note ?? ''},
+          );
+          return VisaApplication.fromJson(
+              Map<String, dynamic>.from(response.data['application'] as Map));
+        }
+
+        if (approvalDocument != null ||
+            (visaNumber != null && visaNumber.trim().isNotEmpty)) {
+          final fields = <String, dynamic>{
+            if (visaNumber != null && visaNumber.trim().isNotEmpty)
+              'visa_number': visaNumber.trim(),
+          };
+          if (approvalDocument != null) {
+            final bytes = await approvalDocument.readAsBytes();
+            final name = approvalDocument.name.trim().isNotEmpty
+                ? approvalDocument.name.trim()
+                : 'visa-approval.jpg';
+            final lower = name.toLowerCase();
+            final mime = lower.endsWith('.pdf')
+                ? 'application/pdf'
+                : lower.endsWith('.png')
+                    ? 'image/png'
+                    : lower.endsWith('.webp')
+                        ? 'image/webp'
+                        : 'image/jpeg';
+            fields['document'] = MultipartFile.fromBytes(
+              bytes,
+              filename: name,
+              contentType: DioMediaType.parse(mime),
+            );
+          }
+          final response = await _dio.post(
+            '/admin/visa-applications/$id/approve',
+            data: FormData.fromMap(fields),
+          );
+          return VisaApplication.fromJson(
+              Map<String, dynamic>.from(response.data['application'] as Map));
+        }
+
+        final response =
+            await _dio.post('/admin/visa-applications/$id/approve');
         return VisaApplication.fromJson(
             Map<String, dynamic>.from(response.data['application'] as Map));
       });
@@ -1293,6 +1441,55 @@ class ApiService {
           .toList();
     });
   }
+
+  Future<ApiResult<OfferBookingRequest>> createOfferBookingRequest({
+    required String offerId,
+    required DateTime preferredTravelDate,
+    required int travelers,
+    String customerNote = '',
+  }) =>
+      _request(() async {
+        final response = await _dio.post('/offer-booking-requests', data: {
+          'offer_id': offerId,
+          'preferred_travel_date':
+              '${preferredTravelDate.year.toString().padLeft(4, '0')}-'
+                  '${preferredTravelDate.month.toString().padLeft(2, '0')}-'
+                  '${preferredTravelDate.day.toString().padLeft(2, '0')}',
+          'travelers': travelers,
+          'customer_note': customerNote.trim(),
+        });
+        return OfferBookingRequest.fromJson(
+            Map<String, dynamic>.from(response.data['request'] as Map));
+      });
+
+  Future<ApiResult<List<OfferBookingRequest>>> getMyOfferBookingRequests() =>
+      _request(() async => (await _dio.get('/offer-booking-requests'))
+          .data['requests']
+          .map<OfferBookingRequest>((item) => OfferBookingRequest.fromJson(
+              Map<String, dynamic>.from(item as Map)))
+          .toList());
+
+  Future<ApiResult<List<OfferBookingRequest>>> getAdminOfferBookingRequests() =>
+      _request(() async => (await _dio.get('/admin/offer-booking-requests'))
+          .data['requests']
+          .map<OfferBookingRequest>((item) => OfferBookingRequest.fromJson(
+              Map<String, dynamic>.from(item as Map)))
+          .toList());
+
+  Future<ApiResult<void>> reviewOfferBookingRequest({
+    required int requestId,
+    required String status,
+    double? confirmedPriceUsd,
+    String adminNote = '',
+  }) =>
+      _request(() async {
+        await _dio.put('/admin/offer-booking-requests/$requestId', data: {
+          'status': status,
+          if (confirmedPriceUsd != null)
+            'confirmed_price_usd': confirmedPriceUsd,
+          'admin_note': adminNote.trim(),
+        });
+      });
 
   Future<ApiResult<List<AdminPartner>>> getAdminPartners() {
     return _request(() async {
@@ -1844,7 +2041,7 @@ class ApiService {
           'vehicle_type': transfer.vehicleType,
           'pickup_location': transfer.pickupLocation,
           'dropoff_location': transfer.dropoffLocation,
-          'pickup_time': transfer.pickupTime.toUtc().toIso8601String(),
+          'pickup_time': transfer.pickupTime?.toUtc().toIso8601String(),
           'duration_minutes': transfer.durationMinutes,
           'price': transfer.priceUSD,
           'passengers': passengers,
@@ -1938,6 +2135,8 @@ class ApiService {
       await Future.delayed(_mockDelay);
       return MockDataService.hotels(city: city);
     }
+    print('hotels/search baseUrl=$baseUrl currency=$normalizedCurrency '
+        'price_min=$priceMin price_max=$priceMax city=$city');
     final res = await _dio.get(
       '/hotels/search',
       queryParameters: {
@@ -1964,6 +2163,7 @@ class ApiService {
         if (preferences.isNotEmpty) 'preferences': preferences.join(','),
       },
     );
+    print('hotels/search uri=' + res.requestOptions.uri.toString());
     final payload = res.data;
     if (payload is! Map || payload['hotels'] is! List) {
       throw const FormatException('Invalid hotel search response');
@@ -2210,15 +2410,14 @@ class ApiService {
         (await _loadPartnerInventory('transfer', city: from))
             .map(TransferModel.fromJson)
             .where((transfer) =>
-                transfer.pickupLocation.trim().toLowerCase() ==
-                    from.trim().toLowerCase() &&
-                transfer.dropoffLocation.trim().toLowerCase() ==
-                    to.trim().toLowerCase() &&
-                transfer.maxPassengers >= passengers &&
+                _samePlace(transfer.city ?? transfer.pickupLocation, from) &&
+                (transfer.maxPassengers == null ||
+                    transfer.maxPassengers! >= passengers) &&
                 (date == null ||
-                    (transfer.pickupTime.year == date.year &&
-                        transfer.pickupTime.month == date.month &&
-                        transfer.pickupTime.day == date.day)))
+                    transfer.pickupTime == null ||
+                    (transfer.pickupTime!.year == date.year &&
+                        transfer.pickupTime!.month == date.month &&
+                        transfer.pickupTime!.day == date.day)))
             .toList();
     partnerTransfers.sort((a, b) => a.priceUSD.compareTo(b.priceUSD));
     return partnerTransfers;
@@ -2942,6 +3141,14 @@ class ApiService {
       default:
         break;
     }
+    if ((error.response?.statusCode == 400 ||
+            error.response?.statusCode == 422) &&
+        l10n.localeName.startsWith('ar')) {
+      final path = error.requestOptions.path;
+      if (path.endsWith('/auth/register') || path.endsWith('/auth/login')) {
+        return _arabicAuthValidationError(serverMessage);
+      }
+    }
     return switch (error.response?.statusCode) {
       400 || 422 => l10n.errorCheckInput,
       401 => l10n.errorSessionExpired,
@@ -2954,6 +3161,44 @@ class ApiService {
       null => l10n.errorServerUnreachable,
       _ => l10n.errorRequestFailed,
     };
+  }
+
+  String _arabicAuthValidationError(String? serverMessage) {
+    final message = serverMessage?.trim();
+    if (message == null || message.isEmpty) {
+      return 'تحقق من البيانات المدخلة ثم أعد المحاولة.';
+    }
+
+    final normalized = message.toLowerCase().replaceFirst(RegExp(r'\.$'), '');
+    if (normalized == 'the email has already been taken') {
+      return 'هذا البريد الإلكتروني مسجل في Scoutly بالفعل. سجّل الدخول أو استخدم بريداً آخر.';
+    }
+    if (normalized == 'the provided credentials are incorrect') {
+      return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+    }
+    if (normalized == 'invalid registration details') {
+      return 'تعذر قبول بيانات التسجيل. تحقق من الاسم والبريد، وأن كلمة المرور لا تقل عن 8 أحرف وتتطابق مع التأكيد.';
+    }
+    if (normalized == 'the given data was invalid') {
+      return 'تعذر قبول البيانات المدخلة. راجع الحقول المطلوبة وحاول مجدداً.';
+    }
+
+    final missingParameter =
+        RegExp(r"required request parameter '([^']+)'", caseSensitive: false)
+            .firstMatch(message);
+    if (missingParameter != null) {
+      final field = switch (missingParameter.group(1)) {
+        'name' => 'الاسم',
+        'email' => 'البريد الإلكتروني',
+        'phone' => 'رقم الهاتف',
+        'password' => 'كلمة المرور',
+        'password_confirmation' => 'تأكيد كلمة المرور',
+        _ => 'أحد الحقول المطلوبة',
+      };
+      return 'أكمل حقل $field للمتابعة.';
+    }
+
+    return 'تعذر قبول البيانات: $message';
   }
 
   String? _extractResponseMessage(Object? data) {
@@ -3010,6 +3255,8 @@ String? serverErrorText(String message, AppLocalizations l10n) =>
       'FLIGHT_SCHEDULE_CONFLICT' => l10n.flightScheduleConflict,
       'The code is invalid or expired.' => l10n.errorResetCodeInvalid,
       'ANNOUNCEMENTS_NOT_INSTALLED' => l10n.announcementNotInstalled,
+      'ANNOUNCEMENT_OFFER_LINKS_NOT_INSTALLED' =>
+        l10n.announcementOfferLinksNotInstalled,
       'ANNOUNCEMENT_IMAGE_TOO_LARGE' => l10n.announcementImageTooLarge,
       'ANNOUNCEMENT_IMAGE_TYPE' => l10n.errorPhotoType,
       'USERNAME_TAKEN' => l10n.usernameTaken,
@@ -3046,4 +3293,17 @@ class _TimedSuggestionCache {
   final List<AttractionPlaceSuggestion> suggestions;
 
   const _TimedSuggestionCache(this.expiresAt, this.suggestions);
+}
+
+/// Lowercases and trims a place name for comparison.
+String _normPlace(String? value) => (value ?? '').trim().toLowerCase();
+
+/// True when a listing's place and the typed place name the same city.
+/// Mirrors the backend's LOWER(city) LIKE match, so a city-level listing still
+/// surfaces when the typed origin or destination is longer or shorter.
+bool _samePlace(String? listingPlace, String? typedPlace) {
+  final listing = _normPlace(listingPlace);
+  final typed = _normPlace(typedPlace);
+  if (listing.isEmpty || typed.isEmpty) return false;
+  return listing.contains(typed) || typed.contains(listing);
 }

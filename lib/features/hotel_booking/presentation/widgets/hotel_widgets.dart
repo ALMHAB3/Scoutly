@@ -44,12 +44,22 @@ class HotelPhoto extends StatelessWidget {
 
 /// Nightly price in the user's currency (converted from the hotel's), or
 /// "Unavailable" when the provider gave no price.
-String hotelNightlyText(
-    BuildContext context, HotelModel hotel, HotelLabels labels) {
+String hotelNightlyText(BuildContext context, HotelModel hotel, HotelLabels labels) {
   final price = hotel.comparisonNightlyPrice;
-  return price == null
-      ? labels.priceUnavailable
-      : formatPrice(context, price, from: hotel.priceCurrencyCode);
+  if (price == null || price <= 0) return labels.priceOnRequest;
+  return formatPrice(context, price, from: hotel.priceCurrencyCode);
+}
+
+/// Price with the "/ night" suffix, or the on-request label when the hotel
+/// publishes no price.
+String hotelNightlyLabel(
+  BuildContext context,
+  HotelModel hotel,
+  HotelLabels labels,
+) {
+  final price = hotel.comparisonNightlyPrice;
+  if (price == null || price <= 0) return labels.priceOnRequest;
+  return '${hotelNightlyText(context, hotel, labels)} ${labels.perNight}';
 }
 
 class HotelNightlyPrice extends StatelessWidget {
@@ -66,7 +76,7 @@ class HotelNightlyPrice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final priced = hotel.comparisonNightlyPrice != null;
+    final priced = (hotel.comparisonNightlyPrice ?? 0) > 0;
     return Text.rich(
       TextSpan(children: [
         TextSpan(
@@ -153,4 +163,35 @@ IconData hotelAmenityIcon(String amenity) {
   if (has(['beach', 'شاطئ'])) return Icons.beach_access_rounded;
   if (has(['tv', 'تلفاز', 'تلفزيون'])) return Icons.tv_rounded;
   return Icons.check_circle_outline_rounded;
+}
+
+
+class HotelRatingLine extends StatelessWidget {
+  const HotelRatingLine({super.key, required this.hotel, this.fontSize = 12.5});
+
+  final HotelModel hotel;
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!hotel.hasGoogleRating) return const SizedBox.shrink();
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.star_rounded, size: fontSize + 1, color: AppColors.accentYellow),
+        const SizedBox(width: 3),
+        Text(
+          hotel.rating.toStringAsFixed(1),
+          style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w700),
+        ),
+        if (hotel.reviewCount > 0) ...[
+          const SizedBox(width: 4),
+          Text(
+            '(${hotel.reviewCount})',
+            style: TextStyle(fontSize: fontSize - 1, color: Theme.of(context).hintColor),
+          ),
+        ],
+      ],
+    );
+  }
 }

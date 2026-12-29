@@ -84,6 +84,12 @@ class TravelPackage {
           ? highlightsAr
           : highlights;
 
+  /// Planning-only programs use a stored total and intentionally have no flight
+  /// or hotel price breakdown.
+  bool get isEstimated =>
+      flightListingId == null &&
+      (badge.toLowerCase().contains('estimated') || badge.contains('تقديري'));
+
   static String _localized(
           String original, String localized, String languageCode) =>
       languageCode.toLowerCase().startsWith('ar') && localized.trim().isNotEmpty
@@ -92,7 +98,9 @@ class TravelPackage {
 
   /// إجمالي سعر العرض للشخص الواحد (تذكرة + إقامة الليالي كلها).
   double get totalPricePerPerson =>
-      flightPricePerPerson + (hotelPricePerNight * durationNights);
+      isEstimated
+          ? pricePerPerson
+          : flightPricePerPerson + (hotelPricePerNight * durationNights);
 
   /// أيقونة مناسبة حسب فئة العرض — بتتحسب تلقائيًا لو العرض جاي من API
   /// حقيقي (الداشبورد بيبعت category كنص بس، مش أيقونة Flutter).

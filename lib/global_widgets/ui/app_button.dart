@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
-import 'ui.dart';
+import '../scoutly_loading_indicator.dart';
+import 'ui_colors.dart';
 
 enum AppButtonVariant {
   /// Main action: navy gradient (Book Now, Pay, Search...).
@@ -17,7 +18,7 @@ enum AppButtonVariant {
 /// The app's one button. Same parameters as Flutter's buttons
 /// (`onPressed`, `child` / `icon` + `label`, `style`) plus:
 /// * [variant]: primary (default), secondary or text;
-/// * [loading]: shows a spinner and disables the button;
+/// * [loading]: shows Scoutly's camel loader and disables the button;
 /// * [expand]: full width (default for primary and secondary).
 ///
 /// ```dart
@@ -85,7 +86,7 @@ class AppButton extends StatelessWidget {
       return SizedBox(
         width: 22,
         height: 22,
-        child: CircularProgressIndicator(strokeWidth: 2.4, color: spinnerColor),
+        child: ScoutlyLoadingIndicator(color: spinnerColor),
       );
     }
     if (icon != null) {

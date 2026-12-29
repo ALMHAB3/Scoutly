@@ -6,17 +6,24 @@ Spring Boot replacement API for the copied Flutter application. The API keeps th
 
 - Java 25 or newer
 - Maven 3.9+
-- Supabase PostgreSQL database with the project connection string, username, and password configured below
+- PostgreSQL 16 or newer; use Replit's managed database in Replit development or Supabase for an existing external deployment
 
 ## Configure
 
-Create a local environment file once by copying the example, then edit `backend/.env` with your Supabase credentials:
+For local runs outside Replit, create a local environment file once by copying
+the example, then edit `backend/.env` with your Supabase credentials:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
 Keep values unquoted (`KEY=value`). `.env` is ignored by Git; do not commit it or paste its secrets into chat.
+
+The backend defaults to `SCOUTLY_DATABASE_PROVIDER=supabase`. In a migrated Replit
+development environment, set `SCOUTLY_DATABASE_PROVIDER=replit`; Replit supplies
+`DATABASE_URL` automatically. Do not set `DATABASE_URL` yourself. The published
+app remains on Supabase until its production database is migrated and a separate
+cutover is approved.
 
 Use a Supabase Postgres URL in the form below, or pass the same values via your deployment platform environment variables:
 

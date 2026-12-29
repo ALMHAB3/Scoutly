@@ -142,7 +142,7 @@ class _AdminLydRatePanelState extends State<AdminLydRatePanel> {
                         ? const SizedBox(
                             width: 18,
                             height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: ScoutlyLoadingIndicator(),
                           )
                         : Text(_ar ? 'حفظ' : 'Save'),
                     expand: false,

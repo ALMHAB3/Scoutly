@@ -312,6 +312,10 @@ class FlightModel {
   final String seatLayout;
   final int seatRows;
   final String source;
+
+  /// Set on seeded sample flights: says whether the schedule and fare are
+  /// real or placeholders. Empty on live results.
+  final String scheduleNote;
   final String priceCurrencyCode;
 
   /// Requested-cabin total for all travelers (partner fares are per person).
@@ -353,6 +357,7 @@ class FlightModel {
     this.seatLayout = '3-3',
     this.seatRows = 30,
     this.source = 'partner',
+    this.scheduleNote = '',
     this.priceCurrencyCode = 'USD',
   });
 

@@ -187,13 +187,14 @@ class HotelController extends ChangeNotifier {
       }
       _serverFiltered = searchHotels == null;
       _applyFilter();
-    } catch (_) {
+    } catch (e) {
       if (revision != _searchRevision) return;
       _all = [];
       results = [];
       hasSearchError = true;
       searchStatus = 'unavailable';
-      searchReason = '';
+      searchReason = e.toString();
+      print('hotel search failed: $e');
       searchWarnings = const [];
     } finally {
       if (revision == _searchRevision) {
@@ -372,9 +373,9 @@ class HotelController extends ChangeNotifier {
   }
 
   (double?, double?) get _serverPriceBounds => switch (filter) {
-        HotelFilter.budget => (null, 99.999999),
-        HotelFilter.midRange => (100, 249.999999),
-        HotelFilter.luxury => (250, null),
+        HotelFilter.budget => (null, _priceBound(99.999999)),
+        HotelFilter.midRange => (_priceBound(100), _priceBound(249.999999)),
+        HotelFilter.luxury => (_priceBound(250), null),
         HotelFilter.all => (null, null),
       };
 
@@ -392,6 +393,10 @@ class HotelController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Category bounds are numeric amounts in the selected comparison currency.
+  /// Hotel prices are converted to that currency before the filter is applied.
+  double _priceBound(double amount) => amount;
+
   void _applyFilter() {
     List<HotelModel> r = List.of(_all);
     if (!_serverFiltered) {
@@ -399,19 +404,21 @@ class HotelController extends ChangeNotifier {
         case HotelFilter.budget:
           r = r.where((h) {
             final price = comparisonPrice(h);
-            return price != null && price < 100;
+            return price != null && price < _priceBound(99.999999);
           }).toList();
           break;
         case HotelFilter.midRange:
           r = r.where((h) {
             final price = comparisonPrice(h);
-            return price != null && price >= 100 && price < 250;
+            return price != null &&
+                price >= _priceBound(100) &&
+                price < _priceBound(249.999999);
           }).toList();
           break;
         case HotelFilter.luxury:
           r = r.where((h) {
             final price = comparisonPrice(h);
-            return price != null && price >= 250;
+            return price != null && price >= _priceBound(250);
           }).toList();
           break;
         default:

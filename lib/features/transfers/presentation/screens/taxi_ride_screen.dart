@@ -72,8 +72,10 @@ class _TaxiRideScreenState extends State<TaxiRideScreen> {
 
   Future<void> _share(AppLocalizations l10n) async {
     final material = MaterialLocalizations.of(context);
-    final when = '${material.formatShortMonthDay(ride.pickupTime)} · '
-        '${material.formatTimeOfDay(TimeOfDay.fromDateTime(ride.pickupTime))}';
+    final pickupAt = ride.pickupTimeOrNow;
+    final when =
+        '${material.formatShortMonthDay(pickupAt)} · '
+        '${material.formatTimeOfDay(TimeOfDay.fromDateTime(pickupAt))}';
     final lines = [
       l10n.taxiShareText(ride.pickupLocation, ride.dropoffLocation, when),
       if (ride.hasDriver) l10n.taxiShareDriver(ride.driverName!.trim()),
@@ -547,10 +549,11 @@ class _Timeline extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final material = MaterialLocalizations.of(context);
+    final pickupAt = ride.pickupTimeOrNow;
     String time(DateTime value) =>
         material.formatTimeOfDay(TimeOfDay.fromDateTime(value));
-    final dropoffAt = ride.pickupTime.add(Duration(
-        minutes: ride.durationMinutes > 0 ? ride.durationMinutes : 60));
+    final dropoffAt = pickupAt.add(
+        Duration(minutes: ride.durationMinutes > 0 ? ride.durationMinutes : 60));
     final pickedUp =
         phase == TaxiRidePhase.onRide || phase == TaxiRidePhase.finished;
     final steps = [
@@ -561,7 +564,7 @@ class _Timeline extends StatelessWidget {
         ride.hasDriver,
       ),
       (
-        '${l10n.transferPickupLabel} · ${time(ride.pickupTime)}',
+        '${l10n.transferPickupLabel} · ${time(pickupAt)}',
         ride.pickupLocation,
         pickedUp,
       ),

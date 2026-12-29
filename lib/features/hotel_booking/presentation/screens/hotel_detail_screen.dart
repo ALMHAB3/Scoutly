@@ -115,7 +115,7 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
     if (hotel == null) return const BookingLoadError();
     final rooms = ctrl?.searchParams?.rooms ?? 1;
     final soldOut = hotel.availabilityKnown && hotel.availableRooms < rooms;
-    final priced = hotel.comparisonNightlyPrice != null;
+    final priced = (hotel.comparisonNightlyPrice ?? 0) > 0;
     final photos = hotel.photos;
 
     return Scaffold(
@@ -416,7 +416,7 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
               return const Center(
                 child: Padding(
                   padding: EdgeInsets.all(12),
-                  child: CircularProgressIndicator(),
+                  child: ScoutlyLoadingIndicator(),
                 ),
               );
             }

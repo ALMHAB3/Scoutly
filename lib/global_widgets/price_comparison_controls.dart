@@ -103,7 +103,7 @@ class PriceComparisonControls extends StatelessWidget {
                     ? const SizedBox(
                         width: 14,
                         height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: ScoutlyLoadingIndicator(),
                       )
                     : const Icon(Icons.refresh_rounded, size: 17),
                 label: Text(

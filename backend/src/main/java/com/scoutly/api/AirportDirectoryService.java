@@ -20,7 +20,7 @@ public class AirportDirectoryService {
     private static final Pattern AIRPORT_CODE = Pattern.compile("(?i)^[a-z]{3,4}$");
 
     private static final String AIRPORT_COLUMNS = """
-            TRIM(code) AS code, TRIM(icao_code) AS icao_code, city, airport_name,
+            TRIM(code) AS code, COALESCE(TRIM(icao_code),'') AS icao_code, city, airport_name,
             country, region, latitude, longitude, airport_type, is_major,
             scheduled_service, TRIM(iso_country) AS iso_country, keywords,
             wikipedia_link, source_provider
@@ -80,10 +80,10 @@ public class AirportDirectoryService {
     private static Map<String, Object> libyaOnly(Map<String, Object> result) {
         Map<String, Object> filtered = new LinkedHashMap<>(result);
         if (result.get("airports") instanceof List<?> airports) {
+            // Airports are global: the flight destination picker offers foreign airports too.
             List<Map<String, Object>> kept = airports.stream()
                     .filter(Map.class::isInstance)
                     .map(airport -> (Map<String, Object>) airport)
-                    .filter(AirportDirectoryService::isLibyanAirportRow)
                     .toList();
             if (kept.size() != airports.size()) {
                 filtered.put("total", kept.size());
@@ -124,7 +124,7 @@ public class AirportDirectoryService {
                     SELECT %s
                     FROM airports
                     WHERE scheduled_service = TRUE
-                  AND UPPER(TRIM(iso_country)) = 'LY'
+                  AND TRUE
                     %s
                     LIMIT ?
                     """.formatted(AIRPORT_COLUMNS, AIRPORT_ORDER), DEFAULT_LIMIT);
@@ -164,7 +164,7 @@ public class AirportDirectoryService {
                 SELECT %s
                 FROM airports
                 WHERE scheduled_service = TRUE
-                  AND UPPER(TRIM(iso_country)) = 'LY'
+                  AND TRUE
                   AND (UPPER(TRIM(code)) = UPPER(?) OR UPPER(TRIM(icao_code)) = UPPER(?))
                 ORDER BY CASE WHEN UPPER(TRIM(code)) = UPPER(?) THEN 0 ELSE 1 END
                 LIMIT 1
@@ -177,7 +177,7 @@ public class AirportDirectoryService {
                 SELECT %s
                 FROM airports
                 WHERE scheduled_service = TRUE
-                  AND UPPER(TRIM(iso_country)) = 'LY'
+                  AND TRUE
                   AND (LOWER(country) = LOWER(?) OR UPPER(TRIM(iso_country)) = UPPER(?))
                 %s
                 LIMIT ?
@@ -192,7 +192,7 @@ public class AirportDirectoryService {
                     SELECT %s
                     FROM airports
                     WHERE scheduled_service = TRUE
-                  AND UPPER(TRIM(iso_country)) = 'LY'
+                  AND TRUE
                       AND (LOWER(city) = LOWER(?)
                            OR LOWER(airport_name) LIKE LOWER(?) || ' %%')
                     %s
@@ -203,7 +203,7 @@ public class AirportDirectoryService {
                 SELECT %s
                 FROM airports
                 WHERE scheduled_service = TRUE
-                  AND UPPER(TRIM(iso_country)) = 'LY'
+                  AND TRUE
                   AND (LOWER(city) = LOWER(?)
                        OR LOWER(airport_name) LIKE LOWER(?) || ' %%')
                   AND (LOWER(country) = LOWER(?) OR UPPER(TRIM(iso_country)) = UPPER(?)
@@ -225,7 +225,7 @@ public class AirportDirectoryService {
                 SELECT %s
                 FROM airports
                 WHERE scheduled_service = TRUE
-                  AND UPPER(TRIM(iso_country)) = 'LY'
+                  AND TRUE
                   AND (
                     POSITION(LOWER(?) IN LOWER(TRIM(code))) > 0
                     OR POSITION(LOWER(?) IN LOWER(TRIM(icao_code))) > 0
@@ -264,7 +264,7 @@ public class AirportDirectoryService {
                 SELECT COUNT(*)
                 FROM airports
                 WHERE scheduled_service = TRUE
-                  AND UPPER(TRIM(iso_country)) = 'LY'
+                  AND TRUE
                   AND (LOWER(country) = LOWER(?) OR UPPER(TRIM(iso_country)) = UPPER(?))
                 """, Integer.class, query, countryCode);
         return count != null && count > 0;
@@ -276,7 +276,7 @@ public class AirportDirectoryService {
                 SELECT COUNT(*)
                 FROM airports
                 WHERE scheduled_service = TRUE
-                  AND UPPER(TRIM(iso_country)) = 'LY'
+                  AND TRUE
                   AND (LOWER(country) = LOWER(?) OR UPPER(TRIM(iso_country)) = UPPER(?))
                 """, Integer.class, query, countryCode);
         return count == null ? 0 : count;
@@ -289,12 +289,12 @@ public class AirportDirectoryService {
                 ? jdbc.queryForObject("""
                         SELECT COUNT(*) FROM airports
                         WHERE scheduled_service = TRUE
-                  AND UPPER(TRIM(iso_country)) = 'LY' AND LOWER(city) = LOWER(?)
+                  AND TRUE AND LOWER(city) = LOWER(?)
                         """, Integer.class, city)
                 : jdbc.queryForObject("""
                         SELECT COUNT(*) FROM airports
                         WHERE scheduled_service = TRUE
-                  AND UPPER(TRIM(iso_country)) = 'LY'
+                  AND TRUE
                           AND LOWER(city) = LOWER(?)
                           AND (LOWER(country) = LOWER(?)
                                OR UPPER(TRIM(iso_country)) = UPPER(?)
@@ -349,7 +349,7 @@ public class AirportDirectoryService {
                     ))) AS distance_km
                 FROM airports
                 WHERE scheduled_service = TRUE
-                  AND UPPER(TRIM(iso_country)) = 'LY'
+                  AND TRUE
                   AND latitude IS NOT NULL AND longitude IS NOT NULL
                 ORDER BY distance_km ASC, is_major DESC, code ASC
                 LIMIT ?

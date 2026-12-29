@@ -360,6 +360,44 @@ class AdminControllerTest {
     }
 
     @Test
+    void adminOfferListKeepsPlanningEstimateTotalWithoutInventingFlightCosts() {
+        when(jdbc.queryForObject("SELECT role FROM users WHERE id = ?", String.class, 7L))
+                .thenReturn("admin");
+        when(jdbc.queryForObject(contains("pg_attribute"), eq(Boolean.class)))
+                .thenReturn(true);
+        Map<String, Object> estimatedRow = new java.util.LinkedHashMap<>(Map.ofEntries(
+                Map.entry("id", "libya-estimated-tripoli"),
+                Map.entry("title", "Tripoli Heritage Week"),
+                Map.entry("location", "Tripoli"),
+                Map.entry("country", "Libya"),
+                Map.entry("destination_code", ""),
+                Map.entry("description", "Seven-day indicative itinerary"),
+                Map.entry("image_url", ""),
+                Map.entry("price_per_person", new BigDecimal("500.00")),
+                Map.entry("flight_price_per_person", BigDecimal.ZERO),
+                Map.entry("hotel_price_per_night", BigDecimal.ZERO),
+                Map.entry("duration_nights", 6),
+                Map.entry("rating", BigDecimal.ZERO),
+                Map.entry("review_count", 0),
+                Map.entry("highlights", "[]"),
+                Map.entry("highlights_ar", "[]"),
+                Map.entry("itinerary", "[]"),
+                Map.entry("is_featured", false),
+                Map.entry("is_active", true),
+                Map.entry("category", "cultural"),
+                Map.entry("badge", "Estimated · تقديري")));
+        when(jdbc.queryForList(contains("FROM offers"))).thenReturn(List.of(estimatedRow));
+
+        Map<String, Object> response = controller.offers(authenticatedRequest());
+        List<?> offers = (List<?>) response.get("offers");
+        Map<?, ?> offer = (Map<?, ?>) offers.getFirst();
+
+        assertEquals(new BigDecimal("500.00"), offer.get("price_per_person"));
+        assertEquals(new BigDecimal("500.00"), offer.get("total_price_per_person"));
+        assertEquals(null, offer.get("flight"));
+    }
+
+    @Test
     void offerWriteReturnsMigrationInstructionInsteadOfDatabaseError() {
         when(jdbc.queryForObject("SELECT role FROM users WHERE id = ?", String.class, 7L))
                 .thenReturn("admin");

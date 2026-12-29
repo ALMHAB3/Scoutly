@@ -24,6 +24,7 @@ import '../../../../routes/app_routes.dart';
 import '../../../../models/announcement_model.dart';
 import '../widgets/announcement_board.dart';
 import '../widgets/home_monuments_carousel.dart';
+import '../widgets/travel_offer_card.dart';
 import '../widgets/scoutly_fact_buddy.dart';
 import 'packages_list_screen.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -131,20 +132,46 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _announcements = result.data!);
   }
 
-  void _openAnnouncementTarget(AnnouncementTarget target) {
-    switch (target) {
+  Future<void> _openAnnouncementTarget(Announcement announcement) async {
+    switch (announcement.target) {
       case AnnouncementTarget.offers:
+        if (_offers.isEmpty) {
+          await _loadOffers();
+          if (!mounted) return;
+        }
+        if (announcement.offerId.isNotEmpty) {
+          TravelPackage? linkedOffer;
+          for (final offer in _offers) {
+            if (offer.id == announcement.offerId) {
+              linkedOffer = offer;
+              break;
+            }
+          }
+          if (linkedOffer != null) {
+            Navigator.pushNamed(
+              context,
+              AppRoutes.packageDetail,
+              arguments: linkedOffer,
+            );
+            return;
+          }
+        }
         _openOffers();
+        return;
       case AnnouncementTarget.hotels:
         _openHotels();
+        return;
       case AnnouncementTarget.cars:
         _openCars();
+        return;
       case AnnouncementTarget.attractions:
         Navigator.pushNamed(context, AppRoutes.attractions);
+        return;
       case AnnouncementTarget.visa:
         Navigator.pushNamed(context, AppRoutes.visa);
+        return;
       case AnnouncementTarget.none || AnnouncementTarget.url:
-        break;
+        return;
     }
   }
 
@@ -394,7 +421,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Scaffold(
         body: Stack(
           children: [
-            RefreshIndicator(
+            ScoutlyRefreshIndicator(
               onRefresh: _loadHomeSections,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -598,7 +625,7 @@ class _HomeMonumentsSection extends StatelessWidget {
     if (isLoading) {
       return const SizedBox(
         height: 190,
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: ScoutlyLoadingIndicator()),
       );
     }
     if (monuments.isEmpty) {
@@ -630,12 +657,10 @@ class _HomeOffersSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final languageCode = Localizations.localeOf(context).languageCode;
-    final locationSeparator = languageCode == 'ar' ? '، ' : ', ';
     if (isLoading) {
       return const SizedBox(
         height: 220,
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: ScoutlyLoadingIndicator()),
       );
     }
     if (offers.isEmpty) {
@@ -646,7 +671,7 @@ class _HomeOffersSection extends StatelessWidget {
       );
     }
     return SizedBox(
-      height: 240,
+      height: 286,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -655,97 +680,11 @@ class _HomeOffersSection extends StatelessWidget {
         itemBuilder: (context, index) {
           final offer = offers[index];
           return SizedBox(
-            width: 240,
-            child: Material(
-              color: context.uiSurface,
-              borderRadius: BorderRadius.circular(18),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () => onTap(offer),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          AppNetworkImage(
-                            url: offer.imageUrl,
-                            fallbackIcon: offer.icon,
-                          ),
-                          if (offer.isFeatured)
-                            Align(
-                              alignment: AlignmentDirectional.topStart,
-                              child: Container(
-                                margin: const EdgeInsets.all(10),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 9,
-                                  vertical: 5,
-                                ),
-                                decoration: BoxDecoration(
-                                  color:
-                                      context.uiSurface.withValues(alpha: 0.94),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  l10n.homeFeaturedOffer,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: context.uiPrimary,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            offer.displayTitle(languageCode),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: context.uiInk,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  '${offer.displayLocation(languageCode)}$locationSeparator${offer.displayCountry(languageCode)}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: context.uiMuted,
-                                  ),
-                                ),
-                              ),
-                              CurrencyAmountText(
-                                amount: offer.pricePerPerson,
-                                prefix: '${l10n.homeStartingFrom} ',
-                                decimalDigits: 0,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: context.uiPrimary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            width: 292,
+            child: TravelOfferCard(
+              package: offer,
+              compact: true,
+              onTap: () => onTap(offer),
             ),
           );
         },
@@ -1135,10 +1074,7 @@ class _SearchCard extends StatelessWidget {
                     ? const SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppColors.white,
-                        ),
+                        child: ScoutlyLoadingIndicator(color: AppColors.white),
                       )
                     : const Icon(Icons.search_rounded, size: 20),
                 label: Text(
@@ -1404,7 +1340,13 @@ class _AirportPickerSheetState extends State<_AirportPickerSheet> {
               onSubmitted: _submitQuery,
             ),
             const SizedBox(height: 8),
-            if (_isLoading) const LinearProgressIndicator(),
+            if (_isLoading)
+              const SizedBox(
+                height: 42,
+                child: Center(
+                  child: ScoutlyLoadingIndicator(width: 84, height: 38),
+                ),
+              ),
             Expanded(
               child: _results.isEmpty
                   ? Center(

@@ -9,6 +9,7 @@ import '../../../../global_widgets/confirm_dialog.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/announcement_model.dart';
+import '../../../../models/travel_package_model.dart';
 import '../../../home/presentation/widgets/announcement_board.dart';
 
 /// Catalog tab where the admin writes the home screen's announcements.
@@ -302,11 +303,38 @@ class _AnnouncementEditorState extends State<_AnnouncementEditor> {
   late final _link = TextEditingController(text: _item.linkUrl);
   late final _order = TextEditingController(text: '${_item.sortOrder}');
   late AnnouncementTarget _target = _item.target;
+  late String? _offerId = _item.offerId.isEmpty ? null : _item.offerId;
   late DateTime? _startsOn = _item.startsOn;
   late DateTime? _endsOn = _item.endsOn;
   late bool _active = _item.isActive;
+  List<TravelPackage> _offers = [];
+  bool _offersLoading = false;
+  String? _offersError;
   bool _saving = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_target == AnnouncementTarget.offers) _loadOffers();
+  }
+
+  Future<void> _loadOffers() async {
+    if (_offersLoading) return;
+    setState(() {
+      _offersLoading = true;
+      _offersError = null;
+    });
+    final result = await ApiService.instance.getAdminOffers();
+    if (!mounted) return;
+    setState(() {
+      _offersLoading = false;
+      _offers = result.data ?? [];
+      _offersError =
+          result.isFailure ? result.errorMessage ?? 'load_failed' : null;
+      if (!_offers.any((offer) => offer.id == _offerId)) _offerId = null;
+    });
+  }
 
   @override
   void dispose() {
@@ -322,6 +350,69 @@ class _AnnouncementEditorState extends State<_AnnouncementEditor> {
       controller.dispose();
     }
     super.dispose();
+  }
+
+  Widget _offerSelection(AppLocalizations l10n) {
+    if (_offersLoading) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            const SizedBox(width: 10),
+            Text(l10n.announcementOffersLoading),
+          ],
+        ),
+      );
+    }
+    if (_offersError != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.announcementOffersLoadFailed,
+              style: TextStyle(color: context.uiDanger)),
+          TextButton.icon(
+            onPressed: _loadOffers,
+            icon: const Icon(Icons.refresh_rounded),
+            label: Text(l10n.adminRefresh),
+          ),
+        ],
+      );
+    }
+    if (_offers.isEmpty) {
+      return Text(
+        l10n.announcementNoActiveOffers,
+        style: TextStyle(color: context.uiMuted),
+      );
+    }
+    final language = Localizations.localeOf(context).languageCode;
+    return DropdownButtonFormField<String>(
+      initialValue:
+          _offers.any((offer) => offer.id == _offerId) ? _offerId : null,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: l10n.announcementLinkedOffer,
+        helperText: l10n.announcementLinkedOfferHint,
+      ),
+      validator: (value) =>
+          value == null ? l10n.announcementOfferRequired : null,
+      items: [
+        for (final offer in _offers)
+          DropdownMenuItem(
+            value: offer.id,
+            child: Text(
+              '${offer.displayTitle(language)} · ${offer.displayLocation(language)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+      ],
+      onChanged: (value) => setState(() => _offerId = value),
+    );
   }
 
   Future<void> _chooseImage() async {
@@ -451,14 +542,18 @@ class _AnnouncementEditorState extends State<_AnnouncementEditor> {
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context);
     final valid = _formKey.currentState!.validate();
+    final missingOffer = _target == AnnouncementTarget.offers &&
+        (_offerId == null || !_offers.any((offer) => offer.id == _offerId));
     final badDates =
         _startsOn != null && _endsOn != null && _endsOn!.isBefore(_startsOn!);
     setState(() => _error = badDates
         ? l10n.announcementDatesInvalid
-        : valid
-            ? null
-            : l10n.errorCheckInput);
-    if (!valid || badDates) return;
+        : missingOffer
+            ? l10n.announcementOfferRequired
+            : valid
+                ? null
+                : l10n.errorCheckInput);
+    if (!valid || badDates || missingOffer) return;
     setState(() => _saving = true);
     final result = await ApiService.instance.saveAdminAnnouncement(
       Announcement(
@@ -469,6 +564,7 @@ class _AnnouncementEditorState extends State<_AnnouncementEditor> {
         bodyAr: _bodyAr.text.trim(),
         imageUrl: _uploaded.isNotEmpty ? _uploaded : _image.text.trim(),
         target: _target,
+        offerId: _target == AnnouncementTarget.offers ? _offerId! : '',
         linkUrl: _target == AnnouncementTarget.url ? _link.text.trim() : '',
         startsOn: _startsOn,
         endsOn: _endsOn,
@@ -628,9 +724,24 @@ class _AnnouncementEditorState extends State<_AnnouncementEditor> {
                                   Text(announcementTargetLabel(l10n, target)),
                             ),
                         ],
-                        onChanged: (value) => setState(() => _target = value!),
+                        onChanged: (value) {
+                          if (value == null) return;
+                          setState(() {
+                            _target = value;
+                            if (value != AnnouncementTarget.offers) {
+                              _offerId = null;
+                            }
+                          });
+                          if (value == AnnouncementTarget.offers) {
+                            _loadOffers();
+                          }
+                        },
                       ),
                       const SizedBox(height: 16),
+                      if (_target == AnnouncementTarget.offers)
+                        _offerSelection(l10n),
+                      if (_target == AnnouncementTarget.offers)
+                        const SizedBox(height: 16),
                       if (_target == AnnouncementTarget.url)
                         _field(
                           _link,

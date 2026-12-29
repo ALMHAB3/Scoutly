@@ -14,6 +14,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../models/flight_booking_model.dart';
 import '../../../../models/flight_model.dart';
 import '../../../../models/flight_seat_map.dart';
+import '../../../../models/passport_profile.dart';
 import '../../../../models/travel_package_model.dart';
 import '../../../../models/trip_model.dart';
 import '../../logic/flight_checkout_passenger.dart';
@@ -72,6 +73,7 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
   bool _initialized = false;
 
   FlightSeatMap? _seatMap;
+  PassportProfile? _savedPassportProfile;
   String? _selectedFareId;
   String? _selectedCabinId;
   final Set<String> _selectedExtras = {};
@@ -230,6 +232,7 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
     for (var i = 1; i < _searchPassengers; i++) {
       _travelers.add(_TravelerEntry(FlightTravelerType.adult));
     }
+    unawaited(_loadSavedPassportProfile());
     _loadSeatMap();
     _refreshTimer = Timer.periodic(
       const Duration(seconds: 30),
@@ -250,6 +253,44 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) _loadSeatMap();
+  }
+
+  Future<void> _loadSavedPassportProfile() async {
+    if (ApiService.instance.currentUser == null) return;
+    final result = await ApiService.instance.getPassportProfile();
+    if (!mounted || result.isFailure || result.data == null) return;
+    final profile = result.data!;
+    if (profile.passportNumber.isEmpty) return;
+    setState(() => _savedPassportProfile = profile);
+  }
+
+  void _applySavedPassportToPrimaryTraveler() {
+    final profile = _savedPassportProfile;
+    if (profile == null || _travelers.isEmpty) return;
+    final traveler = _travelers.first;
+    setState(() {
+      traveler.name.text = profile.fullName;
+      traveler.dob.text = profile.dateOfBirth;
+      traveler.gender = profile.gender;
+      traveler.nationality.text = profile.nationality;
+      traveler.passport.text = profile.passportNumber;
+      traveler.issuingCountry.text = profile.issuingCountry;
+      traveler.expiry.text = profile.passportExpiry;
+      traveler.editing = true;
+      traveler.nameKey.currentState?.didChange(traveler.name.text);
+      traveler.dobKey.currentState?.didChange(traveler.dob.text);
+      traveler.genderKey.currentState?.didChange(traveler.gender);
+      traveler.nationalityKey.currentState
+          ?.didChange(traveler.nationality.text);
+      traveler.passportKey.currentState?.didChange(traveler.passport.text);
+      traveler.issuingCountryKey.currentState
+          ?.didChange(traveler.issuingCountry.text);
+      traveler.expiryKey.currentState?.didChange(traveler.expiry.text);
+    });
+    AppSnackbar.success(
+      context,
+      AppLocalizations.of(context).savedPassportFilled,
+    );
   }
 
   // ── Seat map / fares ─────────────────────────────────────────────────────
@@ -443,6 +484,16 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
     return RegExp(r'^[A-Za-z0-9]{5,20}$').hasMatch(text)
         ? null
         : labels.invalidPassport;
+  }
+
+  String? _validateGender(CheckoutLabels labels, String? value) =>
+      const {'M', 'F', 'X'}.contains(value) ? null : labels.fieldRequired;
+
+  String? _validateIssuingCountry(CheckoutLabels labels, String? value) {
+    final text = value?.trim() ?? '';
+    return RegExp(r'^[A-Za-z]{2}$').hasMatch(text)
+        ? null
+        : labels.invalidIssuingCountry;
   }
 
   String? _validateExpiry(CheckoutLabels labels, _TravelerEntry traveler) {
@@ -779,8 +830,8 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
         loading: _submitting,
       ),
       child: _loading && _seatMap == null
-          ? Center(
-              child: CircularProgressIndicator(color: context.uiPrimary),
+          ? const Center(
+              child: ScoutlyLoadingIndicator(),
             )
           : Form(
               key: _formKey,
@@ -953,9 +1004,14 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
               validateDob: () => _validateDob(labels, _travelers[i]),
               validateNationality: (v) => _validateName(labels, v),
               validatePassport: (v) => _validatePassport(labels, v),
+              validateGender: (v) => _validateGender(labels, v),
+              validateIssuingCountry: (v) => _validateIssuingCountry(labels, v),
               validateExpiry: () => _validateExpiry(labels, _travelers[i]),
               validateEmail: (v) => _validateEmail(labels, v, i == 0),
               validatePhone: (v) => _validatePhone(labels, v, i == 0),
+              onUseSavedDetails: i == 0 && _savedPassportProfile != null
+                  ? _applySavedPassportToPrimaryTraveler
+                  : null,
               onChanged: () => setState(() {}),
               onToggle: () => setState(
                   () => _travelers[i].editing = !_travelers[i].editing),
@@ -1048,10 +1104,11 @@ class _FlightTripDetailsScreenState extends State<FlightTripDetailsScreen>
             const SizedBox(height: 12),
           ],
           if (_refreshing)
-            LinearProgressIndicator(
-              minHeight: 2,
-              color: AppColors.primary,
-              backgroundColor: context.uiBorder,
+            const SizedBox(
+              height: 42,
+              child: Center(
+                child: ScoutlyLoadingIndicator(width: 84, height: 38),
+              ),
             ),
           FlightSeatMapView(
             rows: cabin.rows,
@@ -1112,6 +1169,7 @@ class _TravelerEntry {
   final dob = TextEditingController();
   final nationality = TextEditingController();
   final passport = TextEditingController();
+  final issuingCountry = TextEditingController();
   final expiry = TextEditingController();
   final email = TextEditingController();
   final phone = TextEditingController();
@@ -1119,10 +1177,13 @@ class _TravelerEntry {
   final dobKey = GlobalKey<FormFieldState<String>>();
   final nationalityKey = GlobalKey<FormFieldState<String>>();
   final passportKey = GlobalKey<FormFieldState<String>>();
+  final genderKey = GlobalKey<FormFieldState<String>>();
+  final issuingCountryKey = GlobalKey<FormFieldState<String>>();
   final expiryKey = GlobalKey<FormFieldState<String>>();
   final emailKey = GlobalKey<FormFieldState<String>>();
   final phoneKey = GlobalKey<FormFieldState<String>>();
   String? seat;
+  String gender = '';
   bool editing = true;
 
   _TravelerEntry(this.type);
@@ -1144,8 +1205,10 @@ class _TravelerEntry {
   List<GlobalKey<FormFieldState<String>>> get fieldKeys => [
         nameKey,
         dobKey,
+        genderKey,
         nationalityKey,
         passportKey,
+        issuingCountryKey,
         expiryKey,
         emailKey,
         phoneKey,
@@ -1155,8 +1218,10 @@ class _TravelerEntry {
         type: type,
         name: name.text.trim(),
         dateOfBirth: dob.text.trim(),
+        gender: gender,
         nationality: nationality.text.trim(),
         passportNumber: passport.text.trim().toUpperCase(),
+        passportIssuingCountry: issuingCountry.text.trim().toUpperCase(),
         passportExpiry: expiry.text.trim(),
         email: email.text.trim(),
         phone: phone.text.trim(),
@@ -1164,7 +1229,16 @@ class _TravelerEntry {
       );
 
   void dispose() {
-    for (final c in [name, dob, nationality, passport, expiry, email, phone]) {
+    for (final c in [
+      name,
+      dob,
+      nationality,
+      passport,
+      issuingCountry,
+      expiry,
+      email,
+      phone,
+    ]) {
       c.dispose();
     }
   }
@@ -1183,13 +1257,16 @@ class _TravelerCard extends StatelessWidget {
   final AppLocalizations l10n;
   final FormFieldValidator<String> validateName;
   final String? Function() validateDob;
+  final FormFieldValidator<String> validateGender;
   final FormFieldValidator<String> validateNationality;
   final FormFieldValidator<String> validatePassport;
+  final FormFieldValidator<String> validateIssuingCountry;
   final String? Function() validateExpiry;
   final FormFieldValidator<String> validateEmail;
   final FormFieldValidator<String> validatePhone;
   final VoidCallback onChanged;
   final VoidCallback onToggle;
+  final VoidCallback? onUseSavedDetails;
 
   const _TravelerCard({
     super.key,
@@ -1202,13 +1279,16 @@ class _TravelerCard extends StatelessWidget {
     required this.l10n,
     required this.validateName,
     required this.validateDob,
+    required this.validateGender,
     required this.validateNationality,
     required this.validatePassport,
+    required this.validateIssuingCountry,
     required this.validateExpiry,
     required this.validateEmail,
     required this.validatePhone,
     required this.onChanged,
     required this.onToggle,
+    this.onUseSavedDetails,
   });
 
   @override
@@ -1259,6 +1339,15 @@ class _TravelerCard extends StatelessWidget {
               ),
             ],
           ),
+          if (!traveler.editing && onUseSavedDetails != null)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: enabled ? onUseSavedDetails : null,
+                icon: const Icon(Icons.password_outlined),
+                label: Text(l10n.useSavedPassportData),
+              ),
+            ),
           if (!traveler.editing) ...[
             const Divider(height: 18),
             CheckoutTwoColumnValues(
@@ -1266,6 +1355,13 @@ class _TravelerCard extends StatelessWidget {
               firstValue: traveler.dob.text,
               secondLabel: labels.nationality,
               secondValue: traveler.nationality.text,
+            ),
+            const SizedBox(height: 12),
+            CheckoutTwoColumnValues(
+              firstLabel: labels.gender,
+              firstValue: labels.genderLabel(traveler.gender),
+              secondLabel: labels.passportIssuingCountry,
+              secondValue: traveler.issuingCountry.text,
             ),
             const SizedBox(height: 12),
             CheckoutTwoColumnValues(
@@ -1289,10 +1385,21 @@ class _TravelerCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Divider(height: 20),
+                if (onUseSavedDetails != null) ...[
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: enabled ? onUseSavedDetails : null,
+                      icon: const Icon(Icons.password_outlined),
+                      label: Text(l10n.useSavedPassportData),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                ],
                 _field(
                   key: traveler.nameKey,
                   controller: traveler.name,
-                  label: labels.nameLabel,
+                  label: labels.passportFullName,
                   icon: Icons.person_outline_rounded,
                   validator: validateName,
                   capitalization: TextCapitalization.words,
@@ -1315,6 +1422,7 @@ class _TravelerCard extends StatelessWidget {
                       DateTime.now().subtract(const Duration(days: 180)),
                   },
                 ),
+                _genderField(context),
                 _field(
                   key: traveler.nationalityKey,
                   controller: traveler.nationality,
@@ -1333,6 +1441,18 @@ class _TravelerCard extends StatelessWidget {
                   formatters: [
                     FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
                     LengthLimitingTextInputFormatter(20),
+                  ],
+                ),
+                _field(
+                  key: traveler.issuingCountryKey,
+                  controller: traveler.issuingCountry,
+                  label: labels.passportIssuingCountry,
+                  icon: Icons.flag_outlined,
+                  validator: validateIssuingCountry,
+                  capitalization: TextCapitalization.characters,
+                  formatters: [
+                    FilteringTextInputFormatter.allow(RegExp('[A-Za-z]')),
+                    LengthLimitingTextInputFormatter(2),
                   ],
                 ),
                 _dateField(
@@ -1368,6 +1488,32 @@ class _TravelerCard extends StatelessWidget {
       ),
     );
   }
+
+  Widget _genderField(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 9),
+        child: DropdownButtonFormField<String>(
+          key: traveler.genderKey,
+          initialValue: traveler.gender.isEmpty ? null : traveler.gender,
+          items: [
+            DropdownMenuItem(value: 'M', child: Text(labels.male)),
+            DropdownMenuItem(value: 'F', child: Text(labels.female)),
+            DropdownMenuItem(value: 'X', child: Text(labels.unspecified)),
+          ],
+          onChanged: enabled
+              ? (value) {
+                  if (value == null) return;
+                  traveler.gender = value;
+                  onChanged();
+                }
+              : null,
+          validator: validateGender,
+          decoration: checkoutInputDecoration(
+            context,
+            labels.gender,
+            Icons.person_pin_outlined,
+          ).copyWith(errorMaxLines: 2),
+        ),
+      );
 
   Widget _field({
     required GlobalKey<FormFieldState<String>> key,
@@ -1673,6 +1819,7 @@ class _FlowError extends StatelessWidget {
         backgroundColor: context.uiPageBackground,
         appBar: AppBar(
           leading: IconButton(
+            tooltip: AppLocalizations.of(context).back,
             onPressed: onBack,
             icon: const Icon(Icons.arrow_back_rounded),
           ),

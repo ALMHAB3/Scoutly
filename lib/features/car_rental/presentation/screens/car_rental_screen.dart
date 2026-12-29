@@ -321,8 +321,8 @@ class _CarRentalScreenState extends State<CarRentalScreen> {
                     sliver: SliverToBoxAdapter(
                       child: Column(
                         children: [
-                          const CircularProgressIndicator(),
-                          if (!_ctrl.isLoading) ...[
+                          const ScoutlyLoadingIndicator(),
+                          if (_locating) ...[
                             const SizedBox(height: 12),
                             Text(
                               labels.locating,
@@ -382,21 +382,28 @@ class _CarRentalScreenState extends State<CarRentalScreen> {
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
                     sliver: SliverList.builder(
-                      itemCount: cars.length,
-                      itemBuilder: (context, index) => Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: _BrowseCarCard(
-                          car: cars[index],
-                          labels: labels,
-                          onTap: () => _openCar(cars[index]),
-                        )
-                            .animate(
-                              delay: Duration(milliseconds: 60 * (index % 6)),
-                            )
-                            .fade()
-                            .slideY(begin: 0.04, end: 0),
-                      ),
-                    ),
+                        itemCount: groupedCars(cars).length,
+                        itemBuilder: (context, index) {
+                          final g = groupedCars(cars)[index];
+                          if (g.car == null) {
+                            return Padding(
+                                padding:
+                                    const EdgeInsets.only(top: 12, bottom: 8),
+                                child: Text(g.label!,
+                                    style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w800,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .primary)));
+                          }
+                          return Padding(
+                              padding: const EdgeInsets.only(bottom: 16),
+                              child: _BrowseCarCard(
+                                  car: g.car!,
+                                  labels: labels,
+                                  onTap: () => _openCar(g.car!)));
+                        }),
                   ),
               ],
             );
@@ -554,8 +561,8 @@ class _BrowseCarCard extends StatelessWidget {
     final partner = car.partnerName?.trim() ?? '';
     return Semantics(
       button: true,
-      label: '$name, ${formatPrice(context, car.pricePerDay)} ${labels.perDay}'
-          '${partner.isEmpty ? '' : ', ${labels.providedBy(partner)}'}',
+      label:
+          '$name, ${_carPriceText(context, car.pricePerDay, suffix: labels.perDay)}',
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
@@ -590,8 +597,18 @@ class _BrowseCarCard extends StatelessWidget {
                     ),
                 ],
               ),
+              if (car.photoCredit != null && car.photoLicence != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 16, 0),
+              child: Text(
+                'Photo: ${car.photoCredit} (${car.photoLicence})',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+            ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -701,7 +718,7 @@ class CarDailyPrice extends StatelessWidget {
   Widget build(BuildContext context) => Text.rich(
         TextSpan(children: [
           TextSpan(
-            text: formatPrice(context, car.pricePerDay),
+            text: _carPriceText(context, car.pricePerDay),
             style: TextStyle(
               fontSize: fontSize,
               fontWeight: FontWeight.w800,
@@ -738,4 +755,82 @@ class _Message extends StatelessWidget {
             AppButton.label(text: action!, expand: false, onPressed: onAction),
         ],
       );
+}
+
+/// Day rate for a car card: the on-request label when no price is published,
+/// otherwise the formatted price with the optional per-day suffix.
+String _carPriceText(BuildContext context, double price, {String? suffix}) {
+  if (price > 0) {
+    final text = formatPrice(context, price);
+    return suffix == null || suffix.isEmpty ? text : '$text $suffix';
+  }
+  return AppLocalizations.of(context).priceOnRequest;
+}
+
+class CarGroupEntry {
+  final String? label;
+  final CarModel? car;
+  const CarGroupEntry(this.label, this.car);
+}
+
+const Map<String, String> carTypeLabels = {
+  "economy": "Economy",
+  "compact": "Compact",
+  "midsize": "Midsize",
+  "suv": "SUV",
+  "luxury": "Luxury",
+  "rental_office": "Rental offices"
+};
+
+String carTypeKey(CarModel c) {
+  final vt = (c.vehicleType ?? '').trim();
+  if (carTypeLabels.containsKey(vt)) return vt;
+  final raw = c.category.toLowerCase().trim();
+  if (carTypeLabels.containsKey(raw)) return raw;
+  final m = c.model.toLowerCase();
+  const b = {
+    "elantra": "economy",
+    "rio": "economy",
+    "polo": "economy",
+    "500": "economy",
+    "accent": "economy",
+    "yaris": "economy",
+    "sunny": "compact",
+    "cruze": "compact",
+    "cerato": "compact",
+    "megane": "compact",
+    "corolla": "compact",
+    "golf": "compact",
+    "camry": "midsize",
+    "tucson": "suv",
+    "sportage": "suv"
+  };
+  for (final k in b.keys) {
+    if (m.contains(k)) return b[k]!;
+  }
+  return "rental_office";
+}
+
+List<CarGroupEntry> groupedCars(List<CarModel> cars) {
+  const o = ["economy", "compact", "midsize", "suv", "luxury", "rental_office"];
+  final g = <String, List<CarModel>>{};
+  for (final c in cars) {
+    final k0 = carTypeKey(c);
+    if (k0 == 'rental_office') continue;
+    g.putIfAbsent(k0, () => []).add(c);
+  }
+  final ks = g.keys.toList()
+    ..sort((x, y) {
+      final ix = o.indexOf(x) < 0 ? 99 : o.indexOf(x);
+      final iy = o.indexOf(y) < 0 ? 99 : o.indexOf(y);
+      return ix.compareTo(iy);
+    });
+  final out = <CarGroupEntry>[];
+  for (final k in ks) {
+    out.add(CarGroupEntry(carTypeLabels[k] ?? k, null));
+    for (final c in g[k]!) {
+      out.add(CarGroupEntry(null, c));
+    }
+  }
+  return out;
 }
