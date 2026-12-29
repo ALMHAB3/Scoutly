@@ -2159,6 +2159,12 @@ class PostgresMigrationIntegrationTest {
                 .andExpect(status().isForbidden());
 
         String admin = tokenFor("admin");
+        JsonNode sent = call(post("/api/admin/visa-applications/" + id + "/submit-ministry"),
+                admin, Map.of("ministry_reference", "MOI-901"), 200).path("application");
+        assertEquals("submitted_to_ministry", sent.path("status").asText());
+        assertEquals("MOI-901", sent.path("ministry_reference").asText());
+        assertEquals("submitted_to_ministry", ownVisa().path("status").asText());
+        postJson("/api/visa/applications", body, 409);
         JsonNode approved = json.readTree(http.perform(
                         post("/api/admin/visa-applications/" + id + "/approve")
                                 .header("Authorization", "Bearer " + admin))

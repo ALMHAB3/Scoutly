@@ -242,6 +242,26 @@ for run in 1 2; do
     -f backend/src/main/resources/migrations/20261229_visa_document_encryption.sql \
     > "$cluster/visa-document-encryption-migration-$run.log"
 done
+# The file for Supabase SQL Editor holds the same migrations, unchanged and in
+# order, and is sent the way the editor sends it: as one request.
+python3 - <<'PY'
+import re
+bundle = open("backend/scripts/supabase_steps_23_to_32.sql").read()
+sections = re.split(r"-- -+\n-- Step \d+: (\S+)\n-- -+\n", bundle.split("\nCOMMIT;\n")[0])
+assert len(sections) == 21, "Expected 10 migrations in supabase_steps_23_to_32.sql"
+for name, copied in zip(sections[1::2], sections[2::2]):
+    original = open("backend/src/main/resources/migrations/" + name).read()
+    original = re.sub(r"^(BEGIN|COMMIT);\n", "", original, flags=re.M)
+    assert copied.strip() == original.strip(), name + " differs in supabase_steps_23_to_32.sql"
+PY
+for run in 1 2; do
+  psql -X -At -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
+    -c "$(cat backend/scripts/supabase_steps_23_to_32.sql)" > "$cluster/steps-23-to-32-$run.log"
+  if [[ "$(grep -c '|OK|' "$cluster/steps-23-to-32-$run.log")" -ne 18 ]]; then
+    cat "$cluster/steps-23-to-32-$run.log" >&2
+    exit 1
+  fi
+done
 psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test <<'SQL'
 DO $$
 DECLARE
