@@ -84,3 +84,4 @@ flutter:
     - assets/images/
     - assets/data/
     - assets/fonts/pdf/
+    - assets/fonts/google/

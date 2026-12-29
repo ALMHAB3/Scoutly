@@ -115,7 +115,14 @@ class AppButton extends StatelessWidget {
         ? null
         : height ?? (variant == AppButtonVariant.text ? null : defaultHeight);
     final minimumSize = Size(fullWidth ? double.infinity : 0, h ?? 48);
-    const textStyle = TextStyle(fontSize: 15, fontWeight: FontWeight.w700);
+    // A button's textStyle replaces the theme's, so it must name the app font:
+    // each weight of it is a family of its own.
+    final textTheme = Theme.of(context).textTheme;
+    final textStyle = TextStyle(
+      fontFamily: textTheme.headlineLarge?.fontFamily,
+      fontSize: 15,
+      fontWeight: FontWeight.w700,
+    );
 
     Widget button;
     switch (variant) {
@@ -181,7 +188,11 @@ class AppButton extends StatelessWidget {
           foregroundColor: context.uiPrimary,
           minimumSize: fullWidth ? Size(double.infinity, h ?? 44) : null,
           shape: shape,
-          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          textStyle: TextStyle(
+            fontFamily: textTheme.labelLarge?.fontFamily,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
         );
         button = TextButton(
           onPressed: _enabled ? onPressed : null,

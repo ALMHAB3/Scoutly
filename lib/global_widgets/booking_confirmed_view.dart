@@ -179,10 +179,6 @@ class BookingConfirmedView extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    textStyle: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                    ),
                   ),
                   child: Text(viewDetailsLabel),
                   variant: AppButtonVariant.secondary,

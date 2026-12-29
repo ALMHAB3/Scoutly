@@ -92,6 +92,7 @@ class TourTarget extends StatelessWidget {
     if (!AppTour._registered) return child;
     final l10n = AppLocalizations.of(context);
     final rtl = Directionality.of(context) == TextDirection.rtl;
+    final textTheme = Theme.of(context).textTheme;
     final align = rtl ? TextAlign.right : TextAlign.left;
     return Showcase(
       key: tourKey,
@@ -106,11 +107,13 @@ class TourTarget extends StatelessWidget {
           ? AlignmentDirectional.centerEnd
           : AlignmentDirectional.centerStart,
       titleTextStyle: TextStyle(
+        fontFamily: textTheme.headlineLarge?.fontFamily,
         fontSize: 16,
         fontWeight: FontWeight.w700,
         color: context.uiInk,
       ),
       descTextStyle: TextStyle(
+        fontFamily: textTheme.bodyMedium?.fontFamily,
         fontSize: 14,
         height: 1.45,
         color: context.uiMuted,
@@ -130,6 +133,7 @@ class TourTarget extends StatelessWidget {
             name: l10n.tourSkip,
             backgroundColor: Colors.transparent,
             textStyle: TextStyle(
+              fontFamily: textTheme.labelLarge?.fontFamily,
               color: context.uiMuted,
               fontWeight: FontWeight.w600,
             ),
@@ -138,7 +142,8 @@ class TourTarget extends StatelessWidget {
           type: TooltipDefaultActionType.next,
           name: isLast ? l10n.tourDone : l10n.tourNext,
           backgroundColor: AppColors.primary,
-          textStyle: const TextStyle(
+          textStyle: TextStyle(
+            fontFamily: textTheme.labelLarge?.fontFamily,
             color: AppColors.white,
             fontWeight: FontWeight.w600,
           ),

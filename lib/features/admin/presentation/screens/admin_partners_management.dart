@@ -348,6 +348,8 @@ class _LegacyAttractionCard extends StatelessWidget {
                       ? l10n.adminPartnerStatusActive
                       : l10n.adminPartnerStatusInactive),
                   labelStyle: TextStyle(
+                    fontFamily:
+                        Theme.of(context).textTheme.labelLarge?.fontFamily,
                     color: statusColor,
                     fontWeight: FontWeight.w700,
                   ),

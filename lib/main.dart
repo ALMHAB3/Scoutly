@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:toastification/toastification.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'core/constants/app_fonts.dart';
 import 'core/constants/app_theme.dart';
 import 'core/services/api_service.dart';
 import 'core/services/currency_service.dart';
@@ -24,7 +25,7 @@ import 'routes/app_routes.dart';
 /// مفتاح تنقّل عام يسمح بالتنقل من أي مكان في التطبيق حتى خارج BuildContext.
 final navigatorKey = GlobalKey<NavigatorState>();
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   ApiService.instance.init();
 
@@ -44,6 +45,7 @@ void main() {
     );
   };
 
+  await AppFonts.preload();
   runApp(const ScoutlyApp());
   unawaited(_initializeServices());
 }
