@@ -12,6 +12,7 @@ import '../../../../core/services/api_service.dart';
 import '../../../../features/favorites/logic/favorites_controller.dart';
 import '../../../../features/notifications/logic/notifications_store.dart';
 import '../../../../features/price_alerts/logic/price_alerts_store.dart';
+import '../../../../global_widgets/app_logo.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../routes/app_routes.dart';
 import '../../../../core/services/user_settings_sync.dart';
@@ -242,21 +243,31 @@ class _SplashScene extends StatelessWidget {
                   Positioned(
                     left: 0,
                     right: 0,
-                    top: box.maxHeight * 0.15,
+                    // The badge (64) and its gap (12) sit above the name.
+                    top: math.max(
+                      MediaQuery.paddingOf(context).top + 8,
+                      box.maxHeight * 0.15 - 76,
+                    ),
                     child: Column(
                       children: [
                         Opacity(
                           opacity: words,
                           child: Transform.translate(
                             offset: Offset(0, 14 * (1 - words)),
-                            child: Text(
-                              'Scoutly',
-                              style: GoogleFonts.plusJakartaSans(
-                                color: AppColors.primary,
-                                fontSize: 40,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -1,
-                              ),
+                            child: Column(
+                              children: [
+                                const AppLogo(size: 64),
+                                const SizedBox(height: 12),
+                                Text(
+                                  'Scoutly',
+                                  style: GoogleFonts.plusJakartaSans(
+                                    color: AppColors.primary,
+                                    fontSize: 40,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -1,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),

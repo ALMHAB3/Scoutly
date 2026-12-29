@@ -2,4 +2,5 @@
 <resources>
     <!-- Sand background shared with the Flutter splash, so there is no white flash. -->
     <color name="splash_sand">#EEE0BC</color>
+    <color name="brand_primary">#0E5A67</color>
 </resources>

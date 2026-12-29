@@ -74,7 +74,7 @@ class PushNotificationService {
 
   Future<void> _initLocalNotifications() async {
     const androidSettings =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+        AndroidInitializationSettings('@drawable/ic_notification');
     const iosSettings = DarwinInitializationSettings();
     await _local.initialize(const InitializationSettings(
         android: androidSettings, iOS: iosSettings));
