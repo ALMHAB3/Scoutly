@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/booking/booking_desk.dart';
 import '../l10n/app_localizations.dart';
 import 'app_snackbar.dart';
+import 'booking_loading_overlay.dart';
 import 'payment_checkout_screen.dart';
 
 /// The payment page, as the view models ask for it.
@@ -20,6 +21,14 @@ Checkout checkoutFrom(BuildContext context) => ({
                 referenceId: reference,
               )
             : null;
+
+/// Covers the page while the booking is saved.
+BookingSaver savingOverlay(BuildContext context,
+        {required String title, required String subtitle}) =>
+    (save) => context.mounted
+        ? BookingLoadingOverlay.run(context,
+            title: title, subtitle: subtitle, action: save)
+        : save();
 
 /// Tells the customer why nothing was booked. [soldOut] is said when nothing
 /// is left for the dates.

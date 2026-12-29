@@ -4,7 +4,6 @@ import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:scoutly/core/services/api_service.dart';
 import 'package:scoutly/core/services/current_location_service.dart';
-import 'package:scoutly/features/car_rental/presentation/screens/car_rental_screen.dart';
 import 'package:scoutly/features/hotel_booking/logic/hotel_controller.dart';
 import 'package:scoutly/features/hotel_booking/presentation/screens/hotel_search_screen.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
@@ -46,23 +45,6 @@ void main() {
     expect(controller.searchParams?.city, 'Misrata');
     expect(find.text('Hotel results'), findsOneWidget);
     controller.dispose();
-  });
-
-  testWidgets('car rental uses the customer\'s current city on open',
-      (tester) async {
-    final location = _MisrataLocationService();
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: CarRentalScreen(locationService: location),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    // Customers only see cars of the city they are in.
-    expect(location.placeRequests, 1);
-    expect(find.text('Misrata'), findsOneWidget);
   });
 }
 

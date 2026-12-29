@@ -19,7 +19,7 @@ import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/flight_model.dart';
 import '../../../../models/transfer_model.dart';
-import '../../../car_rental/presentation/car_labels.dart';
+import '../../../car_rental/views/car_labels.dart';
 import '../../logic/transfers_controller.dart';
 import '../widgets/taxi_ride_status_card.dart';
 import 'taxi_ride_screen.dart';

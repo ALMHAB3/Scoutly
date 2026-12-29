@@ -8,8 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:scoutly/core/services/api_service.dart';
 import 'package:scoutly/core/services/current_location_service.dart';
-import 'package:scoutly/features/car_rental/logic/car_text_search.dart';
-import 'package:scoutly/features/car_rental/presentation/screens/car_rental_screen.dart';
+import 'package:scoutly/features/car_rental/data/cars_repository.dart';
+import 'package:scoutly/features/car_rental/view_models/cars_view_model.dart';
+import 'package:scoutly/features/car_rental/views/car_rental_screen.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -104,19 +105,12 @@ void main() {
       locale: const Locale('ar'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: CarRentalScreen(locationService: location),
+      home: CarRentalScreen(
+          create: () =>
+              CarsViewModel(cars: CarsRepository(location: location))),
     ));
     await tester.pumpAndSettle();
   }
-
-  test('finds cities in Arabic and English', () {
-    expect(carCitiesMatching('بنغ'), ['Benghazi']);
-    expect(carCitiesMatching('مصراته'), ['Misrata']);
-    expect(carCitiesMatching('tri'), ['Tripoli']);
-    expect(carCitiesMatching('الكفره'), ['Kufra']);
-    expect(carCitiesMatching('x'), isEmpty);
-    expect(carCitiesMatching('Cairo'), isEmpty);
-  });
 
   testWidgets('one field filters the cars while typing', (tester) async {
     await open(tester);
@@ -175,5 +169,13 @@ void main() {
     expect(find.byKey(const ValueKey('car-pickup-city')), findsOneWidget);
     expect(find.text('موقع التسليم'), findsNothing);
     expect(find.text('عرض 2 نتائج'), findsOneWidget);
+  });
+
+  testWidgets("uses the customer's current city on open", (tester) async {
+    await open(tester);
+
+    // Customers only see cars of the city they are in.
+    expect(server.cities, ['Misrata']);
+    expect(find.text('مصراتة'), findsOneWidget);
   });
 }

@@ -2,7 +2,7 @@ import 'package:intl/intl.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../models/attraction_model.dart';
-import '../logic/car_controller.dart';
+import '../../../models/car_search.dart';
 
 String carFuelLabel(AppLocalizations l10n, String fuel) => switch (fuel) {
       'electric' => l10n.carFuelElectric,
@@ -202,3 +202,12 @@ class CarLabels {
   String dateRange(DateTime from, DateTime to) =>
       '${dayMonth(from)} – ${shortDate(to)}';
 }
+
+/// Headings of the kinds of cars in the list.
+const carKindHeadings = {
+  'economy': 'Economy',
+  'compact': 'Compact',
+  'midsize': 'Midsize',
+  'suv': 'SUV',
+  'luxury': 'Luxury',
+};

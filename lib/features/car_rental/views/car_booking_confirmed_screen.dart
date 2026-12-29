@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../../global_widgets/booking_confirmed_view.dart';
-import '../../../../l10n/app_localizations.dart';
-import '../../../../models/car_model.dart';
-import '../../logic/car_controller.dart';
-import '../car_labels.dart';
-import '../widgets/car_widgets.dart';
+import '../../../global_widgets/booking_confirmed_view.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../models/car_model.dart';
+import '../../../models/car_search.dart';
+import 'car_labels.dart';
+import 'widgets/car_widgets.dart';
 
 /// "Booking Confirmed!": booking ID, the car and dates, and next steps.
 class CarBookingConfirmedScreen extends StatelessWidget {

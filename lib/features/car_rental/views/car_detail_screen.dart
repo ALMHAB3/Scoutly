@@ -1,79 +1,59 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
-import '../../../../core/constants/app_colors.dart';
-import '../../../../global_widgets/app_snackbar.dart';
-import '../../../../global_widgets/booking_load_error.dart';
-import '../../../../l10n/app_localizations.dart';
-import '../../../../models/car_model.dart';
-import '../../../favorites/data/favorites_store.dart';
-import '../../logic/car_controller.dart';
-import '../car_labels.dart';
-import '../widgets/car_widgets.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/mvvm/view_model_builder.dart';
+import '../../../global_widgets/app_snackbar.dart';
+import '../../../global_widgets/booking_load_error.dart';
+import '../../../global_widgets/ui/ui.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../models/car_search.dart';
+import '../view_models/car_detail_view_model.dart';
 import 'car_booking_screen.dart';
-import 'car_rental_screen.dart' show CarDailyPrice;
-import '../../../../global_widgets/ui/ui.dart';
-import '../../../../models/favorite_place.dart';
+import 'car_labels.dart';
+import 'widgets/car_specs.dart';
+import 'widgets/car_widgets.dart';
 
 /// Car details: photo, price per day, features, about and specs, Book Now.
-class CarDetailScreen extends StatefulWidget {
-  const CarDetailScreen({super.key});
+/// The [CarChoice] is the argument of the route.
+class CarDetailScreen extends StatelessWidget {
+  const CarDetailScreen({super.key, this.create = CarDetailViewModel.new});
 
-  @override
-  State<CarDetailScreen> createState() => _CarDetailScreenState();
-}
+  final CarDetailViewModel Function(CarChoice choice) create;
 
-class _CarDetailScreenState extends State<CarDetailScreen> {
-  CarController? _ctrl;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _ctrl ??= ModalRoute.of(context)?.settings.arguments as CarController?;
-  }
-
-  String _favoriteId(CarModel car) => 'car:${car.id}';
-
-  Future<void> _toggleFavorite(CarModel car, CarLabels labels) async {
-    final favorites = FavoritesStore.instance;
-    final wasFavorite = favorites.isFavorite(_favoriteId(car));
-    await favorites.toggle(FavoritePlace(
-      id: _favoriteId(car),
-      title: '${car.brand} ${car.model}'.trim(),
-      subtitle: car.pickupLocation,
-      type: 'car',
-      imageUrl: car.imageUrl,
-      latitude: car.latitude,
-      longitude: car.longitude,
-    ));
-    if (!mounted) return;
+  Future<void> _toggleSaved(
+      BuildContext context, CarDetailViewModel viewModel) async {
+    final labels = CarLabels(AppLocalizations.of(context));
+    final saved = await viewModel.toggleSaved();
+    if (!context.mounted) return;
     AppSnackbar.success(
       context,
-      wasFavorite ? labels.removedFromFavorites : labels.savedToFavorites,
+      saved ? labels.savedToFavorites : labels.removedFromFavorites,
     );
   }
 
-  void _book(CarModel car) {
-    final ctrl = _ctrl!;
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => CarBookingScreen(car: car, params: ctrl.searchParams),
-      ),
-    );
-  }
+  void _book(BuildContext context, CarDetailViewModel viewModel) =>
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => CarBookingScreen(
+              car: viewModel.car, params: viewModel.choice.params),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
-    final car = _ctrl?.selectedCar;
-    if (car == null) return const BookingLoadError();
+    final choice = ModalRoute.of(context)?.settings.arguments;
+    if (choice is! CarChoice) return const BookingLoadError();
+    return ViewModelBuilder(create: () => create(choice), builder: _page);
+  }
+
+  Widget _page(BuildContext context, CarDetailViewModel viewModel) {
+    final car = viewModel.car;
     final labels = CarLabels(AppLocalizations.of(context));
     final name = '${car.brand} ${car.model}'.trim();
-    final soldOut = car.availableVehicles < 1;
-    final features = [
-      for (final feature in CarFeature.values)
-        if (carHasFeature(car, feature)) feature,
-    ];
+    final soldOut = viewModel.isSoldOut;
+    final features = viewModel.features;
 
     return Scaffold(
       backgroundColor: context.uiPageBackground,
@@ -95,22 +75,15 @@ class _CarDetailScreenState extends State<CarDetailScreen> {
                           onPressed: () => Navigator.maybePop(context),
                         ),
                         const Spacer(),
-                        ListenableBuilder(
-                          listenable: FavoritesStore.instance,
-                          builder: (context, _) {
-                            final saved = FavoritesStore.instance
-                                .isFavorite(_favoriteId(car));
-                            return AppIconButton(
-                              icon: saved
-                                  ? Icons.favorite_rounded
-                                  : Icons.favorite_border_rounded,
-                              color: saved ? AppColors.accentRed : null,
-                              tooltip: saved
-                                  ? labels.removedFromFavorites
-                                  : labels.savedToFavorites,
-                              onPressed: () => _toggleFavorite(car, labels),
-                            );
-                          },
+                        AppIconButton(
+                          icon: viewModel.isSaved
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          color: viewModel.isSaved ? AppColors.accentRed : null,
+                          tooltip: viewModel.isSaved
+                              ? labels.removedFromFavorites
+                              : labels.savedToFavorites,
+                          onPressed: () => _toggleSaved(context, viewModel),
                         ),
                       ],
                     ),
@@ -227,37 +200,7 @@ class _CarDetailScreenState extends State<CarDetailScreen> {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  // Engine and fuel economy when the partner entered them
-                  // (as in the design), otherwise year and bags.
-                  _SpecGrid(specs: [
-                    if (car.engine.isNotEmpty)
-                      (car.engine, labels.engine)
-                    else
-                      (car.year > 0 ? '${car.year}' : '—', labels.year),
-                    (
-                      labels.transmission(car.transmission),
-                      labels.transmissionTitle
-                    ),
-                    ('${car.seats}', labels.seats),
-                    if (car.fuelEconomy.isNotEmpty)
-                      (car.fuelEconomy, labels.fuelEconomy)
-                    else
-                      ('${car.bags}', labels.bags),
-                  ]),
-                  if (car.engine.isNotEmpty ||
-                      car.fuelEconomy.isNotEmpty ||
-                      car.doors != null ||
-                      car.color.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    _SpecGrid(specs: [
-                      if (car.engine.isNotEmpty && car.year > 0)
-                        ('${car.year}', labels.year),
-                      if (car.fuelEconomy.isNotEmpty)
-                        ('${car.bags}', labels.bags),
-                      if (car.doors != null) ('${car.doors}', labels.doors),
-                      if (car.color.isNotEmpty) (car.color, labels.color),
-                    ]),
-                  ],
+                  CarSpecs(car: car, labels: labels),
                   if (car.latitude != null && car.longitude != null) ...[
                     const SizedBox(height: 22),
                     Text(
@@ -289,68 +232,11 @@ class _CarDetailScreenState extends State<CarDetailScreen> {
             child: AppButton.label(
               key: const ValueKey('car-book-now'),
               text: soldOut ? labels.soldOut : labels.bookNow,
-              onPressed: soldOut ? null : () => _book(car),
+              onPressed: soldOut ? null : () => _book(context, viewModel),
             ),
           ),
         ),
       ),
     );
   }
-}
-
-class _SpecGrid extends StatelessWidget {
-  final List<(String, String)> specs;
-  const _SpecGrid({required this.specs});
-
-  @override
-  Widget build(BuildContext context) {
-    if (specs.isEmpty) return const SizedBox.shrink();
-    return AppCard(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: IntrinsicHeight(
-        child: Row(
-          children: [
-            for (var i = 0; i < specs.length; i++) ...[
-              if (i > 0) VerticalDivider(width: 1, color: context.uiBorder),
-              _Spec(value: specs[i].$1, label: specs[i].$2),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Spec extends StatelessWidget {
-  final String value;
-  final String label;
-  const _Spec({required this.value, required this.label});
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Column(
-            children: [
-              Text(
-                value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: context.uiInk,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: context.uiMuted),
-              ),
-            ],
-          ),
-        ),
-      );
 }

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/utils/price_format.dart';
 import '../../../../global_widgets/app_network_image.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../models/car_model.dart';
-import '../../logic/car_controller.dart';
+import '../../../../models/car_search.dart';
 import '../car_labels.dart';
 import '../../../../global_widgets/ui/ui.dart';
 
@@ -172,4 +174,48 @@ class CarProviderLine extends StatelessWidget {
       ],
     );
   }
+}
+
+/// "LYD 544.000 / day" (price in the user's currency).
+class CarDailyPrice extends StatelessWidget {
+  final CarModel car;
+  final CarLabels labels;
+  final double fontSize;
+  final Color color;
+
+  const CarDailyPrice({
+    super.key,
+    required this.car,
+    required this.labels,
+    this.fontSize = 18,
+    this.color = AppColors.primary,
+  });
+
+  @override
+  Widget build(BuildContext context) => Text.rich(
+        TextSpan(children: [
+          TextSpan(
+            text: carPriceText(context, car.pricePerDay),
+            style: TextStyle(
+              fontSize: fontSize,
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
+          ),
+          TextSpan(
+            text: ' ${labels.perDay}',
+            style: TextStyle(fontSize: 12, color: context.uiMuted),
+          ),
+        ]),
+      );
+}
+
+/// Day rate for a car card: the on-request label when no price is published,
+/// otherwise the formatted price with the optional per-day suffix.
+String carPriceText(BuildContext context, double price, {String? suffix}) {
+  if (price > 0) {
+    final text = formatPrice(context, price);
+    return suffix == null || suffix.isEmpty ? text : '$text $suffix';
+  }
+  return AppLocalizations.of(context).priceOnRequest;
 }

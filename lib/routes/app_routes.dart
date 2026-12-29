@@ -18,8 +18,8 @@ import '../features/flight_booking/presentation/screens/flight_trip_details_scre
 import '../features/hotel_booking/presentation/screens/hotel_search_screen.dart';
 import '../features/hotel_booking/presentation/screens/hotel_results_screen.dart';
 import '../features/hotel_booking/presentation/screens/hotel_detail_screen.dart';
-import '../features/car_rental/presentation/screens/car_rental_screen.dart';
-import '../features/car_rental/presentation/screens/car_detail_screen.dart';
+import '../features/car_rental/views/car_rental_screen.dart';
+import '../features/car_rental/views/car_detail_screen.dart';
 import '../features/attractions/views/attractions_screen.dart';
 import '../features/attractions/views/attraction_detail_screen.dart';
 import '../features/home/view_models/offers_view_model.dart';
