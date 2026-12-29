@@ -246,8 +246,10 @@ public class CustomerRequestController {
         long customer = decide("trip_requests", id, "approved", null, request);
         notify(customer, "trip-request-" + id, "booking",
                 "Trip request approved", "تمت الموافقة على رحلتك",
-                "Your request for \"" + title(id, false) + "\" was approved.",
-                "تمت الموافقة على طلبك لرحلة «" + title(id, true) + "».");
+                "Your request for \"" + title(id, false) + "\" was approved."
+                        + " The administrator will contact you to complete the payment.",
+                "تمت الموافقة على طلبك لرحلة «" + title(id, true) + "»."
+                        + " ستتواصل معك الإدارة لإتمام الدفع.");
         return Map.of("status", "approved");
     }
 

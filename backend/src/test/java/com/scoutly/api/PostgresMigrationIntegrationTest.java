@@ -132,7 +132,7 @@ class PostgresMigrationIntegrationTest {
                 "SELECT price_per_person FROM trip_requests WHERE id = ?", Integer.class, id));
         call(post("/api/admin/trip-requests/" + id + "/approve"), tokenFor("admin"), null, 200);
         assertTrue(call(get("/api/notifications"), token, null, 200).toString()
-                .contains("أسبوع طرابلس"));
+                .contains("أسبوع طرابلس». ستتواصل معك الإدارة لإتمام الدفع"));
         jdbc.update("UPDATE offers SET is_active = FALSE WHERE id = ?", offer);
     }
 

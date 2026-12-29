@@ -117,12 +117,26 @@ class _TripRequestScreenState extends State<TripRequestScreen> {
                             size: 22, color: context.uiPrimary),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: Text(
-                            l10n.tripRequestNoPassport,
-                            style: TextStyle(
-                                fontSize: 14,
-                                height: 1.6,
-                                color: context.uiInk),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l10n.tripRequestPayLater,
+                                style: TextStyle(
+                                    fontSize: 16,
+                                    height: 1.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: context.uiInk),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                l10n.tripRequestNoPassport,
+                                style: TextStyle(
+                                    fontSize: 14,
+                                    height: 1.6,
+                                    color: context.uiInk),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -176,9 +190,11 @@ class _TripRequestScreenState extends State<TripRequestScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(l10n.tripRequestTotal,
-                          style:
-                              TextStyle(fontSize: 15, color: context.uiMuted)),
+                      Expanded(
+                          child: Text(l10n.tripRequestTotal,
+                              style: TextStyle(
+                                  fontSize: 15, color: context.uiMuted))),
+                      const SizedBox(width: 12),
                       Text(
                         formatPrice(
                             context, package.totalPricePerPerson * _travelers),

@@ -98,7 +98,8 @@ void main() {
     expect(find.text(ar.offerDiscount(20)), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('offer-request')));
     await _wait(tester);
-    expect(find.text(ar.tripRequestNoPassport), findsOneWidget);
+    expect(find.text(ar.tripRequestPayLater), findsOneWidget);
+    expect(find.text('\$200.00'), findsOneWidget);
 
     final send = find.byKey(const ValueKey('trip-request-send'));
     await tester.tap(send);
@@ -114,6 +115,7 @@ void main() {
         find.byKey(const ValueKey('trip-request-phone')), '0911234567');
     await tester.tap(find.byIcon(Icons.add_rounded));
     await tester.pump();
+    expect(find.text('\$400.00'), findsOneWidget, reason: 'for two people');
     await tester.tap(send);
     await _wait(tester);
     expect(find.text(ar.tripRequestSent), findsOneWidget);

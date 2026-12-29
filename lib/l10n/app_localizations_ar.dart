@@ -4924,20 +4924,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String get passportPhotoNone => 'لم يُرفق صورة للجواز.';
 
   @override
-  String get tripRequestButton => 'اطلب الرحلة بدون دفع';
+  String get tripRequestButton => 'اطلب العرض';
 
   @override
-  String get tripRequestTitle => 'طلب رحلة';
+  String get tripRequestTitle => 'طلب العرض';
 
   @override
   String get tripRequestNoPassport =>
-      'لا تحتاج إلى جواز سفر ولا تدفع شيئًا الآن. تراجع الإدارة طلبك ثم يصلك إشعار بالقرار.';
+      'اختر التاريخ وعدد الأشخاص ثم أرسل طلبك. لا تحتاج إلى جواز سفر الآن، ويصلك إشعار بقرار الإدارة.';
 
   @override
   String get tripRequestStart => 'تاريخ السفر';
 
   @override
-  String get tripRequestTravelers => 'عدد المسافرين';
+  String get tripRequestTravelers => 'عدد الأشخاص';
 
   @override
   String get tripRequestPhoneInvalid => 'اكتب رقم هاتف صحيحًا للتواصل معك.';
@@ -4949,14 +4949,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tripRequestNoteLabel => 'ملاحظة';
 
   @override
-  String get tripRequestTotal => 'السعر المتوقع';
+  String get tripRequestTotal => 'الإجمالي المتوقع';
 
   @override
   String get tripRequestSent => 'تم إرسال طلبك';
 
   @override
   String get tripRequestSentBody =>
-      'ستصلك إشعارات عند الموافقة أو الرفض، ويمكنك متابعة الطلب من حسابك.';
+      'يصلك إشعار عند الموافقة أو الرفض. الدفع بعد الموافقة على الطلب، وتتواصل معك الإدارة لإتمامه.';
 
   @override
   String get tripRequestAlreadyPending =>
@@ -4969,8 +4969,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tripRequestsEmptyTitle => 'لا توجد طلبات بعد';
 
   @override
-  String get tripRequestsEmptyBody =>
-      'افتح أي عرض واضغط «اطلب الرحلة بدون دفع».';
+  String get tripRequestsEmptyBody => 'افتح أي عرض واضغط «اطلب العرض».';
 
   @override
   String get adminRequestsTitle => 'طلبات المستخدمين';
@@ -5048,4 +5047,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get adminOfferAnnouncement => 'تعديل إعلانه';
+
+  @override
+  String get tripRequestPayLater => 'الدفع بعد الموافقة على الطلب';
 }

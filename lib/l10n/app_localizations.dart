@@ -9151,19 +9151,19 @@ abstract class AppLocalizations {
   /// No description provided for @tripRequestButton.
   ///
   /// In ar, this message translates to:
-  /// **'اطلب الرحلة بدون دفع'**
+  /// **'اطلب العرض'**
   String get tripRequestButton;
 
   /// No description provided for @tripRequestTitle.
   ///
   /// In ar, this message translates to:
-  /// **'طلب رحلة'**
+  /// **'طلب العرض'**
   String get tripRequestTitle;
 
   /// No description provided for @tripRequestNoPassport.
   ///
   /// In ar, this message translates to:
-  /// **'لا تحتاج إلى جواز سفر ولا تدفع شيئًا الآن. تراجع الإدارة طلبك ثم يصلك إشعار بالقرار.'**
+  /// **'اختر التاريخ وعدد الأشخاص ثم أرسل طلبك. لا تحتاج إلى جواز سفر الآن، ويصلك إشعار بقرار الإدارة.'**
   String get tripRequestNoPassport;
 
   /// No description provided for @tripRequestStart.
@@ -9175,7 +9175,7 @@ abstract class AppLocalizations {
   /// No description provided for @tripRequestTravelers.
   ///
   /// In ar, this message translates to:
-  /// **'عدد المسافرين'**
+  /// **'عدد الأشخاص'**
   String get tripRequestTravelers;
 
   /// No description provided for @tripRequestPhoneInvalid.
@@ -9199,7 +9199,7 @@ abstract class AppLocalizations {
   /// No description provided for @tripRequestTotal.
   ///
   /// In ar, this message translates to:
-  /// **'السعر المتوقع'**
+  /// **'الإجمالي المتوقع'**
   String get tripRequestTotal;
 
   /// No description provided for @tripRequestSent.
@@ -9211,7 +9211,7 @@ abstract class AppLocalizations {
   /// No description provided for @tripRequestSentBody.
   ///
   /// In ar, this message translates to:
-  /// **'ستصلك إشعارات عند الموافقة أو الرفض، ويمكنك متابعة الطلب من حسابك.'**
+  /// **'يصلك إشعار عند الموافقة أو الرفض. الدفع بعد الموافقة على الطلب، وتتواصل معك الإدارة لإتمامه.'**
   String get tripRequestSentBody;
 
   /// No description provided for @tripRequestAlreadyPending.
@@ -9235,7 +9235,7 @@ abstract class AppLocalizations {
   /// No description provided for @tripRequestsEmptyBody.
   ///
   /// In ar, this message translates to:
-  /// **'افتح أي عرض واضغط «اطلب الرحلة بدون دفع».'**
+  /// **'افتح أي عرض واضغط «اطلب العرض».'**
   String get tripRequestsEmptyBody;
 
   /// No description provided for @adminRequestsTitle.
@@ -9375,6 +9375,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'تعديل إعلانه'**
   String get adminOfferAnnouncement;
+
+  /// No description provided for @tripRequestPayLater.
+  ///
+  /// In ar, this message translates to:
+  /// **'الدفع بعد الموافقة على الطلب'**
+  String get tripRequestPayLater;
 }
 
 class _AppLocalizationsDelegate

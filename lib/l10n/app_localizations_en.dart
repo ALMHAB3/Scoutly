@@ -4963,20 +4963,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passportPhotoNone => 'No passport photo attached.';
 
   @override
-  String get tripRequestButton => 'Request without paying';
+  String get tripRequestButton => 'Request this offer';
 
   @override
-  String get tripRequestTitle => 'Request a trip';
+  String get tripRequestTitle => 'Request the offer';
 
   @override
   String get tripRequestNoPassport =>
-      'You need no passport and pay nothing now. The administrators review your request and you are notified of the decision.';
+      'Choose the date and the number of people, then send your request. No passport is needed now, and you are notified of the decision.';
 
   @override
   String get tripRequestStart => 'Travel date';
 
   @override
-  String get tripRequestTravelers => 'Travelers';
+  String get tripRequestTravelers => 'Number of people';
 
   @override
   String get tripRequestPhoneInvalid =>
@@ -4989,14 +4989,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tripRequestNoteLabel => 'Note';
 
   @override
-  String get tripRequestTotal => 'Expected price';
+  String get tripRequestTotal => 'Expected total';
 
   @override
   String get tripRequestSent => 'Your request was sent';
 
   @override
   String get tripRequestSentBody =>
-      'You will be notified when it is approved or declined, and you can follow it from your account.';
+      'You are notified when it is approved or declined. Payment comes after approval; the administrator contacts you to complete it.';
 
   @override
   String get tripRequestAlreadyPending =>
@@ -5010,7 +5010,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tripRequestsEmptyBody =>
-      'Open any offer and tap “Request without paying”.';
+      'Open any offer and tap “Request this offer”.';
 
   @override
   String get adminRequestsTitle => 'User requests';
@@ -5092,4 +5092,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminOfferAnnouncement => 'Edit its announcement';
+
+  @override
+  String get tripRequestPayLater => 'Payment is after the request is approved';
 }
