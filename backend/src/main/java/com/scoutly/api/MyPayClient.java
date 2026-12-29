@@ -33,8 +33,10 @@ import java.util.Set;
  *   <li>{@code GET {base}/payment/status?token=&custom=} (Basic auth) is the
  *       authoritative status.</li>
  * </ol>
- * The customer pays on MyPay's page (Sadad, Edfaali, Yusr Pay, Masrafi Pay…);
- * only the status enquiry, made by this server, decides the outcome.
+ * The customer pays on MyPay's page (Sadad, Edfaali, Yusr Pay, Masrafi Pay…),
+ * or in the app with MyPay's Flutter package after
+ * {@code POST {base}/checkout/sessions}; only the status enquiry, made by this
+ * server, decides the outcome.
  * Amounts are Libyan dinars.
  */
 @Component
@@ -69,6 +71,18 @@ public class MyPayClient {
 
         boolean notPaid() {
             return ok && status != null && NOT_PAID.contains(status.toLowerCase(java.util.Locale.ROOT));
+        }
+    }
+
+    /**
+     * What MyPay's Flutter package needs to take one payment. It lives for
+     * minutes and holds none of the merchant's keys.
+     */
+    public record NativeSession(String id, String token, String environment) {
+        /** The token stays out of logs. */
+        @Override
+        public String toString() {
+            return "NativeSession[id=" + id + ", environment=" + environment + "]";
         }
     }
 
@@ -112,10 +126,7 @@ public class MyPayClient {
     public Response createPayment(BigDecimal amountLyd, String gateway, String custom,
                                   String returnUrl, String cancelUrl, String phone) {
         if (!configured()) throw new IllegalStateException("MyPay is not configured");
-        Map<String, Object> credentials = new LinkedHashMap<>();
-        credentials.put("client_id", clientId);
-        credentials.put("secret_id", secretId);
-        Response auth = post("/authentication/token", credentials, null);
+        Response auth = authenticate();
         String accessToken = auth.ok() ? auth.token() : null;
         if (accessToken == null) {
             return auth.ok() ? new Response(false, auth.httpStatus(), null, null, null, null, null, null,
@@ -130,6 +141,40 @@ public class MyPayClient {
         if (gateway != null && !gateway.isBlank()) payment.put("payment_gateway", gateway);
         if (phone != null && phone.matches("09[0-9]{8}")) payment.put("phone", phone);
         return post("/payment/create", payment, accessToken);
+    }
+
+    /**
+     * Opens an in-app checkout for a created payment. Null when MyPay does not
+     * open one (or this is neither MyPay's live nor sandbox API): the payment's
+     * hosted page still works.
+     */
+    public NativeSession openNativeSession(String paymentToken) {
+        if (!configured()) throw new IllegalStateException("MyPay is not configured");
+        // The package knows only these two addresses.
+        String environment = baseUrl.endsWith("/pay/sandbox/api/v1") ? "sandbox"
+                : baseUrl.endsWith("/pay/api/v1") ? "production" : null;
+        if (environment == null) return null;
+        // Access tokens are for one use; payment/create took the first.
+        Response auth = authenticate();
+        if (!auth.ok() || auth.token() == null) return null;
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("payment_token", paymentToken);
+        body.put("mode", "native");
+        return post("/checkout/sessions", body, auth.token(), (httpStatus, answer) -> {
+            JsonNode data = JSON.readTree(answer).path("data");
+            String id = text(data.path("session_id"));
+            String token = text(data.path("session_token"));
+            boolean opened = httpStatus >= 200 && httpStatus < 300 && id != null && token != null;
+            if (!opened) LOG.warn("MyPay did not open an in-app checkout (HTTP {})", httpStatus);
+            return opened ? new NativeSession(id, token, environment) : null;
+        });
+    }
+
+    private Response authenticate() {
+        Map<String, Object> credentials = new LinkedHashMap<>();
+        credentials.put("client_id", clientId);
+        credentials.put("secret_id", secretId);
+        return post("/authentication/token", credentials, null);
     }
 
     /** The authoritative status of a payment, by its token and/or our reference. */
@@ -154,19 +199,29 @@ public class MyPayClient {
         }
     }
 
+    private interface Reader<T> {
+        T read(int httpStatus, String body) throws IOException;
+    }
+
     private Response post(String path, Map<String, Object> body, String bearer) {
+        Response answer = post(path, body, bearer, MyPayClient::parse);
+        return answer == null ? Response.unreachable() : answer;
+    }
+
+    /** Null when MyPay could not be reached. */
+    private <T> T post(String path, Map<String, Object> body, String bearer, Reader<T> reader) {
         try {
             RestClient.RequestBodySpec request = http.post()
                     .uri(baseUrl + path)
                     .accept(MediaType.APPLICATION_JSON)
                     .contentType(MediaType.APPLICATION_JSON);
             if (bearer != null) request.header("Authorization", "Bearer " + bearer);
-            return request.body(body).exchange((req, response) -> parse(
+            return request.body(body).exchange((req, response) -> reader.read(
                     response.getStatusCode().value(),
                     new String(response.getBody().readAllBytes(), StandardCharsets.UTF_8)));
         } catch (RuntimeException exception) {
             LOG.warn("MyPay {} failed: {}", path, exception.toString());
-            return Response.unreachable();
+            return null;
         }
     }
 

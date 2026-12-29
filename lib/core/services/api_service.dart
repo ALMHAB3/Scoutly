@@ -927,6 +927,7 @@ class ApiService {
     required String description,
     required String referenceId,
     String? paymentMethod,
+    bool native = false,
   }) async {
     if (useMockMode) {
       return _request(() async {
@@ -946,6 +947,7 @@ class ApiService {
           'description': description,
           'reference_id': referenceId,
           if (paymentMethod != null) 'payment_method': paymentMethod,
+          if (native) 'native': true,
           'lang': LocaleController.instance.locale.languageCode,
         },
       );

@@ -22,7 +22,8 @@ and `MYPAY_SECRET_ID` are set, the simulator is switched off for everyone.
    in the app are in US dollars; MyPay charges Libyan dinars, so the server
    converts each payment with this rate.
 3. **Activate the wallets** you want on your MyPay merchant account (Sadad,
-   Edfaali, Yusr Pay, Masrafi Pay).
+   Edfaali, Yusr Pay, Masrafi Pay), and Native Checkout for paying inside
+   the phone app.
 
 ## 2. Backend environment variables
 
@@ -31,13 +32,13 @@ and `MYPAY_SECRET_ID` are set, the simulator is switched off for everyone.
 | `MYPAY_CLIENT_ID`, `MYPAY_SECRET_ID` | yes | From MyPay's merchant dashboard. |
 | `PUBLIC_API_URL` | yes | Public **https** URL of this API, ending in `/api`, e.g. `https://api.example.ly/api`. MyPay sends the customer back to `{PUBLIC_API_URL}/payments/mypay/return`. Without it the boxes stay "not activated yet". |
 | `MYPAY_BASE_URL` | no | Defaults to `https://mypay.ly/pay/api/v1`. Sandbox: `https://mypay.ly/pay/sandbox/api/v1`. |
-| `PAYMENT_METHODS` | no | Which boxes to show, e.g. `sadad,edfaali`. Empty = `sadad,edfaali,yusr_pay,masrafi_pay`. |
+| `PAYMENT_METHODS` | no | Which boxes to show, e.g. `sadad,edfaali`. Empty = `sadad,edfaali,yusr_pay,masrafi_pay`. Also known: `tadawul` (bank card), `sahary_pay`, `mobicash`; name them only once MyPay has activated them. |
 
 Keep the keys in the hosting provider's secret settings, never in the repository.
 
 ## 3. What the customer sees
 
-The checkout shows four boxes, each opening MyPay's page on that wallet:
+The checkout shows four boxes, and up to three more named in `PAYMENT_METHODS`:
 
 | Box | MyPay wallet |
 |---|---|
@@ -45,10 +46,20 @@ The checkout shows four boxes, each opening MyPay's page on that wallet:
 | Edfaali / ادفع لي (`edfaali`) | `edfali` |
 | Yusr Pay / يسر باي (`yusr_pay`) | `yasr-pay` |
 | Masrafi Pay / مصرفي باي (`masrafi_pay`) | `masrafi-pay` |
+| Sahara Pay / صحاري باي (`sahary_pay`) | `sahary-pay` |
+| MobiCash / موبي كاش (`mobicash`) | `mobicash` |
+| Libyan bank card / بطاقة مصرفية محلية (`tadawul`) | `moamalat` |
 
-On phones MyPay's page opens inside the app; on the web it opens in a new tab
-and the app waits for the result. The customer enters the wallet details and
-the code on MyPay's page; nothing of it passes through Scoutly.
+On Android and iOS the customer pays inside the app, on the screens of MyPay's
+package `libyan_payments_for_mypay`. The app sends `native: true` with the
+checkout; the server opens a session (`POST /checkout/sessions`) and gives the
+app only its id and token, never the Client ID or Secret ID. The package sends
+what the customer types straight to MyPay (card details to Moamalat); nothing
+of it passes through Scoutly's server.
+
+When MyPay does not open a session, and in app versions without the package,
+the same payment opens MyPay's page inside the app. On the web the page opens
+in a new tab and the app waits for the result.
 
 ## 4. How a payment is trusted
 
@@ -59,6 +70,9 @@ the code on MyPay's page; nothing of it passes through Scoutly.
   with the Client ID and Secret ID, when the customer returns and whenever the
   app checks the payment (`GET /api/payments/verify/{session}`). So a closed
   browser still gets its result, and no webhook is needed.
+- What the package's screens report is never proof. When they say paid but
+  MyPay's status is still pending, the app books nothing and does not charge
+  the same purchase again until the status is known.
 - Only `success` with the full amount in LYD counts. A payment MyPay first
   reports as cancelled and then as paid (within 6 hours) is recorded as paid.
 - Every booking (flight, hotel, car, taxi, attraction, AI package) checks that
@@ -70,7 +84,8 @@ the code on MyPay's page; nothing of it passes through Scoutly.
 
 Set `MYPAY_BASE_URL=https://mypay.ly/pay/sandbox/api/v1` with your sandbox
 Client ID / Secret ID and use the test data in MyPay's docs. Make a small
-payment with each box before opening the app to customers.
+payment with each box, on Android and on iOS, before opening the app to
+customers.
 
 The automated tests use a fake MyPay server (`MyPayClientTest`, and
 `myPayHostedPageIsSettledOnlyByMyPaysStatusEnquiry` in

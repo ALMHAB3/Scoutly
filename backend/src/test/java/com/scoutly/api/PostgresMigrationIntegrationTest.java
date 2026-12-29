@@ -1070,6 +1070,7 @@ class PostgresMigrationIntegrationTest {
         volatile String status = "pending";
         volatile String paidAmount;
         volatile String lastAmount = "0";
+        volatile boolean nativeSessions = true;
         private final java.util.concurrent.atomic.AtomicInteger tokens = new java.util.concurrent.atomic.AtomicInteger();
 
         FakeMyPay() throws java.io.IOException {
@@ -1090,6 +1091,9 @@ class PostgresMigrationIntegrationTest {
                     String token = "MP" + tokens.get();
                     body = "{\"data\":{\"token\":\"" + token + "\",\"payment_url\":"
                             + "\"https://mypay.ly/pay/sandbox/v1/user/payment/preview/" + token + "\"}}";
+                } else if (nativeSessions && path.endsWith("/checkout/sessions")
+                        && auth.startsWith("Bearer one-time-")) {
+                    body = "{\"data\":{\"session_id\":\"sess_1\",\"session_token\":\"tok_1\"}}";
                 } else if (path.endsWith("/payment/status") && auth.equals("Basic " + java.util.Base64.getEncoder()
                         .encodeToString("test-client:test-secret".getBytes(java.nio.charset.StandardCharsets.UTF_8)))) {
                     body = "{\"data\":{\"status\":\"" + status + "\",\"amount\":\""
@@ -1202,6 +1206,53 @@ class PostgresMigrationIntegrationTest {
                 assertFalse(paymentStatus(third).path("paid").asBoolean());
                 assertEquals("AMOUNT_MISMATCH", jdbc.queryForObject(
                         "SELECT failure_code FROM payment_attempts WHERE session_id = ?", String.class, third));
+            } finally {
+                apiController.setPaymentMethods("");
+                apiController.setPaymentMode("auto");
+                apiController.setMyPayClient(new MyPayClient("", "", ""));
+                apiController.setPublicApiUrl("");
+            }
+        }
+    }
+
+    @Test
+    void nativeCheckoutGivesTheAppASessionAndIsStillSettledByMyPaysStatus() throws Throwable {
+        try (FakeMyPay fake = new FakeMyPay()) {
+            apiController.setPaymentMode("auto");
+            apiController.setMyPayClient(fake.client());
+            apiController.setPublicApiUrl("https://api.scoutly.test/api");
+            apiController.setPaymentMethods("tadawul,mobicash,sahary_pay");
+            try {
+                http.perform(get("/api/payments/methods").header("Authorization", "Bearer " + token))
+                        .andExpect(jsonPath("$.methods.length()").value(3))
+                        .andExpect(jsonPath("$.methods[?(@.available == true)].length()").value(
+                                org.hamcrest.Matchers.hasSize(3)));
+                Map<String, Object> order = Map.of("amount", 25, "currency", "USD",
+                        "payment_method", "tadawul", "native", true);
+                JsonNode session = postJson("/api/payments/checkout", order, 200);
+                String sessionId = session.path("session_id").asText();
+                assertTrue(sessionId.startsWith("mp_"));
+                assertEquals("native", session.path("flow").asText());
+                assertEquals("sess_1", session.path("native").path("session_id").asText());
+                assertEquals("tok_1", session.path("native").path("session_token").asText());
+                assertEquals("sandbox", session.path("native").path("environment").asText());
+                assertEquals("moamalat", session.path("native").path("gateway").asText());
+                assertFalse(session.toString().contains("test-secret")
+                        || session.toString().contains("one-time-"));
+                assertTrue(fake.requests.getLast().contains("\"payment_token\":\""
+                        + jdbc.queryForObject("SELECT process_id FROM payment_attempts"
+                                + " WHERE session_id = ?", String.class, sessionId) + "\""));
+                // Whatever the app saw, only MyPay's answer to the server counts.
+                assertEquals("pending", paymentStatus(sessionId).path("status").asText());
+                fake.status = "success";
+                assertTrue(paymentStatus(sessionId).path("paid").asBoolean());
+
+                // MyPay does not open a session: the hosted page takes the same payment.
+                fake.nativeSessions = false;
+                JsonNode hosted = postJson("/api/payments/checkout", order, 200);
+                assertEquals("redirect", hosted.path("flow").asText());
+                assertFalse(hosted.has("native"));
+                assertTrue(hosted.path("checkout_url").asText().startsWith("https://mypay.ly/"));
             } finally {
                 apiController.setPaymentMethods("");
                 apiController.setPaymentMode("auto");

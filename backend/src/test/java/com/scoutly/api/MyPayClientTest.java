@@ -85,6 +85,38 @@ class MyPayClientTest {
     }
 
     @Test
+    void opensANativeSessionWithItsOwnToken() throws Exception {
+        String base = start(Map.of(
+                "/pay/sandbox/api/v1/authentication/token", Map.entry(200,
+                        "{\"data\":{\"access_token\":\"one-time\"}}"),
+                "/pay/sandbox/api/v1/checkout/sessions", Map.entry(201,
+                        "{\"data\":{\"session_id\":\"sess_1\",\"session_token\":\"tok_1\","
+                                + "\"expires_in\":600}}")));
+        MyPayClient.NativeSession session = new MyPayClient(base, "client", "secret")
+                .openNativeSession("ABC123XYZ789");
+        assertEquals(new MyPayClient.NativeSession("sess_1", "tok_1", "sandbox"), session);
+        assertEquals("Bearer one-time", seen.get(1).get("authorization"));
+        JsonNode body = JSON.readTree(seen.get(1).get("body"));
+        assertEquals("ABC123XYZ789", body.path("payment_token").asText());
+        assertEquals("native", body.path("mode").asText());
+        assertFalse(session.toString().contains("tok_1"));
+    }
+
+    @Test
+    void noNativeSessionWhenMyPayRefusesOrLeavesOutTheToken() throws Exception {
+        String base = start(Map.of(
+                "/pay/sandbox/api/v1/authentication/token", Map.entry(200,
+                        "{\"data\":{\"access_token\":\"one-time\"}}"),
+                "/pay/sandbox/api/v1/checkout/sessions", Map.entry(200,
+                        "{\"data\":{\"session_id\":\"sess_1\"}}")));
+        assertNull(new MyPayClient(base, "client", "secret").openNativeSession("ABC"));
+        assertNull(new MyPayClient(base.replace("/sandbox", "/elsewhere"), "client", "secret")
+                .openNativeSession("ABC"));
+        assertNull(new MyPayClient("http://127.0.0.1:1/pay/api/v1", "client", "secret")
+                .openNativeSession("ABC"));
+    }
+
+    @Test
     void refusedCredentialsStopBeforeCreatingAPayment() throws Exception {
         String base = start(Map.of("/pay/sandbox/api/v1/authentication/token", Map.entry(422,
                 "{\"message\":{\"error\":[\"Invalid credentials\"]}}")));

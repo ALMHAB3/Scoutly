@@ -143,6 +143,10 @@ public class ApiController {
         KNOWN_PAYMENT_METHODS.put("edfaali", "wallets");
         KNOWN_PAYMENT_METHODS.put("yusr_pay", "wallets");
         KNOWN_PAYMENT_METHODS.put("masrafi_pay", "wallets");
+        // Shown when PAYMENT_METHODS names them.
+        KNOWN_PAYMENT_METHODS.put("sahary_pay", "wallets");
+        KNOWN_PAYMENT_METHODS.put("mobicash", "wallets");
+        KNOWN_PAYMENT_METHODS.put("tadawul", "cards");
     }
 
     /** The payment tiles the app shows when PAYMENT_METHODS is empty. */
@@ -207,12 +211,15 @@ public class ApiController {
 
     // ── Real payments (MyPay) ─────────────────────────────────────────────
 
-    /** App payment method → MyPay hosted-page alias. */
+    /** App payment method → MyPay gateway alias. */
     static final Map<String, String> MYPAY_GATEWAYS = Map.of(
             "sadad", "sadad",
             "edfaali", "edfali",
             "yusr_pay", "yasr-pay",
-            "masrafi_pay", "masrafi-pay");
+            "masrafi_pay", "masrafi-pay",
+            "sahary_pay", "sahary-pay",
+            "mobicash", "mobicash",
+            "tadawul", "moamalat");
     /** A converted amount may differ from the USD price by rounding only. */
     private static final BigDecimal PAYMENT_TOLERANCE = new BigDecimal("0.01");
     /** The app offers 1 to 10 rooms per hotel booking. */
@@ -3673,8 +3680,9 @@ public class ApiController {
     }
 
     /**
-     * Any wallet on MyPay's hosted page: the server creates the payment and
-     * the app opens MyPay's page. MyPay sends the browser back to
+     * Any MyPay method: the server creates the payment and the app opens
+     * MyPay's page, or takes the payment itself when it asked for a native
+     * session and MyPay opened one. From the page MyPay sends the browser back to
      * /payments/mypay/return; the outcome always comes from MyPay's status
      * enquiry, made by this server.
      */
@@ -3729,6 +3737,16 @@ public class ApiController {
         session.put("amount", amountLyd);
         session.put("currency", "LYD");
         session.put("checkout_url", answer.paymentUrl());
+        MyPayClient.NativeSession inApp = Boolean.TRUE.equals(body.get("native"))
+                ? mypay.openNativeSession(answer.token()) : null;
+        if (inApp != null) {
+            session.put("flow", "native");
+            session.put("native", Map.of(
+                    "session_id", inApp.id(),
+                    "session_token", inApp.token(),
+                    "environment", inApp.environment(),
+                    "gateway", gateway));
+        }
         return ResponseEntity.ok(session);
     }
 
