@@ -31,6 +31,10 @@ ALTER TABLE public.visa_applications
     CHECK (status IN ('pending', 'submitted_to_ministry', 'approved', 'rejected'));
 
 DROP POLICY IF EXISTS visa_applications_owner_insert ON public.visa_applications;
+-- 'submitted_to_ministry' does not fit the original 16 characters. The policy
+-- reads the column, so it can only be widened while the policy is dropped.
+ALTER TABLE public.visa_applications
+    ALTER COLUMN status TYPE VARCHAR(32);
 CREATE POLICY visa_applications_owner_insert
     ON public.visa_applications FOR INSERT TO zentrip_api_runtime
     WITH CHECK (
