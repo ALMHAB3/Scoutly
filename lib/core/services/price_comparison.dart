@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../constants/currency_rates.dart';
 import '../../models/exchange_rates.dart';
+import 'api_service.dart';
 import 'currency_service.dart';
 
 /// Shared by result controllers; no booking or settlement code depends on this.
@@ -42,9 +43,12 @@ class PriceComparison extends ChangeNotifier {
 
   /// Comparison that follows Profile → Preferences → Currency.
   factory PriceComparison.forProfile({
-    required Future<ExchangeRates> Function() loadRates,
+    Future<ExchangeRates> Function()? loadRates,
   }) =>
-      PriceComparison(loadRates: loadRates, followsProfileCurrency: true);
+      PriceComparison(
+        loadRates: loadRates ?? ApiService.instance.exchangeRates,
+        followsProfileCurrency: true,
+      );
 
   void _syncWithProfile() {
     final code = CurrencyService.instance.selected.code;

@@ -1,54 +1,53 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scoutly/features/hotel_booking/logic/hotel_controller.dart';
-import 'package:scoutly/features/hotel_booking/presentation/screens/hotel_search_screen.dart';
+import 'package:scoutly/features/hotel_booking/view_models/hotel_results_view_model.dart';
+import 'package:scoutly/features/hotel_booking/view_models/hotel_search_view_model.dart';
+import 'package:scoutly/features/hotel_booking/views/hotel_search_screen.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/hotel_destination_suggestion.dart';
+import 'package:scoutly/routes/app_routes.dart';
+
+import 'fakes.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  HotelDestinationSuggestion destination(
-    String name, {
-    String? localizedName,
-  }) =>
-      HotelDestinationSuggestion(
-        name: name,
-        localizedName: localizedName,
-        countryName: 'United Arab Emirates',
-        countryNameLocalized: 'الإمارات العربية المتحدة',
-        latitude: 25.2048,
-        longitude: 55.2708,
+  late FakeHotelsRepository hotels;
+  setUp(() => hotels = FakeHotelsRepository()
+    ..onDestinations =
+        (_) async => [destination('Dubai', localizedName: 'دبي')]);
+
+  Widget app(String language) => MaterialApp(
+        locale: Locale(language),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: HotelSearchScreen(
+          create: ({city}) => HotelSearchViewModel(
+            city: city,
+            hotels: hotels,
+            results:
+                HotelResultsViewModel(hotels: hotels, comparison: comparison()),
+          ),
+        ),
+        routes: {
+          AppRoutes.hotelResults: (_) =>
+              const Scaffold(body: Text('Hotel results')),
+        },
       );
 
-  test('debounces destination requests and ignores stale responses', () async {
-    final firstResponse = Completer<List<HotelDestinationSuggestion>>();
-    final requestedQueries = <String>[];
-    final controller = HotelController(
-      loadDestinations: (query) {
-        requestedQueries.add(query);
-        if (query == 'lo') return firstResponse.future;
-        return Future.value([destination('Paris')]);
-      },
-    );
+  testWidgets('searches where the customer is only when asked to',
+      (tester) async {
+    await tester.pumpWidget(app('en'));
+    await tester.pump(const Duration(milliseconds: 100));
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.controller!.text, isEmpty);
+    expect(hotels.calls, isEmpty);
 
-    controller.updateDestinationQuery('l');
-    controller.updateDestinationQuery('lo');
-    await Future<void>.delayed(const Duration(milliseconds: 390));
-    expect(requestedQueries, ['lo']);
-
-    controller.updateDestinationQuery(
-      'par',
-      debounce: Duration.zero,
-    );
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-    firstResponse.complete([destination('London')]);
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-
-    expect(controller.destinationSuggestions.single.name, 'Paris');
-    controller.dispose();
+    await tester.tap(find.byTooltip('Use my current location'));
+    await tester.pumpAndSettle();
+    expect(field.controller!.text, 'Misrata');
+    expect(hotels.calls, ['place', 'near 32.325 15.061']);
+    expect(find.text('Hotel results'), findsOneWidget);
   });
 
   test('uses English and Arabic plural forms for stay counts', () async {
@@ -92,16 +91,7 @@ void main() {
   });
 
   testWidgets('selects an English destination suggestion', (tester) async {
-    final controller = HotelController(
-      loadDestinations: (_) async =>
-          [destination('Dubai', localizedName: 'دبي')],
-    );
-    await tester.pumpWidget(MaterialApp(
-      locale: const Locale('en'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: HotelSearchScreen(controller: controller),
-    ));
+    await tester.pumpWidget(app('en'));
 
     final destinationField = find.byType(TextField).first;
     await tester.enterText(destinationField, 'du');
@@ -113,21 +103,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(
         tester.widget<TextField>(destinationField).controller!.text, 'Dubai');
-    controller.dispose();
   });
 
   testWidgets('renders Arabic destination names in an RTL locale',
       (tester) async {
-    final controller = HotelController(
-      loadDestinations: (_) async =>
-          [destination('Dubai', localizedName: 'دبي')],
-    );
-    await tester.pumpWidget(MaterialApp(
-      locale: const Locale('ar'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: HotelSearchScreen(controller: controller),
-    ));
+    await tester.pumpWidget(app('ar'));
 
     final destinationField = find.byType(TextField).first;
     await tester.enterText(destinationField, 'دب');
@@ -138,6 +118,5 @@ void main() {
     await tester.tap(find.text('دبي'));
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(destinationField).controller!.text, 'دبي');
-    controller.dispose();
   });
 }

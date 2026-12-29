@@ -4,7 +4,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/mvvm/view_model_builder.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/travel_package_model.dart';
-import '../../hotel_booking/presentation/screens/hotel_search_screen.dart';
+import '../../hotel_booking/views/hotel_search_screen.dart';
 import '../../../global_widgets/ui/ui.dart';
 import '../view_models/last_search_view_model.dart';
 import 'widgets/suggestion_card.dart';

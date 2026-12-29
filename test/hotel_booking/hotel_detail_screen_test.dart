@@ -1,22 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scoutly/core/services/api_result.dart';
-import 'package:scoutly/core/services/price_comparison.dart';
 import 'package:scoutly/core/utils/price_format.dart';
-import 'package:scoutly/features/hotel_booking/logic/hotel_controller.dart';
-import 'package:scoutly/features/hotel_booking/presentation/screens/hotel_detail_screen.dart';
+import 'package:scoutly/features/hotel_booking/data/hotels_repository.dart';
+import 'package:scoutly/features/hotel_booking/view_models/hotel_detail_view_model.dart';
+import 'package:scoutly/features/hotel_booking/views/hotel_detail_screen.dart';
 import 'package:scoutly/global_widgets/booking_load_error.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
-import 'package:scoutly/models/exchange_rates.dart';
 import 'package:scoutly/models/hotel_model.dart';
-import 'package:scoutly/models/review_model.dart';
+import 'package:scoutly/models/hotel_search.dart';
 
-PriceComparison _comparison() => PriceComparison(
-      loadRates: () async => ExchangeRates(
-        fetchedAt: DateTime.now().toUtc(),
-        rates: const {},
-      ),
-    );
+import 'fakes.dart';
 
 HotelModel _hotel({
   bool liteApi = false,
@@ -51,31 +44,13 @@ HotelModel _hotel({
       'stars': 4,
     });
 
-Future<HotelController> _controllerFor(HotelModel hotel) async {
-  final controller = HotelController(
-    comparison: _comparison(),
-    searchHotels: (_) async => [hotel],
-  );
-  await controller.search(HotelSearchParams(
-    city: 'Tripoli',
-    checkIn: DateTime(2026, 12, 1),
-    checkOut: DateTime(2026, 12, 3),
-  ));
-  controller.selectHotel(controller.results.single);
-  return controller;
-}
-
-Widget _app(
-  HotelController controller,
-) =>
-    MaterialApp(
+Widget _app(HotelChoice choice, HotelsRepository hotels) => MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       onGenerateRoute: (_) => MaterialPageRoute<void>(
-        settings: RouteSettings(arguments: controller),
+        settings: RouteSettings(arguments: choice),
         builder: (_) => HotelDetailScreen(
-          loadReviews: (_) async =>
-              ApiResult<List<ReviewModel>>.success(<ReviewModel>[]),
+          create: (choice) => HotelDetailViewModel(choice, hotels: hotels),
         ),
       ),
     );
@@ -106,8 +81,8 @@ void main() {
       (tester) async {
     _usePhoneViewport(tester);
 
-    final controller = await _controllerFor(_hotel(price: '120'));
-    await tester.pumpWidget(_app(controller));
+    await tester.pumpWidget(_app(
+        (hotel: _hotel(price: '120'), params: stay()), FakeHotelsRepository()));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
@@ -122,8 +97,6 @@ void main() {
     final button = tester.widget<ElevatedButton>(find.byType(ElevatedButton));
     expect(button.onPressed, isNotNull);
     _expectNoFlutterException(tester);
-
-    controller.dispose();
   });
 
   testWidgets('missing selection renders the existing detail error state',

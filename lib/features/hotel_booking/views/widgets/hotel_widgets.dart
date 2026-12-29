@@ -44,7 +44,8 @@ class HotelPhoto extends StatelessWidget {
 
 /// Nightly price in the user's currency (converted from the hotel's), or
 /// "Unavailable" when the provider gave no price.
-String hotelNightlyText(BuildContext context, HotelModel hotel, HotelLabels labels) {
+String hotelNightlyText(
+    BuildContext context, HotelModel hotel, HotelLabels labels) {
   final price = hotel.comparisonNightlyPrice;
   if (price == null || price <= 0) return labels.priceOnRequest;
   return formatPrice(context, price, from: hotel.priceCurrencyCode);
@@ -165,7 +166,6 @@ IconData hotelAmenityIcon(String amenity) {
   return Icons.check_circle_outline_rounded;
 }
 
-
 class HotelRatingLine extends StatelessWidget {
   const HotelRatingLine({super.key, required this.hotel, this.fontSize = 12.5});
 
@@ -178,7 +178,8 @@ class HotelRatingLine extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.star_rounded, size: fontSize + 1, color: AppColors.accentYellow),
+        Icon(Icons.star_rounded,
+            size: fontSize + 1, color: AppColors.accentYellow),
         const SizedBox(width: 3),
         Text(
           hotel.rating.toStringAsFixed(1),
@@ -188,7 +189,8 @@ class HotelRatingLine extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             '(${hotel.reviewCount})',
-            style: TextStyle(fontSize: fontSize - 1, color: Theme.of(context).hintColor),
+            style: TextStyle(
+                fontSize: fontSize - 1, color: Theme.of(context).hintColor),
           ),
         ],
       ],

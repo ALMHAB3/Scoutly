@@ -2,7 +2,7 @@ import 'package:intl/intl.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../models/attraction_model.dart';
-import '../logic/hotel_controller.dart';
+import '../../../models/hotel_search.dart';
 
 /// Texts of the hotel booking screens (English / Arabic). Existing app
 /// strings are reused from [AppLocalizations].

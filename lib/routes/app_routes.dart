@@ -15,9 +15,9 @@ import '../features/flight_booking/presentation/screens/flight_search_screen.dar
 import '../features/flight_booking/logic/flight_controller.dart';
 import '../features/flight_booking/presentation/screens/search_flight_screen.dart';
 import '../features/flight_booking/presentation/screens/flight_trip_details_screen.dart';
-import '../features/hotel_booking/presentation/screens/hotel_search_screen.dart';
-import '../features/hotel_booking/presentation/screens/hotel_results_screen.dart';
-import '../features/hotel_booking/presentation/screens/hotel_detail_screen.dart';
+import '../features/hotel_booking/views/hotel_search_screen.dart';
+import '../features/hotel_booking/views/hotel_results_screen.dart';
+import '../features/hotel_booking/views/hotel_detail_screen.dart';
 import '../features/car_rental/views/car_rental_screen.dart';
 import '../features/car_rental/views/car_detail_screen.dart';
 import '../features/attractions/views/attractions_screen.dart';

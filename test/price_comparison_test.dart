@@ -5,7 +5,6 @@ import 'package:scoutly/core/services/currency_service.dart';
 import 'package:scoutly/core/services/price_comparison.dart';
 import 'package:scoutly/core/utils/money_format.dart';
 import 'package:scoutly/features/flight_booking/logic/flight_controller.dart';
-import 'package:scoutly/features/hotel_booking/logic/hotel_controller.dart';
 import 'package:scoutly/models/exchange_rates.dart';
 import 'package:scoutly/models/flight_model.dart';
 import 'package:scoutly/models/flight_price_breakdown.dart';
@@ -101,8 +100,7 @@ void main() {
     c.dispose();
   });
 
-  test(
-      'flight search breakdown matches partner checkout estimate', () {
+  test('flight search breakdown matches partner checkout estimate', () {
     final partner = FlightPriceBreakdown.forSearch(
       flight: flight('partner-1', 100, 'USD'),
       passengers: 2,
@@ -241,60 +239,6 @@ void main() {
     }
     expect(
         HotelModel.fromJson({'price_per_night': 0}).comparisonNightlyPrice, 0);
-  });
-
-  test('hotel sort/filter use selected currency with exact budget boundaries',
-      () async {
-    final original = [
-      hotel('budget', 49, 'EUR'), // 98 USD
-      hotel('mid-start', 50, 'EUR'), // 100 USD
-      hotel('mid-end', 249.999, 'USD'),
-      hotel('luxury', 125, 'EUR'), // 250 USD
-      hotel('unknown', 1, 'XXX'),
-    ];
-    final c = HotelController(
-        comparison: comparison(), searchHotels: (_) async => original);
-    await c.search(HotelSearchParams(
-        city: 'Tunis',
-        checkIn: now,
-        checkOut: now.add(const Duration(days: 2))));
-    c.setSort(HotelSort.priceHigh);
-    expect(c.results.map((h) => h.id),
-        ['luxury', 'mid-end', 'mid-start', 'budget', 'unknown']);
-    c.setSort(HotelSort.priceLow);
-    expect(c.results.first.id, 'budget');
-    c.setFilter(HotelFilter.budget);
-    expect(c.results.map((h) => h.id), ['budget']);
-    c.setFilter(HotelFilter.midRange);
-    expect(c.results.map((h) => h.id), ['mid-start', 'mid-end']);
-    c.setFilter(HotelFilter.luxury);
-    expect(c.results.map((h) => h.id), ['luxury']);
-    c.comparison.setCurrency('EUR');
-    expect(c.results, isEmpty);
-    c.setFilter(HotelFilter.all);
-    expect(c.results.length, 5);
-    expect(c.unpricedCount, 1);
-    expect(original[0].pricePerNight, 49);
-    expect(original[0].priceCurrencyCode, 'EUR');
-  });
-
-  test('late rates reapply filters without replacing provider offers',
-      () async {
-    final pending = Completer<ExchangeRates>();
-    final c = HotelController(
-      comparison: comparison(load: () => pending.future),
-      searchHotels: (_) async =>
-          [hotel('eur', 20, 'EUR'), hotel('usd', 80, 'USD')],
-    );
-    c.setFilter(HotelFilter.budget);
-    await c.search(HotelSearchParams(
-        city: 'Tunis',
-        checkIn: now,
-        checkOut: now.add(const Duration(days: 1))));
-    expect(c.results.map((h) => h.id).toSet(), {'eur', 'usd'});
-    pending.complete(rates());
-    await Future<void>.delayed(Duration.zero);
-    expect(c.results.map((h) => h.id).toSet(), {'eur', 'usd'});
   });
 
   test('out-of-order searches do not replace current results', () async {

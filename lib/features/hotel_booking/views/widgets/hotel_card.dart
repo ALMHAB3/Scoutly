@@ -1,200 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../../../global_widgets/app_snackbar.dart';
-import '../../../../l10n/app_localizations.dart';
-import '../../../../models/hotel_model.dart';
-import '../../../../routes/app_routes.dart';
-import '../../logic/hotel_controller.dart';
-import '../hotel_labels.dart';
-import '../widgets/hotel_widgets.dart';
 import '../../../../global_widgets/ui/ui.dart';
+import '../../../../models/hotel_model.dart';
+import '../../../../models/hotel_search.dart';
+import '../hotel_labels.dart';
+import 'hotel_widgets.dart';
 
-/// Hotels found for the search: price range chips, sort chips and large
-/// photo cards (same design as the car rental list). Prices follow the
-/// profile currency.
-class HotelResultsScreen extends StatefulWidget {
-  const HotelResultsScreen({super.key});
-
-  @override
-  State<HotelResultsScreen> createState() => _HotelResultsScreenState();
-}
-
-class _HotelResultsScreenState extends State<HotelResultsScreen> {
-  HotelController? _ctrl;
-  String? _lastWarningMessage;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _ctrl ??= ModalRoute.of(context)?.settings.arguments as HotelController?;
-  }
-
-  void _showSearchWarnings(List<String> warnings) {
-    final message = warnings.join(' ').trim();
-    if (message.isEmpty) {
-      _lastWarningMessage = null;
-      return;
-    }
-    if (message == _lastWarningMessage) return;
-    _lastWarningMessage = message;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) AppSnackbar.warning(context, message);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final labels = HotelLabels(l10n);
-    final ctrl = _ctrl;
-    if (ctrl == null) {
-      return const Scaffold(body: Center(child: ScoutlyLoadingIndicator()));
-    }
-    _showSearchWarnings(
-      ctrl.searchWarnings.isNotEmpty
-          ? ctrl.searchWarnings
-          : ctrl.hasSearchError
-              ? [l10n.genericError]
-              : const [],
-    );
-    return Scaffold(
-      backgroundColor: context.uiPageBackground,
-      appBar: AppBar(
-        backgroundColor: context.uiPageBackground,
-        surfaceTintColor: AppColors.transparent,
-        centerTitle: true,
-        title: ListenableBuilder(
-          listenable: ctrl,
-          builder: (_, __) {
-            final params = ctrl.searchParams;
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  labels.resultsTitle(params?.city ?? ''),
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 17,
-                    color: context.uiInk,
-                  ),
-                ),
-                if (params != null)
-                  Text(
-                    '${labels.dayMonth(params.checkIn)} – '
-                    '${labels.dayMonth(params.checkOut)} · '
-                    '${labels.stay(params.nights.clamp(1, 99), params.rooms, params.guests)}',
-                    style: TextStyle(fontSize: 12, color: context.uiMuted),
-                  ),
-              ],
-            );
-          },
-        ),
-      ),
-      body: ListenableBuilder(
-        listenable: ctrl,
-        builder: (context, _) => CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AppChipRow(
-                      children: [
-                        for (final f in HotelFilter.values)
-                          AppChip(
-                            label: labels.filter(f),
-                            selected: ctrl.filter == f,
-                            onTap: () => ctrl.setFilter(f),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    AppChipRow(
-                      children: [
-                        Icon(Icons.sort_rounded,
-                            size: 18, color: context.uiMuted),
-                        const SizedBox(width: 6),
-                        for (final s in HotelSort.values)
-                          AppChip(
-                            label: labels.sort(s),
-                            selected: ctrl.sort == s,
-                            soft: true,
-                            onTap: () => ctrl.setSort(s),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            if (ctrl.isLoading)
-              const SliverPadding(
-                padding: EdgeInsets.only(top: 40),
-                sliver: SliverToBoxAdapter(
-                  child: Center(child: ScoutlyLoadingIndicator()),
-                ),
-              )
-            else if (ctrl.results.isEmpty)
-              SliverToBoxAdapter(
-                child: AppEmptyState(
-                  icon: ctrl.hasSearchError
-                      ? Icons.cloud_off_rounded
-                      : Icons.hotel_rounded,
-                  title: ctrl.hasSearchError
-                      ? labels.searchUnavailable
-                      : labels.noResults,
-                  isError: ctrl.hasSearchError,
-                  actions: [
-                    if (ctrl.searchParams != null)
-                      AppButton.label(
-                        text: labels.tryAgain,
-                        expand: false,
-                        onPressed: () => ctrl.search(ctrl.searchParams!),
-                      ),
-                  ],
-                ),
-              )
-            else
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                sliver: SliverList.builder(
-                  itemCount: ctrl.results.length,
-                  itemBuilder: (context, i) => Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: _HotelCard(
-                      hotel: ctrl.results[i],
-                      rooms: ctrl.searchParams?.rooms ?? 1,
-                      labels: labels,
-                      onTap: () {
-                        ctrl.selectHotel(ctrl.results[i]);
-                        Navigator.pushNamed(context, AppRoutes.hotelDetail,
-                            arguments: ctrl);
-                      },
-                    )
-                        .animate(delay: Duration(milliseconds: 60 * (i % 6)))
-                        .fade()
-                        .slideY(begin: 0.04, end: 0),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _HotelCard extends StatelessWidget {
+/// A hotel of the results: photo, rating, price per night and amenities.
+class HotelCard extends StatelessWidget {
   final HotelModel hotel;
   final int rooms;
   final HotelLabels labels;
   final VoidCallback onTap;
 
-  const _HotelCard({
+  const HotelCard({
+    super.key,
     required this.hotel,
     required this.rooms,
     required this.labels,
@@ -203,7 +24,7 @@ class _HotelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final soldOut = hotel.availabilityKnown && hotel.availableRooms < rooms;
+    final soldOut = isHotelSoldOut(hotel, rooms);
     final partner = hotel.partnerName?.trim() ?? '';
     return Semantics(
       button: true,
