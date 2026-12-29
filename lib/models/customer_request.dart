@@ -23,6 +23,9 @@ abstract class CustomerRequest {
 
   bool get isPending => status == RequestStatus.pending;
 
+  /// Only trips are paid for.
+  bool get isPaid => false;
+
   static String _text(Map<String, dynamic> json, String key) =>
       (json[key] ?? '').toString();
 }
@@ -61,6 +64,14 @@ class TripRequest extends CustomerRequest {
   /// The customer's last passport request: none, pending, approved, rejected.
   final String passportStatus;
 
+  /// The server takes a payment for it now.
+  final bool payable;
+  final DateTime? paidAt;
+
+  /// What the customer was charged, in [paidCurrency].
+  final double paidAmount;
+  final String paidCurrency;
+
   TripRequest.fromJson(super.json)
       : offerTitle = CustomerRequest._text(json, 'offer_title'),
         offerTitleAr = CustomerRequest._text(json, 'offer_title_ar'),
@@ -72,7 +83,14 @@ class TripRequest extends CustomerRequest {
         travelers = (json['travelers'] as num?)?.toInt() ?? 1,
         phone = CustomerRequest._text(json, 'phone'),
         note = CustomerRequest._text(json, 'note'),
-        passportStatus = CustomerRequest._text(json, 'passport_status');
+        passportStatus = CustomerRequest._text(json, 'passport_status'),
+        payable = json['payable'] == true,
+        paidAt = DateTime.tryParse(CustomerRequest._text(json, 'paid_at')),
+        paidAmount = double.tryParse('${json['paid_amount'] ?? ''}') ?? 0,
+        paidCurrency = CustomerRequest._text(json, 'paid_currency').trim();
+
+  @override
+  bool get isPaid => paidAt != null;
 
   double get total => pricePerPerson * travelers;
 

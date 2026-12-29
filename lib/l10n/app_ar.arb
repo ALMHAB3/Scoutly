@@ -1974,7 +1974,7 @@
   "tripRequestNoteLabel": "ملاحظة",
   "tripRequestTotal": "الإجمالي المتوقع",
   "tripRequestSent": "تم إرسال طلبك",
-  "tripRequestSentBody": "يصلك إشعار عند الموافقة أو الرفض. الدفع بعد الموافقة على الطلب، وتتواصل معك الإدارة لإتمامه.",
+  "tripRequestSentBody": "يصلك إشعار عند الموافقة أو الرفض. بعد الموافقة ادفع من «طلبات رحلاتي».",
   "tripRequestAlreadyPending": "لديك طلب لهذه الرحلة قيد المراجعة بالفعل.",
   "tripRequestsMine": "طلبات رحلاتي",
   "tripRequestsEmptyTitle": "لا توجد طلبات بعد",
@@ -2016,5 +2016,9 @@
   "adminOfferShowOnBoardHint": "يظهر إعلان له في الصفحة الرئيسية، والضغط عليه يفتح العرض.",
   "adminOfferOnBoard": "في لوحة الإعلانات",
   "adminOfferAnnouncement": "تعديل إعلانه",
-  "tripRequestPayLater": "الدفع بعد الموافقة على الطلب"
+  "tripRequestPayLater": "الدفع بعد الموافقة على الطلب",
+  "tripRequestPayNow": "ادفع الآن",
+  "tripRequestPaid": "مدفوع",
+  "tripRequestPaidBody": "تم استلام دفعتك.",
+  "tripRequestNotPayable": "لا يمكن دفع هذا الطلب الآن. حدّث القائمة لمعرفة حالته."
 }

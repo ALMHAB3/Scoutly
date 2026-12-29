@@ -9211,7 +9211,7 @@ abstract class AppLocalizations {
   /// No description provided for @tripRequestSentBody.
   ///
   /// In ar, this message translates to:
-  /// **'يصلك إشعار عند الموافقة أو الرفض. الدفع بعد الموافقة على الطلب، وتتواصل معك الإدارة لإتمامه.'**
+  /// **'يصلك إشعار عند الموافقة أو الرفض. بعد الموافقة ادفع من «طلبات رحلاتي».'**
   String get tripRequestSentBody;
 
   /// No description provided for @tripRequestAlreadyPending.
@@ -9381,6 +9381,30 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'الدفع بعد الموافقة على الطلب'**
   String get tripRequestPayLater;
+
+  /// No description provided for @tripRequestPayNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'ادفع الآن'**
+  String get tripRequestPayNow;
+
+  /// No description provided for @tripRequestPaid.
+  ///
+  /// In ar, this message translates to:
+  /// **'مدفوع'**
+  String get tripRequestPaid;
+
+  /// No description provided for @tripRequestPaidBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم استلام دفعتك.'**
+  String get tripRequestPaidBody;
+
+  /// No description provided for @tripRequestNotPayable.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يمكن دفع هذا الطلب الآن. حدّث القائمة لمعرفة حالته.'**
+  String get tripRequestNotPayable;
 }
 
 class _AppLocalizationsDelegate

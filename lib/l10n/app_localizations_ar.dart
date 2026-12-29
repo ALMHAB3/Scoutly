@@ -4960,7 +4960,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get tripRequestSentBody =>
-      'يصلك إشعار عند الموافقة أو الرفض. الدفع بعد الموافقة على الطلب، وتتواصل معك الإدارة لإتمامه.';
+      'يصلك إشعار عند الموافقة أو الرفض. بعد الموافقة ادفع من «طلبات رحلاتي».';
 
   @override
   String get tripRequestAlreadyPending =>
@@ -5054,4 +5054,17 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get tripRequestPayLater => 'الدفع بعد الموافقة على الطلب';
+
+  @override
+  String get tripRequestPayNow => 'ادفع الآن';
+
+  @override
+  String get tripRequestPaid => 'مدفوع';
+
+  @override
+  String get tripRequestPaidBody => 'تم استلام دفعتك.';
+
+  @override
+  String get tripRequestNotPayable =>
+      'لا يمكن دفع هذا الطلب الآن. حدّث القائمة لمعرفة حالته.';
 }

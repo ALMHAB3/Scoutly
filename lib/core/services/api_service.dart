@@ -926,6 +926,7 @@ class ApiService {
     required String description,
     required String referenceId,
     String? paymentMethod,
+    int? tripRequestId,
   }) async {
     if (useMockMode) {
       return _request(() async {
@@ -945,6 +946,7 @@ class ApiService {
           'description': description,
           'reference_id': referenceId,
           if (paymentMethod != null) 'payment_method': paymentMethod,
+          if (tripRequestId != null) 'trip_request_id': tripRequestId,
           'lang': LocaleController.instance.locale.languageCode,
         },
       );
@@ -1311,6 +1313,18 @@ class ApiService {
           'phone': phone,
           'note': note,
         });
+      });
+
+  /// Settles an approved request with a payment, or asks whether an earlier
+  /// one went through: false means that it still has to be paid.
+  Future<ApiResult<bool>> payTripRequest(int id, {int? attemptId}) =>
+      _request(() async {
+        final response = await _dio.post('/trip-requests/$id/pay', data: {
+          if (attemptId != null) 'payment_attempt_id': attemptId,
+        });
+        final paid = (response.data as Map)['paid'] == true;
+        if (paid) KeptPayments.instance.used(attemptId);
+        return paid;
       });
 
   /// Admin only: how many requests wait for a decision.
@@ -3338,6 +3352,7 @@ String? serverErrorText(String message, AppLocalizations l10n) =>
       'PASSPORT_REQUEST_PENDING' => l10n.passportAlreadyPending,
       'PASSPORT_PHOTO_TYPE' => l10n.errorPhotoType,
       'TRIP_REQUEST_PENDING' => l10n.tripRequestAlreadyPending,
+      'TRIP_REQUEST_NOT_PAYABLE' => l10n.tripRequestNotPayable,
       'REVIEW_REASON_REQUIRED' => l10n.requestReasonRequired,
       'REQUEST_ALREADY_REVIEWED' => l10n.requestAlreadyReviewed,
       'OFFER_DISCOUNT_INVALID' => l10n.adminOriginalPriceInvalid,

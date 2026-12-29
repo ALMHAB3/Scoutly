@@ -46,13 +46,15 @@ class PaymentCheckoutScreen extends StatefulWidget {
     String currencyCode = 'USD',
     required String description,
     required String referenceId,
+    int? tripRequestId,
     Widget? methodHeader,
     Widget? methodSummary,
   }) async {
     final kept = KeptPayments.instance..outcomeUnknown = false;
     final key = KeptPayments.keyFor(
       account: ApiService.instance.currentUser?.email,
-      description: description,
+      description:
+          tripRequestId == null ? description : '$description|$tripRequestId',
       amount: amountUsd,
       currency: currencyCode,
     );
@@ -103,6 +105,7 @@ class PaymentCheckoutScreen extends StatefulWidget {
       description: description,
       referenceId: referenceId,
       paymentMethod: chosen?.id,
+      tripRequestId: tripRequestId,
     );
     if (!context.mounted) return null;
     final session = sessionResult.data;

@@ -132,8 +132,145 @@ class PostgresMigrationIntegrationTest {
                 "SELECT price_per_person FROM trip_requests WHERE id = ?", Integer.class, id));
         call(post("/api/admin/trip-requests/" + id + "/approve"), tokenFor("admin"), null, 200);
         assertTrue(call(get("/api/notifications"), token, null, 200).toString()
-                .contains("أسبوع طرابلس». ستتواصل معك الإدارة لإتمام الدفع"));
+                .contains("أسبوع طرابلس». ادفع الآن من «طلبات رحلاتي»"));
         jdbc.update("UPDATE offers SET is_active = FALSE WHERE id = ?", offer);
+    }
+
+    /** A request for two people, 3600 dollars, that the administrator approved. */
+    private long approvedRequest(String offer) throws Exception {
+        long id = call(post("/api/trip-requests"), token, Map.of("offer_id", offer,
+                "travelers", 2, "phone", "0911234567",
+                "start_date", java.time.LocalDate.now().plusDays(9).toString()), 201)
+                .path("id").asLong();
+        call(post("/api/admin/trip-requests/" + id + "/approve"), tokenFor("admin"), null, 200);
+        return id;
+    }
+
+    private JsonNode myRequest(long id) throws Exception {
+        for (JsonNode each : call(get("/api/trip-requests"), token, null, 200).path("requests")) {
+            if (each.path("id").asLong() == id) return each;
+        }
+        throw new AssertionError("Request not listed");
+    }
+
+    private long simulatedPayment(int amount, boolean paid) throws Exception {
+        return postJson("/api/payments/verify/mock_" + UUID.randomUUID(),
+                Map.of("paid", paid, "amount", amount, "currency", "USD"), 201)
+                .path("attempt_id").asLong();
+    }
+
+    @Test
+    void onlyAnApprovedRequestIsPaidOnceAndInFull() throws Exception {
+        apiController.setPaymentMode("simulator");
+        String offer = onePriceOffer();
+        try {
+            long waiting = call(post("/api/trip-requests"), token, Map.of("offer_id", offer,
+                    "travelers", 2, "phone", "0911234567",
+                    "start_date", java.time.LocalDate.now().plusDays(9).toString()), 201)
+                    .path("id").asLong();
+            String pay = "/api/trip-requests/" + waiting + "/pay";
+            assertFalse(myRequest(waiting).path("payable").asBoolean());
+            assertEquals("TRIP_REQUEST_NOT_PAYABLE",
+                    call(post(pay), token, Map.of(), 409).path("message").asText());
+            postJson("/api/payments/checkout",
+                    Map.of("amount", 3600, "trip_request_id", waiting), 409);
+            call(post("/api/admin/trip-requests/" + waiting + "/approve"),
+                    tokenFor("admin"), null, 200);
+
+            assertTrue(myRequest(waiting).path("payable").asBoolean());
+            assertFalse(call(post(pay), token, Map.of(), 200).path("paid").asBoolean());
+            call(post(pay), tokenFor("customer"), Map.of(), 404);
+            postJson("/api/payments/checkout",
+                    Map.of("amount", 36, "trip_request_id", waiting), 402);
+            postJson("/api/payments/checkout",
+                    Map.of("amount", 3600, "trip_request_id", waiting), 200);
+            call(post(pay), token,
+                    Map.of("payment_attempt_id", simulatedPayment(3600, false)), 402);
+            call(post(pay), token,
+                    Map.of("payment_attempt_id", simulatedPayment(1800, true)), 402);
+
+            long payment = simulatedPayment(3600, true);
+            assertTrue(call(post(pay), token, Map.of("payment_attempt_id", payment), 200)
+                    .path("paid").asBoolean());
+            JsonNode paid = myRequest(waiting);
+            assertFalse(paid.path("payable").asBoolean());
+            assertFalse(paid.path("paid_at").asText("").isEmpty());
+            assertEquals(3600, paid.path("paid_amount").asInt());
+            assertEquals("USD", paid.path("paid_currency").asText());
+            JsonNode seen = null;
+            for (JsonNode each : call(get("/api/admin/trip-requests"), tokenFor("admin"),
+                    null, 200).path("requests")) {
+                if (each.path("id").asLong() == waiting) seen = each;
+            }
+            assertEquals(3600, seen.path("paid_amount").asInt());
+            assertTrue(call(get("/api/notifications"), token, null, 200).toString()
+                    .contains("تم استلام دفعتك"));
+
+            // Asking again is answered, but nothing more is charged.
+            assertTrue(call(post(pay), token, Map.of(), 200).path("paid").asBoolean());
+            postJson("/api/payments/checkout",
+                    Map.of("amount", 3600, "trip_request_id", waiting), 409);
+
+            // The payment is spent: neither another request nor a booking can use it.
+            long other = approvedRequest(offer);
+            call(post("/api/trip-requests/" + other + "/pay"), token,
+                    Map.of("payment_attempt_id", payment), 409);
+            postJson("/api/bookings", Map.of("type", "attraction", "title", "Spent payment",
+                    "subtitle", "Tripoli", "date", "2035-11-16T10:00:00Z", "price", 25,
+                    "ref_code", "ZT-SPENT", "payment_attempt_id", payment), 409);
+
+            // Too late to start paying for a trip whose day has passed.
+            jdbc.update("UPDATE trip_requests SET start_date = CURRENT_DATE - 3 WHERE id = ?", other);
+            assertFalse(myRequest(other).path("payable").asBoolean());
+            postJson("/api/payments/checkout",
+                    Map.of("amount", 3600, "trip_request_id", other), 409);
+        } finally {
+            apiController.setPaymentMode("auto");
+            jdbc.update("UPDATE offers SET is_active = FALSE WHERE id = ?", offer);
+        }
+    }
+
+    @Test
+    void withoutThePaymentMigrationTheAdministratorStillArrangesThePayment() throws Exception {
+        String offer = onePriceOffer();
+        jdbc.execute("ALTER TABLE trip_requests RENAME COLUMN paid_at TO paid_at_missing");
+        try {
+            long id = approvedRequest(offer);
+            assertFalse(myRequest(id).path("payable").asBoolean());
+            assertTrue(call(get("/api/notifications"), token, null, 200).toString()
+                    .contains("ستتواصل معك الإدارة لإتمام الدفع"));
+            call(post("/api/trip-requests/" + id + "/pay"), token, Map.of(), 409);
+        } finally {
+            jdbc.execute("ALTER TABLE trip_requests RENAME COLUMN paid_at_missing TO paid_at");
+            jdbc.update("UPDATE offers SET is_active = FALSE WHERE id = ?", offer);
+        }
+    }
+
+    @Test
+    void aMyPayPaymentIsFoundAgainWhenTheAppWasClosed() throws Throwable {
+        String offer = onePriceOffer();
+        try (FakeMyPay fake = new FakeMyPay()) {
+            apiController.setPaymentMode("auto");
+            apiController.setMyPayClient(fake.client());
+            apiController.setPublicApiUrl("https://api.scoutly.test/api");
+            long id = approvedRequest(offer);
+            String pay = "/api/trip-requests/" + id + "/pay";
+            postJson("/api/payments/checkout", Map.of("amount", 3600, "currency", "USD",
+                    "payment_method", "sadad", "trip_request_id", id), 200);
+            assertFalse(call(post(pay), token, Map.of(), 200).path("paid").asBoolean());
+
+            // Paid on MyPay's page, but the app never came back to say so.
+            fake.status = "success";
+            assertTrue(call(post(pay), token, Map.of(), 200).path("paid").asBoolean());
+            JsonNode paid = myRequest(id);
+            assertEquals("LYD", paid.path("paid_currency").asText().trim());
+            assertEquals(new java.math.BigDecimal(fake.lastAmount).intValue(),
+                    paid.path("paid_amount").asInt());
+        } finally {
+            apiController.setMyPayClient(new MyPayClient("", "", ""));
+            apiController.setPublicApiUrl("");
+            jdbc.update("UPDATE offers SET is_active = FALSE WHERE id = ?", offer);
+        }
     }
 
     @Test
