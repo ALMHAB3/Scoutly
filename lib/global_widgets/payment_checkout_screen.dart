@@ -100,12 +100,12 @@ class PaymentCheckoutScreen extends StatefulWidget {
     }
 
     final sessionResult = await ApiService.instance.createPaymentCheckout(
+      tripRequestId: tripRequestId,
       amountUsd: amountUsd,
       currencyCode: currencyCode,
       description: description,
       referenceId: referenceId,
       paymentMethod: chosen?.id,
-      tripRequestId: tripRequestId,
     );
     if (!context.mounted) return null;
     final session = sessionResult.data;

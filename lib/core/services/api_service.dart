@@ -921,12 +921,12 @@ class ApiService {
   // الدفع مباشرة خالص — ده بيحمي أي بيانات حساسة من التسرّب في التطبيق.
 
   Future<ApiResult<PaymentSession>> createPaymentCheckout({
+    int? tripRequestId,
     required double amountUsd,
     String currencyCode = 'USD',
     required String description,
     required String referenceId,
     String? paymentMethod,
-    int? tripRequestId,
   }) async {
     if (useMockMode) {
       return _request(() async {
@@ -941,12 +941,12 @@ class ApiService {
       final res = await _dio.post(
         '/payments/checkout',
         data: {
+          if (tripRequestId != null) 'trip_request_id': tripRequestId,
           'amount': amountUsd,
           'currency': currencyCode.toUpperCase(),
           'description': description,
           'reference_id': referenceId,
           if (paymentMethod != null) 'payment_method': paymentMethod,
-          if (tripRequestId != null) 'trip_request_id': tripRequestId,
           'lang': LocaleController.instance.locale.languageCode,
         },
       );
