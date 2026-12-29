@@ -1,6 +1,11 @@
 package com.scoutly.api;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.scoutly.api.PassportDataEncryptionService.Sealed;
 import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -22,14 +27,15 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
  * Requests an administrator approves or rejects: passports customers add to
  * their account, and trips they ask for. A trip request needs neither a
- * passport nor a payment. SecurityConfig and the tables' policies keep the
- * admin paths to administrators.
+ * passport nor a payment. Passports are stored sealed. SecurityConfig and the
+ * tables' policies keep the admin paths to administrators.
  */
 @RestController
 @RequestMapping("/api")
@@ -37,10 +43,17 @@ public class CustomerRequestController {
     static final String NOT_INSTALLED = "ADMIN_REQUESTS_NOT_INSTALLED";
     private static final ZoneId LIBYA = ZoneId.of("Africa/Tripoli");
     private static final int LISTED = 200;
+    static final String DETAILS = "passport-request";
+    static final String PHOTO = "passport-request-photo";
+    private static final Logger LOG = LoggerFactory.getLogger(CustomerRequestController.class);
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final List<String> PASSPORT_FIELDS = List.of(
+            "full_name", "nationality", "passport_number", "date_of_birth", "passport_expiry");
     private static final String PASSPORT_COLUMNS = """
-            r.id, r.full_name, r.nationality, r.passport_number,
+            r.id, r.user_id, r.key_id, r.sealed_details,
+            r.full_name, r.nationality, r.passport_number,
             r.date_of_birth::text AS date_of_birth, r.passport_expiry::text AS passport_expiry,
-            r.photo IS NOT NULL AS has_photo, r.status, r.review_note,
+            COALESCE(r.sealed_photo, r.photo) IS NOT NULL AS has_photo, r.status, r.review_note,
             r.created_at::text AS created_at
             """;
     private static final String TRIP_COLUMNS = """
@@ -50,19 +63,22 @@ public class CustomerRequestController {
             """;
 
     private final JdbcTemplate jdbc;
+    private final PassportDataEncryptionService encryption;
 
-    public CustomerRequestController(JdbcTemplate jdbc) {
+    public CustomerRequestController(
+            JdbcTemplate jdbc, PassportDataEncryptionService encryption) {
         this.jdbc = jdbc;
+        this.encryption = encryption;
     }
 
     // ── Customer ─────────────────────────────────────────────────────────
 
     @GetMapping("/passport-requests")
     public Map<String, Object> myPassports(HttpServletRequest request) {
-        requireInstalled();
-        return Map.of("requests", jdbc.queryForList(
+        requirePassportsInstalled();
+        return Map.of("requests", readable(jdbc.queryForList(
                 "SELECT " + PASSPORT_COLUMNS + " FROM passport_requests r"
-                        + " WHERE r.user_id = ? ORDER BY r.id DESC LIMIT 20", userId(request)));
+                        + " WHERE r.user_id = ? ORDER BY r.id DESC LIMIT 20", userId(request))));
     }
 
     /** Only impossible values are refused here; the administrator judges the rest. */
@@ -73,7 +89,8 @@ public class CustomerRequestController {
             @RequestParam Map<String, String> form,
             @RequestParam(value = "photo", required = false) MultipartFile photo,
             HttpServletRequest request) throws IOException {
-        requireInstalled();
+        requirePassportsInstalled();
+        long owner = userId(request);
         String name = required(form, "full_name", 255);
         String nationality = required(form, "nationality", 100);
         String number = required(form, "passport_number", 30);
@@ -85,13 +102,17 @@ public class CustomerRequestController {
         byte[] content = photo == null || photo.isEmpty() ? null : photo.getBytes();
         String type = content == null ? null : ProfilePhotoStorage.imageType(content);
         if (content != null && type == null) throw invalid("PASSPORT_PHOTO_TYPE");
+        Sealed details = encryption.seal(owner, DETAILS, JSON.writeValueAsBytes(Map.of(
+                "full_name", name, "nationality", nationality, "passport_number", number,
+                "date_of_birth", born.toString(), "passport_expiry", expiry.toString())));
         return created(jdbc.queryForList("""
-                INSERT INTO passport_requests (user_id, full_name, nationality,
-                    passport_number, date_of_birth, passport_expiry, photo_type, photo)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO passport_requests (user_id, key_id, sealed_details,
+                    photo_type, sealed_photo)
+                VALUES (?, ?, ?, ?, ?)
                 ON CONFLICT DO NOTHING RETURNING id
-                """, Long.class, userId(request), name, nationality, number, born, expiry,
-                type, content), "PASSPORT_REQUEST_PENDING");
+                """, Long.class, owner, details.keyId(), details.data(), type,
+                content == null ? null : encryption.seal(owner, PHOTO, content).data()),
+                "PASSPORT_REQUEST_PENDING");
     }
 
     @GetMapping("/trip-requests")
@@ -153,27 +174,31 @@ public class CustomerRequestController {
     }
 
     @GetMapping("/admin/passport-requests")
-    public Map<String, Object> passports() {
-        requireInstalled();
-        return Map.of("requests", jdbc.queryForList("SELECT " + PASSPORT_COLUMNS + """
+    public Map<String, Object> passports(HttpServletRequest request) {
+        requirePassportsInstalled();
+        LOG.info("Passport access: admin {} listed the passport requests", userId(request));
+        return Map.of("requests", readable(jdbc.queryForList("SELECT " + PASSPORT_COLUMNS + """
                     , u.name AS customer_name, u.email AS customer_email
                 FROM passport_requests r JOIN users u ON u.id = r.user_id
                 ORDER BY (r.status = 'pending') DESC, r.id DESC LIMIT
-                """ + " " + LISTED));
+                """ + " " + LISTED)));
     }
 
     @GetMapping("/admin/passport-requests/{id}/photo")
-    public ResponseEntity<byte[]> passportPhoto(@PathVariable long id) {
-        requireInstalled();
+    public ResponseEntity<byte[]> passportPhoto(
+            @PathVariable long id, HttpServletRequest request) {
+        requirePassportsInstalled();
         List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT photo_type, photo FROM passport_requests"
-                        + " WHERE id = ? AND photo IS NOT NULL", id);
+                "SELECT user_id, key_id, photo_type, photo, sealed_photo FROM passport_requests"
+                        + " WHERE id = ? AND COALESCE(sealed_photo, photo) IS NOT NULL", id);
         if (rows.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Photo not found");
         }
+        byte[] photo = photo(encryption, rows.getFirst());
+        LOG.info("Passport access: admin {} opened the photo of request {}", userId(request), id);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .contentType(MediaType.parseMediaType((String) rows.getFirst().get("photo_type")))
-                .body((byte[]) rows.getFirst().get("photo"));
+                .body(photo);
     }
 
     @GetMapping("/admin/trip-requests")
@@ -243,12 +268,69 @@ public class CustomerRequestController {
 
     // ── Helpers ──────────────────────────────────────────────────────────
 
+    /** One passport that cannot be opened must not hide the others. */
+    private List<Map<String, Object>> readable(List<Map<String, Object>> rows) {
+        return rows.stream().map(row -> {
+            Map<String, Object> shown = new LinkedHashMap<>(row);
+            try {
+                shown.putAll(passport(encryption, row));
+            } catch (ResponseStatusException exception) {
+                if (exception.getStatusCode() == HttpStatus.SERVICE_UNAVAILABLE) throw exception;
+                LOG.error("Passport request {} cannot be opened with the configured keys",
+                        row.get("id"));
+                PASSPORT_FIELDS.forEach(field -> shown.put(field, ""));
+                shown.put("unreadable", true);
+            }
+            shown.keySet().removeAll(List.of("user_id", "key_id", "sealed_details"));
+            return shown;
+        }).toList();
+    }
+
+    /** The passport in a row, sealed or stored before passports were sealed. */
+    static Map<String, String> passport(
+            PassportDataEncryptionService encryption, Map<String, Object> row) {
+        if (row.get("sealed_details") instanceof byte[] sealed) {
+            try {
+                return JSON.readValue(encryption.open(((Number) row.get("user_id")).longValue(),
+                        DETAILS, new Sealed((String) row.get("key_id"), sealed)),
+                        new TypeReference<>() { });
+            } catch (IOException exception) {
+                throw new IllegalStateException("Sealed passport is not valid JSON");
+            }
+        }
+        Map<String, String> passport = new LinkedHashMap<>();
+        PASSPORT_FIELDS.forEach(field -> passport.put(field, (String) row.get(field)));
+        return passport;
+    }
+
+    static byte[] photo(PassportDataEncryptionService encryption, Map<String, Object> row) {
+        return row.get("sealed_photo") instanceof byte[] sealed
+                ? encryption.open(((Number) row.get("user_id")).longValue(), PHOTO,
+                        new Sealed((String) row.get("key_id"), sealed))
+                : (byte[]) row.get("photo");
+    }
+
+    static boolean sealedPassportsInstalled(JdbcTemplate jdbc) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM pg_attribute
+                    WHERE attrelid = to_regclass('public.passport_requests')
+                      AND attname = 'sealed_details' AND NOT attisdropped)
+                """, Boolean.class));
+    }
+
+    private void requirePassportsInstalled() {
+        if (!sealedPassportsInstalled(jdbc)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, NOT_INSTALLED);
+        }
+    }
+
     /** Decides a waiting request once; returns whose it is. */
     private long decide(String table, long id, String status, String note,
                         HttpServletRequest request) {
-        requireInstalled();
+        boolean passport = "passport_requests".equals(table);
+        if (passport) requirePassportsInstalled(); else requireInstalled();
         // A passport picture is not kept once it was looked at.
-        String clear = "passport_requests".equals(table) ? ", photo = NULL, photo_type = NULL" : "";
+        String clear = passport ? ", photo = NULL, sealed_photo = NULL, photo_type = NULL" : "";
         List<Long> owner = jdbc.queryForList("UPDATE " + table
                 + " SET status = ?, review_note = ?, reviewed_by = ?, reviewed_at = NOW()" + clear
                 + " WHERE id = ? AND status = 'pending' RETURNING user_id",

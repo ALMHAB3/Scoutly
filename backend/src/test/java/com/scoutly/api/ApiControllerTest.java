@@ -1440,6 +1440,16 @@ class ApiControllerTest {
         assertEquals(Map.of("message", "BOOKING_SCHEDULE_CONFLICT"), response.getBody());
     }
 
+    /** Seats are held before the customer pays, so the booking cannot fail after it. */
+    @Test
+    void seatsAreNotHeldWhenPassportsCannotBeSealed() {
+        controller.setPassportDataEncryption(new PassportDataEncryptionService("", ""));
+        ResponseStatusException failure = assertThrows(ResponseStatusException.class,
+                () -> controller.reserveFlightSeatSelection(
+                        5, Map.of("seats", List.of("1A")), authenticatedRequest()));
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, failure.getStatusCode());
+    }
+
     @Test
     void seatMapRequiresAnAuthenticatedUser() {
         MockHttpServletRequest request = new MockHttpServletRequest();
