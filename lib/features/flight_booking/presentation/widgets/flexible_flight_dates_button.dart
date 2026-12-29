@@ -384,6 +384,7 @@ class _DurationChoice extends StatelessWidget {
           color: selected ? AppColors.primary : context.uiBorder,
         ),
         labelStyle: TextStyle(
+          fontFamily: Theme.of(context).textTheme.labelLarge?.fontFamily,
           color: selected ? context.uiPrimary : null,
           fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
         ),

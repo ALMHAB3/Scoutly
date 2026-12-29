@@ -55,6 +55,22 @@ void main() {
     expect(find.byType(BottomNavigationBar), findsNothing);
   });
 
+  testWidgets('a traveler in Tripoli does not start with Tripoli to Tripoli',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: HomeScreen(locationService: _TripoliLocationService()),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('MJI'), findsOneWidget);
+    expect(find.text('BEN'), findsOneWidget);
+    expect(find.text('MRA'), findsNothing);
+  });
+
   testWidgets('opening home without location access shows no error message',
       (tester) async {
     await tester.pumpWidget(
@@ -172,4 +188,22 @@ class _UnavailableLocationService extends CurrentLocationService {
   Future<Position> getPosition() async {
     throw const CurrentLocationException(CurrentLocationError.permissionDenied);
   }
+}
+
+class _TripoliLocationService extends CurrentLocationService {
+  const _TripoliLocationService();
+
+  @override
+  Future<Position> getPosition() async => Position(
+        latitude: 32.8872,
+        longitude: 13.1913,
+        timestamp: DateTime(2026),
+        accuracy: 1,
+        altitude: 0,
+        altitudeAccuracy: 0,
+        heading: 0,
+        headingAccuracy: 0,
+        speed: 0,
+        speedAccuracy: 0,
+      );
 }

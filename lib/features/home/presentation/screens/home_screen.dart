@@ -56,6 +56,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _isSearchingFlights = false;
   bool _isLoadingCurrentLocation = false;
   bool _originEdited = false;
+  bool _destinationEdited = false;
   List<AirportOption> _airports = AirportOption.supported;
   List<TravelPackage> _offers = [];
   List<AttractionModel> _monuments = [];
@@ -95,9 +96,15 @@ class _HomeScreenState extends State<HomeScreen> {
         position.longitude,
       );
       if (!mounted || airport == null || _originEdited) return;
+      // A destination the traveler picked is theirs; only the default moves.
+      if (airport.code == _toCode && _destinationEdited) return;
       setState(() {
         _fromCode = airport.code;
         _fromName = airport.city;
+        if (_toCode == _fromCode) {
+          _toCode = 'BEN';
+          _toName = 'Benghazi';
+        }
       });
     } on CurrentLocationException catch (error) {
       debugPrint('Home origin left as default: ${error.reason}');
@@ -293,6 +300,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _fromCode = selected.code;
         _fromName = selected.city;
       } else {
+        _destinationEdited = true;
         _toCode = selected.code;
         _toName = selected.city;
       }
