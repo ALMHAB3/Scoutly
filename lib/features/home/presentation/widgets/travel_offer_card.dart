@@ -72,7 +72,7 @@ class TravelOfferCard extends StatelessWidget {
                       end: 12,
                       child: DiscountBadge(offer: package),
                     ),
-                  if (package.isEstimated || package.isFeatured)
+                  if (package.isFeatured)
                     PositionedDirectional(
                       top: 12,
                       start: 12,
@@ -87,13 +87,9 @@ class TravelOfferCard extends StatelessWidget {
                             vertical: 7,
                           ),
                           child: Text(
-                            package.isEstimated
-                                ? l10n.offerEstimatedShort
-                                : l10n.homeFeaturedOffer,
+                            l10n.homeFeaturedOffer,
                             style: TextStyle(
-                              color: package.isEstimated
-                                  ? context.uiWarning
-                                  : context.uiPrimary,
+                              color: context.uiPrimary,
                               fontWeight: FontWeight.w700,
                               fontSize: 12,
                             ),
@@ -156,15 +152,15 @@ class TravelOfferCard extends StatelessWidget {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    if (package.isEstimated)
+                    if (!package.hasPriceBreakdown)
                       Row(
                         children: [
-                          Icon(Icons.route_rounded,
+                          Icon(Icons.nights_stay_rounded,
                               size: 16, color: context.uiPrimary),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              l10n.offerPlanningSummary,
+                              l10n.hotelNightsSummary(package.durationNights),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -225,9 +221,7 @@ class TravelOfferCard extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            package.isEstimated
-                                ? l10n.offerEstimatedTotalShort
-                                : l10n.homeStartingFrom,
+                            l10n.homeStartingFrom,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(

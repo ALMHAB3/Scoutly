@@ -13,6 +13,7 @@ import 'package:scoutly/features/trips/presentation/screens/package_detail_scree
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/customer_request.dart';
 import 'package:scoutly/models/travel_package_model.dart';
+import 'package:scoutly/models/user_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -27,6 +28,9 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({'auth_token': 'a'});
     SharedPreferences.setMockInitialValues({});
     server = _Server();
+    ApiService.instance.currentUser =
+        const UserModel(id: 1, name: 'سالم', email: 'a@example.com', phone: '');
+    addTearDown(() => ApiService.instance.currentUser = null);
     ApiService.instance.httpClientAdapterForTesting = server;
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('ar'),
@@ -43,30 +47,37 @@ void main() {
   }
 
   for (final planned in [false, true]) {
-    testWidgets(
-        'an estimated program has one request button${planned ? ' beside its day plan' : ''}',
-        (tester) async {
-      await open(
-        tester,
-        PackageDetailScreen(
-          package: TravelPackage.fromJson({
-            'id': 'tripoli-week',
-            'title': 'Tripoli week',
-            'badge': 'Estimated · تقديري',
-            'price_per_person': 500,
-            if (planned)
-              'itinerary': [
-                {'day': 1, 'title': 'Old city'}
-              ],
-          }),
-        ),
-      );
-      expect(find.text(ar.requestOfferBooking), findsOneWidget);
-      expect(find.byKey(const ValueKey('offer-request')), findsNothing);
-      expect(find.byKey(const ValueKey('offer-book')), findsNothing);
-      expect(find.text(ar.bookThisOffer), findsNothing);
-      await close(tester);
-    });
+    for (final flight in [false, true]) {
+      testWidgets(
+          'an offer ${flight ? 'with' : 'without'} a flight goes to the admin'
+          '${planned ? ' beside its day plan' : ''}', (tester) async {
+        await open(
+          tester,
+          PackageDetailScreen(
+            package: TravelPackage.fromJson({
+              'id': 'tripoli-week',
+              'title': 'Tripoli week',
+              'badge': 'Estimated · تقديري',
+              'price_per_person': 500,
+              if (flight) 'flight_listing_id': 5,
+              if (flight)
+                'flight': {'id': 'partner-5', 'price': 500, 'active': true},
+              if (planned)
+                'itinerary': [
+                  {'day': 1, 'time': '09:00', 'name': 'Old city'}
+                ],
+            }),
+          ),
+        );
+        expect(find.byKey(const ValueKey('offer-request')), findsOneWidget);
+        expect(find.byKey(const ValueKey('offer-book')), findsNothing);
+        expect(find.textContaining('تقدير'), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('offer-request')));
+        await _wait(tester);
+        expect(find.text(ar.tripRequestNoPassport), findsOneWidget);
+        await close(tester);
+      });
+    }
   }
 
   testWidgets('a trip without a flight is requested without a passport',
@@ -84,11 +95,11 @@ void main() {
         }),
       ),
     );
-    expect(find.text(ar.bookThisOffer), findsNothing);
     expect(find.text(ar.offerDiscount(20)), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('offer-request')));
     await _wait(tester);
-    expect(find.text(ar.tripRequestNoPassport), findsOneWidget);
+    expect(find.text(ar.tripRequestPayLater), findsOneWidget);
+    expect(find.text('\$200.00'), findsOneWidget);
 
     final send = find.byKey(const ValueKey('trip-request-send'));
     await tester.tap(send);
@@ -104,6 +115,7 @@ void main() {
         find.byKey(const ValueKey('trip-request-phone')), '0911234567');
     await tester.tap(find.byIcon(Icons.add_rounded));
     await tester.pump();
+    expect(find.text('\$400.00'), findsOneWidget, reason: 'for two people');
     await tester.tap(send);
     await _wait(tester);
     expect(find.text(ar.tripRequestSent), findsOneWidget);

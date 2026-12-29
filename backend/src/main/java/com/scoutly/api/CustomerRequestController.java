@@ -146,13 +146,15 @@ public class CustomerRequestController {
                 Integer.class, offer) == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Offer not found");
         }
-        // The price customers see: the linked flight's current price and the hotel nights.
+        // The price customers see: the linked flight's current price and the hotel nights,
+        // or the offer's one price when it is not split.
         return created(jdbc.queryForList("""
                 INSERT INTO trip_requests (user_id, offer_id, offer_title, offer_title_ar,
                     price_per_person, duration_nights, start_date, travelers, phone, note)
                 SELECT ?, o.id, o.title, COALESCE(to_jsonb(o)->>'title_ar', ''),
-                       COALESCE(f.price, o.flight_price_per_person)
-                           + o.hotel_price_per_night * o.duration_nights,
+                       COALESCE(NULLIF(COALESCE(f.price, o.flight_price_per_person)
+                           + o.hotel_price_per_night * o.duration_nights, 0),
+                           o.price_per_person),
                        o.duration_nights, ?, ?, ?, ?
                 FROM offers o LEFT JOIN partner_listings f
                     ON f.id = (to_jsonb(o)->>'flight_listing_id')::bigint
@@ -244,8 +246,10 @@ public class CustomerRequestController {
         long customer = decide("trip_requests", id, "approved", null, request);
         notify(customer, "trip-request-" + id, "booking",
                 "Trip request approved", "تمت الموافقة على رحلتك",
-                "Your request for \"" + title(id, false) + "\" was approved.",
-                "تمت الموافقة على طلبك لرحلة «" + title(id, true) + "».");
+                "Your request for \"" + title(id, false) + "\" was approved."
+                        + " The administrator will contact you to complete the payment.",
+                "تمت الموافقة على طلبك لرحلة «" + title(id, true) + "»."
+                        + " ستتواصل معك الإدارة لإتمام الدفع.");
         return Map.of("status", "approved");
     }
 

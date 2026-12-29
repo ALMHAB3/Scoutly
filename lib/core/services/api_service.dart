@@ -46,7 +46,6 @@ import '../../models/legacy_attraction_review_model.dart';
 import '../../models/customer_request.dart';
 import '../../models/visa_application.dart';
 import '../../models/travel_package_proposal.dart';
-import '../../models/offer_booking_request.dart';
 import '../../models/passport_profile.dart';
 
 /// طبقة الشبكة المركزية — كل التواصل مع Spring Boot API يمر من هنا.
@@ -1567,55 +1566,6 @@ class ApiService {
           .toList();
     });
   }
-
-  Future<ApiResult<OfferBookingRequest>> createOfferBookingRequest({
-    required String offerId,
-    required DateTime preferredTravelDate,
-    required int travelers,
-    String customerNote = '',
-  }) =>
-      _request(() async {
-        final response = await _dio.post('/offer-booking-requests', data: {
-          'offer_id': offerId,
-          'preferred_travel_date':
-              '${preferredTravelDate.year.toString().padLeft(4, '0')}-'
-                  '${preferredTravelDate.month.toString().padLeft(2, '0')}-'
-                  '${preferredTravelDate.day.toString().padLeft(2, '0')}',
-          'travelers': travelers,
-          'customer_note': customerNote.trim(),
-        });
-        return OfferBookingRequest.fromJson(
-            Map<String, dynamic>.from(response.data['request'] as Map));
-      });
-
-  Future<ApiResult<List<OfferBookingRequest>>> getMyOfferBookingRequests() =>
-      _request(() async => (await _dio.get('/offer-booking-requests'))
-          .data['requests']
-          .map<OfferBookingRequest>((item) => OfferBookingRequest.fromJson(
-              Map<String, dynamic>.from(item as Map)))
-          .toList());
-
-  Future<ApiResult<List<OfferBookingRequest>>> getAdminOfferBookingRequests() =>
-      _request(() async => (await _dio.get('/admin/offer-booking-requests'))
-          .data['requests']
-          .map<OfferBookingRequest>((item) => OfferBookingRequest.fromJson(
-              Map<String, dynamic>.from(item as Map)))
-          .toList());
-
-  Future<ApiResult<void>> reviewOfferBookingRequest({
-    required int requestId,
-    required String status,
-    double? confirmedPriceUsd,
-    String adminNote = '',
-  }) =>
-      _request(() async {
-        await _dio.put('/admin/offer-booking-requests/$requestId', data: {
-          'status': status,
-          if (confirmedPriceUsd != null)
-            'confirmed_price_usd': confirmedPriceUsd,
-          'admin_note': adminNote.trim(),
-        });
-      });
 
   Future<ApiResult<List<AdminPartner>>> getAdminPartners() {
     return _request(() async {

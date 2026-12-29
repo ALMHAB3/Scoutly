@@ -88,14 +88,16 @@ class _AnnouncementBoardState extends State<AnnouncementBoard> {
   }
 
   Future<void> _open(Announcement announcement) async {
+    // The offer's own page says everything its announcement could.
+    if (announcement.target == AnnouncementTarget.offer) {
+      widget.onOpenTarget(announcement);
+      return;
+    }
     final follow = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => _AnnouncementSheet(
-        announcement: announcement,
-        offer: _offerOf(announcement),
-      ),
+      builder: (_) => _AnnouncementSheet(announcement: announcement),
     );
     if (follow != true || !mounted) return;
     if (announcement.target == AnnouncementTarget.url) {
@@ -271,10 +273,9 @@ class _AnnouncementCard extends StatelessWidget {
 
 /// The whole announcement; pops true when the user follows its button.
 class _AnnouncementSheet extends StatelessWidget {
-  const _AnnouncementSheet({required this.announcement, this.offer});
+  const _AnnouncementSheet({required this.announcement});
 
   final Announcement announcement;
-  final TravelPackage? offer;
 
   @override
   Widget build(BuildContext context) {
@@ -318,18 +319,6 @@ class _AnnouncementSheet extends StatelessWidget {
                   height: 1.6,
                   color: context.uiMuted,
                 ),
-              ),
-            ],
-            if (offer case final offer?) ...[
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  if (offer.discountPercent > 0) ...[
-                    DiscountBadge(offer: offer),
-                    const SizedBox(width: 12),
-                  ],
-                  Expanded(child: OfferPrice(offer: offer)),
-                ],
               ),
             ],
             if (hasTarget) ...[

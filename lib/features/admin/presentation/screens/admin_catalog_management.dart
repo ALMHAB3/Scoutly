@@ -144,18 +144,40 @@ class AdminCatalogManagementState extends State<AdminCatalogManagement> {
       return '${short.string}…';
     }
 
-    await showAnnouncementEditor(
+    // An offer has one announcement: a second tap edits it.
+    Announcement? existing;
+    if (offer.announced ?? false) {
+      final result = await ApiService.instance.getAdminAnnouncements();
+      if (!mounted) return;
+      if (result.isFailure) {
+        AppSnackbar.error(context,
+            result.errorMessage ?? AppLocalizations.of(context).genericError);
+        return;
+      }
+      final ofOffer = result.data!.where((item) =>
+          item.target == AnnouncementTarget.offer && item.offerId == offer.id);
+      existing = ofOffer
+              .where(
+                  (item) => const {'live', 'scheduled'}.contains(item.status))
+              .firstOrNull ??
+          ofOffer.firstOrNull;
+    }
+    if (!mounted) return;
+    final saved = await showAnnouncementEditor(
       context,
-      item: Announcement(
-        title: cut(offer.title, 120),
-        titleAr: cut(offer.titleAr, 120),
-        body: cut(offer.description, 1000),
-        bodyAr: cut(offer.descriptionAr, 1000),
-        imageUrl: offer.imageUrl.startsWith('https://') ? offer.imageUrl : '',
-        target: AnnouncementTarget.offer,
-        offerId: offer.id,
-      ),
+      item: existing ??
+          Announcement(
+            title: cut(offer.title, 120),
+            titleAr: cut(offer.titleAr, 120),
+            body: cut(offer.description, 1000),
+            bodyAr: cut(offer.descriptionAr, 1000),
+            imageUrl:
+                offer.imageUrl.startsWith('https://') ? offer.imageUrl : '',
+            target: AnnouncementTarget.offer,
+            offerId: offer.id,
+          ),
     );
+    if (saved && mounted) await _load();
   }
 
   Future<void> _delete(String id) async {
@@ -350,6 +372,9 @@ class _OfferCard extends StatelessWidget {
       reviewCount: offer.reviewCount,
       price: offer.totalPricePerPerson,
       onAnnounce: onAnnounce,
+      announceLabel: offer.announced ?? false
+          ? l10n.adminOfferAnnouncement
+          : l10n.adminOfferAnnounce,
       onEdit: onEdit,
       onDelete: onDelete,
       children: [
@@ -366,6 +391,9 @@ class _OfferCard extends StatelessWidget {
                   ? l10n.offerWithoutFlight
                   : l10n.adminOfferFlightMissing,
               color: AppColors.accentOrange),
+        if (offer.announced ?? false)
+          _CatalogBadge(
+              label: l10n.adminOfferOnBoard, color: AppColors.accentTeal),
         if (offer.discountPercent > 0)
           _CatalogBadge(
               label: l10n.offerDiscount(offer.discountPercent),
@@ -402,6 +430,7 @@ class _CatalogCard extends StatelessWidget {
   final double? price;
   final List<Widget> children;
   final VoidCallback? onAnnounce;
+  final String announceLabel;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
@@ -415,6 +444,7 @@ class _CatalogCard extends StatelessWidget {
     required this.price,
     required this.children,
     this.onAnnounce,
+    this.announceLabel = '',
     required this.onEdit,
     required this.onDelete,
   });
@@ -502,7 +532,7 @@ class _CatalogCard extends StatelessWidget {
                   AppButton.icon(
                     onPressed: onAnnounce,
                     icon: const Icon(Icons.campaign_outlined),
-                    label: Text(l10n.adminOfferAnnounce),
+                    label: Text(announceLabel),
                     variant: AppButtonVariant.text,
                   ),
                 AppButton.icon(
@@ -614,6 +644,7 @@ class _CatalogEditorState extends State<_CatalogEditor> {
   late final List<String> _tags;
   late final List<String> _tagsAr;
   late bool _featured;
+  late bool _announced;
   late List<OfferStop> _stops;
   FlightModel? _selectedFlight;
 
@@ -649,7 +680,13 @@ class _CatalogEditorState extends State<_CatalogEditor> {
             'image_url': TextEditingController(text: offer?.imageUrl ?? ''),
             'badge': TextEditingController(text: offer?.badge ?? ''),
             'hotel_price_per_night': TextEditingController(
-                text: offer == null ? '' : '${offer.hotelPricePerNight}'),
+                text: offer == null
+                    ? ''
+                    : offer.hasPriceBreakdown || offer.durationNights < 1
+                        ? '${offer.hotelPricePerNight}'
+                        // One price for everything, spread over the nights.
+                        : (offer.pricePerPerson / offer.durationNights)
+                            .toStringAsFixed(2)),
             'original_price': TextEditingController(
                 text: offer?.originalPricePerPerson?.toString() ?? ''),
             'duration_nights':
@@ -683,6 +720,7 @@ class _CatalogEditorState extends State<_CatalogEditor> {
         _isOffer ? offer?.highlights ?? [] : monument?.tags ?? []);
     _tagsAr = List<String>.of(_isOffer ? offer?.highlightsAr ?? [] : const []);
     _featured = offer?.isFeatured ?? false;
+    _announced = widget.offer?.announced ?? false;
     _stops = List<OfferStop>.of(offer?.itinerary ?? const []);
   }
 
@@ -904,6 +942,7 @@ class _CatalogEditorState extends State<_CatalogEditor> {
           category: category,
           flightListingId: _selectedFlight?.partnerListingId,
           flight: _selectedFlight,
+          announced: _announced,
           // Stops after the last day (nights shortened) move to the last day.
           itinerary: OfferStop.sorted(_stops.map((stop) =>
               stop.day > _int('duration_nights', 7) + 1
@@ -1030,6 +1069,15 @@ class _CatalogEditorState extends State<_CatalogEditor> {
                         title: Text(l10n.adminFeaturedBadge),
                         value: _featured,
                         onChanged: (value) => setState(() => _featured = value),
+                      ),
+                      SwitchListTile(
+                        key: const ValueKey('offer-on-board'),
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(l10n.adminOfferShowOnBoard),
+                        subtitle: Text(l10n.adminOfferShowOnBoardHint),
+                        value: _announced,
+                        onChanged: (value) =>
+                            setState(() => _announced = value),
                       ),
                       if (_selectedFlight != null ||
                           _fields['hotel_price_per_night']!.text.isNotEmpty)
