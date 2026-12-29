@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/features/aircraft/aircraft_catalog.dart';
-import 'package:scoutly/features/flight_booking/presentation/screens/flight_seat_map_view.dart';
+import 'package:scoutly/features/flight_booking/views/widgets/flight_seat_map_view.dart';
 import 'package:scoutly/models/flight_seat_map.dart';
 
 void main() {

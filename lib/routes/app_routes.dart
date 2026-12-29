@@ -11,10 +11,10 @@ import '../features/trips/views/search_flights_screen.dart';
 import '../features/trips/views/search_hotels_screen.dart';
 import '../features/trips/views/package_detail_screen.dart';
 import '../features/trips/views/plan_trip_screen.dart';
-import '../features/flight_booking/presentation/screens/flight_search_screen.dart';
-import '../features/flight_booking/logic/flight_controller.dart';
-import '../features/flight_booking/presentation/screens/search_flight_screen.dart';
-import '../features/flight_booking/presentation/screens/flight_trip_details_screen.dart';
+import '../features/flight_booking/views/flight_search_screen.dart';
+import '../models/flight_search.dart';
+import '../features/flight_booking/views/flight_results_screen.dart';
+import '../features/flight_booking/views/flight_details_screen.dart';
 import '../features/hotel_booking/views/hotel_search_screen.dart';
 import '../features/hotel_booking/views/hotel_results_screen.dart';
 import '../features/hotel_booking/views/hotel_detail_screen.dart';
@@ -126,33 +126,25 @@ abstract class AppRoutes {
       case flightSearch:
         final args = settings.arguments;
         if (args is FlightSearchRouteArgs) {
-          return _slide(
-            FlightSearchScreen(
-              initialOriginCode: args.originCode,
-              initialOriginCity: args.originCity,
-              initialDestinationCode: args.destinationCode,
-              initialDestinationCity: args.destinationCity,
-              initialDepartureDate: args.departureDate,
-              initialReturnDate: args.returnDate,
-              initialPassengers: args.passengers,
-              initialSeatClass: args.seatClass,
-              initialRoundTrip: args.roundTrip,
-            ),
-            settings,
-          );
+          return _slide(FlightSearchScreen(start: args), settings);
         }
         return _slide(const FlightSearchScreen(), settings);
       case flightResults:
         final args = settings.arguments;
-        if (args is FlightSearchParams) {
-          return _slide(SearchFlightScreen(initialSearch: args), settings);
-        }
-        if (args is FlightController) {
-          return _slide(SearchFlightScreen(controller: args), settings);
-        }
-        return _slide(const SearchFlightScreen(), settings);
+        return _slide(
+          args is FlightSearchParams
+              ? FlightResultsScreen(search: args)
+              : const FlightSearchMissing(),
+          settings,
+        );
       case flightBooking:
-        return _slide(const FlightTripDetailsScreen(), settings);
+        final args = settings.arguments;
+        return _slide(
+          args is FlightChoice
+              ? FlightDetailsScreen(choice: args)
+              : const FlightMissing(),
+          settings,
+        );
       case hotelSearch:
         return _slide(
           HotelSearchScreen(

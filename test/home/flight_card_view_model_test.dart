@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scoutly/features/flight_booking/logic/flexible_flight_selection.dart';
-import 'package:scoutly/features/flight_booking/logic/flight_controller.dart';
+import 'package:scoutly/models/flexible_flight_selection.dart';
+import 'package:scoutly/models/flight_search.dart';
 import 'package:scoutly/features/home/view_models/flight_card_view_model.dart';
 
 import 'fakes.dart';

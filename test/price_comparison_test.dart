@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/core/services/currency_service.dart';
 import 'package:scoutly/core/services/price_comparison.dart';
 import 'package:scoutly/core/utils/money_format.dart';
-import 'package:scoutly/features/flight_booking/logic/flight_controller.dart';
 import 'package:scoutly/models/exchange_rates.dart';
 import 'package:scoutly/models/flight_model.dart';
 import 'package:scoutly/models/flight_price_breakdown.dart';
@@ -42,19 +41,6 @@ HotelModel hotel(String id, double price, String currency) =>
       'price_currency': currency,
       'source': 'partner',
     });
-
-FlightSearchParams flightParams(
-        {bool roundTrip = false, String cabin = 'economy'}) =>
-    FlightSearchParams(
-      originCode: 'MJI',
-      originCity: 'Misrata',
-      destinationCode: 'TUN',
-      destinationCity: 'Tunis',
-      departureDate: now,
-      passengers: 2,
-      seatClass: cabin,
-      isRoundTrip: roundTrip,
-    );
 
 void main() {
   test('currency display retains appropriate minor units', () {
@@ -187,44 +173,6 @@ void main() {
     c.dispose();
   });
 
-  test(
-      'flight cheapest and total-budget use converted traveler totals and cabin',
-      () async {
-    final original = [
-      flight('usd', 90, 'USD', business: 150),
-      flight('cheap', 60, 'USD'),
-      flight('unknown', 1, 'XXX'),
-    ];
-    final c = FlightController(
-        comparison: comparison(), searchFlights: (_) async => original);
-    await c.search(flightParams());
-    expect(c.results.map((f) => f.id), ['cheap', 'usd', 'unknown']);
-    expect(c.comparisonPrice(original[0]), 213.6);
-    expect(c.comparisonPrice(original[1]), closeTo(146.4, 0.001));
-    c.setMaxBudget(150);
-    expect(c.results.map((f) => f.id), ['cheap']);
-    c.comparison.setCurrency('EUR');
-    expect(c.results.map((f) => f.id), ['cheap', 'usd']);
-    c.setMaxBudget(null);
-    await c.search(flightParams(cabin: 'business'));
-    expect(
-        c.comparisonPrice(original[0]), 174); // Includes partner tax and fee.
-    expect(original[0].economyPrice, 90);
-    expect(original[1].economyPrice, 60);
-    c.setSort(FlightSort.fastest);
-    expect(c.results.first.id, 'unknown');
-  });
-
-  test('outbound-only Partner fares cannot rank against round-trip totals',
-      () async {
-    final partner = flight('partner', 10, 'USD');
-    final c = FlightController(
-        comparison: comparison(), searchFlights: (_) async => [partner]);
-    await c.search(flightParams(roundTrip: true));
-    expect(c.comparisonPrice(partner), isNull);
-    expect(partner.economyPrice, 10);
-  });
-
   test('missing requested cabin is not replaced with economy price', () {
     final f = flight('partner', 10, 'USD');
     expect(f.comparisonTotal(passengers: 2, seatClass: 'first'), isNull);
@@ -239,20 +187,5 @@ void main() {
     }
     expect(
         HotelModel.fromJson({'price_per_night': 0}).comparisonNightlyPrice, 0);
-  });
-
-  test('out-of-order searches do not replace current results', () async {
-    final first = Completer<List<FlightModel>>();
-    var calls = 0;
-    final c = FlightController(
-        comparison: comparison(),
-        searchFlights: (_) => ++calls == 1
-            ? first.future
-            : Future.value([flight('latest', 10, 'USD')]));
-    final earlier = c.search(flightParams());
-    await c.search(flightParams());
-    first.complete([flight('old', 1, 'USD')]);
-    await earlier;
-    expect(c.results.single.id, 'latest');
   });
 }

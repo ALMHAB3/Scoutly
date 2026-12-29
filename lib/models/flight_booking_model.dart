@@ -1,7 +1,6 @@
-import '../features/flight_booking/logic/flight_checkout_passenger.dart';
+import 'flight_checkout_passenger.dart';
 import 'flight_model.dart';
 import 'trip_model.dart';
-import 'travel_package_model.dart';
 
 class FlightBookingDraft {
   final FlightModel flight;
@@ -13,7 +12,6 @@ class FlightBookingDraft {
   final String currencyCode;
   final List<String> extras;
   final int? paymentAttemptId;
-  final TravelPackage? packageOffer;
 
   /// Travelers entered in Trip Details, in order (adults, children, infants).
   final List<FlightCheckoutPassenger> travelers;
@@ -28,9 +26,22 @@ class FlightBookingDraft {
     this.currencyCode = 'USD',
     this.extras = const [],
     this.paymentAttemptId,
-    this.packageOffer,
     this.travelers = const [],
   });
+
+  /// The same booking with its payment.
+  FlightBookingDraft paidBy(int? attemptId) => FlightBookingDraft(
+        flight: flight,
+        passengerCount: passengerCount,
+        seatClass: seatClass,
+        seats: seats,
+        returnDate: returnDate,
+        totalPrice: totalPrice,
+        currencyCode: currencyCode,
+        extras: extras,
+        paymentAttemptId: attemptId,
+        travelers: travelers,
+      );
 }
 
 class FlightBookingConfirmation {

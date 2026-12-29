@@ -9,9 +9,9 @@ import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/flight_model.dart';
 import '../../../../models/travel_package_proposal.dart';
-import '../../../flight_booking/logic/flight_checkout_passenger.dart';
-import '../../../flight_booking/logic/tickets_pdf.dart';
-import '../../../flight_booking/presentation/screens/flight_checkout_shared_components.dart';
+import '../../../../models/flight_checkout_passenger.dart';
+import '../../../flight_booking/views/tickets_pdf.dart';
+import '../../../flight_booking/views/flight_labels.dart';
 import '../widgets/package_card.dart';
 
 /// Every booking a confirmed package created, with the flight tickets PDF.
@@ -91,26 +91,12 @@ class _PackageConfirmedScreenState extends State<PackageConfirmedScreen> {
         ),
         rtl: ar,
         locale: Localizations.localeOf(context).languageCode,
-        labels: TicketPdfLabels(
-          title: ar ? 'تذاكر' : 'Tickets',
-          passenger: ar ? 'المسافر' : 'Passenger',
-          seat: ar ? 'المقعد' : 'Seat',
-          seatClass: ar ? 'الدرجة' : 'Class',
-          flight: ar ? 'الرحلة' : 'Flight',
-          date: ar ? 'التاريخ' : 'Date',
-          departure: ar ? 'الإقلاع' : 'Departure',
-          arrival: ar ? 'الوصول' : 'Arrival',
-          duration: ar ? 'المدة' : 'Duration',
-          reference: l10n.flightBookingReferenceLabel,
-          total: labels.travellerPrice(travelers.length),
-          ticket: ar ? 'التذكرة' : 'Ticket',
-        ),
+        labels: TicketPdfLabels.of(l10n, travelers: travelers.length),
       );
       await shareTicketsPdf(bytes, reference);
     } catch (_) {
       if (mounted) {
-        AppSnackbar.error(
-            context, ar ? 'تعذّر إنشاء ملف PDF' : 'Could not create the PDF');
+        AppSnackbar.error(context, labels.pdfFailed);
       }
     } finally {
       if (mounted) setState(() => _savingPdf = false);
