@@ -1,3 +1,4 @@
+import 'package:file_selector/file_selector.dart' show XTypeGroup, openFile;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -32,6 +33,8 @@ class AdminVisaScreen extends StatefulWidget {
   final VisaMinistrySubmitter? ministrySubmitter;
   final VisaReviewer? reviewer;
 
+  final Future<XFile?> Function() pickPdf;
+
   /// Shown inside another screen, without a bar of its own.
   final bool embedded;
 
@@ -40,8 +43,18 @@ class AdminVisaScreen extends StatefulWidget {
     this.loader,
     this.ministrySubmitter,
     this.reviewer,
+    this.pickPdf = _pickPdf,
     this.embedded = false,
   });
+
+  static Future<XFile?> _pickPdf() => openFile(acceptedTypeGroups: const [
+        XTypeGroup(
+          label: 'PDF',
+          extensions: ['pdf'],
+          mimeTypes: ['application/pdf'],
+          uniformTypeIdentifiers: ['com.adobe.pdf'],
+        ),
+      ]);
 
   @override
   State<AdminVisaScreen> createState() => _AdminVisaScreenState();
@@ -114,7 +127,8 @@ class _AdminVisaScreenState extends State<AdminVisaScreen>
   Future<({String visaNumber, XFile? document})?> _askApprovalUpload() =>
       showDialog<({String visaNumber, XFile? document})>(
         context: context,
-        builder: (_) => _UploadApprovalDialog(isAr: _isAr),
+        builder: (_) =>
+            _UploadApprovalDialog(isAr: _isAr, pickPdf: widget.pickPdf),
       );
 
   Future<void> _submitToMinistry(VisaApplication application) async {
@@ -368,7 +382,8 @@ class _MinistryRefDialogState extends State<_MinistryRefDialog> {
 
 class _UploadApprovalDialog extends StatefulWidget {
   final bool isAr;
-  const _UploadApprovalDialog({required this.isAr});
+  final Future<XFile?> Function() pickPdf;
+  const _UploadApprovalDialog({required this.isAr, required this.pickPdf});
 
   @override
   State<_UploadApprovalDialog> createState() => _UploadApprovalDialogState();
@@ -376,7 +391,32 @@ class _UploadApprovalDialog extends StatefulWidget {
 
 class _UploadApprovalDialogState extends State<_UploadApprovalDialog> {
   final _visaNumberController = TextEditingController();
+
+  /// What the server accepts.
+  static const _maxBytes = 5 * 1024 * 1024;
   XFile? _selectedFile;
+  String? _fileError;
+
+  Future<void> _pick(Future<XFile?> Function() picker) async {
+    XFile? picked;
+    String? error;
+    try {
+      picked = await picker();
+      if (picked == null) return;
+      if (await picked.length() > _maxBytes) {
+        error = widget.isAr
+            ? 'الملف أكبر من 5 ميغابايت.'
+            : 'The file is larger than 5 MB.';
+      }
+    } catch (_) {
+      error = widget.isAr ? 'تعذر فتح الملف.' : 'The file could not be opened.';
+    }
+    if (!mounted) return;
+    setState(() {
+      _selectedFile = error == null ? picked : null;
+      _fileError = error;
+    });
+  }
 
   @override
   void dispose() {
@@ -406,25 +446,37 @@ class _UploadApprovalDialogState extends State<_UploadApprovalDialog> {
           ),
           const SizedBox(height: 10),
           OutlinedButton.icon(
-            key: const ValueKey('visa-pick-approval-file'),
-            onPressed: () async {
-              final picked =
-                  await ImagePicker().pickImage(source: ImageSource.gallery);
-              if (picked != null && mounted) {
-                setState(() => _selectedFile = picked);
-              }
-            },
-            icon: const Icon(Icons.upload_file_rounded),
-            label: Text(
-              _selectedFile != null
-                  ? _selectedFile!.name
-                  : (isAr
-                      ? 'اختيار صورة موافقة التأشيرة'
-                      : 'Choose visa approval image'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            key: const ValueKey('visa-pick-approval-pdf'),
+            onPressed: () => _pick(widget.pickPdf),
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+            label: Text(isAr ? 'اختيار ملف PDF' : 'Choose a PDF file'),
           ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const ValueKey('visa-pick-approval-file'),
+            onPressed: () => _pick(
+                () => ImagePicker().pickImage(source: ImageSource.gallery)),
+            icon: const Icon(Icons.image_outlined),
+            label: Text(isAr ? 'اختيار صورة' : 'Choose an image'),
+          ),
+          if (_selectedFile case final file?) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Icon(Icons.check_circle_rounded,
+                    size: 18, color: context.uiSuccess),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(file.name,
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+              ],
+            ),
+          ],
+          if (_fileError case final error?) ...[
+            const SizedBox(height: 10),
+            Text(error, style: TextStyle(color: context.uiDanger)),
+          ],
         ],
       ),
       actions: [

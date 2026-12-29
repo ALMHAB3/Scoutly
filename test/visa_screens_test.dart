@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:scoutly/core/services/api_result.dart';
 import 'package:scoutly/features/visa/presentation/screens/admin_visa_screen.dart';
 import 'package:scoutly/features/visa/presentation/screens/visa_apply_screen.dart';
@@ -186,6 +187,57 @@ void main() {
     expect(json['arrival_date'], '2026-12-14');
     expect(json['stay_days'], 14);
     expect(json['visa_type'], 'work');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('admin attaches a PDF approval, but not one over 5 MB',
+      (tester) async {
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    XFile file(String name, int size) =>
+        XFile.fromData(Uint8List(size), path: name);
+    XFile? next;
+    XFile? sent;
+    await tester.pumpWidget(_app(
+      AdminVisaScreen(
+        loader: () async =>
+            ApiResult.success([_application(status: 'submitted_to_ministry')]),
+        pickPdf: () async => next,
+        reviewer: (id,
+            {required approve, note, visaNumber, approvalDocument}) async {
+          sent = approvalDocument;
+          return ApiResult.success(_application(status: 'approved'));
+        },
+      ),
+      locale: const Locale('ar'),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('visa-approve-3')));
+    await tester.pumpAndSettle();
+    final pick = find.byKey(const ValueKey('visa-pick-approval-pdf'));
+
+    next = file('large.pdf', 5 * 1024 * 1024 + 1);
+    await tester.tap(pick);
+    await tester.pumpAndSettle();
+    expect(find.text('الملف أكبر من 5 ميغابايت.'), findsOneWidget);
+    expect(find.text('large.pdf'), findsNothing);
+
+    next = file('visa.pdf', 5 * 1024 * 1024);
+    await tester.tap(pick);
+    await tester.pumpAndSettle();
+    expect(find.text('الملف أكبر من 5 ميغابايت.'), findsNothing);
+    expect(find.text('visa.pdf'), findsOneWidget);
+
+    // Leaving the picker keeps the earlier choice.
+    next = null;
+    await tester.tap(pick);
+    await tester.pumpAndSettle();
+    expect(find.text('visa.pdf'), findsOneWidget);
+    await tester
+        .tap(find.byKey(const ValueKey('visa-confirm-upload-approval')));
+    await tester.pumpAndSettle();
+    expect(sent?.name, 'visa.pdf');
     expect(tester.takeException(), isNull);
   });
 
