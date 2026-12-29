@@ -212,6 +212,8 @@ void main() {
           car('sunny', category: 'other', model: 'Sunny'),
           car('rio', category: 'economy'),
           car('kind', kind: 'luxury'),
+          car('van', category: 'van'),
+          car('tesla', category: 'electric'),
           car('suv 2'),
         ];
     await viewModel.locate();
@@ -224,6 +226,8 @@ void main() {
       'compact: sunny',
       'suv: suv, suv 2',
       'luxury: kind',
+      'electric: tesla',
+      'van: van',
     ]);
   });
 }

@@ -33,7 +33,11 @@ class _Inventory implements HttpClientAdapter {
   static final cars = [
     _car('1', 'Toyota', 'Corolla', 'Misrata'),
     _car('2', 'Kia', 'Picanto', 'Misrata'),
-    _car('3', 'Hyundai', 'Tucson', 'Benghazi'),
+    {
+      ..._car('3', 'Hyundai', 'Tucson', 'Benghazi'),
+      'photo_credit': 'Salem',
+      'photo_licence': 'CC BY',
+    },
   ];
 
   @override
@@ -177,5 +181,16 @@ void main() {
     // Customers only see cars of the city they are in.
     expect(server.cities, ['Misrata']);
     expect(find.text('مصراتة'), findsOneWidget);
+  });
+
+  testWidgets('names the photographer only when there is one', (tester) async {
+    await open(tester);
+    expect(find.textContaining('Photo:'), findsNothing);
+
+    await tester.enterText(field, 'بنغ');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('car-city-Benghazi')));
+    await tester.pumpAndSettle();
+    expect(find.text('Photo: Salem (CC BY)'), findsOneWidget);
   });
 }

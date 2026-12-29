@@ -61,7 +61,8 @@ class CarCard extends StatelessWidget {
                     ),
                 ],
               ),
-              if (car.photoCredit != null && car.photoLicence != null)
+              if ((car.photoCredit ?? '').isNotEmpty &&
+                  (car.photoLicence ?? '').isNotEmpty)
                 Padding(
                   padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 16, 0),
                   child: Text(

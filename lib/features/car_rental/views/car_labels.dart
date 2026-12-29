@@ -210,4 +210,6 @@ const carKindHeadings = {
   'midsize': 'Midsize',
   'suv': 'SUV',
   'luxury': 'Luxury',
+  'electric': 'Electric',
+  'van': 'Van',
 };

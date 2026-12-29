@@ -9,6 +9,8 @@ const _kinds = [
   'midsize',
   'suv',
   'luxury',
+  'electric',
+  'van',
   'rental_office',
 ];
 
