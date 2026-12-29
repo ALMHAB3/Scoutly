@@ -135,7 +135,7 @@ void main() {
       _booking(),
       checkout: paid,
       confirmedTitle: 'Booked',
-      saving: (save) async {
+      saving: <T>(save) async {
         steps.add('shown after ${bookings.calls.length}');
         final result = await save();
         steps.add('hidden after ${bookings.calls.length}');

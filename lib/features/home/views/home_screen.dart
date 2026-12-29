@@ -8,7 +8,7 @@ import '../../../global_widgets/ui/ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/announcement_model.dart';
 import '../../../routes/app_routes.dart';
-import '../../transfers/presentation/screens/transfers_screen.dart';
+import '../../transfers/views/transfers_screen.dart';
 import '../view_models/flight_card_view_model.dart';
 import '../view_models/home_view_model.dart';
 import '../view_models/offers_view_model.dart';

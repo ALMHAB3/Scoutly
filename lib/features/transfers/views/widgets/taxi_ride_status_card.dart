@@ -1,82 +1,39 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/mvvm/view_model_builder.dart';
 import '../../../../global_widgets/app_network_image.dart';
 import '../../../../global_widgets/currency_amount_text.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/transfer_model.dart';
-
-/// Where a booked taxi ride stands, worked out from its pickup time only
-/// (there is no live driver location).
-enum TaxiRidePhase { scheduled, soon, onRide, finished }
-
-/// "Soon" starts one hour before pickup.
-const taxiSoonWindow = Duration(hours: 1);
-
-TaxiRidePhase taxiRidePhase(TransferModel ride, DateTime now) {
-  final pickup = ride.pickupTimeOrNow;
-  final end = pickup.add(
-      Duration(minutes: ride.durationMinutes > 0 ? ride.durationMinutes : 60));
-  if (now.isBefore(pickup.subtract(taxiSoonWindow))) {
-    return TaxiRidePhase.scheduled;
-  }
-  if (now.isBefore(pickup)) return TaxiRidePhase.soon;
-  if (now.isBefore(end)) return TaxiRidePhase.onRide;
-  return TaxiRidePhase.finished;
-}
+import '../../view_models/taxi_ride_view_model.dart';
+import 'initials.dart';
 
 /// Ride status message ("Ride scheduled", "Pickup soon", ...) with a
 /// countdown to pickup, the driver/company and the car. No live tracking,
 /// no call: only what the booking really holds.
-class TaxiRideStatusCard extends StatefulWidget {
+class TaxiRideStatusCard extends StatelessWidget {
+  const TaxiRideStatusCard(
+      {super.key, required this.ride, this.create = TaxiRideViewModel.new});
+
   final TransferModel ride;
-
-  /// Fixed clock for tests; defaults to the current time (refreshed every
-  /// 30 seconds).
-  final DateTime Function()? clock;
-
-  const TaxiRideStatusCard({super.key, required this.ride, this.clock});
+  final TaxiRideViewModel Function(TransferModel ride) create;
 
   @override
-  State<TaxiRideStatusCard> createState() => _TaxiRideStatusCardState();
-}
+  Widget build(BuildContext context) => ViewModelBuilder(
+      key: ObjectKey(ride), create: () => create(ride), builder: _card);
 
-class _TaxiRideStatusCardState extends State<TaxiRideStatusCard> {
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.clock == null) {
-      _timer = Timer.periodic(
-          const Duration(seconds: 30), (_) => mounted ? setState(() {}) : null);
-    }
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _card(BuildContext context, TaxiRideViewModel viewModel) {
     final l10n = AppLocalizations.of(context);
-    final ride = widget.ride;
-    final now = (widget.clock ?? DateTime.now)();
-    final phase = taxiRidePhase(ride, now);
     final material = MaterialLocalizations.of(context);
     final time =
-        material.formatTimeOfDay(TimeOfDay.fromDateTime(ride.pickupTimeOrNow));
+        material.formatTimeOfDay(TimeOfDay.fromDateTime(viewModel.pickupAt));
     final who = ride.driverName ?? ride.partnerName ?? ride.providerName;
     final car =
         ride.vehicleName.isNotEmpty ? ride.vehicleName : ride.vehicleType;
-    final left = ride.pickupTimeOrNow.difference(now);
 
-    final (title, subtitle) = switch (phase) {
+    final (title, subtitle) = switch (viewModel.phase) {
       TaxiRidePhase.scheduled => (
           l10n.taxiStatusScheduled,
           l10n.taxiStatusScheduledSub(who, ride.pickupLocation),
@@ -95,29 +52,7 @@ class _TaxiRideStatusCardState extends State<TaxiRideStatusCard> {
         ),
     };
 
-    // Countdown badge: days / hours / minutes until pickup.
-    final (String? value, String unit, IconData? icon) = switch (phase) {
-      TaxiRidePhase.onRide => (null, '', Icons.local_taxi_rounded),
-      TaxiRidePhase.finished => (null, '', Icons.check_rounded),
-      _ when left.inDays >= 1 => ('${left.inDays}', l10n.taxiUnitDays, null),
-      _ when left.inHours >= 1 => ('${left.inHours}', l10n.taxiUnitHours, null),
-      _ => (
-          '${left.inMinutes.clamp(1, 59)}',
-          l10n.taxiUnitMinutes,
-          null,
-        ),
-    };
-
-    // Bar: fills during the last hour before pickup, then during the ride.
-    final progress = switch (phase) {
-      TaxiRidePhase.scheduled => 0.04,
-      TaxiRidePhase.soon => 1 - left.inSeconds / taxiSoonWindow.inSeconds,
-      TaxiRidePhase.onRide => now.difference(ride.pickupTimeOrNow).inSeconds /
-          (ride.durationMinutes > 0 ? ride.durationMinutes * 60 : 3600),
-      TaxiRidePhase.finished => 1.0,
-    }
-        .clamp(0.04, 1.0)
-        .toDouble();
+    final countdown = viewModel.countdown;
 
     return AppCard(
       key: const ValueKey('taxi-ride-status'),
@@ -157,13 +92,19 @@ class _TaxiRideStatusCardState extends State<TaxiRideStatusCard> {
                   gradient: AppColors.primaryGradient,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: icon != null
-                    ? Icon(icon, color: AppColors.white, size: 24)
+                child: countdown == null
+                    ? Icon(
+                        viewModel.phase == TaxiRidePhase.onRide
+                            ? Icons.local_taxi_rounded
+                            : Icons.check_rounded,
+                        color: AppColors.white,
+                        size: 24,
+                      )
                     : Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            value!,
+                            '${countdown.left}',
                             style: const TextStyle(
                               color: AppColors.white,
                               fontSize: 18,
@@ -172,7 +113,11 @@ class _TaxiRideStatusCardState extends State<TaxiRideStatusCard> {
                             ),
                           ),
                           Text(
-                            unit,
+                            switch (countdown.unit) {
+                              TaxiUnit.days => l10n.taxiUnitDays,
+                              TaxiUnit.hours => l10n.taxiUnitHours,
+                              TaxiUnit.minutes => l10n.taxiUnitMinutes,
+                            },
                             style: const TextStyle(
                               color: AppColors.white70,
                               fontSize: 12,
@@ -184,21 +129,11 @@ class _TaxiRideStatusCardState extends State<TaxiRideStatusCard> {
             ],
           ),
           const SizedBox(height: 16),
-          _ProgressTrack(progress: progress),
+          _ProgressTrack(progress: viewModel.progress),
           const SizedBox(height: 16),
           Row(
             children: [
-              CircleAvatar(
-                radius: 22,
-                backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                child: Text(
-                  _initials(who),
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: context.uiPrimary,
-                  ),
-                ),
-              ),
+              InitialsAvatar(name: who),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -260,7 +195,7 @@ class _TaxiRideStatusCardState extends State<TaxiRideStatusCard> {
                 child: AppIconLabel(
                   icon: Icons.schedule_rounded,
                   text: l10n.taxiPickupAt(
-                    material.formatShortMonthDay(ride.pickupTimeOrNow),
+                    material.formatShortMonthDay(viewModel.pickupAt),
                     time,
                   ),
                   color: context.uiMuted,
@@ -330,9 +265,4 @@ class _ProgressTrack extends StatelessWidget {
           );
         },
       );
-}
-
-String _initials(String name) {
-  final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
-  return parts.take(2).map((p) => p.characters.first.toUpperCase()).join();
 }

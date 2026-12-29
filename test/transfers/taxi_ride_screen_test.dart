@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/features/admin/view_models/transfer_driver_view_model.dart';
-import 'package:scoutly/features/transfers/presentation/screens/taxi_ride_screen.dart';
+import 'package:scoutly/features/transfers/view_models/taxi_ride_view_model.dart';
+import 'package:scoutly/features/transfers/views/taxi_ride_screen.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/transfer_model.dart';
 
@@ -30,7 +31,8 @@ Future<void> _show(WidgetTester tester, TransferModel ride) async {
     home: TaxiRideScreen(
       ride: ride,
       showMapTiles: false,
-      clock: () => _pickup.subtract(const Duration(days: 1)),
+      create: (ride) => TaxiRideViewModel(ride,
+          clock: () => _pickup.subtract(const Duration(days: 1))),
     ),
   ));
   await tester.pump();
@@ -60,7 +62,8 @@ void main() {
     await _show(tester, _ride({}));
 
     expect(find.byKey(const ValueKey('taxi-driver-pending')), findsOneWidget);
-    expect(find.text('A driver will be assigned before pickup'), findsOneWidget);
+    expect(
+        find.text('A driver will be assigned before pickup'), findsOneWidget);
     expect(find.byKey(const ValueKey('taxi-call')), findsNothing);
     expect(find.byKey(const ValueKey('taxi-ride-map')), findsNothing);
     // The timeline sits lower in the sheet: pull the sheet up to see it.

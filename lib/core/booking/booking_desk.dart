@@ -13,8 +13,7 @@ typedef Checkout = Future<PaymentAttemptReceipt?> Function({
 });
 
 /// Runs `save` while the screen shows that the booking is being made.
-typedef BookingSaver = Future<ApiResult<BookingModel>> Function(
-    Future<ApiResult<BookingModel>> Function() save);
+typedef BookingSaver = Future<T> Function<T>(Future<T> Function() save);
 
 enum BookingOutcome {
   booked,
@@ -41,15 +40,67 @@ typedef BookingResult = ({
   int? attemptId,
 });
 
-/// Checks the dates, takes the payment and makes the booking.
+/// The steps of every booking: asks whether the dates are free, takes the
+/// payment and makes the booking. Without a [charge] nothing has to be paid.
+/// [save] may answer with the number the server gave the booking.
+Future<BookingResult> takeBooking({
+  required String reference,
+  required String description,
+  required Future<ApiResult<bool>> Function() isFree,
+  required Checkout checkout,
+  required Future<ApiResult<String>> Function(int? attemptId) save,
+  Charge? charge,
+  BookingSaver? saving,
+}) async {
+  BookingResult ended(BookingOutcome outcome,
+          {String? error, int? attemptId}) =>
+      (
+        outcome: outcome,
+        reference: reference,
+        error: error,
+        attemptId: attemptId,
+      );
+
+  final free = await isFree();
+  if (free.isFailure) {
+    return ended(BookingOutcome.failed, error: free.errorMessage);
+  }
+  if (free.data != true) return ended(BookingOutcome.taken);
+
+  int? attemptId;
+  if (charge != null) {
+    final receipt = await checkout(
+      charge: charge,
+      description: description,
+      reference: reference,
+    );
+    if (receipt == null || !receipt.paid) return ended(BookingOutcome.unpaid);
+    attemptId = receipt.attemptId;
+  }
+
+  Future<ApiResult<String>> send() => save(attemptId);
+  final saved = await (saving == null ? send() : saving(send));
+  if (saved.isFailure) {
+    return ended(BookingOutcome.failed,
+        error: saved.errorMessage, attemptId: attemptId);
+  }
+  final given = saved.data ?? '';
+  return (
+    outcome: BookingOutcome.booked,
+    reference: given.isEmpty ? reference : given,
+    error: null,
+    attemptId: attemptId,
+  );
+}
+
+/// Books cars, hotels and landmarks.
 class BookingDesk {
   const BookingDesk({BookingRepository bookings = const BookingRepository()})
       : _bookings = bookings;
 
   final BookingRepository _bookings;
 
-  /// Without a [charge] nothing has to be paid. [confirmedTitle] heads the
-  /// notification about the booking.
+  /// [confirmedTitle] heads the notification about the booking.
   Future<BookingResult> book(
     BookingModel booking, {
     Charge? charge,
@@ -57,48 +108,25 @@ class BookingDesk {
     required String confirmedTitle,
     BookingSaver? saving,
   }) async {
-    final reference = booking.refCode ?? '';
-    BookingResult ended(BookingOutcome outcome,
-            {String? error, int? attemptId}) =>
-        (
-          outcome: outcome,
-          reference: reference,
-          error: error,
-          attemptId: attemptId,
-        );
-
-    final free = await _bookings.isFree(booking);
-    if (free.isFailure) {
-      return ended(BookingOutcome.failed, error: free.errorMessage);
-    }
-    if (free.data != true) return ended(BookingOutcome.taken);
-
-    int? attemptId;
-    if (charge != null) {
-      final receipt = await checkout(
-        charge: charge,
-        description: booking.title,
-        reference: reference,
-      );
-      if (receipt == null || !receipt.paid) return ended(BookingOutcome.unpaid);
-      attemptId = receipt.attemptId;
-    }
-
-    Future<ApiResult<BookingModel>> save() =>
-        _bookings.create(booking, paymentAttemptId: attemptId);
-    final created = await (saving == null ? save() : saving(save));
-    if (created.isFailure) {
-      return ended(BookingOutcome.failed,
-          error: created.errorMessage, attemptId: attemptId);
-    }
-    _bookings.announce(booking, title: confirmedTitle);
-    final given = created.data?.refCode ?? '';
-    return (
-      outcome: BookingOutcome.booked,
-      reference: given.isEmpty ? reference : given,
-      error: null,
-      attemptId: attemptId,
+    final result = await takeBooking(
+      reference: booking.refCode ?? '',
+      description: booking.title,
+      isFree: () => _bookings.isFree(booking),
+      charge: charge,
+      checkout: checkout,
+      saving: saving,
+      save: (attemptId) async {
+        final created =
+            await _bookings.create(booking, paymentAttemptId: attemptId);
+        return created.isFailure
+            ? ApiResult.failure(created.errorMessage ?? '')
+            : ApiResult.success(created.data?.refCode ?? '');
+      },
     );
+    if (result.outcome == BookingOutcome.booked) {
+      _bookings.announce(booking, title: confirmedTitle);
+    }
+    return result;
   }
 }
 

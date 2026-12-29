@@ -24,7 +24,7 @@ import '../features/attractions/views/attractions_screen.dart';
 import '../features/attractions/views/attraction_detail_screen.dart';
 import '../features/home/view_models/offers_view_model.dart';
 import '../features/home/views/packages_list_screen.dart';
-import '../features/transfers/presentation/screens/transfers_screen.dart';
+import '../features/transfers/views/transfers_screen.dart';
 import '../features/profile/views/terms_screen.dart';
 import '../features/admin/views/admin_dashboard_screen.dart';
 import '../features/admin/views/partner_dashboard_screen.dart';

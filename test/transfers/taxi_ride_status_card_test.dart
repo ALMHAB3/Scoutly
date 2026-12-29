@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scoutly/features/transfers/presentation/widgets/taxi_ride_status_card.dart';
+import 'package:scoutly/features/transfers/view_models/taxi_ride_view_model.dart';
+import 'package:scoutly/features/transfers/views/widgets/taxi_ride_status_card.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/transfer_model.dart';
 
@@ -28,23 +29,15 @@ Future<void> _show(WidgetTester tester, DateTime now) =>
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
         body: SingleChildScrollView(
-          child: TaxiRideStatusCard(ride: _ride, clock: () => now),
+          child: TaxiRideStatusCard(
+            ride: _ride,
+            create: (ride) => TaxiRideViewModel(ride, clock: () => now),
+          ),
         ),
       ),
     ));
 
 void main() {
-  test('phase follows the pickup time and the ride duration', () {
-    expect(taxiRidePhase(_ride, _pickup.subtract(const Duration(days: 2))),
-        TaxiRidePhase.scheduled);
-    expect(taxiRidePhase(_ride, _pickup.subtract(const Duration(minutes: 20))),
-        TaxiRidePhase.soon);
-    expect(taxiRidePhase(_ride, _pickup.add(const Duration(minutes: 30))),
-        TaxiRidePhase.onRide);
-    expect(taxiRidePhase(_ride, _pickup.add(const Duration(hours: 3))),
-        TaxiRidePhase.finished);
-  });
-
   testWidgets('scheduled ride counts down in days', (tester) async {
     await _show(tester, _pickup.subtract(const Duration(days: 2, hours: 3)));
     expect(find.text('Ride scheduled'), findsOneWidget);
