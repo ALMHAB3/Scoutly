@@ -125,12 +125,21 @@ public class MyPayClient {
      */
     public Response createPayment(BigDecimal amountLyd, String gateway, String custom,
                                   String returnUrl, String cancelUrl, String phone) {
+        return create(amountLyd, gateway, custom, returnUrl, cancelUrl, phone, false).payment();
+    }
+
+    private Created create(BigDecimal amountLyd, String gateway, String custom, String returnUrl,
+                           String cancelUrl, String phone, boolean inApp) {
         if (!configured()) throw new IllegalStateException("MyPay is not configured");
-        Response auth = authenticate();
+        Map<String, Object> credentials = new LinkedHashMap<>();
+        credentials.put("client_id", clientId);
+        credentials.put("secret_id", secretId);
+        Response auth = post("/authentication/token", credentials, null);
         String accessToken = auth.ok() ? auth.token() : null;
         if (accessToken == null) {
-            return auth.ok() ? new Response(false, auth.httpStatus(), null, null, null, null, null, null,
-                    "Access token not found in the MyPay answer") : auth;
+            return new Created(auth.ok()
+                    ? new Response(false, auth.httpStatus(), null, null, null, null, null, null,
+                            "Access token not found in the MyPay answer") : auth, null);
         }
         Map<String, Object> payment = new LinkedHashMap<>();
         payment.put("amount", amount(amountLyd));
@@ -140,27 +149,34 @@ public class MyPayClient {
         payment.put("custom", custom);
         if (gateway != null && !gateway.isBlank()) payment.put("payment_gateway", gateway);
         if (phone != null && phone.matches("09[0-9]{8}")) payment.put("phone", phone);
-        return post("/payment/create", payment, accessToken);
+        Response created = post("/payment/create", payment, accessToken);
+        return new Created(created, inApp && created.ok() && created.token() != null
+                ? openNativeSession(created.token(), accessToken) : null);
     }
 
+    /** A payment and, when MyPay opened one, its in-app checkout. */
+    public record Created(Response payment, NativeSession inApp) { }
+
     /**
-     * Opens an in-app checkout for a created payment. Null when MyPay does not
-     * open one (or this is neither MyPay's live nor sandbox API): the payment's
-     * hosted page still works.
+     * {@link #createPayment} for a customer paying inside the app. The session
+     * is null when MyPay does not open one (or this is neither MyPay's live nor
+     * sandbox API): the payment's hosted page still works.
      */
-    public NativeSession openNativeSession(String paymentToken) {
-        if (!configured()) throw new IllegalStateException("MyPay is not configured");
+    public Created createNativePayment(BigDecimal amountLyd, String gateway, String custom,
+                                       String returnUrl, String cancelUrl, String phone) {
+        return create(amountLyd, gateway, custom, returnUrl, cancelUrl, phone, true);
+    }
+
+    /** {@code accessToken} must be the one that created the payment. */
+    private NativeSession openNativeSession(String paymentToken, String accessToken) {
         // The package knows only these two addresses.
         String environment = baseUrl.endsWith("/pay/sandbox/api/v1") ? "sandbox"
                 : baseUrl.endsWith("/pay/api/v1") ? "production" : null;
         if (environment == null) return null;
-        // Access tokens are for one use; payment/create took the first.
-        Response auth = authenticate();
-        if (!auth.ok() || auth.token() == null) return null;
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("payment_token", paymentToken);
         body.put("mode", "native");
-        return post("/checkout/sessions", body, auth.token(), (httpStatus, answer) -> {
+        return post("/checkout/sessions", body, accessToken, (httpStatus, answer) -> {
             JsonNode data = JSON.readTree(answer).path("data");
             String id = text(data.path("session_id"));
             String token = text(data.path("session_token"));
@@ -168,13 +184,6 @@ public class MyPayClient {
             if (!opened) LOG.warn("MyPay did not open an in-app checkout (HTTP {})", httpStatus);
             return opened ? new NativeSession(id, token, environment) : null;
         });
-    }
-
-    private Response authenticate() {
-        Map<String, Object> credentials = new LinkedHashMap<>();
-        credentials.put("client_id", clientId);
-        credentials.put("secret_id", secretId);
-        return post("/authentication/token", credentials, null);
     }
 
     /** The authoritative status of a payment, by its token and/or our reference. */

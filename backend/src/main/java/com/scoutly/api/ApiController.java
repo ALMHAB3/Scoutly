@@ -3703,9 +3703,13 @@ public class ApiController {
                 VALUES (?, ?, ?, 'LYD', 'pending', FALSE, 'mypay', ?, ?)
                 """, sessionId, userId, amountLyd, method, gateway);
         String back = publicApiUrl + "/payments/mypay/return?session_id=" + sessionId;
-        MyPayClient.Response answer = mypay.createPayment(
-                amountLyd, gateway, sessionId, back, back + "&canceled=1",
-                libyanMobile(value(body, "mobile_number", "")));
+        String cancel = back + "&canceled=1";
+        String mobile = libyanMobile(value(body, "mobile_number", ""));
+        MyPayClient.Created created = Boolean.TRUE.equals(body.get("native"))
+                ? mypay.createNativePayment(amountLyd, gateway, sessionId, back, cancel, mobile)
+                : new MyPayClient.Created(mypay.createPayment(
+                        amountLyd, gateway, sessionId, back, cancel, mobile), null);
+        MyPayClient.Response answer = created.payment();
         boolean usable = answer.ok() && answer.paymentUrl() != null
                 && answer.paymentUrl().startsWith("https://")
                 && answer.token() != null && answer.token().length() <= 64;
@@ -3737,8 +3741,7 @@ public class ApiController {
         session.put("amount", amountLyd);
         session.put("currency", "LYD");
         session.put("checkout_url", answer.paymentUrl());
-        MyPayClient.NativeSession inApp = Boolean.TRUE.equals(body.get("native"))
-                ? mypay.openNativeSession(answer.token()) : null;
+        MyPayClient.NativeSession inApp = created.inApp();
         if (inApp != null) {
             session.put("flow", "native");
             session.put("native", Map.of(

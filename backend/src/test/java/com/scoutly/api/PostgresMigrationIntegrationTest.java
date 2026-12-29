@@ -1092,7 +1092,9 @@ class PostgresMigrationIntegrationTest {
                     body = "{\"data\":{\"token\":\"" + token + "\",\"payment_url\":"
                             + "\"https://mypay.ly/pay/sandbox/v1/user/payment/preview/" + token + "\"}}";
                 } else if (nativeSessions && path.endsWith("/checkout/sessions")
-                        && auth.startsWith("Bearer one-time-")) {
+                        // MyPay wants the access token that created this payment.
+                        && json.contains("\"payment_token\":\""
+                                + auth.replace("Bearer one-time-", "MP") + "\"")) {
                     body = "{\"data\":{\"session_id\":\"sess_1\",\"session_token\":\"tok_1\"}}";
                 } else if (path.endsWith("/payment/status") && auth.equals("Basic " + java.util.Base64.getEncoder()
                         .encodeToString("test-client:test-secret".getBytes(java.nio.charset.StandardCharsets.UTF_8)))) {

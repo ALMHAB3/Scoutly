@@ -84,36 +84,54 @@ class MyPayClientTest {
         assertTrue(payment.path("cancel_url").asText().endsWith("&canceled=1"));
     }
 
+    private static MyPayClient.Created nativePayment(String base) {
+        return new MyPayClient(base, "client", "secret").createNativePayment(
+                BigDecimal.TEN, "sadad", "mp_1", "https://a/r", "https://a/c", null);
+    }
+
+    private static final Map.Entry<Integer, String> TOKEN = Map.entry(200,
+            "{\"data\":{\"access_token\":\"one-time\"}}");
+    private static final Map.Entry<Integer, String> CREATED = Map.entry(200,
+            "{\"data\":{\"token\":\"ABC123XYZ789\",\"payment_url\":\"https://mypay.ly/pay/ABC\"}}");
+
+    /** docs.mypay.ly: the session takes the access token that created the payment. */
     @Test
-    void opensANativeSessionWithItsOwnToken() throws Exception {
+    void opensANativeSessionWithTheTokenThatCreatedThePayment() throws Exception {
         String base = start(Map.of(
-                "/pay/sandbox/api/v1/authentication/token", Map.entry(200,
-                        "{\"data\":{\"access_token\":\"one-time\"}}"),
-                "/pay/sandbox/api/v1/checkout/sessions", Map.entry(201,
-                        "{\"data\":{\"session_id\":\"sess_1\",\"session_token\":\"tok_1\","
-                                + "\"expires_in\":600}}")));
-        MyPayClient.NativeSession session = new MyPayClient(base, "client", "secret")
-                .openNativeSession("ABC123XYZ789");
-        assertEquals(new MyPayClient.NativeSession("sess_1", "tok_1", "sandbox"), session);
+                "/pay/sandbox/api/v1/authentication/token", TOKEN,
+                "/pay/sandbox/api/v1/payment/create", CREATED,
+                "/pay/sandbox/api/v1/checkout/sessions", Map.entry(200, """
+                        {"message":{"code":200,"success":["SESSION_CREATED"]},
+                         "data":{"session_id":"ncs_01","session_token":"tok_1","expires_in":600,
+                                 "payment_token":"ABC123XYZ789","amount":"10.00","currency":"LYD",
+                                 "available_gateways":[{"alias":"sadad","name":"SADAD"}]},
+                         "type":"success"}""")));
+        MyPayClient.Created created = nativePayment(base);
+        assertEquals("ABC123XYZ789", created.payment().token());
+        assertEquals(new MyPayClient.NativeSession("ncs_01", "tok_1", "sandbox"), created.inApp());
+        assertFalse(created.toString().contains("tok_1"));
+        assertEquals(List.of("authentication/token", "payment/create", "checkout/sessions"),
+                seen.stream().map(call -> call.get("path").substring("/pay/sandbox/api/v1/".length()))
+                        .toList());
         assertEquals("Bearer one-time", seen.get(1).get("authorization"));
-        JsonNode body = JSON.readTree(seen.get(1).get("body"));
+        assertEquals("Bearer one-time", seen.get(2).get("authorization"));
+        JsonNode body = JSON.readTree(seen.get(2).get("body"));
         assertEquals("ABC123XYZ789", body.path("payment_token").asText());
         assertEquals("native", body.path("mode").asText());
-        assertFalse(session.toString().contains("tok_1"));
     }
 
     @Test
-    void noNativeSessionWhenMyPayRefusesOrLeavesOutTheToken() throws Exception {
+    void thePaymentStillCountsWhenNoNativeSessionOpens() throws Exception {
         String base = start(Map.of(
-                "/pay/sandbox/api/v1/authentication/token", Map.entry(200,
-                        "{\"data\":{\"access_token\":\"one-time\"}}"),
+                "/pay/sandbox/api/v1/authentication/token", TOKEN,
+                "/pay/sandbox/api/v1/payment/create", CREATED,
                 "/pay/sandbox/api/v1/checkout/sessions", Map.entry(200,
-                        "{\"data\":{\"session_id\":\"sess_1\"}}")));
-        assertNull(new MyPayClient(base, "client", "secret").openNativeSession("ABC"));
-        assertNull(new MyPayClient(base.replace("/sandbox", "/elsewhere"), "client", "secret")
-                .openNativeSession("ABC"));
-        assertNull(new MyPayClient("http://127.0.0.1:1/pay/api/v1", "client", "secret")
-                .openNativeSession("ABC"));
+                        "{\"data\":{\"session_id\":\"ncs_01\"}}")));
+        MyPayClient.Created created = nativePayment(base);
+        assertTrue(created.payment().ok());
+        assertNull(created.inApp());
+        assertFalse(nativePayment("http://127.0.0.1:1/pay/api/v1").payment().ok());
+        assertNull(nativePayment("http://127.0.0.1:1/pay/api/v1").inApp());
     }
 
     @Test

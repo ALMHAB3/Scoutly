@@ -53,7 +53,8 @@ The checkout shows four boxes, and up to three more named in `PAYMENT_METHODS`:
 On Android and iOS the customer pays inside the app, on the screens of MyPay's
 package `libyan_payments_for_mypay`. The app sends `native: true` with the
 checkout; the server opens a session (`POST /checkout/sessions`) and gives the
-app only its id and token, never the Client ID or Secret ID. The package sends
+app only its id and token, never the Client ID or Secret ID. MyPay wants the
+same access token that created the payment. The package sends
 what the customer types straight to MyPay (card details to Moamalat); nothing
 of it passes through Scoutly's server.
 
