@@ -181,7 +181,7 @@ abstract class MockDataService {
           location: 'Tokyo',
           country: 'Japan',
           description:
-              'حيث التقاليد تلتقي المستقبل — معابد عريقة بجانب ناطحات نيون متألقة، ومطبخ جاباني أصيل في كل زاوية.',
+              'حيث التقاليد تلتقي المستقبل — معابد عريقة بجانب ناطحات نيون متألقة، ومطبخ ياباني أصيل في كل زاوية.',
           imageUrl:
               'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=800',
           pricePerPerson: 2450,
@@ -1219,7 +1219,7 @@ abstract class MockDataService {
         city: 'Istanbul',
         country: 'Türkiye',
         description:
-            'مسجد السلطان أحمد بقبابه الست ومآذنه الستة وبلاط الإزنيق الأزرق الذي أعطاه اسمه الشهير.',
+            'مسجد السلطان أحمد بقبابه الست ومآذنه الست وبلاط الإزنيق الأزرق الذي أعطاه اسمه الشهير.',
         category: 'architecture',
         rating: 4.8,
         reviews: 112000,
@@ -1273,7 +1273,7 @@ abstract class MockDataService {
         city: "Ma'an",
         country: 'Jordan',
         description:
-            'المدينة الوردية المنحوتة في الصخر والتي بناها الأنباط، وأحد عجائب الدنيا السبع الجديدة.',
+            'المدينة الوردية المنحوتة في الصخر والتي بناها الأنباط، وإحدى عجائب الدنيا السبع الجديدة.',
         category: 'historical',
         rating: 4.9,
         reviews: 76400,
