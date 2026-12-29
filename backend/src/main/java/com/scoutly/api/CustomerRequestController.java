@@ -76,7 +76,7 @@ public class CustomerRequestController {
     @GetMapping("/passport-requests")
     public Map<String, Object> myPassports(HttpServletRequest request) {
         requirePassportsInstalled();
-        return Map.of("requests", readable(jdbc.queryForList(
+        return Map.of("requests", readable(encryption, DETAILS, jdbc.queryForList(
                 "SELECT " + PASSPORT_COLUMNS + " FROM passport_requests r"
                         + " WHERE r.user_id = ? ORDER BY r.id DESC LIMIT 20", userId(request))));
     }
@@ -177,7 +177,7 @@ public class CustomerRequestController {
     public Map<String, Object> passports(HttpServletRequest request) {
         requirePassportsInstalled();
         LOG.info("Passport access: admin {} listed the passport requests", userId(request));
-        return Map.of("requests", readable(jdbc.queryForList("SELECT " + PASSPORT_COLUMNS + """
+        return Map.of("requests", readable(encryption, DETAILS, jdbc.queryForList("SELECT " + PASSPORT_COLUMNS + """
                     , u.name AS customer_name, u.email AS customer_email
                 FROM passport_requests r JOIN users u ON u.id = r.user_id
                 ORDER BY (r.status = 'pending') DESC, r.id DESC LIMIT
@@ -269,16 +269,17 @@ public class CustomerRequestController {
     // ── Helpers ──────────────────────────────────────────────────────────
 
     /** One passport that cannot be opened must not hide the others. */
-    private List<Map<String, Object>> readable(List<Map<String, Object>> rows) {
+    static List<Map<String, Object>> readable(PassportDataEncryptionService encryption,
+                                              String field, List<Map<String, Object>> rows) {
         return rows.stream().map(row -> {
             Map<String, Object> shown = new LinkedHashMap<>(row);
             try {
-                shown.putAll(passport(encryption, row));
+                shown.putAll(passport(encryption, field, row));
             } catch (ResponseStatusException exception) {
                 if (exception.getStatusCode() == HttpStatus.SERVICE_UNAVAILABLE) throw exception;
-                LOG.error("Passport request {} cannot be opened with the configured keys",
-                        row.get("id"));
-                PASSPORT_FIELDS.forEach(field -> shown.put(field, ""));
+                LOG.error("The passport of {} {} cannot be opened with the configured keys",
+                        field, row.get("id"));
+                PASSPORT_FIELDS.forEach(name -> shown.put(name, ""));
                 shown.put("unreadable", true);
             }
             shown.keySet().removeAll(List.of("user_id", "key_id", "sealed_details"));
@@ -287,19 +288,19 @@ public class CustomerRequestController {
     }
 
     /** The passport in a row, sealed or stored before passports were sealed. */
-    static Map<String, String> passport(
-            PassportDataEncryptionService encryption, Map<String, Object> row) {
+    static Map<String, String> passport(PassportDataEncryptionService encryption,
+                                        String field, Map<String, Object> row) {
         if (row.get("sealed_details") instanceof byte[] sealed) {
             try {
                 return JSON.readValue(encryption.open(((Number) row.get("user_id")).longValue(),
-                        DETAILS, new Sealed((String) row.get("key_id"), sealed)),
+                        field, new Sealed((String) row.get("key_id"), sealed)),
                         new TypeReference<>() { });
             } catch (IOException exception) {
                 throw new IllegalStateException("Sealed passport is not valid JSON");
             }
         }
         Map<String, String> passport = new LinkedHashMap<>();
-        PASSPORT_FIELDS.forEach(field -> passport.put(field, (String) row.get(field)));
+        PASSPORT_FIELDS.forEach(name -> passport.put(name, (String) row.get(name)));
         return passport;
     }
 
@@ -310,16 +311,17 @@ public class CustomerRequestController {
                 : (byte[]) row.get("photo");
     }
 
-    static boolean sealedPassportsInstalled(JdbcTemplate jdbc) {
-        return Boolean.TRUE.equals(jdbc.queryForObject("""
+    /** Whether a table can keep sealed passports. */
+    static Boolean sealsPassports(JdbcTemplate jdbc, String table) {
+        return jdbc.queryForObject("""
                 SELECT EXISTS (SELECT 1 FROM pg_attribute
-                    WHERE attrelid = to_regclass('public.passport_requests')
+                    WHERE attrelid = to_regclass('public.%s')
                       AND attname = 'sealed_details' AND NOT attisdropped)
-                """, Boolean.class));
+                """.formatted(table), Boolean.class);
     }
 
     private void requirePassportsInstalled() {
-        if (!sealedPassportsInstalled(jdbc)) {
+        if (!Boolean.TRUE.equals(sealsPassports(jdbc, "passport_requests"))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, NOT_INSTALLED);
         }
     }

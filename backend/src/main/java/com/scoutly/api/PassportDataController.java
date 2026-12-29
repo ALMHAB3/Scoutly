@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -40,7 +41,7 @@ public class PassportDataController {
     /** Photos are up to 5 MB, so one call reseals only this many rows of a table. */
     private static final int RESEAL_BATCH = 50;
     /** Readable, or sealed with a replaced key that is still configured. */
-    private static final String OUTDATED_REQUESTS = " FROM passport_requests"
+    private static final String OUTDATED_PASSPORTS = " FROM %s"
             + " WHERE key_id IS NULL OR (key_id <> ? AND key_id = ANY(?))";
     private static final String TRIP_KEY = "details -> '" + SEALED_PASSENGERS + "' ->> 'key_id'";
     private static final String OUTDATED_TRIPS = " FROM trips"
@@ -80,9 +81,12 @@ public class PassportDataController {
         String[] known = encryption.knownKeyIds().toArray(String[]::new);
         int resealed = resealTrips(current, known);
         int remaining = count(OUTDATED_TRIPS, current, known);
-        if (CustomerRequestController.sealedPassportsInstalled(jdbc)) {
-            resealed += resealRequests(current, known);
-            remaining += count(OUTDATED_REQUESTS, current, known);
+        for (var table : Map.of("passport_requests", CustomerRequestController.DETAILS,
+                "visa_applications", VisaController.DETAILS).entrySet()) {
+            if (!Boolean.TRUE.equals(
+                    CustomerRequestController.sealsPassports(jdbc, table.getKey()))) continue;
+            resealed += resealPassports(table.getKey(), table.getValue(), current, known);
+            remaining += count(OUTDATED_PASSPORTS.formatted(table.getKey()), current, known);
         }
         return Map.of("resealed", resealed, "remaining", remaining);
     }
@@ -103,27 +107,35 @@ public class PassportDataController {
         return rows.size();
     }
 
-    private int resealRequests(String current, String[] known) {
+    private int resealPassports(String table, String field, String current, String[] known) {
+        // Only passport requests have a photo.
+        boolean photos = "passport_requests".equals(table);
         List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT id, user_id, key_id, sealed_details, sealed_photo, full_name, nationality,"
+                "SELECT id, user_id, key_id, sealed_details, full_name, nationality,"
                         + " passport_number, date_of_birth::text AS date_of_birth,"
-                        + " passport_expiry::text AS passport_expiry, photo" + OUTDATED_REQUESTS
+                        + " passport_expiry::text AS passport_expiry"
+                        + (photos ? ", photo, sealed_photo" : "")
+                        + OUTDATED_PASSPORTS.formatted(table)
                         + " ORDER BY id LIMIT " + RESEAL_BATCH + " FOR UPDATE",
                 current, known);
         for (Map<String, Object> row : rows) {
             long owner = ((Number) row.get("user_id")).longValue();
-            Sealed details = encryption.seal(owner, CustomerRequestController.DETAILS,
-                    write(CustomerRequestController.passport(encryption, row))
+            Sealed details = encryption.seal(owner, field,
+                    write(CustomerRequestController.passport(encryption, field, row))
                             .getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            byte[] photo = CustomerRequestController.photo(encryption, row);
-            jdbc.update("""
-                    UPDATE passport_requests SET key_id = ?, sealed_details = ?, sealed_photo = ?,
-                        full_name = NULL, nationality = NULL, passport_number = NULL,
-                        date_of_birth = NULL, passport_expiry = NULL, photo = NULL
-                    WHERE id = ?
-                    """, details.keyId(), details.data(), photo == null ? null
-                            : encryption.seal(owner, CustomerRequestController.PHOTO, photo).data(),
-                    row.get("id"));
+            // One statement: a row is never partly sealed.
+            List<Object> values = new ArrayList<>(List.of(details.keyId(), details.data()));
+            if (photos) {
+                byte[] photo = CustomerRequestController.photo(encryption, row);
+                values.add(photo == null ? null
+                        : encryption.seal(owner, CustomerRequestController.PHOTO, photo).data());
+            }
+            values.add(row.get("id"));
+            jdbc.update("UPDATE " + table + " SET key_id = ?, sealed_details = ?,"
+                    + (photos ? " sealed_photo = ?, photo = NULL," : "")
+                    + " full_name = NULL, nationality = NULL, passport_number = NULL,"
+                    + " date_of_birth = NULL, passport_expiry = NULL WHERE id = ?",
+                    values.toArray());
         }
         return rows.size();
     }

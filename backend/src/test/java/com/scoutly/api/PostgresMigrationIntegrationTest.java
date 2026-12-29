@@ -1941,6 +1941,14 @@ class PostgresMigrationIntegrationTest {
         assertEquals("pending", created.path("status").asText());
         assertTrue(created.path("esim_activation_code").isNull());
         long id = created.path("id").asLong();
+        assertEquals("YA1234567", created.path("passport_number").asText());
+        assertEquals("1990-04-12", created.path("date_of_birth").asText());
+        assertFalse(created.has("sealed_details"));
+        String stored = jdbc.queryForObject(
+                "SELECT v::text FROM visa_applications v WHERE id = ?", String.class,
+                created.path("id").asLong());
+        assertFalse(stored.contains("YA1234567") || stored.contains("1990-04-12")
+                || stored.contains(created.path("full_name").asText()), stored);
         postJson("/api/visa/applications", body, 409);
 
         String stranger = tokenFor("customer");
@@ -2152,6 +2160,10 @@ class PostgresMigrationIntegrationTest {
                 .path("requests").get(0).path("status").asText());
     }
 
+    private JsonNode ownVisa() throws Exception {
+        return call(get("/api/visa/applications"), token, null, 200).path("applications").get(0);
+    }
+
     private JsonNode passportRequest(String admin, long id) throws Exception {
         for (JsonNode row : call(get("/api/admin/passport-requests"), admin, null, 200)
                 .path("requests")) {
@@ -2216,14 +2228,22 @@ class PostgresMigrationIntegrationTest {
                 VALUES (?, 'Old flight', 'Tripoli', '{"other":"preserved","passengers":[
                     {"name":"Old Name","passport_number":"OLD12345"}]}'::jsonb) RETURNING id
                 """, Long.class, userId);
+        long visa = jdbc.queryForObject("""
+                INSERT INTO visa_applications (user_id, reference, full_name, nationality,
+                    date_of_birth, passport_number, passport_expiry, email, phone,
+                    arrival_date, stay_days, purpose)
+                VALUES (?, ?, 'Old Name', 'Italy', '1990-01-01', 'OLD12345', '2040-01-01',
+                    'old@example.invalid', '+390000000', '2035-01-01', 7, 'tourism') RETURNING id
+                """, Long.class, userId, "LYV-" + token.substring(0, 8));
         String admin = tokenFor("admin");
+        assertEquals("OLD12345", ownVisa().path("passport_number").asText());
         assertEquals("OLD12345", passportRequest(admin, request).path("passport_number").asText());
         assertEquals("OLD12345", call(get("/api/admin/trips/" + trip + "/passengers"), admin,
                 null, 200).path("passengers").get(0).path("passport_number").asText());
 
         call(post("/api/admin/passport-data/reseal"), token, null, 403);
         JsonNode done = call(post("/api/admin/passport-data/reseal"), admin, null, 200);
-        assertTrue(done.path("resealed").asInt() >= 2, done.toString());
+        assertTrue(done.path("resealed").asInt() >= 3, done.toString());
         assertEquals(0, done.path("remaining").asInt());
         assertEquals(0, call(post("/api/admin/passport-data/reseal"), admin, null, 200)
                 .path("resealed").asInt());
@@ -2234,6 +2254,10 @@ class PostgresMigrationIntegrationTest {
                 "SELECT details::text FROM trips WHERE id = ?", String.class, trip);
         assertFalse(details.contains("OLD12345"));
         assertTrue(details.contains("preserved"));
+        assertFalse(jdbc.queryForObject("SELECT v::text FROM visa_applications v WHERE id = ?",
+                String.class, visa).contains("OLD12345"));
+        assertEquals("OLD12345", ownVisa().path("passport_number").asText());
+        assertEquals("2040-01-01", ownVisa().path("passport_expiry").asText());
         assertEquals("Old Name", passportRequest(admin, request).path("full_name").asText());
         http.perform(get("/api/admin/passport-requests/" + request + "/photo")
                         .header("Authorization", "Bearer " + admin))

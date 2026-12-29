@@ -25,7 +25,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 class VisaControllerTest {
     private final JdbcTemplate jdbc = mock(JdbcTemplate.class);
-    private final VisaController controller = new VisaController(jdbc, "Test SIM plan");
+    private static final PassportDataEncryptionService ENCRYPTION =
+            new PassportDataEncryptionService(PassportDataEncryptionServiceTest.newKey(3072), "");
+    private final VisaController controller =
+            new VisaController(jdbc, ENCRYPTION, "Test SIM plan");
 
     private static MockHttpServletRequest user(long id) {
         MockHttpServletRequest request = new MockHttpServletRequest();
@@ -65,9 +68,12 @@ class VisaControllerTest {
         Object[] values = args.getValue();
         assertEquals(7L, values[0]);
         assertTrue(values[1].toString().matches("LYV-[A-Z2-9]{8}"));
-        assertEquals("YA1234567", values[5]); // passport normalized
-        assertEquals(14, values[10]);
-        assertEquals("tourism", values[11]);
+        String sealed = new String(ENCRYPTION.open(7, VisaController.DETAILS,
+                new PassportDataEncryptionService.Sealed((String) values[2], (byte[]) values[3])),
+                java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(sealed.contains("\"YA1234567\""), sealed); // passport normalized
+        assertEquals(14, values[7]);
+        assertEquals("tourism", values[8]);
     }
 
     @Test
