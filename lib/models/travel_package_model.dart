@@ -76,6 +76,12 @@ class TravelPackage {
     this.announced,
   });
 
+  /// The order offers are shown in.
+  static int featuredThenCheaper(TravelPackage a, TravelPackage b) {
+    if (a.isFeatured != b.isFeatured) return a.isFeatured ? -1 : 1;
+    return a.pricePerPerson.compareTo(b.pricePerPerson);
+  }
+
   String displayTitle(String languageCode) =>
       _localized(title, titleAr, languageCode);
 

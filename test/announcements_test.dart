@@ -9,7 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:scoutly/core/services/api_service.dart';
 import 'package:scoutly/features/admin/view_models/announcement_view_models.dart';
 import 'package:scoutly/features/admin/views/admin_announcements_tab.dart';
-import 'package:scoutly/features/home/presentation/widgets/announcement_board.dart';
+import 'package:scoutly/features/home/views/widgets/announcement_board.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/announcement_model.dart';
 import 'package:scoutly/models/travel_package_model.dart';
@@ -62,6 +62,7 @@ void main() {
       (tester) async {
     AnnouncementTarget? opened;
     await tester.pumpWidget(_app(AnnouncementBoard(
+      pictureUrl: (address) => address,
       announcements: const [
         Announcement(
             id: '1', titleAr: 'أول', target: AnnouncementTarget.offers),
@@ -88,6 +89,7 @@ void main() {
       (tester) async {
     Announcement? opened;
     await tester.pumpWidget(_app(AnnouncementBoard(
+      pictureUrl: (address) => address,
       announcements: const [
         Announcement(
           id: '1',
@@ -121,6 +123,7 @@ void main() {
       data: const MediaQueryData(
           size: Size(320, 700), textScaler: TextScaler.linear(1.8)),
       child: AnnouncementBoard(
+        pictureUrl: (address) => address,
         announcements: [
           Announcement(titleAr: 'عنوان طويل ' * 9, bodyAr: 'نص طويل ' * 90),
         ],

@@ -1,12 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:scoutly/core/services/api_service.dart';
-import 'package:scoutly/core/services/current_location_service.dart';
-import 'package:scoutly/features/home/presentation/screens/home_screen.dart';
+import 'package:scoutly/features/home/data/home_repository.dart';
+import 'package:scoutly/features/home/view_models/flight_card_view_model.dart';
+import 'package:scoutly/features/home/views/home_screen.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/routes/app_routes.dart';
+
+import 'home/locations.dart';
+
+FlightCardViewModel _withoutLocation() =>
+    FlightCardViewModel(home: const HomeRepository(location: NoLocation()));
+
+FlightCardViewModel _inTripoli() =>
+    FlightCardViewModel(home: const HomeRepository(location: InTripoli()));
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -24,7 +32,7 @@ void main() {
       const MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: HomeScreen(locationService: _UnavailableLocationService()),
+        home: HomeScreen(createFlightCard: _withoutLocation),
       ),
     );
     await tester.pump(const Duration(milliseconds: 100));
@@ -61,7 +69,7 @@ void main() {
       const MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: HomeScreen(locationService: _TripoliLocationService()),
+        home: HomeScreen(createFlightCard: _inTripoli),
       ),
     );
     await tester.pump(const Duration(milliseconds: 100));
@@ -77,7 +85,7 @@ void main() {
       const MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: HomeScreen(locationService: _UnavailableLocationService()),
+        home: HomeScreen(createFlightCard: _withoutLocation),
       ),
     );
     await tester.pump(const Duration(milliseconds: 100));
@@ -100,7 +108,7 @@ void main() {
       const MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: HomeScreen(locationService: _UnavailableLocationService()),
+        home: HomeScreen(createFlightCard: _withoutLocation),
       ),
     );
     await tester.pump(const Duration(milliseconds: 100));
@@ -137,7 +145,7 @@ void main() {
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: const HomeScreen(locationService: _UnavailableLocationService()),
+        home: const HomeScreen(createFlightCard: _withoutLocation),
         onGenerateRoute: (settings) {
           lastRoute = settings;
           return MaterialPageRoute<void>(
@@ -179,31 +187,4 @@ void main() {
     expect(find.byKey(const ValueKey('coming-soon-badge')), findsOneWidget);
     expect(find.text(l10n.comingSoon), findsOneWidget);
   });
-}
-
-class _UnavailableLocationService extends CurrentLocationService {
-  const _UnavailableLocationService();
-
-  @override
-  Future<Position> getPosition() async {
-    throw const CurrentLocationException(CurrentLocationError.permissionDenied);
-  }
-}
-
-class _TripoliLocationService extends CurrentLocationService {
-  const _TripoliLocationService();
-
-  @override
-  Future<Position> getPosition() async => Position(
-        latitude: 32.8872,
-        longitude: 13.1913,
-        timestamp: DateTime(2026),
-        accuracy: 1,
-        altitude: 0,
-        altitudeAccuracy: 0,
-        heading: 0,
-        headingAccuracy: 0,
-        speed: 0,
-        speedAccuracy: 0,
-      );
 }

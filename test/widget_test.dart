@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:scoutly/features/home/presentation/screens/packages_list_screen.dart';
-import 'package:scoutly/features/home/presentation/widgets/travel_offer_card.dart';
+import 'package:scoutly/features/home/view_models/offers_view_model.dart';
+import 'package:scoutly/features/home/views/packages_list_screen.dart';
+import 'package:scoutly/features/home/views/widgets/travel_offer_card.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/core/constants/app_colors.dart';
 import 'package:scoutly/models/booking_model.dart';

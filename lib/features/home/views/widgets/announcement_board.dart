@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/services/api_service.dart';
 import '../../../../global_widgets/app_network_image.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -20,6 +19,7 @@ class AnnouncementBoard extends StatefulWidget {
     super.key,
     required this.announcements,
     required this.onOpenTarget,
+    required this.pictureUrl,
     this.offers = const [],
   });
 
@@ -29,6 +29,9 @@ class AnnouncementBoard extends StatefulWidget {
 
   /// Opens the app screen an announcement points to.
   final ValueChanged<Announcement> onOpenTarget;
+
+  /// The full address of a picture.
+  final String Function(String address) pictureUrl;
 
   /// Where the price and discount of an announced offer come from.
   final List<TravelPackage> offers;
@@ -97,7 +100,10 @@ class _AnnouncementBoardState extends State<AnnouncementBoard> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => _AnnouncementSheet(announcement: announcement),
+      builder: (_) => _AnnouncementSheet(
+        announcement: announcement,
+        pictureUrl: widget.pictureUrl(announcement.imageUrl),
+      ),
     );
     if (follow != true || !mounted) return;
     if (announcement.target == AnnouncementTarget.url) {
@@ -137,6 +143,7 @@ class _AnnouncementBoardState extends State<AnnouncementBoard> {
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: _AnnouncementCard(
                   announcement: items[index],
+                  pictureUrl: widget.pictureUrl(items[index].imageUrl),
                   offer: _offerOf(items[index]),
                   onTap: () => _open(items[index]),
                 ),
@@ -173,11 +180,13 @@ class _AnnouncementBoardState extends State<AnnouncementBoard> {
 class _AnnouncementCard extends StatelessWidget {
   const _AnnouncementCard({
     required this.announcement,
+    required this.pictureUrl,
     required this.onTap,
     this.offer,
   });
 
   final Announcement announcement;
+  final String pictureUrl;
   final TravelPackage? offer;
   final VoidCallback onTap;
 
@@ -196,7 +205,7 @@ class _AnnouncementCard extends StatelessWidget {
           children: [
             if (announcement.imageUrl.isNotEmpty) ...[
               AppNetworkImage(
-                url: ApiService.absoluteUrl(announcement.imageUrl),
+                url: pictureUrl,
                 fallbackIcon: Icons.campaign_outlined,
               ),
               // Keeps white text readable on any photo.
@@ -273,9 +282,11 @@ class _AnnouncementCard extends StatelessWidget {
 
 /// The whole announcement; pops true when the user follows its button.
 class _AnnouncementSheet extends StatelessWidget {
-  const _AnnouncementSheet({required this.announcement});
+  const _AnnouncementSheet(
+      {required this.announcement, required this.pictureUrl});
 
   final Announcement announcement;
+  final String pictureUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -294,7 +305,7 @@ class _AnnouncementSheet extends StatelessWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(16),
                 child: AppNetworkImage(
-                  url: ApiService.absoluteUrl(announcement.imageUrl),
+                  url: pictureUrl,
                   fallbackIcon: Icons.campaign_outlined,
                   height: 190,
                 ),

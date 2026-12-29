@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scoutly/features/home/presentation/widgets/home_monuments_carousel.dart';
+import 'package:scoutly/features/home/views/widgets/home_monuments_carousel.dart';
 import 'package:scoutly/global_widgets/app_network_image.dart';
 import 'package:scoutly/models/attraction_model.dart';
 

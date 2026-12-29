@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import '../core/constants/app_colors.dart' as app_colors;
-import '../features/home/presentation/screens/home_screen.dart';
+import '../features/home/views/home_screen.dart';
 import '../features/chatbot/presentation/screens/chatbot_screen.dart';
 import '../features/nearby/presentation/screens/nearby_screen.dart';
 import '../features/profile/views/profile_screen.dart';
