@@ -105,6 +105,13 @@ public class ApiController {
         this.sharedLimits = sharedLimits;
     }
 
+    private PassportDataEncryptionService passportEncryption;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setPassportDataEncryption(PassportDataEncryptionService passportEncryption) {
+        this.passportEncryption = passportEncryption;
+    }
+
     private boolean sharedAcquire(String scope, String key, Duration window, int max) {
         return sharedLimits == null || sharedLimits.tryAcquire(scope, key, window, max);
     }
@@ -2038,7 +2045,10 @@ public class ApiController {
         providerDetails.put("booking_display_amount", bookingDisplayAmount);
         List<Map<String, Object>> tripPassengers =
                 validatedPassengers(body.get("passengers"), -1);
-        if (!tripPassengers.isEmpty()) providerDetails.put("passengers", tripPassengers);
+        if (!tripPassengers.isEmpty()) {
+            providerDetails.put(PassportDataController.SEALED_PASSENGERS,
+                    PassportDataController.seal(passportEncryption, userId, tripPassengers));
+        }
         String providerDetailsJson = JSON.valueToTree(providerDetails).toString();
         jdbc.queryForList("SELECT id FROM users WHERE id = ? FOR UPDATE", userId);
         if (hasFlightScheduleConflict(userId, departure, arrival, returnDate)) {
@@ -2083,6 +2093,9 @@ public class ApiController {
             @RequestBody Map<String, Object> body,
             HttpServletRequest request) {
         long userId = requireUserId(request);
+        // Seats are held before the customer pays. Without the key the booking
+        // would fail after the payment, so it stops here.
+        if (passportEncryption != null) passportEncryption.requireAvailable();
         Map<String, Object> listing = flightListing(flightId, true);
         List<String> seats = validatedFlightSeats(body.get("seats"), listing);
         // Holds are unpaid, so each account may hold at most MAX_HELD_SEATS
@@ -2294,7 +2307,10 @@ public class ApiController {
         details.put("extras", extras);
         List<Map<String, Object>> passengers =
                 validatedPassengers(body.get("passengers"), seats.size());
-        if (!passengers.isEmpty()) details.put("passengers", passengers);
+        if (!passengers.isEmpty()) {
+            details.put(PassportDataController.SEALED_PASSENGERS,
+                    PassportDataController.seal(passportEncryption, userId, passengers));
+        }
         details.put("booking_currency", bookingCurrency);
         details.put("booking_display_amount", bookingDisplayAmount);
         if (packageOffer != null) {

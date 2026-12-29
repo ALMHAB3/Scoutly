@@ -32,14 +32,16 @@ import jakarta.servlet.http.HttpServletRequest;
  * Libyan visa applications. Customers apply and follow their applications;
  * administrators approve or reject them. Approval issues a visa number, the
  * validity window and a prepaid SIM (eSIM) activation code for calls and
- * mobile internet in Libya.
+ * mobile internet in Libya. Passports are stored sealed.
  */
 @RestController
 @RequestMapping("/api")
 public class VisaController {
     private static final Logger LOG = LoggerFactory.getLogger(VisaController.class);
     static final String MIGRATION_REQUIRED =
-            "Visa storage migration 20261130_visa_applications is required";
+            "Visa storage migrations 20261130_visa_applications and"
+                    + " 20261229_visa_passport_encryption are required";
+    static final String DETAILS = "visa-application";
     static final Set<String> PURPOSES = Set.of("tourism", "business", "family", "other");
     private static final Set<String> STATUSES = Set.of("pending", "approved", "rejected");
     private static final int MAX_STAY_DAYS = 90;
@@ -47,21 +49,25 @@ public class VisaController {
     private static final char[] CODE_ALPHABET =
             "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".toCharArray();
     private static final String COLUMNS = """
-            id, reference, full_name, nationality, date_of_birth, passport_number,
-            passport_expiry, email, phone, arrival_date, stay_days, purpose, status,
+            id, user_id, key_id, sealed_details, reference, full_name, nationality,
+            date_of_birth::text AS date_of_birth, passport_number,
+            passport_expiry::text AS passport_expiry, email, phone, arrival_date, stay_days, purpose, status,
             visa_number, valid_from, valid_until, esim_activation_code, esim_plan,
             review_note, reviewed_at, created_at
             """;
 
     private final JdbcTemplate jdbc;
+    private final PassportDataEncryptionService encryption;
     private final SecureRandom random = new SecureRandom();
     private final String esimPlan;
 
     public VisaController(
             JdbcTemplate jdbc,
+            PassportDataEncryptionService encryption,
             @Value("${visa.esim-plan:Libya prepaid SIM · 20 GB internet + 100 local minutes · 30 days}")
                     String esimPlan) {
         this.jdbc = jdbc;
+        this.encryption = encryption;
         this.esimPlan = esimPlan;
     }
 
@@ -75,7 +81,7 @@ public class VisaController {
                 "SELECT " + COLUMNS + " FROM public.visa_applications"
                         + " WHERE user_id = ? ORDER BY created_at DESC, id DESC",
                 userId);
-        return Map.of("applications", rows.stream().map(VisaController::payload).toList());
+        return Map.of("applications", payloads(rows));
     }
 
     @PostMapping("/visa/applications")
@@ -130,19 +136,24 @@ public class VisaController {
                     "You already have a visa application under review");
         }
 
+        PassportDataEncryptionService.Sealed passportDetails = encryption.seal(userId, DETAILS,
+                PassportDataController.write(Map.of(
+                        "full_name", fullName, "nationality", nationality,
+                        "passport_number", passport, "date_of_birth", dateOfBirth.toString(),
+                        "passport_expiry", passportExpiry.toString()))
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8));
         String reference = "LYV-" + code(8);
         Map<String, Object> row = jdbc.queryForMap("""
                 INSERT INTO public.visa_applications
-                    (user_id, reference, full_name, nationality, date_of_birth,
-                     passport_number, passport_expiry, email, phone, arrival_date,
-                     stay_days, purpose)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    (user_id, reference, key_id, sealed_details, email, phone,
+                     arrival_date, stay_days, purpose)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 RETURNING
                 """ + COLUMNS,
-                userId, reference, fullName, nationality, dateOfBirth, passport,
-                passportExpiry, email, phone, arrival, stayDays, purpose);
+                userId, reference, passportDetails.keyId(), passportDetails.data(),
+                email, phone, arrival, stayDays, purpose);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(Map.of("application", payload(row)));
+                .body(Map.of("application", payloads(List.of(row)).getFirst()));
     }
 
     // ── Administrator ────────────────────────────────────────────────────
@@ -151,8 +162,9 @@ public class VisaController {
     public Map<String, Object> adminApplications(
             @RequestParam(required = false) String status,
             HttpServletRequest request) {
-        requireAdminId(request);
+        long adminId = requireAdminId(request);
         requireTable();
+        LOG.info("Passport access: admin {} listed the visa applications", adminId);
         String filter = status == null ? "" : status.trim().toLowerCase(Locale.ROOT);
         if (!filter.isEmpty() && !STATUSES.contains(filter)) throw invalid("Unknown status");
         List<Map<String, Object>> rows = filter.isEmpty()
@@ -160,7 +172,7 @@ public class VisaController {
                         + " ORDER BY (status = 'pending') DESC, created_at DESC LIMIT 200")
                 : jdbc.queryForList("SELECT " + COLUMNS + " FROM public.visa_applications"
                         + " WHERE status = ? ORDER BY created_at DESC LIMIT 200", filter);
-        return Map.of("applications", rows.stream().map(VisaController::payload).toList());
+        return Map.of("applications", payloads(rows));
     }
 
     @PostMapping("/admin/visa-applications/{id}/approve")
@@ -183,7 +195,7 @@ public class VisaController {
                 validFrom, validFrom.plusDays(stayDays),
                 "SIM-" + code(4) + "-" + code(4) + "-" + code(4) + "-" + code(4),
                 esimPlan, adminId, id);
-        return Map.of("application", payload(row));
+        return Map.of("application", payloads(List.of(row)).getFirst());
     }
 
     @PostMapping("/admin/visa-applications/{id}/reject")
@@ -205,7 +217,7 @@ public class VisaController {
                 RETURNING
                 """ + COLUMNS,
                 note.isEmpty() ? null : note, adminId, id);
-        return Map.of("application", payload(row));
+        return Map.of("application", payloads(List.of(row)).getFirst());
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────
@@ -224,6 +236,11 @@ public class VisaController {
         return rows.getFirst();
     }
 
+    private List<Map<String, Object>> payloads(List<Map<String, Object>> rows) {
+        return CustomerRequestController.readable(encryption, DETAILS, rows).stream()
+                .map(VisaController::payload).toList();
+    }
+
     static Map<String, Object> payload(Map<String, Object> row) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("id", row.get("id") instanceof Number n ? n.longValue() : row.get("id"));
@@ -240,6 +257,7 @@ public class VisaController {
         }
         payload.put("stay_days",
                 row.get("stay_days") instanceof Number n ? n.intValue() : row.get("stay_days"));
+        if (row.containsKey("unreadable")) payload.put("unreadable", true);
         return payload;
     }
 
@@ -254,8 +272,7 @@ public class VisaController {
     private void requireTable() {
         Boolean exists;
         try {
-            exists = jdbc.queryForObject(
-                    "SELECT to_regclass('public.visa_applications') IS NOT NULL", Boolean.class);
+            exists = CustomerRequestController.sealsPassports(jdbc, "visa_applications");
         } catch (DataAccessException exception) {
             LOG.warn("Could not check visa migration status", exception);
             return;

@@ -34,6 +34,8 @@ The existing Supabase database is retained. Configure secrets through Replit Sec
 - `SUPABASE_DB_URL`: PostgreSQL URI (optionally containing credentials) or JDBC URL.
 - `SUPABASE_DB_PASSWORD`: required if the URL does not contain a password.
 - `SUPABASE_DB_USER`: optional; otherwise uses the URL username, then `postgres`.
+- `PASSPORT_RSA_PRIVATE_KEY`: encrypts passports; required to book flight seats.
+  See `docs/PASSPORT_ENCRYPTION.md`.
 
 The launcher normalizes connection settings without logging credentials.
 Pooler connections must use the pooler's exact username, not always `postgres`.
