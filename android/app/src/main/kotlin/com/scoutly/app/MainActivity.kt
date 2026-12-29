@@ -1,5 +1,6 @@
 package com.scoutly.app
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// libyan_payments_for_mypay needs a FragmentActivity.
+class MainActivity : FlutterFragmentActivity()

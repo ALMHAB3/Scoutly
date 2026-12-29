@@ -68,6 +68,7 @@ dependencies:
   sensors_plus: ^7.1.1
   live_activities: ^2.6.1
   file_selector: ^1.1.0
+  libyan_payments_for_mypay: ^1.0.3
 
 dev_dependencies:
   flutter_test:
