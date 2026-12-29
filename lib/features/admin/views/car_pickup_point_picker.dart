@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../../../core/services/current_location_service.dart';
-import '../../../../global_widgets/app_snackbar.dart';
-import '../../../../l10n/app_localizations.dart';
-import '../../../../global_widgets/ui/ui.dart';
+import '../../../core/services/current_location_service.dart';
+import '../../../global_widgets/app_snackbar.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../global_widgets/ui/ui.dart';
 
 /// Lets a car partner place the car's pickup point: tap the map where the
 /// car is, or use the device's current location (when standing at the car).

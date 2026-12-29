@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
-import '../widgets/confirm_logout.dart';
+import '../../views/widgets/confirm_logout.dart';
 import '../../../../core/utils/highlight_match.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/api_service.dart';
@@ -14,7 +14,7 @@ import '../../../aircraft/aircraft.dart';
 import '../../../aircraft/airbus_a320.dart';
 import '../../../aircraft/aircraft_catalog.dart';
 import '../../logic/hotel_location_parser.dart';
-import 'car_pickup_point_picker.dart';
+import '../../views/car_pickup_point_picker.dart';
 import 'package:latlong2/latlong.dart';
 import '../../../../core/services/current_location_service.dart';
 import '../../../../global_widgets/app_logo.dart';

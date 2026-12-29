@@ -38,8 +38,7 @@ Map<String, dynamic> parseHotelLocationInput(String value) {
       'latitude': latitude,
       'longitude': longitude,
       if (placeMatch != null)
-        'google_place_id':
-            (placeMatch.group(1) ?? placeMatch.group(2))!.trim(),
+        'google_place_id': (placeMatch.group(1) ?? placeMatch.group(2))!.trim(),
     };
   }
 
@@ -47,8 +46,7 @@ Map<String, dynamic> parseHotelLocationInput(String value) {
   if (placeId == null && decoded.toLowerCase().startsWith('place_id:')) {
     placeId = decoded.substring('place_id:'.length);
   }
-  if (placeId == null &&
-      RegExp(r'^[A-Za-z0-9_-]{10,255}$').hasMatch(decoded)) {
+  if (placeId == null && RegExp(r'^[A-Za-z0-9_-]{10,255}$').hasMatch(decoded)) {
     placeId = decoded;
   }
   if (placeId != null && placeId.trim().isNotEmpty && placeId.length <= 255) {

@@ -53,7 +53,8 @@ class _TransferDriverSheetState extends State<TransferDriverSheet> {
   }
 
   Future<void> _load() async {
-    final result = await ApiService.instance.getTransferDriver(widget.transferId);
+    final result =
+        await ApiService.instance.getTransferDriver(widget.transferId);
     if (!mounted) return;
     if (result.isSuccess) {
       final d = result.data!;
@@ -64,8 +65,8 @@ class _TransferDriverSheetState extends State<TransferDriverSheet> {
       _color.text = v('vehicle_color');
       _photo.text = v('driver_photo_url');
     } else {
-      AppSnackbar.error(
-          context, result.errorMessage ?? AppLocalizations.of(context).genericError);
+      AppSnackbar.error(context,
+          result.errorMessage ?? AppLocalizations.of(context).genericError);
     }
     setState(() => _loading = false);
   }
@@ -179,8 +180,7 @@ class _TransferDriverSheetState extends State<TransferDriverSheet> {
                         const SizedBox(height: 8),
                         AppButton(
                           variant: AppButtonVariant.secondary,
-                          onPressed:
-                              _saving ? null : () => _save(remove: true),
+                          onPressed: _saving ? null : () => _save(remove: true),
                           child: Text(l10n.partnerDriverRemove),
                         ),
                       ],

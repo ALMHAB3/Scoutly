@@ -1,53 +1,36 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/mvvm/view_model_builder.dart';
+import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/attraction_model.dart';
-import '../../../../models/legacy_attraction_review_model.dart';
-import '../../../../global_widgets/ui/ui.dart';
+import '../../view_models/legacy_review_view_model.dart';
 
-class AdminLegacyAttractionReviewDialog extends StatefulWidget {
-  final LegacyAttractionPartner partner;
-  final List<AttractionModel> places;
-
-  const AdminLegacyAttractionReviewDialog({
+/// Decides about the listings of an old attraction partner; pops with the
+/// decisions.
+class LegacyReviewDialog extends StatelessWidget {
+  const LegacyReviewDialog({
     super.key,
-    required this.partner,
+    required this.create,
     required this.places,
   });
 
-  @override
-  State<AdminLegacyAttractionReviewDialog> createState() =>
-      _AdminLegacyAttractionReviewDialogState();
-}
+  final LegacyReviewViewModel Function() create;
 
-class _AdminLegacyAttractionReviewDialogState
-    extends State<AdminLegacyAttractionReviewDialog> {
-  final Map<int, String> _choices = {};
-
-  List<Map<String, dynamic>> get _decisions => widget.partner.listings
-          .where((listing) => listing.canMapToPlace)
-          .map((listing) {
-        final choice = _choices[listing.id] ?? 'omit';
-        if (choice.startsWith('existing:')) {
-          return <String, dynamic>{
-            'listing_id': listing.id,
-            'action': 'existing',
-            'monument_id': choice.substring('existing:'.length),
-          };
-        }
-        return <String, dynamic>{
-          'listing_id': listing.id,
-          'action': choice,
-        };
-      }).toList();
+  /// The catalog's places a listing can be joined with.
+  final List<AttractionModel> places;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ViewModelBuilder(create: create, builder: _dialog);
+
+  Widget _dialog(BuildContext context, LegacyReviewViewModel review) {
+    final partner = review.partner;
     final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final attractionListings =
-        widget.partner.listings.where((listing) => listing.canMapToPlace);
+        partner.listings.where((listing) => listing.canMapToPlace);
     return Dialog(
       insetPadding: const EdgeInsets.all(16),
       child: SizedBox(
@@ -61,7 +44,7 @@ class _AdminLegacyAttractionReviewDialogState
                 children: [
                   Expanded(
                     child: Text(
-                      '${l10n.adminLegacyAttractionReviewTitle}: ${widget.partner.name}',
+                      '${l10n.adminLegacyAttractionReviewTitle}: ${partner.name}',
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                   ),
@@ -82,7 +65,7 @@ class _AdminLegacyAttractionReviewDialogState
             ),
             const Divider(height: 1),
             Expanded(
-              child: widget.partner.listings.isEmpty
+              child: partner.listings.isEmpty
                   ? Center(
                       child: Padding(
                         padding: const EdgeInsets.all(24),
@@ -92,14 +75,14 @@ class _AdminLegacyAttractionReviewDialogState
                   : ListView(
                       padding: const EdgeInsets.all(16),
                       children: [
-                        if (widget.partner.accounts.isNotEmpty) ...[
+                        if (partner.accounts.isNotEmpty) ...[
                           Text(
-                            '${l10n.adminPartnerAccounts}: ${widget.partner.accounts.join(', ')}',
+                            '${l10n.adminPartnerAccounts}: ${partner.accounts.join(', ')}',
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                           const SizedBox(height: 12),
                         ],
-                        for (final listing in widget.partner.listings)
+                        for (final listing in partner.listings)
                           Card(
                             color: isDark
                                 ? AppColors.darkSurfaceSecondary
@@ -147,8 +130,7 @@ class _AdminLegacyAttractionReviewDialogState
                                   const SizedBox(height: 10),
                                   if (listing.canMapToPlace)
                                     DropdownButtonFormField<String>(
-                                      initialValue:
-                                          _choices[listing.id] ?? 'omit',
+                                      initialValue: review.choice(listing.id),
                                       isExpanded: true,
                                       decoration: InputDecoration(
                                         labelText: l10n
@@ -157,18 +139,20 @@ class _AdminLegacyAttractionReviewDialogState
                                       ),
                                       items: [
                                         DropdownMenuItem(
-                                          value: 'omit',
+                                          value: LegacyReviewViewModel.omit,
                                           child: Text(
                                               l10n.adminLegacyAttractionOmit),
                                         ),
                                         DropdownMenuItem(
-                                          value: 'create',
+                                          value: LegacyReviewViewModel.create,
                                           child: Text(l10n
                                               .adminLegacyAttractionCreatePlace),
                                         ),
-                                        for (final place in widget.places)
+                                        for (final place in places)
                                           DropdownMenuItem(
-                                            value: 'existing:${place.id}',
+                                            value:
+                                                LegacyReviewViewModel.existing(
+                                                    place.id),
                                             child: Text(
                                               '${l10n.adminLegacyAttractionUseExisting}: ${place.title} (${place.location})',
                                               overflow: TextOverflow.ellipsis,
@@ -177,8 +161,7 @@ class _AdminLegacyAttractionReviewDialogState
                                       ],
                                       onChanged: (value) {
                                         if (value != null) {
-                                          setState(() =>
-                                              _choices[listing.id] = value);
+                                          review.choose(listing.id, value);
                                         }
                                       },
                                     )
@@ -213,7 +196,7 @@ class _AdminLegacyAttractionReviewDialogState
                   ),
                   const SizedBox(width: 8),
                   AppButton.icon(
-                    onPressed: () => Navigator.pop(context, _decisions),
+                    onPressed: () => Navigator.pop(context, review.decisions),
                     icon: const Icon(Icons.fact_check_outlined),
                     label: Text(l10n.adminLegacyAttractionApproveRetire),
                     expand: false,

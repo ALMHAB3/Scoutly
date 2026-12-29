@@ -24,10 +24,14 @@ class ListViewModel<T> extends ViewModel {
   bool get isReading => _reading;
   bool _reading = false;
 
+  /// Asks the server; override it when a list needs more than one answer.
+  @protected
+  Future<ApiResult<List<T>>> load() => _load();
+
   Future<void> reload() async {
     _reading = true;
     notifyListeners();
-    final result = await _load();
+    final result = await load();
     _reading = false;
     _items = result.data ?? _items;
     _error = result.errorMessage;

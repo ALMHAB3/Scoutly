@@ -7,11 +7,11 @@ import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/flight_model.dart';
 import '../../../../models/offer_stop.dart';
-import 'car_pickup_point_picker.dart';
+import '../car_pickup_point_picker.dart';
 
 /// "Day plan" section of the admin offer form: the stops customers see on
 /// the offer, grouped by day, with add / edit / delete.
-class AdminOfferStopsEditor extends StatelessWidget {
+class OfferStopsEditor extends StatelessWidget {
   final List<OfferStop> stops;
 
   /// Last day of the trip (nights + 1).
@@ -21,7 +21,7 @@ class AdminOfferStopsEditor extends StatelessWidget {
   final String city;
   final ValueChanged<List<OfferStop>> onChanged;
 
-  const AdminOfferStopsEditor({
+  const OfferStopsEditor({
     super.key,
     required this.stops,
     required this.maxDay,

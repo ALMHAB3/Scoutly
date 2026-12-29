@@ -1,69 +1,49 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../../core/constants/currency_rates.dart';
-import '../../../../core/services/api_service.dart';
-import '../../../../core/services/currency_service.dart';
 import '../../../../global_widgets/app_snackbar.dart';
 import '../../../../global_widgets/ui/ui.dart';
+import '../../view_models/lyd_rate_view_model.dart';
 
 /// Admin control for the USD -> LYD reference rate used to show prices in
 /// Libyan dinars across the app (the rate provider has no LYD).
-class AdminLydRatePanel extends StatefulWidget {
-  const AdminLydRatePanel({super.key});
+class LydRatePanel extends StatefulWidget {
+  const LydRatePanel({super.key, this.create = LydRateViewModel.new});
+
+  final LydRateViewModel Function() create;
 
   @override
-  State<AdminLydRatePanel> createState() => _AdminLydRatePanelState();
+  State<LydRatePanel> createState() => _LydRatePanelState();
 }
 
-class _AdminLydRatePanelState extends State<AdminLydRatePanel> {
-  final _controller = TextEditingController();
+class _LydRatePanelState extends State<LydRatePanel> {
+  late final _rate = widget.create();
+  late final _controller = TextEditingController(text: _rate.text);
   final _formKey = GlobalKey<FormState>();
-  bool _saving = false;
 
   bool get _ar => Localizations.localeOf(context).languageCode == 'ar';
 
   @override
   void initState() {
     super.initState();
-    _controller.text = _format(LydRate.unitsPerUsd);
-    // Show the stored value even if this device has not refreshed yet.
-    CurrencyService.instance.refreshLydRate().then((_) {
-      if (mounted && !_saving) {
-        setState(() => _controller.text = _format(LydRate.unitsPerUsd));
-      }
+    _rate.refresh().then((_) {
+      if (mounted && !_rate.isSaving) _controller.text = _rate.text;
     });
   }
 
   @override
   void dispose() {
     _controller.dispose();
+    _rate.dispose();
     super.dispose();
   }
 
-  static String _format(double value) {
-    final text = value.toStringAsFixed(4);
-    return text.replaceFirst(RegExp(r'\.?0+$'), '');
-  }
-
-  String? _validate(String? value) {
-    final rate = double.tryParse((value ?? '').trim());
-    if (rate == null || rate < 0.1 || rate > 1000) {
-      return _ar
-          ? 'أدخل سعرًا بين 0.1 و 1000'
-          : 'Enter a rate between 0.1 and 1000';
-    }
-    return null;
-  }
-
   Future<void> _save() async {
-    if (_saving || !(_formKey.currentState?.validate() ?? false)) return;
-    final rate = double.parse(_controller.text.trim());
-    setState(() => _saving = true);
-    final result = await ApiService.instance.updateLydRate(rate);
-    if (!mounted) return;
-    setState(() => _saving = false);
-    if (result.isFailure || result.data == null) {
+    // Shows what is wrong beside the field; the view model decides.
+    _formKey.currentState!.validate();
+    final result = await _rate.save(_controller.text);
+    if (result == null || !mounted) return;
+    if (result.data == null) {
       AppSnackbar.error(
         context,
         result.errorMessage ??
@@ -71,9 +51,7 @@ class _AdminLydRatePanelState extends State<AdminLydRatePanel> {
       );
       return;
     }
-    await CurrencyService.instance.refreshLydRate();
-    if (!mounted) return;
-    _controller.text = _format(result.data!);
+    _controller.text = _rate.text;
     AppSnackbar.success(
       context,
       _ar ? 'تم تحديث سعر الدينار' : 'Dinar exchange rate updated',
@@ -81,7 +59,12 @@ class _AdminLydRatePanelState extends State<AdminLydRatePanel> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: _rate,
+        builder: (context, _) => _panel(context),
+      );
+
+  Widget _panel(BuildContext context) {
     return AppCard(
       key: const ValueKey('admin-lyd-rate'),
       padding: const EdgeInsets.all(20),
@@ -119,13 +102,17 @@ class _AdminLydRatePanelState extends State<AdminLydRatePanel> {
                 Expanded(
                   child: TextFormField(
                     controller: _controller,
-                    enabled: !_saving,
+                    enabled: !_rate.isSaving,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
                     inputFormatters: [
                       FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                     ],
-                    validator: _validate,
+                    validator: (value) => _rate.isValid(value ?? '')
+                        ? null
+                        : _ar
+                            ? 'أدخل سعرًا بين 0.1 و 1000'
+                            : 'Enter a rate between 0.1 and 1000',
                     decoration: InputDecoration(
                       suffixText: 'LYD',
                       labelText: _ar ? 'السعر' : 'Rate',
@@ -137,8 +124,8 @@ class _AdminLydRatePanelState extends State<AdminLydRatePanel> {
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: AppButton(
-                    onPressed: _saving ? null : _save,
-                    child: _saving
+                    onPressed: _rate.isSaving ? null : _save,
+                    child: _rate.isSaving
                         ? const SizedBox(
                             width: 18,
                             height: 18,

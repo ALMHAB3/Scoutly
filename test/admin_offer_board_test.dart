@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/core/services/api_service.dart';
-import 'package:scoutly/features/admin/presentation/screens/admin_catalog_management.dart';
+import 'package:scoutly/features/admin/views/admin_catalog_tabs.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -25,8 +25,7 @@ void main() {
       locale: const Locale('ar'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const Scaffold(
-          body: AdminCatalogManagement(kind: AdminCatalogKind.offers)),
+      home: const Scaffold(body: AdminOffersTab()),
     ));
     await _wait(tester);
     return server;
