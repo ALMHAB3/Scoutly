@@ -4364,8 +4364,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get errorPhotoType => 'اختر صورة بصيغة JPEG أو PNG أو WebP.';
 
   @override
-  String get errorPhotoTooLarge =>
-      'يجب ألا يتجاوز حجم الصورة 5 ميغابايت.';
+  String get errorPhotoTooLarge => 'يجب ألا يتجاوز حجم الصورة 5 ميغابايت.';
 
   @override
   String get errorWeatherUnavailable => 'بيانات الطقس المباشرة غير متاحة.';

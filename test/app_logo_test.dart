@@ -7,6 +7,14 @@ import 'package:scoutly/global_widgets/app_logo.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 
 void main() {
+  testWidgets('the logo is the app icon picture', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: AppLogo(size: 64)));
+    final image = tester.widget<Image>(find.byType(Image));
+    await tester.runAsync(
+        () => precacheImage(image.image, tester.element(find.byType(Image))));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('logo paints at the size it is given', (tester) async {
     await tester.pumpWidget(const Center(child: AppLogo(size: 44)));
     expect(tester.getSize(find.byType(AppLogo)), const Size.square(44));
