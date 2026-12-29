@@ -38,3 +38,8 @@ class AttractionSearchPage {
     );
   }
 }
+
+/// The server does not know the place that was searched for.
+class AttractionCityNotFoundException implements Exception {
+  const AttractionCityNotFoundException();
+}

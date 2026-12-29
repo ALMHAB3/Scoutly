@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scoutly/features/attractions/presentation/screens/attraction_detail_screen.dart';
+import 'package:scoutly/features/attractions/views/attraction_detail_screen.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/attraction_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';

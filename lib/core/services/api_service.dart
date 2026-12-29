@@ -2588,7 +2588,7 @@ class ApiService {
         Map<String, dynamic>.from(data),
       );
       return AttractionSearchPage(
-        attractions: page.attractions.where(_isLandmarkCategory).toList(),
+        attractions: page.attractions.where((place) => place.isLandmark).toList(),
         totalCount: page.totalCount,
         hasMore: page.hasMore,
         warnings: page.warnings,
@@ -2614,7 +2614,7 @@ class ApiService {
     }
     return AttractionSearchPage.fromJson(Map<String, dynamic>.from(data))
         .attractions
-        .where(_isLandmarkCategory)
+        .where((place) => place.isLandmark)
         .toList();
   }
 
@@ -2665,18 +2665,6 @@ class ApiService {
       }
     }
   }
-
-  bool _isLandmarkCategory(AttractionModel attraction) => const {
-        'historical',
-        'natural',
-        'cultural',
-        'architecture',
-        'landmark',
-        'market',
-        'museum',
-        'park',
-        'beach',
-      }.contains(attraction.category.toLowerCase());
 
   Future<List<AttractionPlaceSuggestion>> searchAttractionSuggestions(
     String query, {
@@ -3384,10 +3372,6 @@ String? serverErrorText(String message, AppLocalizations l10n) =>
         l10n.errorTaxiDriverDetailsUnavailable,
       _ => null,
     };
-
-class AttractionCityNotFoundException implements Exception {
-  const AttractionCityNotFoundException();
-}
 
 class _TimedSuggestionCache {
   final DateTime expiresAt;

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../core/constants/app_colors.dart' as app_colors;
 import '../features/home/views/home_screen.dart';
 import '../features/chatbot/presentation/screens/chatbot_screen.dart';
-import '../features/nearby/presentation/screens/nearby_screen.dart';
+import '../features/nearby/views/nearby_screen.dart';
 import '../features/profile/views/profile_screen.dart';
 import '../features/trips/views/my_trips_screen.dart';
 import '../core/live/trip_live_activity.dart';
