@@ -135,6 +135,7 @@ class _LoginScreenState extends State<LoginScreen> {
           icon: Icons.lock_outline_rounded,
           obscure: _obscure,
           suffix: IconButton(
+            tooltip: _obscure ? AppLocalizations.of(context).hidePassword : AppLocalizations.of(context).showPassword,
             splashRadius: 20,
             icon: Icon(
               _obscure

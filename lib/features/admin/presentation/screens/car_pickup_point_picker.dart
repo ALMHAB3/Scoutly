@@ -167,7 +167,7 @@ class _CarPickupPointPickerState extends State<CarPickupPointPicker> {
                     ? const SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: ScoutlyLoadingIndicator(),
                       )
                     : const Icon(Icons.my_location_rounded),
                 label: Text(

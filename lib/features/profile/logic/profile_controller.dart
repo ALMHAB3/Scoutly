@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../core/services/api_service.dart';
+import '../../../core/services/api_result.dart';
+import '../../../models/passport_profile.dart';
 import '../../../models/trip_model.dart';
 import '../../../models/user_model.dart';
 
@@ -56,4 +58,33 @@ class ProfileController extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  Future<ApiResult<PassportProfile>> loadPassportProfile() =>
+      _api.getPassportProfile();
+
+  Future<ApiResult<Uint8List>> loadPassportImage() => _api.getPassportImage();
+
+  Future<ApiResult<PassportProfile>> savePassportProfile({
+    required String fullName,
+    required String dateOfBirth,
+    required String gender,
+    required String nationality,
+    required String passportNumber,
+    required String issuingCountry,
+    required String passportExpiry,
+    XFile? passportPhoto,
+  }) =>
+      _api.savePassportProfile(
+        fullName: fullName,
+        dateOfBirth: dateOfBirth,
+        gender: gender,
+        nationality: nationality,
+        passportNumber: passportNumber,
+        issuingCountry: issuingCountry,
+        passportExpiry: passportExpiry,
+        passportPhoto: passportPhoto,
+      );
+
+  Future<ApiResult<void>> deletePassportProfile() =>
+      _api.deletePassportProfile();
 }

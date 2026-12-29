@@ -157,6 +157,7 @@ class TripsController extends ChangeNotifier {
     }
     for (final transfer in _transfers) {
       final start = transfer.pickupTime;
+      if (start == null) continue;
       final end = start.add(Duration(
           minutes:
               transfer.durationMinutes > 0 ? transfer.durationMinutes : 60));

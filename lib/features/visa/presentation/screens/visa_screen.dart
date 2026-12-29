@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:printing/printing.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -14,6 +15,8 @@ import '../../../../core/security/no_screenshot_mixin.dart';
 
 typedef VisaApplicationsLoader = Future<ApiResult<List<VisaApplication>>>
     Function();
+
+typedef VisaDocumentLoader = Future<ApiResult<Uint8List>> Function(String url);
 
 /// Libya visa hub: the traveler's applications, the issued visa and the
 /// prepaid SIM (calls + internet) code that comes with an approved visa.
@@ -64,7 +67,7 @@ class _VisaScreenState extends State<VisaScreen> with NoScreenshotMixin {
     await _load();
   }
 
-  bool get _hasPending => _applications.any((a) => a.isPending);
+  bool get _hasPending => _applications.any((a) => a.isUnderReview);
 
   @override
   Widget build(BuildContext context) {
@@ -72,7 +75,7 @@ class _VisaScreenState extends State<VisaScreen> with NoScreenshotMixin {
     return Scaffold(
       backgroundColor: context.uiPageBackground,
       appBar: AppBar(title: Text(l10n.visaTitle)),
-      body: RefreshIndicator(
+      body: ScoutlyRefreshIndicator(
         onRefresh: _load,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -90,7 +93,7 @@ class _VisaScreenState extends State<VisaScreen> with NoScreenshotMixin {
               Padding(
                 padding: EdgeInsets.all(32),
                 child: Center(
-                  child: CircularProgressIndicator(color: context.uiPrimary),
+                  child: ScoutlyLoadingIndicator(),
                 ),
               )
             else if (_failed)
@@ -156,15 +159,20 @@ class _IntroCard extends StatelessWidget {
   }
 }
 
-String visaStatusLabel(AppLocalizations l10n, VisaApplication application) =>
-    switch (application.status) {
-      'approved' => l10n.visaStatusApproved,
-      'rejected' => l10n.visaStatusRejected,
-      _ => l10n.visaStatusPending,
-    };
+String visaStatusLabel(AppLocalizations l10n, VisaApplication application) {
+  final isAr = l10n.localeName.toLowerCase().startsWith('ar');
+  return switch (application.status) {
+    'submitted_to_ministry' =>
+      isAr ? 'أُرسل إلى الوزارة' : 'Submitted to Ministry',
+    'approved' => l10n.visaStatusApproved,
+    'rejected' => l10n.visaStatusRejected,
+    _ => l10n.visaStatusPending,
+  };
+}
 
 Color visaStatusColor(VisaApplication application) =>
     switch (application.status) {
+      'submitted_to_ministry' => AppColors.primaryLight,
       'approved' => AppColors.accentGreen,
       'rejected' => AppColors.accentRed,
       _ => AppColors.accentOrange,
@@ -179,11 +187,13 @@ String visaDate(BuildContext context, DateTime? date) => date == null
 class VisaApplicationCard extends StatelessWidget {
   final VisaApplication application;
   final Widget? actions;
+  final VisaDocumentLoader? documentLoader;
 
   const VisaApplicationCard({
     super.key,
     required this.application,
     this.actions,
+    this.documentLoader,
   });
 
   @override
@@ -243,6 +253,28 @@ class VisaApplicationCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(l10n.visaPendingNote, style: muted),
           ],
+          if (application.isSubmittedToMinistry) ...[
+            const SizedBox(height: 8),
+            Text(
+              l10n.localeName.toLowerCase().startsWith('ar')
+                  ? 'تم إرسال طلبك إلى الوزارة وبانتظار صدور موافقة التأشيرة ورفعها هنا.'
+                  : 'Your application has been submitted to the Ministry and is awaiting visa issuance.',
+              style: muted,
+            ),
+            if (application.ministryReference != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                l10n.localeName.toLowerCase().startsWith('ar')
+                    ? 'مرجع الوزارة: ${application.ministryReference}'
+                    : 'Ministry ref: ${application.ministryReference}',
+                style: TextStyle(
+                  color: context.uiInk,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ],
           if (application.isRejected && application.reviewNote != null) ...[
             const SizedBox(height: 8),
             Text(
@@ -257,6 +289,15 @@ class VisaApplicationCard extends StatelessWidget {
                   color: context.uiInk,
                   fontWeight: FontWeight.w700,
                 )),
+            if (application.ministryReference != null) ...[
+              const SizedBox(height: 2),
+              Text(
+                l10n.localeName.toLowerCase().startsWith('ar')
+                    ? 'مرجع الوزارة: ${application.ministryReference}'
+                    : 'Ministry ref: ${application.ministryReference}',
+                style: muted,
+              ),
+            ],
             const SizedBox(height: 2),
             Text(
               l10n.visaValidity(
@@ -265,6 +306,14 @@ class VisaApplicationCard extends StatelessWidget {
               ),
               style: muted,
             ),
+            if (application.approvalDocumentUrl != null) ...[
+              const SizedBox(height: 12),
+              _ApprovalDocumentPanel(
+                url: application.approvalDocumentUrl!,
+                name: application.approvalDocumentName,
+                loader: documentLoader ?? ApiService.instance.getVisaDocument,
+              ),
+            ],
             if (application.simActivationCode != null) ...[
               const SizedBox(height: 14),
               _SimCodePanel(
@@ -277,6 +326,118 @@ class VisaApplicationCard extends StatelessWidget {
             const SizedBox(height: 12),
             actions!,
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ApprovalDocumentPanel extends StatefulWidget {
+  final String url;
+  final String? name;
+  final VisaDocumentLoader loader;
+  const _ApprovalDocumentPanel({
+    required this.url,
+    required this.loader,
+    this.name,
+  });
+
+  @override
+  State<_ApprovalDocumentPanel> createState() => _ApprovalDocumentPanelState();
+}
+
+class _ApprovalDocumentPanelState extends State<_ApprovalDocumentPanel> {
+  bool _opening = false;
+
+  Future<void> _open(bool isAr) async {
+    setState(() => _opening = true);
+    final result = await widget.loader(widget.url);
+    if (!mounted) return;
+    setState(() => _opening = false);
+    final failed =
+        isAr ? 'تعذر فتح وثيقة الموافقة.' : 'Could not open approval document.';
+    final bytes = result.data;
+    if (result.isFailure || bytes == null || bytes.isEmpty) {
+      AppSnackbar.error(context, result.errorMessage ?? failed);
+      return;
+    }
+    if (String.fromCharCodes(bytes.take(5)) == '%PDF-') {
+      final name = (widget.name ?? '').trim();
+      try {
+        await Printing.sharePdf(
+          bytes: bytes,
+          filename: name.isEmpty ? 'visa-approval.pdf' : name,
+        );
+      } catch (_) {
+        if (mounted) AppSnackbar.error(context, failed);
+      }
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (context) => Dialog(
+        child: InteractiveViewer(
+          maxScale: 5,
+          child: Image.memory(
+            bytes,
+            key: const ValueKey('visa-document-image'),
+            fit: BoxFit.contain,
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isAr =
+        AppLocalizations.of(context).localeName.toLowerCase().startsWith('ar');
+    final displayName = (widget.name ?? '').trim().isNotEmpty
+        ? widget.name!.trim()
+        : (isAr ? 'وثيقة موافقة التأشيرة' : 'Visa approval document');
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.accentGreen.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: AppColors.accentGreen.withValues(alpha: 0.3),
+        ),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.verified_outlined, color: AppColors.accentGreen),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isAr ? 'موافقة الوزارة الرسمية' : 'Ministry visa approval',
+                  style: const TextStyle(
+                    color: AppColors.accentGreen,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          TextButton.icon(
+            key: const ValueKey('visa-open-approval-doc'),
+            onPressed: _opening ? null : () => _open(isAr),
+            icon: const Icon(Icons.open_in_new_rounded, size: 16),
+            label: Text(isAr ? 'عرض' : 'View'),
+          ),
         ],
       ),
     );

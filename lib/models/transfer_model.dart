@@ -4,17 +4,22 @@ class TransferModel {
   final String id;
   final String vehicleType; // 'sedan' | 'minivan' | 'bus' | 'luxury'
   final String vehicleName;
-  final int maxPassengers;
+  final int? maxPassengers;
+  final String? city;
   final int maxLuggage;
   final double price;
   final String pickupLocation;
   final String dropoffLocation;
-  final DateTime pickupTime;
+  final DateTime? pickupTime;
+  DateTime get pickupTimeOrNow => pickupTime ?? DateTime.now();
   final int durationMinutes;
   final String? driverName;
   final String? driverPhone;
   final double? driverRating;
   final String? vehicleImageUrl;
+  final String? photoCredit;
+  final String? photoLicence;
+  final String? photoLicenceUrl;
   final String status; // 'pending' | 'confirmed' | 'completed'
   final String providerName;
   final List<String> includedServices;
@@ -44,6 +49,7 @@ class TransferModel {
   TransferModel copyWith({
     String? pickupLocation,
     String? dropoffLocation,
+    String? city,
     DateTime? pickupTime,
     double? pickupLat,
     double? pickupLng,
@@ -59,12 +65,16 @@ class TransferModel {
         price: price,
         pickupLocation: pickupLocation ?? this.pickupLocation,
         dropoffLocation: dropoffLocation ?? this.dropoffLocation,
+        city: city ?? this.city,
         pickupTime: pickupTime ?? this.pickupTime,
         durationMinutes: durationMinutes,
         driverName: driverName,
         driverPhone: driverPhone,
         driverRating: driverRating,
         vehicleImageUrl: vehicleImageUrl,
+        photoCredit: photoCredit,
+        photoLicence: photoLicence,
+        photoLicenceUrl: photoLicenceUrl,
         status: status,
         providerName: providerName,
         includedServices: includedServices,
@@ -84,6 +94,7 @@ class TransferModel {
     required this.vehicleType,
     required this.vehicleName,
     required this.maxPassengers,
+    this.city,
     required this.maxLuggage,
     required this.price,
     required this.pickupLocation,
@@ -94,6 +105,9 @@ class TransferModel {
     this.driverPhone,
     this.driverRating,
     this.vehicleImageUrl,
+    this.photoCredit,
+    this.photoLicence,
+    this.photoLicenceUrl,
     this.status = 'pending',
     this.providerName = 'Scoutly Transfers',
     this.includedServices = const [],
@@ -120,13 +134,20 @@ class TransferModel {
     return double.tryParse(value.toString());
   }
 
-  static DateTime _parseDateTime(dynamic value) {
+  static DateTime? _parseDateTime(dynamic value) {
     if (value is DateTime) return value;
     if (value is String) {
       final parsed = DateTime.tryParse(value);
       if (parsed != null) return parsed;
     }
-    return DateTime.now();
+    return null;
+  }
+
+  static String? _credit(Map<String, dynamic> json, String key) {
+    final attributes = json['attributes'];
+    final value = json[key] ?? (attributes is Map ? attributes[key] : null);
+    final text = value?.toString().trim();
+    return text == null || text.isEmpty ? null : text;
   }
 
   factory TransferModel.fromJson(Map<String, dynamic> json) => TransferModel(
@@ -138,6 +159,7 @@ class TransferModel {
         price: doubleFromDynamic(json['price']),
         pickupLocation: stringFromDynamic(json['pickup_location']),
         dropoffLocation: stringFromDynamic(json['dropoff_location']),
+        city: _optionalText(json['city']),
         pickupTime: _parseDateTime(json['pickup_time']),
         durationMinutes: intFromDynamic(json['duration_minutes'], 0),
         driverName: stringFromDynamic(json['driver_name'], 'null') == 'null'
@@ -170,5 +192,8 @@ class TransferModel {
         pickupLng: _optionalDouble(json['pickup_lng']),
         dropoffLat: _optionalDouble(json['dropoff_lat']),
         dropoffLng: _optionalDouble(json['dropoff_lng']),
+        photoCredit: _credit(json, 'photo_credit'),
+        photoLicence: _credit(json, 'photo_licence'),
+        photoLicenceUrl: _credit(json, 'photo_licence_url'),
       );
 }

@@ -12,6 +12,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appName => 'Scoutly';
 
   @override
+  String get loadingStatus => 'Loading';
+
+  @override
   String get tourSearchTitle => 'Find your flight';
 
   @override
@@ -201,7 +204,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clear => 'Clear';
 
   @override
-  String get noResults => 'No results found';
+  String get noResults => 'No results';
 
   @override
   String get tryDifferentSearch => 'Try a different search or adjust filters';
@@ -379,6 +382,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get close => 'Close';
 
   @override
+  String get add => 'Add';
+
+  @override
+  String get refresh => 'Refresh';
+
+  @override
+  String get increase => 'Increase';
+
+  @override
+  String get decrease => 'Decrease';
+
+  @override
+  String get back => 'Back';
+
+  @override
+  String get addToFavorites => 'Add to favorites';
+
+  @override
+  String get removeFromFavorites => 'Remove from favorites';
+
+  @override
+  String rateStars(int count) {
+    return 'Rate $count stars';
+  }
+
+  @override
   String get done => 'Done';
 
   @override
@@ -421,6 +450,103 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileUpdatedSuccess => 'Profile updated successfully';
+
+  @override
+  String get passportDetails => 'Passport details';
+
+  @override
+  String get passportEncryptedNotice =>
+      'Passport data is encrypted with RSA and AES-GCM before storage.';
+
+  @override
+  String get passportNumberInvalid =>
+      'Enter 5–20 letters or numbers as shown on your passport.';
+
+  @override
+  String get passportFullName => 'Full name as shown on passport';
+
+  @override
+  String get passportDateOfBirth => 'Date of birth';
+
+  @override
+  String get passportGender => 'Sex on passport';
+
+  @override
+  String get passportNationality => 'Nationality';
+
+  @override
+  String get passportIssuingCountry => 'Issuing country code (for example, LY)';
+
+  @override
+  String get passportCountryCodeInvalid =>
+      'Enter the two-letter country code from the passport.';
+
+  @override
+  String get passportExpiry => 'Passport expiry date';
+
+  @override
+  String get passportSexMale => 'Male';
+
+  @override
+  String get passportSexFemale => 'Female';
+
+  @override
+  String get passportSexUnspecified => 'Unspecified';
+
+  @override
+  String get passportProfileInvalid =>
+      'Check the passport name, birth date, sex, nationality, number, issuing country, and expiry date.';
+
+  @override
+  String get passportPhotoLabel => 'Passport photo';
+
+  @override
+  String get passportProfilePhotoHint => 'JPEG, PNG, or WebP; up to 5 MB.';
+
+  @override
+  String get passportPhotoStored => 'Passport photo is stored encrypted.';
+
+  @override
+  String get uploadPassportPhoto => 'Upload passport photo';
+
+  @override
+  String get savePassportDetails => 'Save passport details';
+
+  @override
+  String get passportDetailsSaved => 'Passport details saved securely.';
+
+  @override
+  String get deletePassportDetails => 'Delete passport data';
+
+  @override
+  String get deletePassportDetailsTitle => 'Delete passport data?';
+
+  @override
+  String get deletePassportDetailsMessage =>
+      'This removes the saved passport details and photo from your account.';
+
+  @override
+  String get passportDetailsDeleted => 'Passport data deleted.';
+
+  @override
+  String get showPassportNumber => 'Show passport number';
+
+  @override
+  String get hidePassportNumber => 'Hide passport number';
+
+  @override
+  String get passportLoadFailed =>
+      'Could not load secure passport data. Try again.';
+
+  @override
+  String get passportSaveFailed =>
+      'Could not save passport data. Check your connection and try again.';
+
+  @override
+  String get useSavedPassportData => 'Use saved passport details';
+
+  @override
+  String get savedPassportFilled => 'Saved passport details filled in.';
 
   @override
   String get changePasswordTitle => 'Change Password';
@@ -2144,6 +2270,135 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookThisOffer => 'Book This Offer';
 
   @override
+  String get offerEstimatedShort => 'Estimate · request required';
+
+  @override
+  String get offerPlanningSummary => '7-day guide · hotel and meal estimates';
+
+  @override
+  String get offerEstimatedTotalShort => 'Estimated total';
+
+  @override
+  String get offerEstimatedTotalPerPerson => 'Estimated total per person';
+
+  @override
+  String get offerEstimateNotice =>
+      'Planning estimate only, not a booking. Confirm the hotel, restaurant, guide, entry fees, route access and local safety before travel. Flights and intercity transport are not included.';
+
+  @override
+  String get offerPlanningOnlyFooter =>
+      'Estimate only. Send a request so the team can check availability and the final price.';
+
+  @override
+  String get requestOfferBooking => 'Request to book';
+
+  @override
+  String get requestBookingFormTitle => 'Request this travel program';
+
+  @override
+  String get requestBookingNotice =>
+      'This program is an estimate. The team will check availability and the final price before confirming.';
+
+  @override
+  String get requestBookingDate => 'Preferred travel date';
+
+  @override
+  String get requestBookingTravelers => 'Number of travelers';
+
+  @override
+  String get requestBookingTravelersHint => 'Enter 1 to 10';
+
+  @override
+  String get requestBookingTravelersInvalid =>
+      'Enter a whole number from 1 to 10.';
+
+  @override
+  String get requestBookingNotes => 'Notes for the team (optional)';
+
+  @override
+  String get requestBookingSend => 'Send request';
+
+  @override
+  String get requestBookingSent => 'Your request was sent to the team.';
+
+  @override
+  String get requestBookingNoCharge =>
+      'This is not a confirmed reservation. No payment is taken now.';
+
+  @override
+  String get myOfferRequests => 'Offer requests';
+
+  @override
+  String get noOfferRequests => 'You have not sent any offer requests yet.';
+
+  @override
+  String get offerRequestPending => 'Waiting for admin review';
+
+  @override
+  String get offerRequestAvailabilityConfirmed =>
+      'Availability and price confirmed by admin';
+
+  @override
+  String get offerRequestFollowup =>
+      'Availability and price are checked only. No reservation exists until you complete it with the team.';
+
+  @override
+  String get offerRequestUnavailable =>
+      'This program is unavailable for the requested date';
+
+  @override
+  String get offerRequestReference => 'Request reference';
+
+  @override
+  String get offerRequestCustomer => 'Customer';
+
+  @override
+  String get offerRequestAdminNote => 'Message from the team';
+
+  @override
+  String get offerRequestEstimatedPrice => 'Estimated price per traveler';
+
+  @override
+  String get offerRequestConfirmedPrice => 'Confirmed price per traveler';
+
+  @override
+  String offerRequestTravelersCount(int count) {
+    return '$count travelers';
+  }
+
+  @override
+  String get adminOfferRequests => 'Offer requests';
+
+  @override
+  String get adminOfferRequestInstructions =>
+      'Check with suppliers before confirming availability and price. This does not create a reservation or collect payment.';
+
+  @override
+  String get adminConfirmAvailability => 'Confirm availability';
+
+  @override
+  String get adminMarkUnavailable => 'Mark unavailable';
+
+  @override
+  String get adminFinalPriceUsd => 'Final verified price per traveler (USD)';
+
+  @override
+  String get adminInvalidConfirmedPrice =>
+      'Enter a valid price greater than zero.';
+
+  @override
+  String get adminReviewNote => 'Note for the customer (optional)';
+
+  @override
+  String get adminRequestUpdated => 'Request status updated.';
+
+  @override
+  String get adminReviewSave => 'Save review';
+
+  @override
+  String get adminReviewCancel => 'Cancel';
+
+  @override
   String packageBookingSuccess(Object destination) {
     return 'Your package to $destination is booked!';
   }
@@ -2234,6 +2489,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tripsBookFirstTrip => 'Book your first trip';
+
+  @override
+  String get profileSectionAccount => 'Account';
 
   @override
   String get profileSectionTripsChats => 'Trips & Chats';
@@ -3278,6 +3536,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get priceUnavailable => 'Unavailable';
 
   @override
+  String get priceOnRequest => 'On request';
+
+  @override
+  String get sampleFlight => 'Sample flight';
+
+  @override
   String get providerTotal => 'provider total';
 
   @override
@@ -4113,6 +4377,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get visaNationality => 'Nationality';
 
   @override
+  String get visaResidence => 'Country of residence';
+
+  @override
+  String get visaResidenceHint => 'Select a country';
+
+  @override
   String get visaDateOfBirth => 'Date of birth';
 
   @override
@@ -4161,14 +4431,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get visaPickDate => 'Choose a date';
 
   @override
-  String get visaStayRange => 'Enter 1 to 90 days';
+  String get visaStayRange => 'Enter 1 to 365 days';
 
   @override
   String get visaPassportInvalid => '5 to 20 letters or digits';
 
   @override
   String get visaPassportValidity =>
-      'The passport must be valid for 6 months after you leave Libya';
+      'The passport must be valid for at least 6 months after your arrival in Libya';
+
+  @override
+  String get visaPassportValidityHint =>
+      'Must be valid at least 6 months after arrival';
 
   @override
   String get visaEmailInvalid => 'Enter a valid email';
@@ -4460,6 +4734,37 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorReviewRequiresBooking =>
       'You can review this place only after booking and staying there.';
+
+  @override
+  String get visaType => 'Visa type';
+
+  @override
+  String get visaTypeVisitSingle => 'Single-entry visit';
+
+  @override
+  String get visaTypeFamilyReunification => 'Family reunification';
+
+  @override
+  String get visaTypeWork => 'Work';
+
+  @override
+  String get visaTypeBusinessSingle1m => 'One-month single-entry business';
+
+  @override
+  String get visaTypeSingle3m => 'Three-month single entry';
+
+  @override
+  String get visaTypeMultiple6m => 'Six-month multiple entry';
+
+  @override
+  String get visaTypeMultiple12m => 'One-year multiple entry';
+
+  @override
+  String get visaReferral => 'Referral or approval reference';
+
+  @override
+  String get visaReferralHint =>
+      'Optional: reference from the Passport and Immigration Office';
 
   @override
   String get errorChatLimitReached =>

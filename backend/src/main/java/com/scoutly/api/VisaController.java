@@ -13,7 +13,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataAccessException;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,35 +26,51 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * Libyan visa applications. Customers apply and follow their applications;
- * administrators approve or reject them. Approval issues a visa number, the
- * validity window and a prepaid SIM (eSIM) activation code for calls and
- * mobile internet in Libya. Passports are stored sealed.
+ * administrators forward requests to the Ministry and then upload the
+ * Ministry's official approval document (or record a rejection). Approval
+ * records the visa number, validity window, uploaded approval document, and
+ * prepaid SIM (eSIM) activation code for calls and mobile internet in Libya.
+ * Passports and approval documents are stored sealed.
  */
 @RestController
 @RequestMapping("/api")
 public class VisaController {
     private static final Logger LOG = LoggerFactory.getLogger(VisaController.class);
     static final String MIGRATION_REQUIRED =
-            "Visa storage migrations 20261130_visa_applications and"
-                    + " 20261229_visa_passport_encryption are required";
+            "Visa storage migrations 20261130_visa_applications, 20261212_visa_ministry_workflow,"
+                    + " 20261215_visa_types, 20261215_visa_residence,"
+                    + " 20261229_visa_passport_encryption and 20261229_visa_document_encryption"
+                    + " are required";
     static final String DETAILS = "visa-application";
+    private static final String OWN_DOCUMENTS = "/visa/applications";
+    private static final String ALL_DOCUMENTS = "/admin/visa-applications";
+    static final String DOCUMENT = "visa-approval-document";
     static final Set<String> PURPOSES = Set.of("tourism", "business", "family", "other");
-    private static final Set<String> STATUSES = Set.of("pending", "approved", "rejected");
-    private static final int MAX_STAY_DAYS = 90;
+    private static final Set<String> STATUSES =
+            Set.of("pending", "submitted_to_ministry", "approved", "rejected");
+    static final Set<String> VISA_TYPES = Set.of("visit_single", "family_reunification", "work",
+            "business_single_1m", "single_3m", "multiple_6m", "multiple_12m");
+
+    private static final int MAX_STAY_DAYS = 365;
     // No 0/O/1/I so codes are easy to read and type.
     private static final char[] CODE_ALPHABET =
             "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".toCharArray();
     private static final String COLUMNS = """
-            id, user_id, key_id, sealed_details, reference, full_name, nationality,
+            id, user_id, key_id, sealed_details, reference, full_name, nationality, residence,
             date_of_birth::text AS date_of_birth, passport_number,
-            passport_expiry::text AS passport_expiry, email, phone, arrival_date, stay_days, purpose, status,
-            visa_number, valid_from, valid_until, esim_activation_code, esim_plan,
+            passport_expiry::text AS passport_expiry, email, phone, arrival_date, stay_days,
+            purpose, visa_type, referral_reference, status,
+            ministry_reference, submitted_to_ministry_at,
+            visa_number, valid_from, valid_until,
+            (sealed_document IS NOT NULL OR approval_document_url IS NOT NULL) AS has_document,
+            approval_document_name, esim_activation_code, esim_plan,
             review_note, reviewed_at, created_at
             """;
 
@@ -60,15 +78,18 @@ public class VisaController {
     private final PassportDataEncryptionService encryption;
     private final SecureRandom random = new SecureRandom();
     private final String esimPlan;
+    private final VisaDocumentStorage documentStorage;
 
     public VisaController(
             JdbcTemplate jdbc,
             PassportDataEncryptionService encryption,
             @Value("${visa.esim-plan:Libya prepaid SIM · 20 GB internet + 100 local minutes · 30 days}")
-                    String esimPlan) {
+                    String esimPlan,
+            VisaDocumentStorage documentStorage) {
         this.jdbc = jdbc;
         this.encryption = encryption;
         this.esimPlan = esimPlan;
+        this.documentStorage = documentStorage;
     }
 
     // ── Customer ─────────────────────────────────────────────────────────
@@ -81,7 +102,14 @@ public class VisaController {
                 "SELECT " + COLUMNS + " FROM public.visa_applications"
                         + " WHERE user_id = ? ORDER BY created_at DESC, id DESC",
                 userId);
-        return Map.of("applications", payloads(rows));
+        return Map.of("applications", payloads(rows, OWN_DOCUMENTS));
+    }
+
+    @GetMapping("/visa/applications/{id}/document")
+    public ResponseEntity<byte[]> myDocument(@PathVariable long id, HttpServletRequest request) {
+        long userId = requireUserId(request);
+        requireTable();
+        return document(" WHERE id = ? AND user_id = ?", id, userId);
     }
 
     @PostMapping("/visa/applications")
@@ -95,6 +123,12 @@ public class VisaController {
         String nationality = bounded(body.get("nationality"), "nationality", 100);
         if (LibyaScope.isLibya(nationality)) {
             throw invalid("Libyan citizens do not need a visa to enter Libya");
+        }
+        String residence = text(body.get("residence")).trim();
+        if (residence.isEmpty()) {
+            residence = null;
+        } else if (residence.length() > 100) {
+            throw invalid("residence must be 100 characters or fewer");
         }
         LocalDate today = LocalDate.now();
         LocalDate dateOfBirth = date(body.get("date_of_birth"), "date_of_birth");
@@ -120,16 +154,22 @@ public class VisaController {
         }
         LocalDate passportExpiry = date(body.get("passport_expiry"), "passport_expiry");
         // The passport must stay valid for six months after the planned departure.
-        if (passportExpiry.isBefore(arrival.plusDays(stayDays).plusMonths(6))) {
-            throw invalid("The passport must be valid for 6 months after leaving Libya");
+        if (passportExpiry.isBefore(arrival.plusMonths(6))) {
+            throw invalid("The passport must be valid for 6 months after your arrival in Libya");
         }
         String purpose = text(body.get("purpose")).trim().toLowerCase(Locale.ROOT);
-        if (purpose.isEmpty()) purpose = "tourism";
-        if (!PURPOSES.contains(purpose)) throw invalid("purpose is not supported");
+        if (purpose.isEmpty()) purpose = null;
+        if (purpose != null && !PURPOSES.contains(purpose)) throw invalid("purpose is not supported");
+        String visaType = text(body.get("visa_type")).trim().toLowerCase(Locale.ROOT);
+        if (visaType.isEmpty()) visaType = null;
+        if (visaType != null && !VISA_TYPES.contains(visaType)) throw invalid("visa_type is not supported");
+        String referralReference = text(body.get("referral_reference")).trim();
+        if (referralReference.length() > 100) throw invalid("referral_reference must be 100 characters or fewer");
+        if (referralReference.isEmpty()) referralReference = null;
 
         Integer pending = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM public.visa_applications"
-                        + " WHERE user_id = ? AND status = 'pending'",
+                        + " WHERE user_id = ? AND status IN ('pending', 'submitted_to_ministry')",
                 Integer.class, userId);
         if (pending != null && pending > 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -145,15 +185,16 @@ public class VisaController {
         String reference = "LYV-" + code(8);
         Map<String, Object> row = jdbc.queryForMap("""
                 INSERT INTO public.visa_applications
-                    (user_id, reference, key_id, sealed_details, email, phone,
-                     arrival_date, stay_days, purpose)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    (user_id, reference, key_id, sealed_details, residence, email, phone,
+                     arrival_date, stay_days, purpose, visa_type, referral_reference)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 RETURNING
                 """ + COLUMNS,
                 userId, reference, passportDetails.keyId(), passportDetails.data(),
-                email, phone, arrival, stayDays, purpose);
+                residence, email, phone, arrival, stayDays, purpose, visaType,
+                referralReference);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(Map.of("application", payloads(List.of(row)).getFirst()));
+                .body(Map.of("application", payloads(List.of(row), OWN_DOCUMENTS).getFirst()));
     }
 
     // ── Administrator ────────────────────────────────────────────────────
@@ -169,33 +210,133 @@ public class VisaController {
         if (!filter.isEmpty() && !STATUSES.contains(filter)) throw invalid("Unknown status");
         List<Map<String, Object>> rows = filter.isEmpty()
                 ? jdbc.queryForList("SELECT " + COLUMNS + " FROM public.visa_applications"
-                        + " ORDER BY (status = 'pending') DESC, created_at DESC LIMIT 200")
+                        + " ORDER BY (status IN ('pending', 'submitted_to_ministry')) DESC, created_at DESC LIMIT 200")
                 : jdbc.queryForList("SELECT " + COLUMNS + " FROM public.visa_applications"
                         + " WHERE status = ? ORDER BY created_at DESC LIMIT 200", filter);
-        return Map.of("applications", payloads(rows));
+        return Map.of("applications", payloads(rows, ALL_DOCUMENTS));
+    }
+
+    @GetMapping("/admin/visa-applications/{id}/document")
+    public ResponseEntity<byte[]> applicantDocument(
+            @PathVariable long id, HttpServletRequest request) {
+        long adminId = requireAdminId(request);
+        requireTable();
+        LOG.info("Passport access: admin {} opened the approval document of visa application {}",
+                adminId, id);
+        return document(" WHERE id = ?", id);
+    }
+
+    @PostMapping("/admin/visa-applications/{id}/submit-ministry")
+    @Transactional
+    public Map<String, Object> submitToMinistry(
+            @PathVariable long id,
+            @RequestBody(required = false) Map<String, Object> body,
+            HttpServletRequest request) {
+        long adminId = requireAdminId(request);
+        requireTable();
+        Map<String, Object> current = openApplication(id, true);
+        if (!"pending".equals(current.get("status"))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Only pending visa applications can be submitted to the Ministry");
+        }
+        String ministryRef = text(body == null ? null : body.get("ministry_reference")).trim();
+        if (ministryRef.length() > 64) {
+            throw invalid("ministry_reference must be 64 characters or fewer");
+        }
+        Map<String, Object> row = jdbc.queryForMap("""
+                UPDATE public.visa_applications
+                SET status = 'submitted_to_ministry',
+                    ministry_reference = ?,
+                    submitted_by = ?,
+                    submitted_to_ministry_at = NOW(),
+                    updated_at = NOW()
+                WHERE id = ? AND status = 'pending'
+                RETURNING
+                """ + COLUMNS,
+                ministryRef.isEmpty() ? null : ministryRef,
+                adminId,
+                id);
+        return Map.of("application", payloads(List.of(row), ALL_DOCUMENTS).getFirst());
+    }
+
+    @PostMapping(value = "/admin/visa-applications/{id}/approve",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Transactional
+    public Map<String, Object> approveWithDocument(
+            @PathVariable long id,
+            @RequestParam(value = "document", required = false) MultipartFile document,
+            @RequestParam(value = "visa_number", required = false) String officialVisaNumber,
+            @RequestParam(value = "ministry_reference", required = false) String ministryReference,
+            HttpServletRequest request) {
+        return completeApproval(id, document, officialVisaNumber, ministryReference, request);
     }
 
     @PostMapping("/admin/visa-applications/{id}/approve")
     @Transactional
     public Map<String, Object> approve(@PathVariable long id, HttpServletRequest request) {
+        return completeApproval(id, null, null, null, request);
+    }
+
+    private Map<String, Object> completeApproval(
+            long id,
+            MultipartFile document,
+            String officialVisaNumber,
+            String ministryReference,
+            HttpServletRequest request) {
         long adminId = requireAdminId(request);
         requireTable();
-        Map<String, Object> current = pendingApplication(id);
+        Map<String, Object> current = openApplication(id, false);
         LocalDate validFrom = toLocalDate(current.get("arrival_date"));
         int stayDays = ((Number) current.get("stay_days")).intValue();
+
+        String cleanedVisaNumber = text(officialVisaNumber).trim();
+        if (cleanedVisaNumber.length() > 32) {
+            throw invalid("visa_number must be 32 characters or fewer");
+        }
+        String visaNumber = cleanedVisaNumber.isEmpty()
+                ? "LY-EV-" + LocalDate.now().getYear() + "-" + code(6)
+                : cleanedVisaNumber;
+
+        String cleanedMinistryRef = text(ministryReference).trim();
+        if (cleanedMinistryRef.length() > 64) {
+            throw invalid("ministry_reference must be 64 characters or fewer");
+        }
+
+        VisaDocumentStorage.Document approval = documentStorage.read(document);
+        PassportDataEncryptionService.Sealed sealed = approval == null ? null : encryption.seal(
+                ((Number) current.get("user_id")).longValue(), DOCUMENT, approval.content());
+
         Map<String, Object> row = jdbc.queryForMap("""
                 UPDATE public.visa_applications
-                SET status = 'approved', visa_number = ?, valid_from = ?, valid_until = ?,
-                    esim_activation_code = ?, esim_plan = ?, review_note = NULL,
-                    reviewed_by = ?, reviewed_at = NOW(), updated_at = NOW()
-                WHERE id = ? AND status = 'pending'
+                SET status = 'approved',
+                    visa_number = ?,
+                    valid_from = ?,
+                    valid_until = ?,
+                    esim_activation_code = ?,
+                    esim_plan = ?,
+                    sealed_document = ?,
+                    document_key_id = ?,
+                    approval_document_name = ?,
+                    ministry_reference = COALESCE(?, ministry_reference),
+                    review_note = NULL,
+                    reviewed_by = ?,
+                    reviewed_at = NOW(),
+                    updated_at = NOW()
+                WHERE id = ? AND status IN ('pending', 'submitted_to_ministry')
                 RETURNING
                 """ + COLUMNS,
-                "LY-EV-" + LocalDate.now().getYear() + "-" + code(6),
-                validFrom, validFrom.plusDays(stayDays),
+                visaNumber,
+                validFrom,
+                validFrom.plusDays(stayDays),
                 "SIM-" + code(4) + "-" + code(4) + "-" + code(4) + "-" + code(4),
-                esimPlan, adminId, id);
-        return Map.of("application", payloads(List.of(row)).getFirst());
+                esimPlan,
+                sealed == null ? null : sealed.data(),
+                sealed == null ? null : sealed.keyId(),
+                approval == null ? null : approval.name(),
+                cleanedMinistryRef.isEmpty() ? null : cleanedMinistryRef,
+                adminId,
+                id);
+        return Map.of("application", payloads(List.of(row), ALL_DOCUMENTS).getFirst());
     }
 
     @PostMapping("/admin/visa-applications/{id}/reject")
@@ -206,52 +347,87 @@ public class VisaController {
             HttpServletRequest request) {
         long adminId = requireAdminId(request);
         requireTable();
-        pendingApplication(id);
+        openApplication(id, false);
         String note = text(body == null ? null : body.get("note")).trim();
         if (note.length() > 500) throw invalid("note must be 500 characters or fewer");
         Map<String, Object> row = jdbc.queryForMap("""
                 UPDATE public.visa_applications
                 SET status = 'rejected', review_note = ?, reviewed_by = ?,
                     reviewed_at = NOW(), updated_at = NOW()
-                WHERE id = ? AND status = 'pending'
+                WHERE id = ? AND status IN ('pending', 'submitted_to_ministry')
                 RETURNING
                 """ + COLUMNS,
                 note.isEmpty() ? null : note, adminId, id);
-        return Map.of("application", payloads(List.of(row)).getFirst());
+        return Map.of("application", payloads(List.of(row), ALL_DOCUMENTS).getFirst());
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────
 
-    private Map<String, Object> pendingApplication(long id) {
+    private ResponseEntity<byte[]> document(String where, Object... args) {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                SELECT user_id, sealed_document, document_key_id, approval_document_url
+                FROM public.visa_applications""" + where, args);
+        byte[] content = null;
+        if (!rows.isEmpty()) {
+            Map<String, Object> row = rows.getFirst();
+            content = row.get("sealed_document") instanceof byte[] sealed
+                    ? encryption.open(((Number) row.get("user_id")).longValue(), DOCUMENT,
+                            new PassportDataEncryptionService.Sealed(
+                                    (String) row.get("document_key_id"), sealed))
+                    : documentStorage.earlierFile((String) row.get("approval_document_url"));
+        }
+        String type = content == null ? null : VisaDocumentStorage.contentType(content);
+        if (type == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Visa document not found");
+        }
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .contentType(MediaType.parseMediaType(type)).body(content);
+    }
+
+    private Map<String, Object> openApplication(long id, boolean pendingOnly) {
         List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT id, status, arrival_date, stay_days FROM public.visa_applications"
+                "SELECT id, user_id, status, arrival_date, stay_days"
+                        + " FROM public.visa_applications"
                         + " WHERE id = ? FOR UPDATE", id);
         if (rows.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Visa application not found");
         }
-        if (!"pending".equals(rows.getFirst().get("status"))) {
+        String status = String.valueOf(rows.getFirst().get("status"));
+        boolean allowed = pendingOnly
+                ? "pending".equals(status)
+                : ("pending".equals(status) || "submitted_to_ministry".equals(status));
+        if (!allowed) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "This visa application has already been reviewed");
         }
         return rows.getFirst();
     }
 
-    private List<Map<String, Object>> payloads(List<Map<String, Object>> rows) {
+    private List<Map<String, Object>> payloads(
+            List<Map<String, Object>> rows, String documentsPath) {
         return CustomerRequestController.readable(encryption, DETAILS, rows).stream()
-                .map(VisaController::payload).toList();
+                .map(row -> {
+                    Map<String, Object> payload = payload(row);
+                    // Relative to the API, which checks who asks for it.
+                    payload.put("approval_document_url",
+                            Boolean.TRUE.equals(row.get("has_document"))
+                                    ? documentsPath + "/" + payload.get("id") + "/document" : null);
+                    return payload;
+                }).toList();
     }
 
     static Map<String, Object> payload(Map<String, Object> row) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("id", row.get("id") instanceof Number n ? n.longValue() : row.get("id"));
-        for (String key : List.of("reference", "full_name", "nationality", "passport_number",
-                "email", "phone", "purpose", "status", "visa_number",
+        for (String key : List.of("reference", "full_name", "nationality", "residence", "passport_number",
+                "email", "phone", "purpose", "status", "ministry_reference", "visa_type", "referral_reference", "visa_number",
+                "approval_document_name",
                 "esim_activation_code", "esim_plan", "review_note")) {
             Object value = row.get(key);
             payload.put(key, value == null ? null : value.toString());
         }
         for (String key : List.of("date_of_birth", "passport_expiry", "arrival_date",
-                "valid_from", "valid_until", "reviewed_at", "created_at")) {
+                "submitted_to_ministry_at", "valid_from", "valid_until", "reviewed_at", "created_at")) {
             Object value = row.get(key);
             payload.put(key, value == null ? null : value.toString());
         }
@@ -272,7 +448,12 @@ public class VisaController {
     private void requireTable() {
         Boolean exists;
         try {
-            exists = CustomerRequestController.sealsPassports(jdbc, "visa_applications");
+            exists = jdbc.queryForObject("""
+                    SELECT COUNT(*) = 5 FROM pg_attribute
+                    WHERE attrelid = to_regclass('public.visa_applications') AND NOT attisdropped
+                      AND attname IN ('sealed_details', 'approval_document_url', 'visa_type',
+                                      'residence', 'sealed_document')
+                    """, Boolean.class);
         } catch (DataAccessException exception) {
             LOG.warn("Could not check visa migration status", exception);
             return;

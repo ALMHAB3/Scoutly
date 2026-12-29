@@ -156,10 +156,20 @@ class CarProviderLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final partner = car.partnerName?.trim() ?? '';
     if (partner.isEmpty) return const SizedBox.shrink();
-    return AppIconLabel(
-      icon: Icons.storefront_rounded,
-      text: labels.providedBy(partner),
-      fontSize: fontSize,
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          Icons.storefront_outlined,
+          size: fontSize + 2,
+          color: context.uiMuted,
+        ),
+        const SizedBox(width: 6),
+        Text(
+          labels.providedBy(partner),
+          style: TextStyle(fontSize: fontSize, color: context.uiMuted),
+        ),
+      ],
     );
   }
 }

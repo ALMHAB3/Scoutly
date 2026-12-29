@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/constants/app_colors.dart';
 import 'ui/ui.dart';
 
+import 'package:scoutly/global_widgets/scoutly_loading_indicator.dart';
 /// صورة من الشبكة مع حالة تحميل وبديل (Gradient + أيقونة) لو الرابط فاضي
 /// أو فشل التحميل — عشان ما يظهر أبداً مربع أحمر/صورة مكسورة.
 class AppNetworkImage extends StatelessWidget {
@@ -87,7 +88,7 @@ class AppNetworkImage extends StatelessWidget {
           child: const SizedBox(
             width: 22,
             height: 22,
-            child: CircularProgressIndicator(strokeWidth: 2),
+            child: ScoutlyLoadingIndicator(),
           ),
         );
       },

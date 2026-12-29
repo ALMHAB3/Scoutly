@@ -50,28 +50,53 @@ def provider_environment(source):
 
 def backend_environment(source):
     env = dict(source)
-    raw = env.get("SUPABASE_DB_URL") or env.get("DB_URL", "")
-    if not raw:
-        raise ValueError("Add SUPABASE_DB_URL in Replit Secrets before starting.")
+    provider = env.get("SCOUTLY_DATABASE_PROVIDER", "supabase").strip().lower()
+    if provider not in {"supabase", "replit"}:
+        raise ValueError("SCOUTLY_DATABASE_PROVIDER must be supabase or replit.")
+
+    if provider == "replit":
+        raw = env.get("DATABASE_URL", "")
+        if not raw:
+            raise ValueError("Replit's managed DATABASE_URL is unavailable.")
+    else:
+        raw = env.get("SUPABASE_DB_URL") or env.get("DB_URL", "")
+        if not raw:
+            raise ValueError("Add SUPABASE_DB_URL in Replit Secrets before starting.")
+
     uri = raw.removeprefix("jdbc:")
     parsed = urlsplit(uri)
     if parsed.scheme not in ("postgres", "postgresql") or not parsed.hostname:
-        raise ValueError("SUPABASE_DB_URL must be a PostgreSQL URI or JDBC URL.")
+        label = "DATABASE_URL" if provider == "replit" else "SUPABASE_DB_URL"
+        raise ValueError(f"{label} must be a PostgreSQL URI or JDBC URL.")
+
     options = dict(parse_qsl(parsed.query))
-    username = (
-        env.get("SUPABASE_DB_USER") or env.get("DB_USERNAME")
-        or (unquote(parsed.username) if parsed.username else None)
-        or options.pop("user", None) or "postgres"
-    )
-    password = (
-        env.get("SUPABASE_DB_PASSWORD") or env.get("DB_PASSWORD")
-        or (unquote(parsed.password) if parsed.password else None)
-        or options.pop("password", None)
-    )
-    if not password:
-        raise ValueError(
-            "The database URL has no password. Add SUPABASE_DB_PASSWORD in Replit Secrets."
+    if provider == "replit":
+        username = (
+            unquote(parsed.username) if parsed.username
+            else options.pop("user", None)
         )
+        password = (
+            unquote(parsed.password) if parsed.password
+            else options.pop("password", None)
+        )
+        if not username or not password:
+            raise ValueError("Replit's managed DATABASE_URL must include database credentials.")
+    else:
+        username = (
+            env.get("SUPABASE_DB_USER") or env.get("DB_USERNAME")
+            or (unquote(parsed.username) if parsed.username else None)
+            or options.pop("user", None) or "postgres"
+        )
+        password = (
+            env.get("SUPABASE_DB_PASSWORD") or env.get("DB_PASSWORD")
+            or (unquote(parsed.password) if parsed.password else None)
+            or options.pop("password", None)
+        )
+        if not password:
+            raise ValueError(
+                "The database URL has no password. Add SUPABASE_DB_PASSWORD in Replit Secrets."
+            )
+
     options.pop("user", None)
     options.pop("password", None)
     options.setdefault("sslmode", "require")
@@ -82,11 +107,21 @@ def backend_environment(source):
         host = f"[{host}]"
     if parsed.port:
         host += f":{parsed.port}"
-    env["SUPABASE_DB_URL"] = "jdbc:" + urlunsplit(
+    normalized_url = "jdbc:" + urlunsplit(
         ("postgresql", host, parsed.path or "/postgres", urlencode(options), "")
     )
-    env["SUPABASE_DB_USER"] = username
-    env["SUPABASE_DB_PASSWORD"] = password
+    env["DB_URL"] = normalized_url
+    env["DB_USERNAME"] = username
+    env["DB_PASSWORD"] = password
+    if provider == "replit":
+        env.pop("SUPABASE_DB_URL", None)
+        env.pop("SUPABASE_DB_USER", None)
+        env.pop("SUPABASE_DB_PASSWORD", None)
+    else:
+        env["SUPABASE_DB_URL"] = normalized_url
+        env["SUPABASE_DB_USER"] = username
+        env["SUPABASE_DB_PASSWORD"] = password
+    env["SCOUTLY_DATABASE_PROVIDER"] = provider
     env["SERVER_PORT"] = "5000"
     env["SERVER_ADDRESS"] = "0.0.0.0"
     # Imported databases must not have roles or schema rewritten on startup.

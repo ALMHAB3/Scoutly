@@ -22,6 +22,15 @@ Widget _app(Widget child, {String language = 'ar'}) => MaterialApp(
     );
 
 void main() {
+  test(
+      'an announcement saved with an offer before that target existed opens it',
+      () {
+    Announcement read(String offer) =>
+        Announcement.fromJson({'target': 'offers', 'offer_id': offer});
+    expect(read('tripoli').target, AnnouncementTarget.offer);
+    expect(read('').target, AnnouncementTarget.offers);
+  });
+
   final ar = lookupAppLocalizations(const Locale('ar'));
 
   test('an announcement keeps its dates and falls back to the other language',

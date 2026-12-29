@@ -245,6 +245,8 @@ class _AttractionDetailScreenState extends State<AttractionDetailScreen> {
                 builder: (_, __) {
                   final isFav = FavoritesController.instance.isFavorite(a.id);
                   return _OverlayIconButton(
+                    tooltip:
+                        isFav ? l10n.removeFromFavorites : l10n.addToFavorites,
                     icon: isFav
                         ? Icons.bookmark_rounded
                         : Icons.bookmark_border_rounded,
@@ -372,8 +374,8 @@ class _AttractionDetailScreenState extends State<AttractionDetailScreen> {
                         ? const SizedBox(
                             width: 18,
                             height: 18,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: AppColors.white))
+                            child:
+                                ScoutlyLoadingIndicator(color: AppColors.white))
                         : const Icon(Icons.confirmation_num_rounded),
                     label: Text(_isBooking
                         ? l10n.attractionBooking

@@ -104,6 +104,12 @@ abstract class AppLocalizations {
   /// **'سكاوتلي'**
   String get appName;
 
+  /// No description provided for @loadingStatus.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ التحميل'**
+  String get loadingStatus;
+
   /// No description provided for @tourSearchTitle.
   ///
   /// In ar, this message translates to:
@@ -473,7 +479,7 @@ abstract class AppLocalizations {
   /// No description provided for @noResults.
   ///
   /// In ar, this message translates to:
-  /// **'لا توجد نتائج'**
+  /// **'لا نتائج'**
   String get noResults;
 
   /// No description provided for @tryDifferentSearch.
@@ -812,6 +818,54 @@ abstract class AppLocalizations {
   /// **'إغلاق'**
   String get close;
 
+  /// No description provided for @add.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة'**
+  String get add;
+
+  /// No description provided for @refresh.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحديث'**
+  String get refresh;
+
+  /// No description provided for @increase.
+  ///
+  /// In ar, this message translates to:
+  /// **'زيادة'**
+  String get increase;
+
+  /// No description provided for @decrease.
+  ///
+  /// In ar, this message translates to:
+  /// **'تقليل'**
+  String get decrease;
+
+  /// No description provided for @back.
+  ///
+  /// In ar, this message translates to:
+  /// **'رجوع'**
+  String get back;
+
+  /// No description provided for @addToFavorites.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة إلى المفضلة'**
+  String get addToFavorites;
+
+  /// No description provided for @removeFromFavorites.
+  ///
+  /// In ar, this message translates to:
+  /// **'إزالة من المفضلة'**
+  String get removeFromFavorites;
+
+  /// No description provided for @rateStars.
+  ///
+  /// In ar, this message translates to:
+  /// **'قيّم بـ {count} نجوم'**
+  String rateStars(int count);
+
   /// No description provided for @done.
   ///
   /// In ar, this message translates to:
@@ -895,6 +949,186 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'تم تحديث ملفك الشخصي بنجاح'**
   String get profileUpdatedSuccess;
+
+  /// No description provided for @passportDetails.
+  ///
+  /// In ar, this message translates to:
+  /// **'بيانات جواز السفر'**
+  String get passportDetails;
+
+  /// No description provided for @passportEncryptedNotice.
+  ///
+  /// In ar, this message translates to:
+  /// **'تُشفّر بيانات الجواز باستخدام RSA وAES-GCM قبل حفظها.'**
+  String get passportEncryptedNotice;
+
+  /// No description provided for @passportNumberInvalid.
+  ///
+  /// In ar, this message translates to:
+  /// **'أدخل 5 إلى 20 حرفًا أو رقمًا كما يظهر في جواز السفر.'**
+  String get passportNumberInvalid;
+
+  /// No description provided for @passportFullName.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاسم الكامل كما في جواز السفر'**
+  String get passportFullName;
+
+  /// No description provided for @passportDateOfBirth.
+  ///
+  /// In ar, this message translates to:
+  /// **'تاريخ الميلاد'**
+  String get passportDateOfBirth;
+
+  /// No description provided for @passportGender.
+  ///
+  /// In ar, this message translates to:
+  /// **'الجنس كما في جواز السفر'**
+  String get passportGender;
+
+  /// No description provided for @passportNationality.
+  ///
+  /// In ar, this message translates to:
+  /// **'الجنسية'**
+  String get passportNationality;
+
+  /// No description provided for @passportIssuingCountry.
+  ///
+  /// In ar, this message translates to:
+  /// **'رمز بلد الإصدار (مثال: LY)'**
+  String get passportIssuingCountry;
+
+  /// No description provided for @passportCountryCodeInvalid.
+  ///
+  /// In ar, this message translates to:
+  /// **'أدخل رمز بلد الإصدار المكوّن من حرفين كما في الجواز.'**
+  String get passportCountryCodeInvalid;
+
+  /// No description provided for @passportExpiry.
+  ///
+  /// In ar, this message translates to:
+  /// **'تاريخ انتهاء جواز السفر'**
+  String get passportExpiry;
+
+  /// No description provided for @passportSexMale.
+  ///
+  /// In ar, this message translates to:
+  /// **'ذكر'**
+  String get passportSexMale;
+
+  /// No description provided for @passportSexFemale.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنثى'**
+  String get passportSexFemale;
+
+  /// No description provided for @passportSexUnspecified.
+  ///
+  /// In ar, this message translates to:
+  /// **'غير محدد'**
+  String get passportSexUnspecified;
+
+  /// No description provided for @passportProfileInvalid.
+  ///
+  /// In ar, this message translates to:
+  /// **'راجع الاسم وتاريخ الميلاد والجنس والجنسية ورقم الجواز وبلد الإصدار وتاريخ الانتهاء.'**
+  String get passportProfileInvalid;
+
+  /// No description provided for @passportPhotoLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'صورة جواز السفر'**
+  String get passportPhotoLabel;
+
+  /// No description provided for @passportProfilePhotoHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'JPEG أو PNG أو WebP، بحد أقصى 5 ميغابايت.'**
+  String get passportProfilePhotoHint;
+
+  /// No description provided for @passportPhotoStored.
+  ///
+  /// In ar, this message translates to:
+  /// **'صورة الجواز محفوظة بتشفير.'**
+  String get passportPhotoStored;
+
+  /// No description provided for @uploadPassportPhoto.
+  ///
+  /// In ar, this message translates to:
+  /// **'رفع صورة جواز السفر'**
+  String get uploadPassportPhoto;
+
+  /// No description provided for @savePassportDetails.
+  ///
+  /// In ar, this message translates to:
+  /// **'حفظ بيانات الجواز'**
+  String get savePassportDetails;
+
+  /// No description provided for @passportDetailsSaved.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم حفظ بيانات الجواز بأمان.'**
+  String get passportDetailsSaved;
+
+  /// No description provided for @deletePassportDetails.
+  ///
+  /// In ar, this message translates to:
+  /// **'حذف بيانات الجواز'**
+  String get deletePassportDetails;
+
+  /// No description provided for @deletePassportDetailsTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'حذف بيانات جواز السفر؟'**
+  String get deletePassportDetailsTitle;
+
+  /// No description provided for @deletePassportDetailsMessage.
+  ///
+  /// In ar, this message translates to:
+  /// **'سيؤدي ذلك إلى إزالة بيانات الجواز والصورة المحفوظة من حسابك.'**
+  String get deletePassportDetailsMessage;
+
+  /// No description provided for @passportDetailsDeleted.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم حذف بيانات الجواز.'**
+  String get passportDetailsDeleted;
+
+  /// No description provided for @showPassportNumber.
+  ///
+  /// In ar, this message translates to:
+  /// **'إظهار رقم الجواز'**
+  String get showPassportNumber;
+
+  /// No description provided for @hidePassportNumber.
+  ///
+  /// In ar, this message translates to:
+  /// **'إخفاء رقم الجواز'**
+  String get hidePassportNumber;
+
+  /// No description provided for @passportLoadFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحميل بيانات الجواز الآمنة. حاول مجددًا.'**
+  String get passportLoadFailed;
+
+  /// No description provided for @passportSaveFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر حفظ بيانات الجواز. تحقق من الاتصال وحاول مجددًا.'**
+  String get passportSaveFailed;
+
+  /// No description provided for @useSavedPassportData.
+  ///
+  /// In ar, this message translates to:
+  /// **'استخدام بيانات الجواز المحفوظة'**
+  String get useSavedPassportData;
+
+  /// No description provided for @savedPassportFilled.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم ملء بيانات الجواز المحفوظة.'**
+  String get savedPassportFilled;
 
   /// No description provided for @changePasswordTitle.
   ///
@@ -3964,6 +4198,240 @@ abstract class AppLocalizations {
   /// **'احجز العرض'**
   String get bookThisOffer;
 
+  /// No description provided for @offerEstimatedShort.
+  ///
+  /// In ar, this message translates to:
+  /// **'تقديري · يتطلب طلبًا'**
+  String get offerEstimatedShort;
+
+  /// No description provided for @offerPlanningSummary.
+  ///
+  /// In ar, this message translates to:
+  /// **'دليل 7 أيام · تقدير الفندق والوجبات'**
+  String get offerPlanningSummary;
+
+  /// No description provided for @offerEstimatedTotalShort.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإجمالي التقديري'**
+  String get offerEstimatedTotalShort;
+
+  /// No description provided for @offerEstimatedTotalPerPerson.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإجمالي التقديري للفرد'**
+  String get offerEstimatedTotalPerPerson;
+
+  /// No description provided for @offerEstimateNotice.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا برنامج تقديري للتخطيط وليس حجزًا. تحقق قبل السفر من الفندق والمطعم والدليل ورسوم الدخول وإمكانية الوصول والسلامة محليًا. لا يشمل الطيران أو النقل بين المدن.'**
+  String get offerEstimateNotice;
+
+  /// No description provided for @offerPlanningOnlyFooter.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر تقديري. أرسل طلبًا ليتحقق الفريق من التوفر والسعر النهائي.'**
+  String get offerPlanningOnlyFooter;
+
+  /// No description provided for @requestOfferBooking.
+  ///
+  /// In ar, this message translates to:
+  /// **'اطلب حجزًا'**
+  String get requestOfferBooking;
+
+  /// No description provided for @requestBookingFormTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلب البرنامج السياحي'**
+  String get requestBookingFormTitle;
+
+  /// No description provided for @requestBookingNotice.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا البرنامج تقديري. سيتحقق الفريق من التوفر والسعر النهائي قبل التأكيد.'**
+  String get requestBookingNotice;
+
+  /// No description provided for @requestBookingDate.
+  ///
+  /// In ar, this message translates to:
+  /// **'موعد السفر المفضل'**
+  String get requestBookingDate;
+
+  /// No description provided for @requestBookingTravelers.
+  ///
+  /// In ar, this message translates to:
+  /// **'عدد المسافرين'**
+  String get requestBookingTravelers;
+
+  /// No description provided for @requestBookingTravelersHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب عددًا من 1 إلى 10'**
+  String get requestBookingTravelersHint;
+
+  /// No description provided for @requestBookingTravelersInvalid.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب عددًا صحيحًا من 1 إلى 10.'**
+  String get requestBookingTravelersInvalid;
+
+  /// No description provided for @requestBookingNotes.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملاحظات للفريق (اختياري)'**
+  String get requestBookingNotes;
+
+  /// No description provided for @requestBookingSend.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال الطلب'**
+  String get requestBookingSend;
+
+  /// No description provided for @requestBookingSent.
+  ///
+  /// In ar, this message translates to:
+  /// **'أُرسل طلبك إلى الفريق.'**
+  String get requestBookingSent;
+
+  /// No description provided for @requestBookingNoCharge.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا ليس حجزًا مؤكدًا، ولن يتم تحصيل أي مبلغ الآن.'**
+  String get requestBookingNoCharge;
+
+  /// No description provided for @myOfferRequests.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلبات العروض'**
+  String get myOfferRequests;
+
+  /// No description provided for @noOfferRequests.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم ترسل أي طلبات للعروض بعد.'**
+  String get noOfferRequests;
+
+  /// No description provided for @offerRequestPending.
+  ///
+  /// In ar, this message translates to:
+  /// **'بانتظار مراجعة الإدارة'**
+  String get offerRequestPending;
+
+  /// No description provided for @offerRequestAvailabilityConfirmed.
+  ///
+  /// In ar, this message translates to:
+  /// **'أكدت الإدارة التوفر والسعر'**
+  String get offerRequestAvailabilityConfirmed;
+
+  /// No description provided for @offerRequestFollowup.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم التحقق من التوفر والسعر فقط. لا يوجد حجز حتى إتمامه مع الفريق.'**
+  String get offerRequestFollowup;
+
+  /// No description provided for @offerRequestUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'البرنامج غير متاح في الموعد المطلوب'**
+  String get offerRequestUnavailable;
+
+  /// No description provided for @offerRequestReference.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم الطلب'**
+  String get offerRequestReference;
+
+  /// No description provided for @offerRequestCustomer.
+  ///
+  /// In ar, this message translates to:
+  /// **'العميل'**
+  String get offerRequestCustomer;
+
+  /// No description provided for @offerRequestAdminNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'رسالة من الفريق'**
+  String get offerRequestAdminNote;
+
+  /// No description provided for @offerRequestEstimatedPrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر التقديري للفرد'**
+  String get offerRequestEstimatedPrice;
+
+  /// No description provided for @offerRequestConfirmedPrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر الذي أكدته الإدارة للفرد'**
+  String get offerRequestConfirmedPrice;
+
+  /// No description provided for @offerRequestTravelersCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} مسافرين'**
+  String offerRequestTravelersCount(int count);
+
+  /// No description provided for @adminOfferRequests.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلبات حجز العروض'**
+  String get adminOfferRequests;
+
+  /// No description provided for @adminOfferRequestInstructions.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحقق من التوفر والسعر لدى المورّدين قبل التأكيد. لن ينشئ هذا حجزًا ولن يحصّل أي مبلغ.'**
+  String get adminOfferRequestInstructions;
+
+  /// No description provided for @adminConfirmAvailability.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد التوفر'**
+  String get adminConfirmAvailability;
+
+  /// No description provided for @adminMarkUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعليم العرض كغير متاح'**
+  String get adminMarkUnavailable;
+
+  /// No description provided for @adminFinalPriceUsd.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر النهائي المؤكد للفرد (دولار)'**
+  String get adminFinalPriceUsd;
+
+  /// No description provided for @adminInvalidConfirmedPrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'أدخل سعرًا صحيحًا أكبر من صفر.'**
+  String get adminInvalidConfirmedPrice;
+
+  /// No description provided for @adminReviewNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملاحظة للعميل (اختياري)'**
+  String get adminReviewNote;
+
+  /// No description provided for @adminRequestUpdated.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم تحديث حالة الطلب.'**
+  String get adminRequestUpdated;
+
+  /// No description provided for @adminReviewSave.
+  ///
+  /// In ar, this message translates to:
+  /// **'حفظ المراجعة'**
+  String get adminReviewSave;
+
+  /// No description provided for @adminReviewCancel.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلغاء'**
+  String get adminReviewCancel;
+
   /// No description provided for @packageBookingSuccess.
   ///
   /// In ar, this message translates to:
@@ -4131,6 +4599,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'احجز رحلتك الأولى'**
   String get tripsBookFirstTrip;
+
+  /// No description provided for @profileSectionAccount.
+  ///
+  /// In ar, this message translates to:
+  /// **'الحساب'**
+  String get profileSectionAccount;
 
   /// No description provided for @profileSectionTripsChats.
   ///
@@ -6130,6 +6604,18 @@ abstract class AppLocalizations {
   /// **'غير متاح'**
   String get priceUnavailable;
 
+  /// No description provided for @priceOnRequest.
+  ///
+  /// In ar, this message translates to:
+  /// **'حسب الطلب'**
+  String get priceOnRequest;
+
+  /// No description provided for @sampleFlight.
+  ///
+  /// In ar, this message translates to:
+  /// **'رحلة تجريبية'**
+  String get sampleFlight;
+
   /// No description provided for @providerTotal.
   ///
   /// In ar, this message translates to:
@@ -7624,6 +8110,18 @@ abstract class AppLocalizations {
   /// **'الجنسية'**
   String get visaNationality;
 
+  /// No description provided for @visaResidence.
+  ///
+  /// In ar, this message translates to:
+  /// **'دولة الإقامة'**
+  String get visaResidence;
+
+  /// No description provided for @visaResidenceHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر الدولة'**
+  String get visaResidenceHint;
+
   /// No description provided for @visaDateOfBirth.
   ///
   /// In ar, this message translates to:
@@ -7723,7 +8221,7 @@ abstract class AppLocalizations {
   /// No description provided for @visaStayRange.
   ///
   /// In ar, this message translates to:
-  /// **'أدخل من 1 إلى 90 يوماً'**
+  /// **'أدخل من 1 إلى 365 يومًا'**
   String get visaStayRange;
 
   /// No description provided for @visaPassportInvalid.
@@ -7735,8 +8233,14 @@ abstract class AppLocalizations {
   /// No description provided for @visaPassportValidity.
   ///
   /// In ar, this message translates to:
-  /// **'يجب أن يكون الجواز صالحاً لمدة 6 أشهر بعد مغادرة ليبيا'**
+  /// **'يجب أن يكون جواز السفر صالحاً لمدة 6 أشهر على الأقل بعد الوصول إلى ليبيا'**
   String get visaPassportValidity;
+
+  /// No description provided for @visaPassportValidityHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'يجب أن يكون صالحاً 6 أشهر على الأقل بعد الوصول'**
+  String get visaPassportValidityHint;
 
   /// No description provided for @visaEmailInvalid.
   ///
@@ -8235,6 +8739,66 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'لا يمكنك تقييم هذا المكان إلا بعد حجزه والإقامة فيه.'**
   String get errorReviewRequiresBooking;
+
+  /// No description provided for @visaType.
+  ///
+  /// In ar, this message translates to:
+  /// **'نوع التأشيرة'**
+  String get visaType;
+
+  /// No description provided for @visaTypeVisitSingle.
+  ///
+  /// In ar, this message translates to:
+  /// **'زيارة بدخول واحد'**
+  String get visaTypeVisitSingle;
+
+  /// No description provided for @visaTypeFamilyReunification.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم شمل الأسرة'**
+  String get visaTypeFamilyReunification;
+
+  /// No description provided for @visaTypeWork.
+  ///
+  /// In ar, this message translates to:
+  /// **'عمل'**
+  String get visaTypeWork;
+
+  /// No description provided for @visaTypeBusinessSingle1m.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعمال بدخول واحد لمدة شهر'**
+  String get visaTypeBusinessSingle1m;
+
+  /// No description provided for @visaTypeSingle3m.
+  ///
+  /// In ar, this message translates to:
+  /// **'دخول واحد لمدة ثلاثة أشهر'**
+  String get visaTypeSingle3m;
+
+  /// No description provided for @visaTypeMultiple6m.
+  ///
+  /// In ar, this message translates to:
+  /// **'دخول متعدد لمدة ستة أشهر'**
+  String get visaTypeMultiple6m;
+
+  /// No description provided for @visaTypeMultiple12m.
+  ///
+  /// In ar, this message translates to:
+  /// **'دخول متعدد لمدة سنة'**
+  String get visaTypeMultiple12m;
+
+  /// No description provided for @visaReferral.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم الإحالة أو الموافقة'**
+  String get visaReferral;
+
+  /// No description provided for @visaReferralHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختياري: رقم مرجعي من مصلحة الجوازات والهجرة'**
+  String get visaReferralHint;
 
   /// No description provided for @errorChatLimitReached.
   ///

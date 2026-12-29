@@ -11,8 +11,10 @@ class FlightCheckoutPassenger {
   final FlightTravelerType type;
   final String name;
   final String dateOfBirth;
+  final String gender;
   final String nationality;
   final String passportNumber;
+  final String passportIssuingCountry;
   final String passportExpiry;
   final String email;
   final String phone;
@@ -24,8 +26,10 @@ class FlightCheckoutPassenger {
     this.type = FlightTravelerType.adult,
     this.name = '',
     this.dateOfBirth = '',
+    this.gender = '',
     this.nationality = '',
     this.passportNumber = '',
+    this.passportIssuingCountry = '',
     this.passportExpiry = '',
     this.email = '',
     this.phone = '',
@@ -34,13 +38,17 @@ class FlightCheckoutPassenger {
 
   bool get needsSeat => type != FlightTravelerType.infant;
 
-  /// Payload stored with the booking (POST /bookings/confirm, POST /trips).
+  /// API payload for POST /bookings/confirm and POST /trips; the backend
+  /// encrypts these identity fields before persisting them.
   Map<String, Object?> toJson() => {
         'type': type.name,
         'name': name,
         'date_of_birth': dateOfBirth,
+        if (gender.isNotEmpty) 'gender': gender,
         'nationality': nationality,
         'passport_number': passportNumber,
+        if (passportIssuingCountry.isNotEmpty)
+          'passport_issuing_country': passportIssuingCountry,
         'passport_expiry': passportExpiry,
         if (email.isNotEmpty) 'email': email,
         if (phone.isNotEmpty) 'phone': phone,
@@ -51,8 +59,10 @@ class FlightCheckoutPassenger {
     FlightTravelerType? type,
     String? name,
     String? dateOfBirth,
+    String? gender,
     String? nationality,
     String? passportNumber,
+    String? passportIssuingCountry,
     String? passportExpiry,
     String? email,
     String? phone,
@@ -63,8 +73,11 @@ class FlightCheckoutPassenger {
         type: type ?? this.type,
         name: name ?? this.name,
         dateOfBirth: dateOfBirth ?? this.dateOfBirth,
+        gender: gender ?? this.gender,
         nationality: nationality ?? this.nationality,
         passportNumber: passportNumber ?? this.passportNumber,
+        passportIssuingCountry:
+            passportIssuingCountry ?? this.passportIssuingCountry,
         passportExpiry: passportExpiry ?? this.passportExpiry,
         email: email ?? this.email,
         phone: phone ?? this.phone,

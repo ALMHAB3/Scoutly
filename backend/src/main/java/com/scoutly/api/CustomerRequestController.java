@@ -316,7 +316,7 @@ public class CustomerRequestController {
         return jdbc.queryForObject("""
                 SELECT EXISTS (SELECT 1 FROM pg_attribute
                     WHERE attrelid = to_regclass('public.%s')
-                      AND attname = 'sealed_details' AND NOT attisdropped)
+                      AND attname = 'key_id' AND NOT attisdropped)
                 """.formatted(table), Boolean.class);
     }
 

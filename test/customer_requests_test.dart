@@ -42,6 +42,33 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   }
 
+  for (final planned in [false, true]) {
+    testWidgets(
+        'an estimated program has one request button${planned ? ' beside its day plan' : ''}',
+        (tester) async {
+      await open(
+        tester,
+        PackageDetailScreen(
+          package: TravelPackage.fromJson({
+            'id': 'tripoli-week',
+            'title': 'Tripoli week',
+            'badge': 'Estimated · تقديري',
+            'price_per_person': 500,
+            if (planned)
+              'itinerary': [
+                {'day': 1, 'title': 'Old city'}
+              ],
+          }),
+        ),
+      );
+      expect(find.text(ar.requestOfferBooking), findsOneWidget);
+      expect(find.byKey(const ValueKey('offer-request')), findsNothing);
+      expect(find.byKey(const ValueKey('offer-book')), findsNothing);
+      expect(find.text(ar.bookThisOffer), findsNothing);
+      await close(tester);
+    });
+  }
+
   testWidgets('a trip without a flight is requested without a passport',
       (tester) async {
     await open(

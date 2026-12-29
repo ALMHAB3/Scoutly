@@ -578,8 +578,7 @@ class _PackageCheckoutScreenState extends State<PackageCheckoutScreen>
       else if (map == null || cabin == null)
         Padding(
           padding: EdgeInsets.all(24),
-          child: Center(
-              child: CircularProgressIndicator(color: context.uiPrimary)),
+          child: Center(child: ScoutlyLoadingIndicator()),
         )
       else ...[
         FlightSeatMapView(

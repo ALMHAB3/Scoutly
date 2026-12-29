@@ -23,7 +23,7 @@ class TransferController extends ChangeNotifier {
       passengers: passengers,
     );
     results = rides
-        .where((ride) => ride.maxPassengers >= passengers)
+        .where((ride) => (ride.maxPassengers == null || ride.maxPassengers! >= passengers))
         .map((ride) => ride.copyWith(
               pickupLocation: fromLocation,
               dropoffLocation: toLocation,

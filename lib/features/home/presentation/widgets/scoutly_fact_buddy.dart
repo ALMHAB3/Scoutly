@@ -109,7 +109,7 @@ class _ScoutlyFactBuddyState extends State<ScoutlyFactBuddy>
     super.initState();
     _scheduleBlink();
     _autoHide = Timer(autoHideAfter, () {
-      if (mounted) _bubble.reverse();
+      if (mounted) unawaited(_close());
     });
   }
 

@@ -200,16 +200,8 @@ public class AiChatController {
                 .contentType(MediaType.TEXT_EVENT_STREAM)
                 .header("Cache-Control", "no-cache, no-transform")
                 // Shows in the browser's network tab that this server has the language check.
-                .header("X-Scoutly-Reply-Language", toolLanguage(turns, language))
+                .header("X-Scoutly-Reply-Language", language)
                 .body(responseBody);
-    }
-
-    /** The package card and price note follow the message, like the reply. */
-    private static String toolLanguage(
-            List<GoogleGeminiChatService.ChatTurn> turns, String appLanguage) {
-        String detected = GoogleGeminiChatService.messageLanguage(
-                turns.get(turns.size() - 1).text(), appLanguage);
-        return detected.isEmpty() ? appLanguage : detected;
     }
 
     private final class ChatStreamResponse implements StreamingResponseBody {
@@ -275,8 +267,7 @@ public class AiChatController {
                 STREAM_HEARTBEAT_INTERVAL_SECONDS,
                 TimeUnit.SECONDS);
         ZenTravelTools.Session tools =
-                travelTools == null ? null : travelTools.session(
-                        userId, toolLanguage(turns, language), location);
+                travelTools == null ? null : travelTools.session(userId, language, location);
         try {
             java.util.function.Consumer<String> onDelta = delta -> {
                 if (outputFailed.get()) {

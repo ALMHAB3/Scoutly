@@ -53,6 +53,8 @@ public class SecurityConfig {
                 // StreamingResponseBody. Its container-generated ASYNC redispatch resumes
                 // that already-authorized request and may not carry the stateless auth context.
                 .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
+                // Visa documents saved before they were sealed; the API still serves them.
+                .requestMatchers("/uploads/visa-approvals/**").denyAll()
                 .requestMatchers(
                     "/api/auth/register",
                     "/api/auth/login",
@@ -94,6 +96,7 @@ public class SecurityConfig {
                     "/api/visa", "/api/visa/**",
                     "/api/passport-requests", "/api/trip-requests",
                     "/api/packages", "/api/packages/**",
+                    "/api/offer-booking-requests",
                     "/api/itineraries", "/api/itineraries/**"
                 ).hasRole("CUSTOMER")
                 .requestMatchers(HttpMethod.GET, "/api/reviews", "/api/announcements",

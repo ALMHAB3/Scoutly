@@ -67,6 +67,7 @@ dependencies:
   toastification: ^3.2.2
   sensors_plus: ^7.1.1
   live_activities: ^2.6.1
+  file_selector: ^1.1.0
 
 dev_dependencies:
   flutter_test:

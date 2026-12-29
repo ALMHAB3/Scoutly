@@ -195,7 +195,7 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const CircularProgressIndicator(color: AppColors.white),
+                  const ScoutlyLoadingIndicator(),
                   const SizedBox(height: 16),
                   Text(
                     l10n.flightBookingInProgress,
@@ -466,8 +466,7 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
                   ? const SizedBox(
                       width: 18,
                       height: 18,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: AppColors.white),
+                      child: ScoutlyLoadingIndicator(color: AppColors.white),
                     )
                   : const Icon(Icons.picture_as_pdf_rounded, size: 20),
               label: Text(

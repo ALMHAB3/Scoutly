@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/services/api_service.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../routes/app_routes.dart';
 import '../../logic/trips_controller.dart';
 import 'trip_details_screen.dart';
 import 'trip_item_card.dart';
 import 'itinerary_screen.dart';
+import 'offer_booking_request_screens.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../global_widgets/app_snackbar.dart';
 
@@ -72,6 +74,22 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
                           .headlineSmall
                           ?.copyWith(fontWeight: FontWeight.w800)),
                   Row(children: [
+                    IconButton(
+                      onPressed: () {
+                        if (ApiService.instance.currentUser == null) {
+                          Navigator.pushNamed(context, AppRoutes.auth);
+                          return;
+                        }
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const OfferBookingRequestsScreen(),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.request_quote_outlined),
+                      tooltip: l10n.myOfferRequests,
+                    ),
                     IconButton(
                       onPressed: () => Navigator.push(
                           context,
@@ -139,15 +157,12 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
                 listenable: _ctrl,
                 builder: (_, __) {
                   if (_ctrl.isLoading) {
-                    return Center(
-                        child: CircularProgressIndicator(
-                            color: context.uiPrimary));
+                    return const Center(child: ScoutlyLoadingIndicator());
                   }
                   final items = _ctrl.visibleItems;
                   if (items.isEmpty) {
-                    return RefreshIndicator(
+                    return ScoutlyRefreshIndicator(
                       onRefresh: _ctrl.loadTrips,
-                      color: AppColors.primary,
                       child: LayoutBuilder(
                         builder: (_, c) => SingleChildScrollView(
                           physics: const AlwaysScrollableScrollPhysics(),
@@ -165,9 +180,8 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
                       ),
                     );
                   }
-                  return RefreshIndicator(
+                  return ScoutlyRefreshIndicator(
                     onRefresh: _ctrl.loadTrips,
-                    color: AppColors.primary,
                     child: ListView.builder(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
                       itemCount: items.length,

@@ -80,6 +80,9 @@ public class PassportDataEncryptionService {
     /** Sealed bytes and the key that opens them. */
     public record Sealed(String keyId, byte[] data) { }
 
+    /** The same seal as separate columns, the way passport profiles are stored. */
+    public record Parts(byte[] wrappedKey, byte[] nonce, byte[] ciphertext) { }
+
     private record KeyPair(PrivateKey privateKey, PublicKey publicKey) { }
 
     public boolean available() {
@@ -115,10 +118,7 @@ public class PassportDataEncryptionService {
             Cipher rsa = Cipher.getInstance(RSA);
             rsa.init(Cipher.ENCRYPT_MODE, keys.get(currentKeyId).publicKey(), OAEP_SHA256);
             byte[] wrapped = rsa.doFinal(dataKey);
-            return new Sealed(currentKeyId, ByteBuffer
-                    .allocate(Short.BYTES + wrapped.length + NONCE_BYTES + ciphertext.length)
-                    .putShort((short) wrapped.length).put(wrapped).put(nonce).put(ciphertext)
-                    .array());
+            return new Sealed(currentKeyId, join(wrapped, nonce, ciphertext));
         } catch (GeneralSecurityException exception) {
             throw new IllegalStateException("Passport data could not be sealed", exception);
         } finally {
@@ -130,7 +130,20 @@ public class PassportDataEncryptionService {
         requireAvailable();
         KeyPair key = keys.get(sealed.keyId());
         if (key == null) throw unreadable();
+        Parts parts = parts(sealed);
         byte[] dataKey = null;
+        try {
+            dataKey = unwrap(key, parts.wrappedKey());
+            return aes(Cipher.DECRYPT_MODE, dataKey, parts.nonce(), userId, field)
+                    .doFinal(parts.ciphertext());
+        } catch (GeneralSecurityException | IllegalArgumentException exception) {
+            throw unreadable();
+        } finally {
+            if (dataKey != null) Arrays.fill(dataKey, (byte) 0);
+        }
+    }
+
+    public static Parts parts(Sealed sealed) {
         try {
             ByteBuffer data = ByteBuffer.wrap(sealed.data());
             byte[] wrapped = new byte[data.getShort()];
@@ -139,23 +152,48 @@ public class PassportDataEncryptionService {
             data.get(nonce);
             byte[] ciphertext = new byte[data.remaining()];
             data.get(ciphertext);
-            Cipher rsa = Cipher.getInstance(RSA);
-            rsa.init(Cipher.DECRYPT_MODE, key.privateKey(), OAEP_SHA256);
-            dataKey = rsa.doFinal(wrapped);
-            return aes(Cipher.DECRYPT_MODE, dataKey, nonce, userId, field).doFinal(ciphertext);
-        } catch (GeneralSecurityException | java.nio.BufferUnderflowException
-                 | NegativeArraySizeException exception) {
+            return new Parts(wrapped, nonce, ciphertext);
+        } catch (java.nio.BufferUnderflowException | NegativeArraySizeException exception) {
             throw unreadable();
-        } finally {
-            if (dataKey != null) Arrays.fill(dataKey, (byte) 0);
         }
+    }
+
+    /** Parts stored without the name of their key: the key that unwraps them is looked up. */
+    public Sealed fromParts(byte[] wrappedKey, byte[] nonce, byte[] ciphertext) {
+        requireAvailable();
+        if (wrappedKey == null || nonce == null || nonce.length != NONCE_BYTES
+                || ciphertext == null) {
+            throw unreadable();
+        }
+        for (var key : keys.entrySet()) {
+            try {
+                Arrays.fill(unwrap(key.getValue(), wrappedKey), (byte) 0);
+                return new Sealed(key.getKey(), join(wrappedKey, nonce, ciphertext));
+            } catch (GeneralSecurityException exception) {
+                // Wrapped with another key.
+            }
+        }
+        throw unreadable();
+    }
+
+    private static byte[] unwrap(KeyPair key, byte[] wrapped) throws GeneralSecurityException {
+        Cipher rsa = Cipher.getInstance(RSA);
+        rsa.init(Cipher.DECRYPT_MODE, key.privateKey(), OAEP_SHA256);
+        return rsa.doFinal(wrapped);
+    }
+
+    private static byte[] join(byte[] wrapped, byte[] nonce, byte[] ciphertext) {
+        return ByteBuffer
+                .allocate(Short.BYTES + wrapped.length + nonce.length + ciphertext.length)
+                .putShort((short) wrapped.length).put(wrapped).put(nonce).put(ciphertext)
+                .array();
     }
 
     private static Cipher aes(int mode, byte[] key, byte[] nonce, long userId, String field)
             throws GeneralSecurityException {
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(mode, new SecretKeySpec(key, "AES"), new GCMParameterSpec(TAG_BITS, nonce));
-        cipher.updateAAD(("scoutly:passport:" + userId + ":" + field)
+        cipher.updateAAD(("scoutly:passport:v2:" + userId + ":" + field)
                 .getBytes(StandardCharsets.UTF_8));
         return cipher;
     }

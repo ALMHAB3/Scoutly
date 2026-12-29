@@ -17,7 +17,7 @@ enum TaxiRidePhase { scheduled, soon, onRide, finished }
 const taxiSoonWindow = Duration(hours: 1);
 
 TaxiRidePhase taxiRidePhase(TransferModel ride, DateTime now) {
-  final pickup = ride.pickupTime;
+  final pickup = ride.pickupTimeOrNow;
   final end = pickup.add(
       Duration(minutes: ride.durationMinutes > 0 ? ride.durationMinutes : 60));
   if (now.isBefore(pickup.subtract(taxiSoonWindow))) {
@@ -70,11 +70,11 @@ class _TaxiRideStatusCardState extends State<TaxiRideStatusCard> {
     final phase = taxiRidePhase(ride, now);
     final material = MaterialLocalizations.of(context);
     final time =
-        material.formatTimeOfDay(TimeOfDay.fromDateTime(ride.pickupTime));
+        material.formatTimeOfDay(TimeOfDay.fromDateTime(ride.pickupTimeOrNow));
     final who = ride.driverName ?? ride.partnerName ?? ride.providerName;
     final car =
         ride.vehicleName.isNotEmpty ? ride.vehicleName : ride.vehicleType;
-    final left = ride.pickupTime.difference(now);
+    final left = ride.pickupTimeOrNow.difference(now);
 
     final (title, subtitle) = switch (phase) {
       TaxiRidePhase.scheduled => (
@@ -112,7 +112,7 @@ class _TaxiRideStatusCardState extends State<TaxiRideStatusCard> {
     final progress = switch (phase) {
       TaxiRidePhase.scheduled => 0.04,
       TaxiRidePhase.soon => 1 - left.inSeconds / taxiSoonWindow.inSeconds,
-      TaxiRidePhase.onRide => now.difference(ride.pickupTime).inSeconds /
+      TaxiRidePhase.onRide => now.difference(ride.pickupTimeOrNow).inSeconds /
           (ride.durationMinutes > 0 ? ride.durationMinutes * 60 : 3600),
       TaxiRidePhase.finished => 1.0,
     }
@@ -260,7 +260,7 @@ class _TaxiRideStatusCardState extends State<TaxiRideStatusCard> {
                 child: AppIconLabel(
                   icon: Icons.schedule_rounded,
                   text: l10n.taxiPickupAt(
-                    material.formatShortMonthDay(ride.pickupTime),
+                    material.formatShortMonthDay(ride.pickupTimeOrNow),
                     time,
                   ),
                   color: context.uiMuted,

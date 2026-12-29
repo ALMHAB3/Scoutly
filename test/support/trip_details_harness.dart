@@ -82,6 +82,15 @@ Future<void> _pickDefaultDate(
   await tester.pumpAndSettle();
 }
 
+Future<void> _selectDefaultGender(WidgetTester tester, int index) async {
+  final field = find.byType(DropdownButtonFormField<String>).at(index);
+  await tester.ensureVisible(field);
+  await tester.tap(field);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Male').last);
+  await tester.pumpAndSettle();
+}
+
 /// Fills traveler [index] the way a user would (dates via the picker's
 /// default suggestion: adult ~30 years, child ~6, infant ~1; passport +5 y).
 Future<void> fillTraveler(
@@ -90,10 +99,12 @@ Future<void> fillTraveler(
   String name = 'Example Traveler',
   bool contact = false,
 }) async {
-  await _type(tester, 'Full Name', index, name);
+  await _type(tester, 'Full name as shown on passport', index, name);
   await _pickDefaultDate(tester, 'Date of birth', index);
+  await _selectDefaultGender(tester, index);
   await _type(tester, 'Nationality', index, 'Libyan');
   await _type(tester, 'Passport number', index, 'P${1234567 + index}');
+  await _type(tester, 'Issuing country code (for example, LY)', index, 'LY');
   await _pickDefaultDate(tester, 'Passport expiry', index);
   if (contact) {
     await _type(tester, 'Email', index, 'traveler@example.com');

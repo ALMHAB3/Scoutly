@@ -188,7 +188,6 @@ class _HotelSearchScreenState extends State<HotelSearchScreen> {
       context,
       title: AppLocalizations.of(context).hotelSearching,
       subtitle: visibleCity,
-      serviceIcon: Icons.hotel_rounded,
       action: () => _ctrl.search(params),
     );
     unawaited(HotelSearchHistory.saveCity(visibleCity));
@@ -248,7 +247,6 @@ class _HotelSearchScreenState extends State<HotelSearchScreen> {
         context,
         title: AppLocalizations.of(context).hotelSearching,
         subtitle: city,
-        serviceIcon: Icons.hotel_rounded,
         action: () async {
           await _ctrl.searchNearby(
             params,
@@ -446,7 +444,7 @@ class _HotelSearchScreenState extends State<HotelSearchScreen> {
                           child: SizedBox(
                             width: 18,
                             height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: ScoutlyLoadingIndicator(),
                           ),
                         )
                       : IconButton(
@@ -472,7 +470,7 @@ class _HotelSearchScreenState extends State<HotelSearchScreen> {
                     leading: const SizedBox(
                       width: 20,
                       height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: ScoutlyLoadingIndicator(),
                     ),
                     title: Text(l10n.hotelLoadingDestinations),
                   );
@@ -648,7 +646,7 @@ class _HotelSearchScreenState extends State<HotelSearchScreen> {
                           ? const SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2))
+                              child: ScoutlyLoadingIndicator())
                           : const Icon(Icons.near_me_outlined),
                       label: Text(labels.searchNearby),
                       style: OutlinedButton.styleFrom(

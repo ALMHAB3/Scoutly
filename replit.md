@@ -7,11 +7,22 @@ This repository keeps its existing Flutter frontend and Java Spring Boot backend
 Use the **Run** button (`Start Scoutly` workflow), or:
 
 ```sh
-bash scripts/start-replit.sh
+env -u SUPABASE_DB_USER -u DB_USERNAME bash scripts/start-replit.sh
 ```
 
 Spring Boot serves both the compiled Flutter web app and `/api` on `0.0.0.0:5000`.
 Web API requests use the same origin; mobile/desktop API configuration is unchanged.
+
+This Repl's development app uses Replit's managed PostgreSQL when
+`SCOUTLY_DATABASE_PROVIDER=replit`; Replit supplies `DATABASE_URL` automatically.
+Never set or replace `DATABASE_URL` manually. A fresh import has an empty database
+and must be migrated before selecting the Replit provider. Production remains on
+Supabase until a separate, approved production cutover. The first run downloads
+the pinned toolchains and builds both apps, so it takes longer than subsequent starts.
+Optional provider keys are not required to launch the app.
+The existing Cairo, Plus Jakarta Sans, and Poppins UI fonts are bundled under
+`assets/fonts/ui/` with their licenses. Keep these assets registered so Arabic
+text renders in the preview without depending on external font downloads.
 
 ## Build after editing
 
@@ -29,13 +40,22 @@ Maven and Python are configured in `.replit`. Do not commit SDKs or build output
 
 ## Database and safety
 
-The existing Supabase database is retained. Configure secrets through Replit Secrets:
+`SCOUTLY_DATABASE_PROVIDER` selects `replit` or `supabase` and defaults to
+`supabase`. Development uses Replit PostgreSQL only when it is explicitly set to
+`replit`; the published app continues using Supabase unless production is separately
+configured for a cutover. Keep `SUPABASE_DB_URL` and its credentials in Replit
+Secrets for that production connection:
 
 - `SUPABASE_DB_URL`: PostgreSQL URI (optionally containing credentials) or JDBC URL.
 - `SUPABASE_DB_PASSWORD`: required if the URL does not contain a password.
 - `SUPABASE_DB_USER`: optional; otherwise uses the URL username, then `postgres`.
-- `PASSPORT_RSA_PRIVATE_KEY`: encrypts passports; required to book flight seats.
+- `PASSPORT_RSA_PRIVATE_KEY`: encrypts passports; required to book flight seats, apply for
+  a visa and keep a passport in the profile.
   See `docs/PASSPORT_ENCRYPTION.md`.
+
+The Supabase workflow deliberately ignores the separate `SUPABASE_DB_USER` and
+`DB_USERNAME` overrides and uses the username embedded in the connection URL.
+Keep the exact database username in that URL.
 
 The launcher normalizes connection settings without logging credentials.
 Pooler connections must use the pooler's exact username, not always `postgres`.
@@ -43,10 +63,19 @@ Port 6543 connections disable server-side prepared statements to avoid
 Supabase transaction-pooler session collisions. The backend also defaults
 PG JDBC `prepareThreshold` to zero, including when started outside this launcher.
 
-For this imported database, the Replit launcher defaults to:
+The current development database was migrated from Supabase without changing the
+Supabase source. The two hand-created backup tables were intentionally excluded.
+The launcher defaults to:
 
 - `DB_SCHEMA_INIT=never`: do not initialize or reset the schema.
 - `APP_BOOTSTRAP_ENABLED=false`: do not run startup schema maintenance or role reconciliation.
+
+The Replit development schema includes the current project migrations and a
+dedicated non-login, non-bypass runtime role. Do not reset or reinitialize this
+populated database. Startup does not apply migrations automatically; review and
+apply new schema changes deliberately. Replit Publish does not carry custom roles,
+grants, functions, or row-level-security policies to production. Apply and verify
+those objects separately before any future production cutover.
 
 The existing bootstrap resets partner access unless all partner accounts are
 configured. Enable it only deliberately after reviewing the database and
@@ -110,6 +139,8 @@ environment file. The launcher reads only `GEMINI_API_KEY`, `GEMINI_MODEL`,
 precedence. It does not apply database, admin, partner, or service-role values
 from that file. Uploaded `.env` files are excluded from Git and publishing.
 Use Replit Secrets rather than this local-file option for publishing.
+Leave `SCOUTLY_PROVIDER_ENV_FILE` unset unless that file actually exists in this
+workspace; uploaded credential files are not included in a GitHub import.
 
 The launcher disables automatic Google Places startup synchronization to prevent
 unrequested API usage and database updates when a provider key is first added.

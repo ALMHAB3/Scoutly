@@ -599,7 +599,7 @@ class PartnerControllerTest {
         assertEquals("Tripoli", listing.get("destination_city"));
         assertEquals("MJI", listing.get("destination_code"));
         assertEquals("", listing.get("description"));
-        assertEquals("YL-25", listing.get("flight_number"));
+        assertEquals("MANUAL-204", listing.get("flight_number"));
         assertEquals("YL", listing.get("airline_code"));
         assertEquals("FL-YL-000025", listing.get("listing_code"));
         assertEquals("2026-11-10T08:00:00", listing.get("departure_time"));
@@ -1030,7 +1030,7 @@ class PartnerControllerTest {
                 true);
 
         assertEquals("FL-YL-000405", attributes.get("listing_code"));
-        assertEquals("YL-405", attributes.get("flight_number"));
+        assertEquals("MANUAL-123", attributes.get("flight_number"));
         assertEquals("YL", attributes.get("airline_code"));
         assertEquals("published", attributes.get("status"));
         assertEquals(true, attributes.get("is_active"));
@@ -1075,13 +1075,13 @@ class PartnerControllerTest {
     }
 
     @Test
-    void flightSearchRejectsRoutesOutsideLibya() {
+    void flightSearchRejectsRoutesOutsideLibyaWithoutPartnerInventory() {
         ResponseStatusException error = assertThrows(
                 ResponseStatusException.class,
                 () -> controller.searchFlights(
                         "MJI", "IST", "2026-12-10", null, 1, "economy"));
         assertEquals(400, error.getStatusCode().value());
-        assertTrue(error.getReason().contains("Libya"));
+        assertTrue(error.getReason().contains("No flights found"));
     }
 
     @Test

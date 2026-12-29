@@ -5,6 +5,7 @@ import 'package:scoutly/core/services/api_result.dart';
 import 'package:scoutly/global_widgets/ui/ui.dart';
 import 'package:scoutly/features/flight_booking/presentation/screens/flight_seat_map_view.dart';
 import 'package:scoutly/features/flight_booking/presentation/screens/flight_seat_widgets.dart';
+import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/flight_model.dart';
 import 'package:scoutly/models/flight_seat_map.dart';
 
@@ -84,7 +85,13 @@ String _footerTotal(WidgetTester tester) {
 
 Future<void> _tapSeat(WidgetTester tester, String seat) async {
   final finder = find.byKey(ValueKey('seat-$seat'));
+  await tester.scrollUntilVisible(
+    finder,
+    250,
+    scrollable: find.byType(Scrollable).first,
+  );
   await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();
 }
@@ -97,6 +104,29 @@ Future<void> _tapContinue(WidgetTester tester) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => setProfileCurrency('USD'));
+
+  testWidgets('optional flight extras use Arabic labels in Arabic locale',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('ar'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(
+        body: FlightExtrasPanel(
+          extras: const {'extra_baggage': 18, 'flexible_ticket': 12},
+          selectedExtras: const {},
+          enabled: true,
+          onChanged: (_, __) {},
+        ),
+      ),
+    ));
+
+    await tester.tap(find.byType(ExpansionTile));
+    await tester.pumpAndSettle();
+
+    expect(find.text('أمتعة إضافية'), findsOneWidget);
+    expect(find.text('تذكرة مرنة'), findsOneWidget);
+  });
 
   testWidgets(
       'one screen: summary once, fare cards with ✓, travelers, deck, 2 steps',
@@ -143,12 +173,14 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    expect(find.widgetWithText(TextFormField, 'Full Name'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'Full name as shown on passport'),
+        findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Adults +'));
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('Children +'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(TextFormField, 'Full Name'), findsNWidgets(3));
+    expect(find.widgetWithText(TextFormField, 'Full name as shown on passport'),
+        findsNWidgets(3));
     expect(find.text('Traveler 3 · Child'), findsOneWidget);
     // 3 seated × 138 × 1.12 + 8 = 471.68
     expect(_footerTotal(tester), '\$471.68');
@@ -311,7 +343,8 @@ void main() {
       loader: (_) async => ApiResult.success(_map()),
     ));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(TextFormField, 'Full Name'), findsNWidgets(3));
+    expect(find.widgetWithText(TextFormField, 'Full name as shown on passport'),
+        findsNWidgets(3));
     expect(tester.takeException(), isNull);
   });
 }

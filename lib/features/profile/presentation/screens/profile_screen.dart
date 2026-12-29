@@ -10,12 +10,8 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../models/user_model.dart';
 import '../../../../routes/app_routes.dart';
 import '../../../favorites/presentation/screens/favorites_screen.dart';
-import '../../../favorites/logic/favorites_controller.dart';
 import '../../../auth/logic/auth_controller.dart';
 import '../../../chatbot/presentation/screens/chat_history_screen.dart';
-import '../../../chatbot/logic/chatbot_controller.dart';
-import '../../logic/profile_controller.dart';
-import '../../../trips/logic/trips_controller.dart';
 import 'edit_profile_screen.dart';
 import 'change_password_screen.dart';
 import 'appearance_screen.dart';
@@ -33,14 +29,6 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  final _ctrl = ProfileController();
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
   Future<void> _logout() async {
     final l10n = AppLocalizations.of(context);
     final ok = await showAppConfirmDialog(context,
@@ -71,15 +59,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Column(
             children: [
               // ── Avatar + Name ─────────────────────────────────────────
-              _ProfileHeader(
-                  user: user, isDark: isDark, onEdit: _openPersonalData),
-              const SizedBox(height: 28),
-
-              // ── Stats Row ─────────────────────────────────────────────
-              _StatsRow(isDark: isDark).animate().fade(delay: 150.ms),
+              _ProfileHeader(user: user),
               const SizedBox(height: 24),
 
               // ── Menu sections ─────────────────────────────────────────
+              _MenuSection(
+                  title: l10n.profileSectionAccount,
+                  items: [
+                    _MenuItem(Icons.person_outline_rounded, l10n.personalData,
+                        AppColors.primary, _openPersonalData),
+                  ],
+                  isDark: isDark),
+              const SizedBox(height: 16),
+
               _MenuSection(
                   title: l10n.profileSectionTripsChats,
                   items: [
@@ -230,214 +222,114 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
 class _ProfileHeader extends StatelessWidget {
   final UserModel? user;
-  final bool isDark;
-  final VoidCallback onEdit;
-  const _ProfileHeader(
-      {required this.user, required this.isDark, required this.onEdit});
+  const _ProfileHeader({required this.user});
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    final displayName = user?.name?.trim();
+    final displayTitle = displayName != null && displayName.isNotEmpty
+        ? displayName
+        : AppLocalizations.of(context).profileDefaultUserName;
+
+    return Row(
       children: [
-        Stack(
-          alignment: AlignmentDirectional.bottomEnd,
-          children: [
-            Container(
-              width: 88,
-              height: 88,
-              decoration: BoxDecoration(
-                gradient: AppColors.primaryGradient,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.3),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8))
-                ],
-              ),
-              child: user?.photoUrl != null
-                  ? ClipOval(
-                      child: Image.network(user!.photoUrl!, fit: BoxFit.cover))
-                  : const Icon(Icons.person_rounded,
-                      size: 44, color: AppColors.white),
-            ),
-            Semantics(
-              button: true,
-              label: AppLocalizations.of(context).personalData,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onEdit,
-                child: SizedBox(
-                  width: 48,
-                  height: 48,
-                  child: Align(
-                    alignment: AlignmentDirectional.bottomEnd,
-                    child: Container(
-                      width: 32,
-                      height: 32,
-                      decoration: const BoxDecoration(
-                          color: AppColors.primary, shape: BoxShape.circle),
-                      child: const Icon(Icons.edit_rounded,
-                          color: AppColors.white, size: 16),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ).animate().scale(duration: 500.ms, curve: Curves.easeOutBack),
-        const SizedBox(height: 14),
-        Text(user?.name ?? AppLocalizations.of(context).profileDefaultUserName,
+        _ProfileAvatar(photoUrl: user?.photoUrl, fallbackName: displayTitle)
+            .animate()
+            .scale(duration: 450.ms, curve: Curves.easeOutBack),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                displayTitle,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: Theme.of(context)
                     .textTheme
                     .titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w800))
-            .animate()
-            .fade(delay: 200.ms),
-        if (user?.username?.isNotEmpty == true) ...[
-          const SizedBox(height: 4),
-          Text('@${user!.username}',
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ).animate().fade(delay: 120.ms),
+              if (user?.username?.trim().isNotEmpty == true) ...[
+                const SizedBox(height: 5),
+                Text(
+                  '@${user!.username!.trim()}',
                   textDirection: TextDirection.ltr,
-                  style: TextStyle(color: context.uiMuted, fontSize: 13))
-              .animate()
-              .fade(delay: 280.ms),
-        ],
-        const SizedBox(height: 14),
-        OutlinedButton.icon(
-          onPressed: onEdit,
-          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
-          icon: const Icon(Icons.person_outline_rounded, size: 18),
-          label: Text(AppLocalizations.of(context).personalData),
+                  style: TextStyle(color: context.uiMuted, fontSize: 13),
+                ).animate().fade(delay: 180.ms),
+              ],
+            ],
+          ),
         ),
       ],
     );
   }
 }
 
-class _StatsRow extends StatefulWidget {
-  final bool isDark;
-  const _StatsRow({required this.isDark});
+class _ProfileAvatar extends StatelessWidget {
+  final String? photoUrl;
+  final String fallbackName;
 
-  @override
-  State<_StatsRow> createState() => _StatsRowState();
-}
-
-class _StatsRowState extends State<_StatsRow> {
-  int? _tripsCount;
-  int? _chatsCount;
-  bool _isLoading = true;
-  int _loadGeneration = 0;
-  late final TripsController _tripsController;
-
-  @override
-  void initState() {
-    super.initState();
-    _tripsController = TripsController()..addListener(_onTripsChanged);
-    _load();
-  }
-
-  @override
-  void dispose() {
-    _tripsController.removeListener(_onTripsChanged);
-    _tripsController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _load() async {
-    final generation = ++_loadGeneration;
-    final sessionsFuture = ChatbotController.loadHistory();
-    await _tripsController.loadTrips();
-    final sessions = await sessionsFuture;
-    if (!mounted || generation != _loadGeneration) return;
-    setState(() {
-      _tripsCount = _tripsController.profileTripCount;
-      _chatsCount = sessions.length;
-      _isLoading = false;
-    });
-  }
-
-  void _onTripsChanged() {
-    if (!mounted) return;
-    setState(() {
-      _tripsCount = _tripsController.profileTripCount;
-      _isLoading = _tripsController.isLoading && _tripsCount == null;
-    });
-  }
+  const _ProfileAvatar({
+    required this.photoUrl,
+    required this.fallbackName,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final url = photoUrl?.trim();
     return Container(
-      padding: const EdgeInsets.all(16),
+      width: 76,
+      height: 76,
+      padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: widget.isDark ? AppColors.darkSurface : context.uiSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-            color: widget.isDark ? AppColors.darkBorder : context.uiBorder),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _StatItem(
-            value: _isLoading ? '-' : '${_tripsCount ?? 0}',
-            label: l10n.profileStatTrips,
-            icon: Icons.flight_rounded,
-            color: AppColors.primary,
-          ),
-          Container(
-              width: 1,
-              height: 40,
-              color: widget.isDark ? AppColors.darkBorder : context.uiBorder),
-          _StatItem(
-            value: _isLoading ? '-' : '${_chatsCount ?? 0}',
-            label: l10n.profileStatChats,
-            icon: Icons.auto_awesome_rounded,
-            color: AppColors.accentPurple,
-          ),
-          Container(
-              width: 1,
-              height: 40,
-              color: widget.isDark ? AppColors.darkBorder : context.uiBorder),
-          ListenableBuilder(
-            listenable: FavoritesController.instance,
-            builder: (_, __) => _StatItem(
-              value: '${FavoritesController.instance.all.length}',
-              label: l10n.profileStatSaved,
-              icon: Icons.bookmark_rounded,
-              color: AppColors.accentOrange,
-            ),
+        gradient: AppColors.primaryGradient,
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.18),
+            blurRadius: 16,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
+      child: ClipOval(
+        child: url != null && url.isNotEmpty
+            ? Image.network(
+                url,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => _fallback(context),
+              )
+            : _fallback(context),
+      ),
     );
   }
-}
 
-class _StatItem extends StatelessWidget {
-  final String value;
-  final String label;
-  final IconData icon;
-  final Color color;
-  const _StatItem(
-      {required this.value,
-      required this.label,
-      required this.icon,
-      required this.color});
+  Widget _fallback(BuildContext context) => ColoredBox(
+        color: AppColors.primary,
+        child: Center(
+          child: Text(
+            _initials,
+            style: const TextStyle(
+              color: AppColors.white,
+              fontSize: 24,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      );
 
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Icon(icon, color: context.uiAccent(color), size: 22),
-        const SizedBox(height: 6),
-        Text(value,
-            style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: context.uiAccent(color))),
-        Text(label, style: TextStyle(fontSize: 12, color: context.uiMuted)),
-      ],
-    );
+  String get _initials {
+    final parts = fallbackName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty);
+    final words = parts.toList();
+    if (words.isEmpty) return 'S';
+    final first = String.fromCharCode(words.first.runes.first);
+    if (words.length == 1) return first.toUpperCase();
+    final last = String.fromCharCode(words.last.runes.first);
+    return '$first$last'.toUpperCase();
   }
 }
 

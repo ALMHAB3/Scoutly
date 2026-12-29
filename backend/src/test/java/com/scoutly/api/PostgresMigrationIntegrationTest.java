@@ -43,6 +43,9 @@ class PostgresMigrationIntegrationTest {
     @Autowired LandmarkCatalogService landmarkCatalog;
     @Autowired ApiController apiController;
     @Autowired AppSettingsService appSettings;
+    @org.springframework.beans.factory.annotation.Value("${app.upload-dir:uploads}")
+    String uploadDirectory;
+    private static final String REPLACED_KEY = PassportDataEncryptionServiceTest.newKey(3072);
     long userId;
     String token;
 
@@ -57,6 +60,7 @@ class PostgresMigrationIntegrationTest {
         properties.add("spring.datasource.password", () -> "");
         String passportKey = PassportDataEncryptionServiceTest.newKey(3072);
         properties.add("scoutly.passport.private-key", () -> passportKey);
+        properties.add("scoutly.passport.previous-keys", () -> REPLACED_KEY);
     }
 
     @BeforeEach
@@ -93,6 +97,74 @@ class PostgresMigrationIntegrationTest {
         assertEquals("Paris", row.get("name_en"));
         assertEquals("باريس", row.get("name_ar"));
         assertEquals(code, row.get("destination_code"));
+    }
+
+    @Test
+    void estimatedOfferRequestIsReviewedWithoutCreatingABookingOrPayment()
+            throws Exception {
+        String offerId = "request-" + UUID.randomUUID().toString().replace("-", "");
+        jdbc.update("""
+                INSERT INTO offers
+                    (id, title, title_ar, location, city_ar, country, country_ar,
+                     destination_code, description, description_ar, image_url,
+                     price_per_person, flight_price_per_person, hotel_price_per_night,
+                     duration_nights, highlights, category, is_active)
+                VALUES (?, 'Tripoli week', 'أسبوع طرابلس', 'Tripoli', 'طرابلس',
+                        'Libya', 'ليبيا', 'TIP', 'Week plan', 'برنامج أسبوعي',
+                        'https://example.invalid/tripoli.jpg', 1800, 0, 0, 7,
+                        '[]'::jsonb, 'city', TRUE)
+                """, offerId);
+        jdbc.update("""
+                INSERT INTO offer_catalog_metadata (offer_id, badge)
+                VALUES (?, 'Estimated weekly program')
+                """, offerId);
+
+        int bookingsBefore = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM bookings WHERE user_id = ?", Integer.class, userId);
+        int paymentsBefore = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM payment_attempts WHERE user_id = ?", Integer.class, userId);
+        String travelDate = java.time.LocalDate.now().plusDays(30).toString();
+        JsonNode created = postJson("/api/offer-booking-requests", Map.of(
+                "offer_id", offerId,
+                "preferred_travel_date", travelDate,
+                "travelers", 2,
+                "customer_note", "Please confirm a family-friendly hotel"), 201);
+
+        String requestReference = created.path("request").path("reference").asText();
+        long requestId = created.path("request").path("id").asLong();
+        assertTrue(requestReference.startsWith("OR-"));
+        assertEquals("pending", created.path("request").path("status").asText());
+        assertEquals(2, created.path("request").path("travelers").asInt());
+        assertEquals(1, jdbc.queryForObject("""
+                SELECT COUNT(*) FROM offer_booking_requests
+                WHERE id = ? AND user_id = ? AND status = 'pending'
+                  AND estimated_price_usd = 1800
+                """, Integer.class, requestId, userId));
+
+        http.perform(get("/api/offer-booking-requests")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.requests[0].reference").value(requestReference));
+        assertEquals(bookingsBefore, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM bookings WHERE user_id = ?", Integer.class, userId));
+        assertEquals(paymentsBefore, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM payment_attempts WHERE user_id = ?", Integer.class, userId));
+
+        jdbc.update("UPDATE users SET role = 'admin' WHERE id = ?", userId);
+        http.perform(put("/api/admin/offer-booking-requests/{id}", requestId)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType("application/json")
+                        .content(json.writeValueAsString(Map.of(
+                                "status", "availability_confirmed",
+                                "confirmed_price_usd", 1950,
+                                "admin_note", "Supplier confirmed availability"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.request.status").value("availability_confirmed"));
+        assertEquals(1, jdbc.queryForObject("""
+                SELECT COUNT(*) FROM offer_booking_requests
+                WHERE id = ? AND confirmed_price_usd = 1950
+                  AND admin_note = 'Supplier confirmed availability'
+                """, Integer.class, requestId));
     }
 
     @Test
@@ -303,7 +375,11 @@ class PostgresMigrationIntegrationTest {
                 .contentType("application/json").content(content)).andExpect(status().isForbidden());
 
         jdbc.update("UPDATE users SET role = 'admin' WHERE id = ?", userId);
-        long live = announce(Map.of("title_ar", "ساري", "target", "offers",
+        String offerId = jdbc.queryForObject("""
+                SELECT id FROM offers WHERE is_active = TRUE ORDER BY id LIMIT 1
+                """, String.class);
+        long live = announce(Map.of("title_ar", "ساري", "target", "offer",
+                "offer_id", offerId,
                 "starts_on", today.toString(), "ends_on", today.toString()));
         announce(Map.of("title", "Ended", "ends_on", today.minusDays(1).toString()));
         announce(Map.of("title", "Later", "starts_on", today.plusDays(1).toString()));
@@ -312,6 +388,7 @@ class PostgresMigrationIntegrationTest {
         http.perform(get("/api/announcements")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.announcements.length()").value(1))
                 .andExpect(jsonPath("$.announcements[0].title_ar").value("ساري"))
+                .andExpect(jsonPath("$.announcements[0].offer_id").value(offerId))
                 .andExpect(jsonPath("$.announcements[0].ends_on").value(today.toString()));
         http.perform(get("/api/admin/announcements").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
@@ -695,6 +772,100 @@ class PostgresMigrationIntegrationTest {
     }
 
     @Test
+    void passportDetailsAreEncryptedAndVisibleOnlyToTheirOwner() throws Exception {
+        byte[] photo = new byte[] {(byte) 0xff, (byte) 0xd8, (byte) 0xff, 0x12, 0x34};
+        byte[] expectedPhoto = photo.clone();
+        String passportNumber = "AB1234567";
+        String fullName = "Migration Test Person";
+        http.perform(multipart("/api/profile/passport")
+                        .file(new org.springframework.mock.web.MockMultipartFile(
+                                "passport_image", "passport.jpg", "image/jpeg", photo))
+                        .param("full_name", fullName)
+                        .param("date_of_birth", "1990-04-15")
+                        .param("gender", "F")
+                        .param("nationality", "Libyan")
+                        .param("passport_number", passportNumber.toLowerCase())
+                        .param("passport_issuing_country", "LY")
+                        .param("passport_expiry", "2030-04-15")
+                        .with(request -> {
+                            request.setMethod("PUT");
+                            return request;
+                        })
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.saved").value(true))
+                .andExpect(jsonPath("$.has_image").value(true));
+
+        Map<String, Object> encrypted = jdbc.queryForMap("""
+                SELECT profile_key_envelope, profile_ciphertext,
+                       image_key_envelope, image_ciphertext
+                FROM user_passport_profiles WHERE user_id = ?
+                """, userId);
+        byte[] encryptedProfile = (byte[]) encrypted.get("profile_ciphertext");
+        byte[] encryptedPhoto = (byte[]) encrypted.get("image_ciphertext");
+        assertEquals(384, ((byte[]) encrypted.get("profile_key_envelope")).length);
+        assertEquals(384, ((byte[]) encrypted.get("image_key_envelope")).length);
+        assertFalse(new String(encryptedProfile, java.nio.charset.StandardCharsets.UTF_8)
+                .contains(passportNumber));
+        assertFalse(new String(encryptedProfile, java.nio.charset.StandardCharsets.UTF_8)
+                .contains(fullName));
+        assertFalse(java.util.Arrays.equals(photo, encryptedPhoto));
+
+        http.perform(get("/api/profile/passport").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.full_name").value(fullName))
+                .andExpect(jsonPath("$.date_of_birth").value("1990-04-15"))
+                .andExpect(jsonPath("$.gender").value("F"))
+                .andExpect(jsonPath("$.nationality").value("Libyan"))
+                .andExpect(jsonPath("$.passport_number").value(passportNumber))
+                .andExpect(jsonPath("$.passport_issuing_country").value("LY"))
+                .andExpect(jsonPath("$.passport_expiry").value("2030-04-15"))
+                .andExpect(jsonPath("$.has_image").value(true));
+        http.perform(get("/api/profile/passport/image")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("image/jpeg"))
+                .andExpect(content().bytes(expectedPhoto));
+
+        String otherToken = tokenFor("customer");
+        http.perform(get("/api/profile/passport").header("Authorization", "Bearer " + otherToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.passport_number").value(""))
+                .andExpect(jsonPath("$.has_image").value(false));
+        http.perform(get("/api/profile/passport/image")
+                        .header("Authorization", "Bearer " + otherToken))
+                .andExpect(status().isNotFound());
+
+        http.perform(delete("/api/profile/passport").header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM user_passport_profiles WHERE user_id = ?",
+                Integer.class, userId));
+    }
+
+    @Test
+    void passportProfileRejectsInvalidDataAndUnauthenticatedReads() throws Exception {
+        http.perform(get("/api/profile/passport")).andExpect(status().isUnauthorized());
+        http.perform(multipart("/api/profile/passport")
+                        .param("full_name", "Migration Test Person")
+                        .param("date_of_birth", "1990-04-15")
+                        .param("gender", "F")
+                        .param("nationality", "Libyan")
+                        .param("passport_number", "not valid")
+                        .param("passport_issuing_country", "LY")
+                        .param("passport_expiry", "2030-04-15")
+                        .with(request -> {
+                            request.setMethod("PUT");
+                            return request;
+                        })
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnprocessableEntity());
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM user_passport_profiles WHERE user_id = ?",
+                Integer.class, userId));
+    }
+
+    @Test
     void loginTrimsAndMatchesEmailWithoutCaseSensitivity() throws Exception {
         String password = UUID.randomUUID().toString();
         String email = jdbc.queryForObject(
@@ -958,6 +1129,9 @@ class PostgresMigrationIntegrationTest {
     @Test
     void myPayHostedPageIsSettledOnlyByMyPaysStatusEnquiry() throws Throwable {
         try (FakeMyPay fake = new FakeMyPay()) {
+            // The disposable database test uses only this local fake provider;
+            // ignore any simulator/live mode inherited from the workspace.
+            apiController.setPaymentMode("auto");
             apiController.setMyPayClient(fake.client());
             apiController.setPublicApiUrl("https://api.scoutly.test/api");
             try {
@@ -1030,6 +1204,7 @@ class PostgresMigrationIntegrationTest {
                         "SELECT failure_code FROM payment_attempts WHERE session_id = ?", String.class, third));
             } finally {
                 apiController.setPaymentMethods("");
+                apiController.setPaymentMode("auto");
                 apiController.setMyPayClient(new MyPayClient("", "", ""));
                 apiController.setPublicApiUrl("");
             }
@@ -1153,6 +1328,10 @@ class PostgresMigrationIntegrationTest {
         JsonNode first = findAttraction(response.path("attractions"), firstPlace);
         JsonNode second = findAttraction(response.path("attractions"), secondPlace);
 
+        assertTrue(first.path("latitude").isNull());
+        assertTrue(first.path("longitude").isNull());
+        assertTrue(second.path("latitude").isNull());
+        assertTrue(second.path("longitude").isNull());
         assertEquals(1, first.path("visit_count").asInt());
         assertEquals(2, first.path("country_visit_count").asInt());
         assertEquals(1, second.path("visit_count").asInt());
@@ -1409,10 +1588,28 @@ class PostgresMigrationIntegrationTest {
         postJson("/api/flights/" + flight + "/seats/reserve", Map.of("seats", java.util.List.of("2A")), 200);
         JsonNode confirmed = postJson("/api/bookings/confirm", Map.of(
                 "flight_id", flight, "seats", java.util.List.of("2A"), "seat_class", "business",
-                "extras", java.util.List.of("flexible_ticket")), 201);
+                "extras", java.util.List.of("flexible_ticket"),
+                "passengers", java.util.List.of(Map.of(
+                        "type", "adult",
+                        "name", "Samir Test",
+                        "date_of_birth", "1990-04-15",
+                        "gender", "M",
+                        "nationality", "Libyan",
+                        "passport_number", "AB1234567",
+                        "passport_issuing_country", "LY",
+                        "passport_expiry", "2030-04-15",
+                        "seat", "2A"))), 201);
         assertEquals(412.96, confirmed.path("booking").path("total_price").asDouble(), .001);
+        long tripId = confirmed.path("trip").path("id").asLong();
         assertEquals("Business", jdbc.queryForObject(
-                "SELECT seat_class FROM trips WHERE user_id = ?", String.class, userId));
+                "SELECT seat_class FROM trips WHERE id = ?", String.class, tripId));
+        String savedTripDetails = jdbc.queryForObject(
+                "SELECT details::text FROM trips WHERE id = ?", String.class, tripId);
+        assertFalse(savedTripDetails.contains("AB1234567"));
+        assertFalse(savedTripDetails.contains("Samir Test"));
+        assertTrue(json.readTree(savedTripDetails)
+                .path("passengers_sealed").path("data").isTextual());
+        assertFalse(json.readTree(savedTripDetails).has("passengers"));
         assertEquals("confirmed", jdbc.queryForObject(
                 "SELECT status FROM flight_seat_holds WHERE flight_listing_id = ?", String.class, flight));
         assertEquals(1, jdbc.queryForObject("""
@@ -1507,7 +1704,7 @@ class PostgresMigrationIntegrationTest {
                 SELECT rolsuper OR rolcanlogin OR rolbypassrls
                 FROM pg_roles WHERE rolname = 'zentrip_api_runtime'
                 """, Boolean.class));
-        assertEquals(28, jdbc.queryForObject("""
+        assertEquals(29, jdbc.queryForObject("""
                 SELECT COUNT(*)
                 FROM pg_class c
                 JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -1524,7 +1721,8 @@ class PostgresMigrationIntegrationTest {
                       'transfer_schedules', 'api_tokens', 'hotel_destinations',
                       'landmark_places', 'landmark_place_aliases',
                        'landmark_search_areas', 'landmark_merge_candidates',
-                       'user_push_tokens', 'payment_attempts'
+                       'user_push_tokens', 'payment_attempts',
+                       'user_passport_profiles'
                   )
                 """, Integer.class));
 
@@ -2158,6 +2356,213 @@ class PostgresMigrationIntegrationTest {
         call(post("/api/admin/passport-requests/" + again + "/approve"), admin, null, 200);
         assertEquals("approved", call(get("/api/passport-requests"), token, null, 200)
                 .path("requests").get(0).path("status").asText());
+    }
+
+    /** Travelers and profiles written before the seal named its key. */
+    @Test
+    void passportsSealedWithoutAKeyNameAreReadAndMovedToTheCurrentKey() throws Exception {
+        var replaced = new PassportDataEncryptionService(REPLACED_KEY, "");
+        var travelers = PassportDataEncryptionService.parts(replaced.seal(userId,
+                "booking-passengers", "[{\"passport_number\":\"EARLY1234\"}]".getBytes()));
+        var base64 = java.util.Base64.getEncoder();
+        long trip = jdbc.queryForObject("""
+                INSERT INTO trips (user_id, title, destination, details)
+                VALUES (?, 'Early flight', 'Tripoli', ?::jsonb) RETURNING id
+                """, Long.class, userId, json.writeValueAsString(Map.of(
+                "other", "preserved", "passengers_encrypted", Map.of(
+                        "algorithm", "RSA-OAEP-SHA256+A256GCM",
+                        "wrapped_key", base64.encodeToString(travelers.wrappedKey()),
+                        "nonce", base64.encodeToString(travelers.nonce()),
+                        "ciphertext", base64.encodeToString(travelers.ciphertext())))));
+        var profile = PassportDataEncryptionService.parts(replaced.seal(userId, "profile",
+                "{\"passport_number\":\"EARLY1234\"}".getBytes()));
+        var image = PassportDataEncryptionService.parts(
+                replaced.seal(userId, "profile-image", new byte[] {1, 2, 3}));
+        jdbc.update("""
+                INSERT INTO user_passport_profiles (user_id, profile_key_envelope, profile_nonce,
+                    profile_ciphertext, image_key_envelope, image_nonce, image_ciphertext,
+                    passport_image_content_type)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'image/png')
+                """, userId, profile.wrappedKey(), profile.nonce(), profile.ciphertext(),
+                image.wrappedKey(), image.nonce(), image.ciphertext());
+
+        String admin = tokenFor("admin");
+        for (int round = 0; round < 2; round++) {
+            assertEquals("EARLY1234", call(get("/api/admin/trips/" + trip + "/passengers"),
+                    admin, null, 200).path("passengers").get(0).path("passport_number").asText());
+            JsonNode own = call(get("/api/profile/passport"), token, null, 200);
+            assertEquals("EARLY1234", own.path("passport_number").asText());
+            assertTrue(own.path("has_image").asBoolean());
+            http.perform(get("/api/profile/passport/image")
+                            .header("Authorization", "Bearer " + token))
+                    .andExpect(status().isOk()).andExpect(content().bytes(new byte[] {1, 2, 3}));
+            if (round == 0) {
+                assertEquals(0, call(post("/api/admin/passport-data/reseal"), admin, null, 200)
+                        .path("remaining").asInt());
+            }
+        }
+        // The replaced key opens nothing any more, so it can be removed.
+        JsonNode details = json.readTree(jdbc.queryForObject(
+                "SELECT details::text FROM trips WHERE id = ?", String.class, trip));
+        assertFalse(details.has("passengers_encrypted"));
+        assertEquals("preserved", details.path("other").asText());
+        Map<String, Object> moved = jdbc.queryForMap(
+                "SELECT * FROM user_passport_profiles WHERE user_id = ?", userId);
+        assertEquals(details.path("passengers_sealed").path("key_id").asText(),
+                moved.get("key_id"));
+        for (String part : java.util.List.of("profile", "image")) {
+            org.junit.jupiter.api.Assertions.assertThrows(
+                    org.springframework.web.server.ResponseStatusException.class,
+                    () -> replaced.fromParts((byte[]) moved.get(part + "_key_envelope"),
+                            (byte[]) moved.get(part + "_nonce"),
+                            (byte[]) moved.get(part + "_ciphertext")));
+        }
+    }
+
+    /** Saving new details keeps the earlier photo, which may still need the replaced key. */
+    @Test
+    void aPassportPhotoKeptFromAReplacedKeyIsStillMovedLater() throws Exception {
+        var replaced = new PassportDataEncryptionService(REPLACED_KEY, "");
+        var old = PassportDataEncryptionService.parts(
+                replaced.seal(userId, "profile", "{}".getBytes()));
+        var image = PassportDataEncryptionService.parts(
+                replaced.seal(userId, "profile-image", new byte[] {1, 2, 3}));
+        jdbc.update("""
+                INSERT INTO user_passport_profiles (user_id, key_id, profile_key_envelope,
+                    profile_nonce, profile_ciphertext, image_key_envelope, image_nonce,
+                    image_ciphertext, passport_image_content_type)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'image/png')
+                """, userId, replaced.currentKeyId(), old.wrappedKey(), old.nonce(),
+                old.ciphertext(), image.wrappedKey(), image.nonce(), image.ciphertext());
+        http.perform(multipart("/api/profile/passport")
+                        .param("full_name", "New Name").param("date_of_birth", "1990-04-15")
+                        .param("gender", "F").param("nationality", "Libyan")
+                        .param("passport_number", "NEW12345")
+                        .param("passport_issuing_country", "LY")
+                        .param("passport_expiry", "2040-04-15")
+                        .with(request -> {
+                            request.setMethod("PUT");
+                            return request;
+                        })
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.has_image").value(true));
+        call(post("/api/admin/passport-data/reseal"), tokenFor("admin"), null, 200);
+        Map<String, Object> moved = jdbc.queryForMap(
+                "SELECT * FROM user_passport_profiles WHERE user_id = ?", userId);
+        org.junit.jupiter.api.Assertions.assertThrows(
+                org.springframework.web.server.ResponseStatusException.class,
+                () -> replaced.fromParts((byte[]) moved.get("image_key_envelope"),
+                        (byte[]) moved.get("image_nonce"), (byte[]) moved.get("image_ciphertext")));
+    }
+
+    private long visaApplication(String passport) throws Exception {
+        java.time.LocalDate arrival = java.time.LocalDate.now().plusDays(15);
+        return postJson("/api/visa/applications", Map.of(
+                "full_name", "Maria Rossi", "nationality", "Italy",
+                "date_of_birth", "1990-04-12", "passport_number", passport,
+                "passport_expiry", arrival.plusYears(2).toString(),
+                "email", "maria@example.com", "phone", "+39 333 123 4567",
+                "arrival_date", arrival.toString(), "stay_days", 10), 201)
+                .path("application").path("id").asLong();
+    }
+
+    private org.springframework.test.web.servlet.ResultActions approve(
+            String admin, long id, String name, String type, byte[] content) throws Exception {
+        return http.perform(multipart("/api/admin/visa-applications/" + id + "/approve")
+                .file(new org.springframework.mock.web.MockMultipartFile(
+                        "document", name, type, content))
+                .header("Authorization", "Bearer " + admin));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions document(
+            String bearer, String url) throws Exception {
+        return http.perform(get("/api" + url).header("Authorization", "Bearer " + bearer));
+    }
+
+    @Test
+    void theVisaApprovalDocumentIsSealedAndOnlyItsOwnerAndAdministratorsOpenIt() throws Exception {
+        byte[] pdf = "%PDF-1.7 approval of YA1234567".getBytes();
+        long id = visaApplication("YA1234567");
+        String admin = tokenFor("admin");
+        String ownUrl = "/visa/applications/" + id + "/document";
+        document(token, ownUrl).andExpect(status().isNotFound());
+        // The content decides, not the name or the type the browser claims.
+        approve(admin, id, "visa.pdf", "application/pdf", "<html>".getBytes())
+                .andExpect(status().isUnprocessableEntity());
+
+        JsonNode approved = json.readTree(approve(admin, id, "C:\\visas\\موافقة.pdf",
+                "application/pdf", pdf).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).path("application");
+        assertEquals("موافقة.pdf", approved.path("approval_document_name").asText());
+        String adminUrl = approved.path("approval_document_url").asText();
+        assertEquals("/admin/visa-applications/" + id + "/document", adminUrl);
+        assertEquals(ownUrl, ownVisa().path("approval_document_url").asText());
+
+        Map<String, Object> stored = jdbc.queryForMap(
+                "SELECT * FROM visa_applications WHERE id = ?", id);
+        assertNull(stored.get("approval_document_url"));
+        assertFalse(new String((byte[]) stored.get("sealed_document"),
+                java.nio.charset.StandardCharsets.ISO_8859_1).contains("YA1234567"));
+
+        for (var reader : Map.of(token, ownUrl, admin, adminUrl).entrySet()) {
+            document(reader.getKey(), reader.getValue()).andExpect(status().isOk())
+                    .andExpect(content().contentType("application/pdf"))
+                    .andExpect(header().string("Cache-Control", "no-store"))
+                    .andExpect(content().bytes(pdf));
+        }
+        String stranger = tokenFor("customer");
+        document(stranger, ownUrl).andExpect(status().isNotFound());
+        document(stranger, adminUrl).andExpect(status().isForbidden());
+        http.perform(get("/api" + ownUrl)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void aVisaDocumentIsMovedToTheCurrentKey() throws Exception {
+        byte[] pdf = "%PDF-1.7 x".getBytes();
+        long id = visaApplication("YA1234567");
+        String admin = tokenFor("admin");
+        approve(admin, id, "visa.pdf", "application/pdf", pdf).andExpect(status().isOk());
+        var replaced = new PassportDataEncryptionService(REPLACED_KEY, "")
+                .seal(userId, VisaController.DOCUMENT, pdf);
+        jdbc.update("UPDATE visa_applications SET sealed_document = ?, document_key_id = ?"
+                + " WHERE id = ?", replaced.data(), replaced.keyId(), id);
+        document(token, "/visa/applications/" + id + "/document")
+                .andExpect(status().isOk()).andExpect(content().bytes(pdf));
+        assertEquals(0, call(post("/api/admin/passport-data/reseal"), admin, null, 200)
+                .path("remaining").asInt());
+        assertEquals(jdbc.queryForObject("SELECT key_id FROM visa_applications WHERE id = ?",
+                        String.class, id),
+                jdbc.queryForObject("SELECT document_key_id FROM visa_applications WHERE id = ?",
+                        String.class, id));
+        document(token, "/visa/applications/" + id + "/document")
+                .andExpect(status().isOk()).andExpect(content().bytes(pdf));
+    }
+
+    /** Documents used to be files anyone with the address could open. */
+    @Test
+    void anEarlierVisaDocumentFileIsNoLongerPublic() throws Exception {
+        String name = UUID.randomUUID() + ".pdf";
+        java.nio.file.Path file = java.nio.file.Path.of(uploadDirectory, "visa-approvals", name);
+        java.nio.file.Files.createDirectories(file.getParent());
+        java.nio.file.Files.write(file, "%PDF-1.4 old".getBytes());
+        try {
+            long id = visaApplication("YA1234567");
+            jdbc.update("UPDATE visa_applications SET approval_document_url = ? WHERE id = ?",
+                    "/uploads/visa-approvals/" + name, id);
+            http.perform(get("/uploads/visa-approvals/" + name))
+                    .andExpect(status().isUnauthorized());
+            http.perform(get("/uploads/visa-approvals/" + name)
+                    .header("Authorization", "Bearer " + token)).andExpect(status().isForbidden());
+            document(token, ownVisa().path("approval_document_url").asText())
+                    .andExpect(status().isOk())
+                    .andExpect(content().bytes("%PDF-1.4 old".getBytes()));
+            jdbc.update("UPDATE visa_applications SET approval_document_url = ? WHERE id = ?",
+                    "/uploads/visa-approvals/../../secret", id);
+            document(token, "/visa/applications/" + id + "/document")
+                    .andExpect(status().isNotFound());
+        } finally {
+            java.nio.file.Files.deleteIfExists(file);
+        }
     }
 
     private JsonNode ownVisa() throws Exception {

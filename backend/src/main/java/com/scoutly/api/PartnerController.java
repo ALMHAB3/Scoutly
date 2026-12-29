@@ -702,8 +702,8 @@ public class PartnerController {
         String sequence = String.format(Locale.ROOT, "%06d", listingId);
         attributes.put("listing_code", prefix + "-" + sequence);
         if ("flight".equals(type)) {
-            attributes.put("airline_code", providerCode);
-            attributes.put("flight_number", providerCode + "-" + listingId);
+            if (attributes.get("airline_code") == null || String.valueOf(attributes.get("airline_code")).isBlank()) { attributes.put("airline_code", providerCode); }
+            if (attributes.get("flight_number") == null || String.valueOf(attributes.get("flight_number")).isBlank()) { attributes.put("flight_number", providerCode + "-" + listingId); }
         }
         attributes.put("status", active ? "published" : "paused");
         attributes.put("is_active", active);
@@ -902,12 +902,24 @@ public class PartnerController {
                 || airportDirectoryService.isLibyanAirport(code);
     }
 
-    /** Scoutly sells domestic flights only: both airports must be in Libya. */
+    /**
+     * Domestic Libyan routes are always searchable. An international route is
+     * searchable when partner inventory actually carries flights for the pair,
+     * so the database decides which international routes we sell.
+     */
     private void requireDomesticRoute(String originCode, String destinationCode) {
-        if (!isLibyanAirport(originCode) || !isLibyanAirport(destinationCode)) {
+        if (isLibyanAirport(originCode) && isLibyanAirport(destinationCode)) return;
+        Integer count = jdbc.queryForObject("""
+                SELECT count(*) FROM partner_listings l
+                JOIN partners p ON p.id = l.partner_id AND p.status = 'active'
+                WHERE l.type = 'flight' AND l.active = TRUE
+                  AND upper(l.attributes->>'origin_code') = ?
+                  AND upper(l.attributes->>'destination_code') = ?
+                """, Integer.class, originCode, destinationCode);
+        if (count == null || count == 0) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Scoutly offers domestic flights within Libya only.");
+                    "No flights found for " + originCode + " to " + destinationCode + ".");
         }
     }
 
@@ -1183,6 +1195,8 @@ public class PartnerController {
         response.put("warnings", distinctWarnings);
         response.put("status", searchStatus);
         response.put("reason", reason);
+            Map<String, Object> tc = transferCoverage(city);
+            if (tc != null) { response.put("transfer_coverage", tc); }
         response.put("provider_statuses", merged.providerStatuses());
         response.put("provider_diagnostics", merged.providerDiagnostics());
         response.put("destination", destination);
@@ -1313,7 +1327,8 @@ public class PartnerController {
             @RequestParam(value = "lng", required = false) Double lng,
             @RequestParam(value = "lon", required = false) Double lon,
             @RequestParam(defaultValue = "50000") double radius,
-            @RequestParam(value = "car_type", defaultValue = "all") String carType) {
+            @RequestParam(value = "car_type", defaultValue = "all") String carType,
+            @RequestParam(value = "city", required = false) String city) {
         double normalizedLng = lng != null ? lng : (lon != null ? lon : Double.NaN);
         if (!validCoordinate(lat, -90, 90) || !validCoordinate(normalizedLng, -180, 180)
                 || !Double.isFinite(radius) || radius <= 0 || radius > 100_000) {
@@ -1345,28 +1360,44 @@ public class PartnerController {
                             text(listingAttributes.get("category")))) {
                 continue;
             }
-            Double latitude = tryCoordinate(listingAttributes.get("latitude"));
-            Double longitude = tryCoordinate(listingAttributes.get("longitude"));
-            if (!validCoordinatePair(latitude, longitude)) {
-                LOG.warn("Skipping car listing {} in nearby search: "
-                                + "no valid pickup latitude/longitude was found",
-                        row.get("id"));
-                continue;
-            }
-            double distance = distanceMeters(lat, normalizedLng, latitude, longitude);
+        Double latitude = tryCoordinate(listingAttributes.get("latitude"));
+        Double longitude = tryCoordinate(listingAttributes.get("longitude"));
+        boolean hasCoordinates = validCoordinatePair(latitude, longitude);
+        String rowCity = row.get("city") == null ? "" : String.valueOf(row.get("city")).trim();
+        boolean cityMatch = city != null && !city.isBlank()
+                && !rowCity.isEmpty() && rowCity.equalsIgnoreCase(city.trim());
+        Double distance = null;
+        if (hasCoordinates) {
+            distance = distanceMeters(lat, normalizedLng, latitude, longitude);
             if (distance > radius) continue;
-            Map<String, Object> nearby = new LinkedHashMap<>(row);
+        } else if (cityMatch) {
+            LOG.info("Car listing {} matched by city {} (no coordinates)", row.get("id"), rowCity);
+        } else {
+            LOG.warn("Skipping car listing {} in nearby search: "
+                + "no valid pickup latitude/longitude was found and city does not match",
+                row.get("id"));
+            continue;
+        }
+        Map<String, Object> nearby = new LinkedHashMap<>(row);
+        if (hasCoordinates) {
             listingAttributes.put("latitude", latitude);
             listingAttributes.put("longitude", longitude);
-            nearby.put("attributes", listingAttributes);
+        }
+        nearby.put("attributes", listingAttributes);
+        if (distance != null) {
             nearby.put("distance_meters", distance);
-            nearbyRows.add(nearby);
+        }
+        nearbyRows.add(nearby);
         }
         nearbyRows.sort(Comparator.comparingDouble(
-                row -> doubleValue(row.get("distance_meters"))));
-        return Map.of("cars", nearbyRows.stream()
+                row -> row.get("distance_meters") == null ? Double.MAX_VALUE : doubleValue(row.get("distance_meters"))));
+        Map<String, Object> __out = new LinkedHashMap<>();
+            __out.putAll(Map.of("cars", nearbyRows.stream()
                 .map(row -> publicListing(row, "car"))
-                .toList());
+                .toList()));
+            Map<String, Object> __tc = transferCoverage(city);
+            if (__tc != null) { __out.put("transfer_coverage", __tc); }
+            return __out;
     }
 
     private static HotelCoordinates hotelCoordinates(Map<String, Object> attributes) {
@@ -2545,6 +2576,20 @@ public class PartnerController {
             String code, String country, String region, String city) {
         private LocationMetadata(String code, String country, String region) {
             this(code, country, region, "");
+        }
+    }
+
+    private Map<String, Object> transferCoverage(String city) {
+        if (city == null || city.isBlank()) { return null; }
+        try {
+            List<Map<String, Object>> rows = jdbc.queryForList(
+                "SELECT COALESCE(attributes::jsonb->>'name_en', title) AS name, city FROM partner_listings WHERE type = 'transfer' AND lower(city) = lower(?) ORDER BY 1",
+                city.trim());
+            List<String> names = rows.stream().map(r -> String.valueOf(r.get("name"))).distinct().toList();
+            return Map.of("count", names.size(), "operators", names, "city", city.trim());
+        } catch (Exception e) {
+            return 
+ null;
         }
     }
 }

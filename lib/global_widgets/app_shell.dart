@@ -287,6 +287,7 @@ class AppDockBar extends StatelessWidget {
         button: true,
         selected: isSelected,
         label: label,
+        excludeSemantics: true,
         child: InkWell(
           onTap: () => onSelected(index),
           borderRadius: BorderRadius.circular(18),
