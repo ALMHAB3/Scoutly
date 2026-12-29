@@ -3,7 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/services/api_service.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/travel_package_model.dart';
-import '../../../trips/presentation/screens/package_detail_screen.dart';
+import '../../../trips/views/package_detail_screen.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../widgets/travel_offer_card.dart';
 

@@ -5,7 +5,7 @@ import '../../../../global_widgets/currency_amount_text.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/travel_package_model.dart';
-import '../../../trips/presentation/widgets/offer_price.dart';
+import '../../../trips/views/widgets/offer_price.dart';
 
 /// Shared package presentation used by the home carousel and the offers list.
 /// The photograph introduces the destination; the lower panel makes the

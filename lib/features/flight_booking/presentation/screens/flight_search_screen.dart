@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/utils/highlight_match.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/api_service.dart';
@@ -10,31 +9,11 @@ import '../../../../global_widgets/app_snackbar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/flight_model.dart';
 import '../../../../routes/app_routes.dart';
+import '../../data/flight_search_history.dart';
 import '../../logic/flight_controller.dart';
 import '../../logic/flexible_flight_selection.dart';
 import '../widgets/flexible_flight_dates_button.dart';
 import '../../../../global_widgets/ui/ui.dart';
-
-/// مفتاح تخزين آخر وجهة تم البحث عنها، يُستخدم من شاشة SearchFlightsScreen
-/// (لعرض اقتراح "كرر آخر بحث") ومن هذه الشاشة نفسها.
-class FlightSearchHistory {
-  static const _codeKey = 'last_flight_dest_code';
-  static const _cityKey = 'last_flight_dest_city';
-
-  static Future<({String code, String city})?> lastDestination() async {
-    final prefs = await SharedPreferences.getInstance();
-    final code = prefs.getString(_codeKey);
-    final city = prefs.getString(_cityKey);
-    if (code == null || city == null) return null;
-    return (code: code, city: city);
-  }
-
-  static Future<void> saveDestination(String code, String city) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_codeKey, code);
-    await prefs.setString(_cityKey, city);
-  }
-}
 
 class FlightSearchRouteArgs {
   final String originCode;

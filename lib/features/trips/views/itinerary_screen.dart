@@ -1,130 +1,71 @@
 import 'package:flutter/material.dart';
-import '../../../../routes/app_routes.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../core/services/api_service.dart';
-import '../../../../core/utils/date_time_utils.dart';
-import '../../../../l10n/app_localizations.dart';
-import '../../../../models/booking_model.dart';
-import '../../../../global_widgets/ui/ui.dart';
 
-import 'package:scoutly/global_widgets/scoutly_refresh_indicator.dart';
-import 'package:scoutly/global_widgets/scoutly_loading_indicator.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/mvvm/view_model_builder.dart';
+import '../../../core/utils/date_time_utils.dart';
+import '../../../global_widgets/ui/ui.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../models/booking_model.dart';
+import '../../../routes/app_routes.dart';
+import '../view_models/itinerary_view_model.dart';
 
-class _ItineraryItem {
-  final DateTime date;
-  final IconData icon;
-  final Color color;
-  final String title;
-  final String subtitle;
-  const _ItineraryItem(
-      {required this.date,
-      required this.icon,
-      required this.color,
-      required this.title,
-      required this.subtitle});
-}
+/// All coming flights and bookings, day by day.
+class ItineraryScreen extends StatelessWidget {
+  const ItineraryScreen({super.key, this.create = ItineraryViewModel.new});
 
-/// مخطط رحلة يومي — بيجمع كل حجوزاتك الحقيقية (طيران/فندق/سيارة/نشاط/عرض)
-/// في جدول زمني واحد مرتّب باليوم، بدل ما تكون متفرقة في شاشات منفصلة.
-class ItineraryScreen extends StatefulWidget {
-  const ItineraryScreen({super.key});
+  final ItineraryViewModel Function() create;
 
   @override
-  State<ItineraryScreen> createState() => _ItineraryScreenState();
-}
+  Widget build(BuildContext context) => ViewModelBuilder(
+        create: () => create()..reload(),
+        builder: _page,
+      );
 
-class _ItineraryScreenState extends State<ItineraryScreen> {
-  bool _isLoading = true;
-  List<_ItineraryItem> _items = [];
-  String? _loadError;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    setState(() => _isLoading = true);
-    final flightsResult = await ApiService.instance.getMyFlightTrips();
-    final bookingsResult = await ApiService.instance.getMyBookings();
-    if (!mounted) return;
-    if (flightsResult.isFailure || bookingsResult.isFailure) {
-      setState(() {
-        _loadError = flightsResult.errorMessage ?? bookingsResult.errorMessage;
-        _isLoading = false;
-      });
-      return;
-    }
-    final flights =
-        (flightsResult.data ?? []).where((t) => t.status == 'upcoming');
-    final bookings =
-        (bookingsResult.data ?? []).where((b) => b.status == 'upcoming');
-
-    final items = <_ItineraryItem>[
-      ...flights.map((t) => _ItineraryItem(
-            date: t.departureDate,
-            icon: Icons.flight_takeoff_rounded,
-            color: AppColors.primary,
-            title: '${t.originCode} → ${t.destinationCode}',
-            subtitle: t.flightNumber,
-          )),
-      ...bookings.map((b) => _ItineraryItem(
-            date: b.date,
-            icon: _iconFor(b.type),
-            color: _colorFor(b.type),
-            title: b.title,
-            subtitle: b.subtitle,
-          )),
-    ]..sort((a, b) => a.date.compareTo(b.date));
-
-    if (!mounted) return;
-    setState(() {
-      _items = items;
-      _loadError = null;
-      _isLoading = false;
-    });
-  }
-
-  IconData _iconFor(BookingType t) => switch (t) {
-        BookingType.hotel => Icons.hotel_rounded,
-        BookingType.car => Icons.directions_car_rounded,
-        BookingType.attraction => Icons.local_activity_rounded,
-        BookingType.package => Icons.card_travel_rounded,
-        BookingType.visa => Icons.assignment_ind_rounded,
+  static (IconData, Color) _styleOf(BookingType? type) => switch (type) {
+        null => (Icons.flight_takeoff_rounded, AppColors.primary),
+        BookingType.hotel => (Icons.hotel_rounded, AppColors.primary),
+        BookingType.car => (
+            Icons.directions_car_rounded,
+            AppColors.accentOrange
+          ),
+        BookingType.attraction => (
+            Icons.local_activity_rounded,
+            AppColors.accentPurple
+          ),
+        BookingType.package => (
+            Icons.card_travel_rounded,
+            AppColors.accentGreen
+          ),
+        BookingType.visa => (
+            Icons.assignment_ind_rounded,
+            AppColors.accentOrange
+          ),
       };
 
-  Color _colorFor(BookingType t) => switch (t) {
-        BookingType.hotel => AppColors.primary,
-        BookingType.car => AppColors.accentOrange,
-        BookingType.attraction => AppColors.accentPurple,
-        BookingType.package => AppColors.accentGreen,
-        BookingType.visa => AppColors.accentOrange,
-      };
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _page(BuildContext context, ItineraryViewModel itinerary) {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).languageCode;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final error = itinerary.error;
+    final entries = itinerary.items ?? const [];
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.itineraryTitle)),
-      body: _isLoading
+      body: itinerary.isReading
           ? const Center(child: ScoutlyLoadingIndicator())
-          : _loadError != null
+          : error != null
               ? AppEmptyState(
                   icon: Icons.cloud_off_rounded,
-                  title: _loadError!,
+                  title: error,
                   actions: [
                     AppButton.label(
                       text: l10n.retry,
                       expand: false,
-                      onPressed: _load,
+                      onPressed: itinerary.reload,
                     ),
                   ],
                 )
-              : _items.isEmpty
+              : entries.isEmpty
                   ? AppEmptyState(
                       icon: Icons.map_outlined,
                       title: l10n.itineraryEmpty,
@@ -138,18 +79,17 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                       ],
                     )
                   : ScoutlyRefreshIndicator(
-                      onRefresh: _load,
+                      onRefresh: itinerary.reload,
                       child: ListView.builder(
                         padding: const EdgeInsets.all(20),
-                        itemCount: _items.length,
+                        itemCount: entries.length,
                         itemBuilder: (_, i) {
-                          final item = _items[i];
-                          final showDateHeader = i == 0 ||
-                              !_sameDay(_items[i - 1].date, item.date);
+                          final item = entries[i];
+                          final (icon, color) = _styleOf(item.type);
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              if (showDateHeader) ...[
+                              if (itinerary.startsDay(i)) ...[
                                 if (i != 0) const SizedBox(height: 12),
                                 Text(
                                   DateTimeUtils.formatDate(item.date,
@@ -169,14 +109,13 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                                       width: 34,
                                       height: 34,
                                       decoration: BoxDecoration(
-                                          color: item.color
-                                              .withValues(alpha: 0.12),
+                                          color: color.withValues(alpha: 0.12),
                                           shape: BoxShape.circle),
-                                      child: Icon(item.icon,
+                                      child: Icon(icon,
                                           size: 17,
-                                          color: context.uiAccent(item.color)),
+                                          color: context.uiAccent(color)),
                                     ),
-                                    if (i != _items.length - 1)
+                                    if (i != entries.length - 1)
                                       Container(
                                           width: 2,
                                           height: 40,
@@ -215,7 +154,4 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                     ),
     );
   }
-
-  bool _sameDay(DateTime a, DateTime b) =>
-      a.year == b.year && a.month == b.month && a.day == b.day;
 }

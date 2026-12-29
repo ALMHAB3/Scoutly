@@ -1,38 +1,58 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../core/services/api_service.dart';
-import '../../../favorites/data/favorites_store.dart';
-import '../../../../global_widgets/app_network_image.dart';
-import '../../../../global_widgets/currency_amount_text.dart';
-import '../../../../l10n/app_localizations.dart';
-import '../../../../routes/app_routes.dart';
-import '../../../../models/travel_package_model.dart';
-import '../../../../global_widgets/ui/ui.dart';
-import '../../../../models/favorite_place.dart';
-import '../../../requests/views/trip_request_screen.dart';
-import '../widgets/offer_price.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../global_widgets/app_network_image.dart';
+import '../../../global_widgets/currency_amount_text.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../routes/app_routes.dart';
+import '../../../models/travel_package_model.dart';
+import '../../../global_widgets/ui/ui.dart';
+import '../../requests/views/trip_request_screen.dart';
+import '../view_models/offer_view_model.dart';
+import 'widgets/offer_price.dart';
 import 'offer_day_plan_view.dart';
 
 class PackageDetailScreen extends StatefulWidget {
+  const PackageDetailScreen(
+      {super.key, required this.package, this.create = OfferViewModel.new});
+
   final TravelPackage package;
-  const PackageDetailScreen({super.key, required this.package});
+  final OfferViewModel Function(TravelPackage package) create;
 
   @override
   State<PackageDetailScreen> createState() => _PackageDetailScreenState();
 }
 
 class _PackageDetailScreenState extends State<PackageDetailScreen> {
+  late final _viewModel = widget.create(widget.package);
+
+  @override
+  void dispose() {
+    _viewModel.dispose();
+    super.dispose();
+  }
+
   /// Every order for an offer waits for the administrator's decision.
   void _request() {
-    if (ApiService.instance.currentUser == null) {
+    if (!_viewModel.isSignedIn) {
       Navigator.of(context).pushNamed(AppRoutes.auth);
       return;
     }
     Navigator.of(context).push<void>(MaterialPageRoute(
         builder: (_) => TripRequestScreen(package: widget.package)));
   }
+
+  Widget _favoriteButton(
+          Widget Function(bool saved, VoidCallback toggle) button) =>
+      ListenableBuilder(
+        listenable: _viewModel,
+        builder: (context, _) => button(
+          _viewModel.isFavorite,
+          () => _viewModel.toggleFavorite(
+              language: Localizations.localeOf(context).languageCode),
+        ),
+      );
 
   /// Offer content (price, destination info, description, highlights);
   /// the "Offer details" tab of the day-plan view, or the whole page.
@@ -73,7 +93,7 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
           ],
         ).animate().fade(duration: 300.ms),
         const SizedBox(height: 20),
-        // ── خط الرحلة الجاهز: ليالي + سعر تذكرة + سعر فندق ────
+        // ── Nights, ticket and hotel ──────────────────────────
         AppCard(
           padding: const EdgeInsets.all(16),
           shadow: false,
@@ -270,6 +290,15 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
         details: _details(context, l10n, package, languageCode,
             withBookButton: false),
         onRequest: _request,
+        favoriteButton: _favoriteButton(
+          (saved, toggle) => AppIconButton(
+            icon:
+                saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+            tooltip: package.displayTitle(languageCode),
+            color: saved ? AppColors.primary : null,
+            onPressed: toggle,
+          ),
+        ),
       );
     }
     return Scaffold(
@@ -292,28 +321,17 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
               ),
             ),
             actions: [
-              ListenableBuilder(
-                listenable: FavoritesStore.instance,
-                builder: (_, __) {
-                  final isFav =
-                      FavoritesStore.instance.isFavorite(package.id);
-                  return IconButton(
-                    tooltip:
-                        isFav ? l10n.removeFromFavorites : l10n.addToFavorites,
-                    icon: Icon(
-                        isFav
-                            ? Icons.bookmark_rounded
-                            : Icons.bookmark_border_rounded,
-                        color: AppColors.white),
-                    onPressed: () => FavoritesStore.instance.toggle(
-                      FavoritePlace(
-                          id: package.id,
-                          title: package.displayTitle(languageCode),
-                          subtitle: package.displayLocation(languageCode),
-                          type: 'destination'),
-                    ),
-                  );
-                },
+              _favoriteButton(
+                (saved, toggle) => IconButton(
+                  tooltip:
+                      saved ? l10n.removeFromFavorites : l10n.addToFavorites,
+                  icon: Icon(
+                      saved
+                          ? Icons.bookmark_rounded
+                          : Icons.bookmark_border_rounded,
+                      color: AppColors.white),
+                  onPressed: toggle,
+                ),
               ),
             ],
           ),

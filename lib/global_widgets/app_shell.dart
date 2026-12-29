@@ -6,7 +6,7 @@ import '../features/home/presentation/screens/home_screen.dart';
 import '../features/chatbot/presentation/screens/chatbot_screen.dart';
 import '../features/nearby/presentation/screens/nearby_screen.dart';
 import '../features/profile/views/profile_screen.dart';
-import '../features/trips/presentation/screens/my_trips_screen.dart';
+import '../features/trips/views/my_trips_screen.dart';
 import '../core/live/trip_live_activity.dart';
 import '../core/tour/app_tour.dart';
 import '../l10n/app_localizations.dart';

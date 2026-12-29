@@ -4589,15 +4589,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'This vehicle can\'t take that many passengers. Choose fewer passengers or another vehicle.';
 
   @override
-  String get tripsLoadFlightsFailed => 'Flight trips could not be loaded';
-
-  @override
-  String get tripsLoadBookingsFailed => 'Bookings could not be loaded';
-
-  @override
-  String get tripsLoadTransfersFailed => 'Transfers could not be loaded';
-
-  @override
   String get nearbyLoadFailed => 'Nearby categories could not be loaded.';
 
   @override

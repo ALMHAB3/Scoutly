@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/services/current_location_service.dart';
 import '../../../../core/services/location_settings_service.dart';
 import '../../../../global_widgets/booking_loading_overlay.dart';
@@ -9,26 +8,11 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../models/flight_model.dart';
 import '../../../../models/hotel_destination_suggestion.dart';
 import '../../../../routes/app_routes.dart';
+import '../../data/hotel_search_history.dart';
 import '../../logic/hotel_controller.dart';
 import '../../../notifications/views/notifications_screen.dart';
 import '../hotel_labels.dart';
 import '../../../../global_widgets/ui/ui.dart';
-
-/// مفتاح تخزين آخر مدينة تم البحث عنها، يُستخدم من شاشة SearchHotelsScreen
-/// (لعرض اقتراح "كرر آخر بحث") ومن هذه الشاشة نفسها.
-class HotelSearchHistory {
-  static const _cityKey = 'last_hotel_city';
-
-  static Future<String?> lastCity() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_cityKey);
-  }
-
-  static Future<void> saveCity(String city) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_cityKey, city);
-  }
-}
 
 class HotelSearchScreen extends StatefulWidget {
   /// مدينة مبدئية تُملأ تلقائيًا (قادمة من باقة سياحية أو من آخر بحث).

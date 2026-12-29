@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// when its feature is moved; never add one.
 const _waiting = {
   'attractions', 'car_rental', 'chatbot', 'flight_booking', 'home', //
-  'hotel_booking', 'nearby', 'transfers', 'trips',
+  'hotel_booking', 'nearby', 'transfers',
 };
 
 /// Drawings and their data: no screens and no state.

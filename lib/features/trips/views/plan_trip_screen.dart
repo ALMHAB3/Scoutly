@@ -1,108 +1,67 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/libyan_cities.dart';
-import '../../../../core/services/api_service.dart';
-import '../../../../global_widgets/app_snackbar.dart';
-import '../../../../global_widgets/ui/ui.dart';
-import '../../../../l10n/app_localizations.dart';
-import '../../../../models/itinerary_plan.dart';
-import '../../../../models/travel_preferences.dart';
-import '../../../chatbot/presentation/widgets/itinerary_plan_card.dart';
-import '../../../profile/views/widgets/preference_fields.dart';
+import '../../../core/constants/libyan_cities.dart';
+import '../../../global_widgets/app_snackbar.dart';
+import '../../../global_widgets/ui/ui.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../chatbot/presentation/widgets/itinerary_plan_card.dart';
+import '../../profile/views/widgets/preference_fields.dart';
+import '../view_models/plan_trip_view_model.dart';
 
 /// Plans the days of a trip from a form, without the AI chat. The server
 /// makes the plan, so both give the same one.
 class PlanTripScreen extends StatefulWidget {
+  const PlanTripScreen({
+    super.key,
+    this.showTiles = true,
+    this.create = PlanTripViewModel.new,
+  });
+
   /// Tests turn the map tiles off.
   final bool showTiles;
-
-  const PlanTripScreen({super.key, this.showTiles = true});
+  final PlanTripViewModel Function() create;
 
   @override
   State<PlanTripScreen> createState() => _PlanTripScreenState();
 }
 
 class _PlanTripScreenState extends State<PlanTripScreen> {
-  static const _maxDays = 7;
-
+  late final _viewModel = widget.create();
   final _resultKey = GlobalKey();
-  bool _loadingPreferences = true;
-  bool _planning = false;
-  String? _city;
-  int? _days;
-  DateTime? _startDate;
-  TravelPreferences _preferences = const TravelPreferences();
-  Map<String, dynamic>? _result;
 
   @override
   void initState() {
     super.initState();
-    _loadPreferences();
+    _viewModel.load();
   }
 
-  /// The saved preferences only fill the form in, so it opens without them.
-  Future<void> _loadPreferences() async {
-    final result = await ApiService.instance.getTravelPreferences();
-    if (!mounted) return;
-    setState(() {
-      _loadingPreferences = false;
-      final saved = result.data;
-      if (saved == null) return;
-      _preferences = saved;
-      final wanted = saved.preferredDestination.trim().toLowerCase();
-      for (final city in libyanCities) {
-        if (city.name.toLowerCase() == wanted || city.nameAr == wanted) {
-          _city = city.name;
-        }
-      }
-    });
+  @override
+  void dispose() {
+    _viewModel.dispose();
+    super.dispose();
   }
-
-  /// A plan on screen always belongs to the choices above it.
-  void _change(VoidCallback change) => setState(() {
-        change();
-        _result = null;
-      });
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final picked = await showDatePicker(
       context: context,
-      initialDate: _startDate ?? today,
+      initialDate: _viewModel.startDate ?? today,
       firstDate: today,
       lastDate: DateTime(now.year + 1, now.month, now.day),
     );
-    if (picked != null && mounted) _change(() => _startDate = picked);
+    if (picked != null && mounted) _viewModel.startDate = picked;
   }
 
   Future<void> _plan() async {
-    final city = _city;
-    final days = _days;
-    if (city == null || days == null) {
+    if (!_viewModel.isComplete) {
       AppSnackbar.error(context, AppLocalizations.of(context).planTripMissing);
       return;
     }
-    setState(() {
-      _planning = true;
-      _result = null;
-    });
-    final result = await ApiService.instance.planItinerary(
-      city: city,
-      days: days,
-      interests: _preferences.interests,
-      budget: _preferences.budgetLevel,
-      pace: _preferences.travelPace,
-      startDate: _startDate,
-    );
-    if (!mounted) return;
-    setState(() {
-      _planning = false;
-      _result = result.data;
-    });
+    final result = await _viewModel.plan();
+    if (result == null || !mounted) return;
     if (result.isFailure) {
-      AppSnackbar.error(context,
-          result.errorMessage ?? AppLocalizations.of(context).genericError);
+      AppSnackbar.error(context, result.errorMessage!);
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -115,30 +74,35 @@ class _PlanTripScreenState extends State<PlanTripScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: _viewModel,
+        builder: (context, _) => _page(),
+      );
+
+  Widget _page() {
     final l10n = AppLocalizations.of(context);
-    final result = _result;
+    final planning = _viewModel.isPlanning;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.planTripTitle)),
-      body: _loadingPreferences
+      body: _viewModel.isLoading
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  AbsorbPointer(absorbing: _planning, child: _form(l10n)),
+                  AbsorbPointer(absorbing: planning, child: _form(l10n)),
                   const SizedBox(height: 24),
                   AppButton.icon(
                     key: const ValueKey('plan-trip-create'),
-                    onPressed: _planning ? null : _plan,
-                    loading: _planning,
+                    onPressed: planning ? null : _plan,
+                    loading: planning,
                     icon: const Icon(Icons.edit_calendar_rounded),
                     label: Text(l10n.planTripCreate),
                   ),
-                  if (result != null) ...[
+                  if (_viewModel.hasAnswer) ...[
                     const SizedBox(height: 16),
-                    KeyedSubtree(key: _resultKey, child: _answer(l10n, result)),
+                    KeyedSubtree(key: _resultKey, child: _answer(l10n)),
                   ],
                 ],
               ),
@@ -148,7 +112,9 @@ class _PlanTripScreenState extends State<PlanTripScreen> {
 
   Widget _form(AppLocalizations l10n) {
     final language = Localizations.localeOf(context).languageCode;
-    final startDate = _startDate;
+    final form = _viewModel;
+    final preferences = form.preferences;
+    final startDate = form.startDate;
     const gap = SizedBox(height: 16);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -157,7 +123,7 @@ class _PlanTripScreenState extends State<PlanTripScreen> {
           title: l10n.planTripCity,
           child: DropdownButtonFormField<String>(
             key: const ValueKey('plan-trip-city'),
-            initialValue: _city,
+            initialValue: form.city,
             isExpanded: true,
             menuMaxHeight: 360,
             hint: Text(l10n.planTripCityHint),
@@ -172,16 +138,19 @@ class _PlanTripScreenState extends State<PlanTripScreen> {
                   child: Text(language == 'ar' ? city.nameAr : city.name),
                 ),
             ],
-            onChanged: (city) => _change(() => _city = city),
+            onChanged: (city) => form.city = city,
           ),
         ),
         gap,
         PreferenceSection(
           title: l10n.planTripDays,
           child: PreferenceChoice<int>(
-            options: {for (var day = 1; day <= _maxDays; day++) day: '$day'},
-            value: _days,
-            onChanged: (days) => _change(() => _days = days),
+            options: {
+              for (var day = 1; day <= PlanTripViewModel.maxDays; day++)
+                day: '$day',
+            },
+            value: form.days,
+            onChanged: (days) => form.days = days,
           ),
         ),
         gap,
@@ -206,7 +175,7 @@ class _PlanTripScreenState extends State<PlanTripScreen> {
                   if (startDate != null)
                     IconButton(
                       tooltip: l10n.clear,
-                      onPressed: () => _change(() => _startDate = null),
+                      onPressed: () => form.startDate = null,
                       icon: const Icon(Icons.close_rounded),
                     ),
                 ],
@@ -222,9 +191,9 @@ class _PlanTripScreenState extends State<PlanTripScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               InterestsChoice(
-                selected: _preferences.interests,
-                onChanged: (interests) => _change(() =>
-                    _preferences = _preferences.copyWith(interests: interests)),
+                selected: preferences.interests,
+                onChanged: (interests) => form.preferences =
+                    preferences.copyWith(interests: interests),
               ),
               const SizedBox(height: 4),
               _hint(l10n.planTripInterestsHint),
@@ -235,18 +204,18 @@ class _PlanTripScreenState extends State<PlanTripScreen> {
         PreferenceSection(
           title: l10n.travelPaceLabel,
           child: PaceChoice(
-            value: _preferences.travelPace,
-            onChanged: (pace) => _change(
-                () => _preferences = _preferences.copyWith(travelPace: pace)),
+            value: preferences.travelPace,
+            onChanged: (pace) =>
+                form.preferences = preferences.copyWith(travelPace: pace),
           ),
         ),
         gap,
         PreferenceSection(
           title: l10n.travelBudgetLabel,
           child: BudgetChoice(
-            value: _preferences.budgetLevel,
-            onChanged: (budget) => _change(() =>
-                _preferences = _preferences.copyWith(budgetLevel: budget)),
+            value: preferences.budgetLevel,
+            onChanged: (budget) =>
+                form.preferences = preferences.copyWith(budgetLevel: budget),
           ),
         ),
       ],
@@ -256,14 +225,14 @@ class _PlanTripScreenState extends State<PlanTripScreen> {
   Widget _hint(String text) =>
       Text(text, style: TextStyle(fontSize: 12, color: context.uiMuted));
 
-  Widget _answer(AppLocalizations l10n, Map<String, dynamic> result) {
-    final plan = ItineraryPlan.tryParse(result);
+  Widget _answer(AppLocalizations l10n) {
+    final plan = _viewModel.itinerary;
     if (plan == null) {
       return AppEmptyState(
         icon: Icons.event_busy_rounded,
         title: l10n.planTripEmpty,
-        body: ItineraryPlan.warningsOf(
-                result, Localizations.localeOf(context).languageCode)
+        body: _viewModel
+            .warnings(Localizations.localeOf(context).languageCode)
             .join('\n'),
       );
     }

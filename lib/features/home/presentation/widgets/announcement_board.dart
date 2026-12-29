@@ -10,7 +10,7 @@ import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/announcement_model.dart';
 import '../../../../models/travel_package_model.dart';
-import '../../../trips/presentation/widgets/offer_price.dart';
+import '../../../trips/views/widgets/offer_price.dart';
 
 /// The admin's announcements, one per page. It moves on by itself, but not
 /// while the user touches it, when another page covers this one, or when

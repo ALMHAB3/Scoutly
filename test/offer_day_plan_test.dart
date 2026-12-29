@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/core/constants/app_colors.dart';
-import 'package:scoutly/features/trips/presentation/screens/offer_day_plan_view.dart';
+import 'package:scoutly/features/trips/views/offer_day_plan_view.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/offer_stop.dart';
 import 'package:scoutly/models/travel_package_model.dart';
@@ -95,6 +95,7 @@ void main() {
       package: _offer(),
       details: const [Text('details-content')],
       onRequest: () {},
+      favoriteButton: const SizedBox(),
     )));
     await tester.pumpAndSettle();
 

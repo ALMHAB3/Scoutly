@@ -1,44 +1,45 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:share_plus/share_plus.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../core/services/api_service.dart';
-import '../../../../core/utils/date_time_utils.dart';
-import '../../../../core/utils/money_format.dart';
-import '../../../../global_widgets/app_snackbar.dart';
-import '../../../../global_widgets/boarding_pass_card.dart';
-import '../../../../global_widgets/confirm_dialog.dart';
-import '../../../../global_widgets/ticket_qr_screen.dart';
-import '../../../notifications/data/notifications_store.dart';
-import '../../../../l10n/app_localizations.dart';
-import '../../../../models/trip_model.dart';
-import '../../../../global_widgets/ui/ui.dart';
-import '../../../../models/notification_item.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/date_time_utils.dart';
+import '../../../core/utils/money_format.dart';
+import '../../../global_widgets/app_snackbar.dart';
+import '../../../global_widgets/boarding_pass_card.dart';
+import '../../../global_widgets/confirm_dialog.dart';
+import '../../../global_widgets/ticket_qr_screen.dart';
+import '../view_models/trip_details_view_model.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../models/trip_model.dart';
+import '../../../global_widgets/ui/ui.dart';
 
 class TripDetailsScreen extends StatefulWidget {
+  const TripDetailsScreen(
+      {super.key, required this.trip, this.create = TripDetailsViewModel.new});
+
   final TripModel trip;
-  const TripDetailsScreen({super.key, required this.trip});
+  final TripDetailsViewModel Function(TripModel trip) create;
 
   @override
   State<TripDetailsScreen> createState() => _TripDetailsScreenState();
 }
 
 class _TripDetailsScreenState extends State<TripDetailsScreen> {
-  late TripModel _trip;
-  bool _isCancelling = false;
+  late final _viewModel = widget.create(widget.trip);
 
   @override
-  void initState() {
-    super.initState();
-    _trip = widget.trip;
+  void dispose() {
+    _viewModel.dispose();
+    super.dispose();
   }
 
   Future<void> _shareTrip() async {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).languageCode;
-    final date = DateTimeUtils.formatDate(_trip.departureDate, locale: locale);
+    final trip = _viewModel.trip;
+    final date = DateTimeUtils.formatDate(trip.departureDate, locale: locale);
     final text = l10n.tripShareText(
-        _trip.originCode, _trip.destinationCode, date, _trip.flightNumber);
+        trip.originCode, trip.destinationCode, date, trip.flightNumber);
     await Share.share(text);
   }
 
@@ -52,31 +53,28 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
       isDanger: true,
     );
     if (!ok || !mounted) return;
-    setState(() => _isCancelling = true);
-    final result = await ApiService.instance.cancelFlightTrip(_trip);
-    if (!mounted) return;
-    setState(() => _isCancelling = false);
+    final result = await _viewModel.cancel(note: l10n.notifTripCancelledTitle);
+    if (result == null || !mounted) return;
     if (result.isFailure) {
-      AppSnackbar.error(context, result.errorMessage ?? l10n.genericError);
+      AppSnackbar.error(context, result.errorMessage!);
       return;
     }
     AppSnackbar.success(context, l10n.flightRefundRequested);
-    await NotificationsStore.instance.add(
-      kind: NotifKind.cancel,
-      title: l10n.notifTripCancelledTitle,
-      subtitle: '${_trip.originCode} → ${_trip.destinationCode}',
-    );
-    if (!mounted) return;
-    // الرحلة اتحذفت نهائيًا، فمفيش داعي نفضل في نفس الشاشة — نرجع على طول.
+    // There is nothing left to do with this flight here.
     Navigator.pop(context, true);
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: _viewModel,
+        builder: (context, _) => _page(context),
+      );
+
+  Widget _page(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final locale = Localizations.localeOf(context).languageCode;
-    final trip = _trip;
+    final trip = _viewModel.trip;
     final bookedAmount = trip.bookingDisplayAmount ?? trip.price ?? 0;
     final bookedCurrency = trip.bookingDisplayAmount == null
         ? trip.priceCurrencyCode
@@ -231,17 +229,17 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
                     label: Text(l10n.share),
                   ),
                 ).animate().fade(delay: 440.ms),
-                if (trip.status == 'upcoming') ...[
+                if (_viewModel.canCancel) ...[
                   const SizedBox(height: 12),
                   SizedBox(
                     width: double.infinity,
                     child: AppButton.icon(
-                      onPressed: _isCancelling ? null : _cancelTrip,
+                      onPressed: _viewModel.isCancelling ? null : _cancelTrip,
                       style: OutlinedButton.styleFrom(
                         foregroundColor: context.uiDanger,
                         side: BorderSide(color: context.uiDanger),
                       ),
-                      icon: _isCancelling
+                      icon: _viewModel.isCancelling
                           ? SizedBox(
                               width: 16,
                               height: 16,
@@ -250,7 +248,9 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
                       label: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          _isCancelling ? l10n.cancellingTrip : l10n.cancelTrip,
+                          _viewModel.isCancelling
+                              ? l10n.cancellingTrip
+                              : l10n.cancelTrip,
                           maxLines: 1,
                           softWrap: false,
                         ),

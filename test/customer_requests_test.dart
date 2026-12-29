@@ -10,7 +10,7 @@ import 'package:scoutly/features/requests/views/admin_requests_screen.dart';
 import 'package:scoutly/features/requests/views/passport_form_screen.dart';
 import 'package:scoutly/features/requests/views/passport_screen.dart';
 import 'package:scoutly/features/requests/views/widgets/trip_request_card.dart';
-import 'package:scoutly/features/trips/presentation/screens/package_detail_screen.dart';
+import 'package:scoutly/features/trips/views/package_detail_screen.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/customer_request.dart';
 import 'package:scoutly/models/travel_package_model.dart';

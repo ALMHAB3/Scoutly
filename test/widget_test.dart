@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:scoutly/features/home/presentation/screens/packages_list_screen.dart';
 import 'package:scoutly/features/home/presentation/widgets/travel_offer_card.dart';
-import 'package:scoutly/features/trips/logic/trips_controller.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/core/constants/app_colors.dart';
 import 'package:scoutly/models/booking_model.dart';
@@ -470,80 +469,6 @@ void main() {
       expect(flights.first.departureTime.day, 10);
       expect(
           flights.any((flight) => flight.airline == 'Libyan Airlines'), isTrue);
-    });
-  });
-
-  group('My Trips status grouping', () {
-    test('attraction and package bookings appear in the tours category', () {
-      expect(
-        TripsController.kindForBooking(BookingType.attraction),
-        TripKind.tour,
-      );
-      expect(
-        TripsController.kindForBooking(BookingType.package),
-        TripKind.tour,
-      );
-      expect(
-        TripsController.kindForBooking(BookingType.car),
-        TripKind.car,
-      );
-    });
-
-    test('reviews are available only for completed trips', () {
-      TripItem itemWithStatus(TripTab status) => TripItem(
-            kind: TripKind.hotel,
-            title: 'Example Hotel',
-            subtitle: 'Tripoli',
-            start: DateTime(2026, 10, 1),
-            end: DateTime(2026, 10, 3),
-            status: status,
-          );
-
-      expect(itemWithStatus(TripTab.completed).canReview, isTrue);
-      expect(itemWithStatus(TripTab.upcoming).canReview, isFalse);
-      expect(itemWithStatus(TripTab.active).canReview, isFalse);
-      expect(itemWithStatus(TripTab.cancelled).canReview, isFalse);
-    });
-
-    test('derives upcoming, active, completed, and cancelled states', () {
-      final now = DateTime.utc(2026, 10, 9, 12);
-
-      expect(
-        TripsController.resolveStatus(
-          'upcoming',
-          now.add(const Duration(days: 1)),
-          now.add(const Duration(days: 2)),
-          now,
-        ),
-        TripTab.upcoming,
-      );
-      expect(
-        TripsController.resolveStatus(
-          'upcoming',
-          now.subtract(const Duration(hours: 1)),
-          now.add(const Duration(hours: 1)),
-          now,
-        ),
-        TripTab.active,
-      );
-      expect(
-        TripsController.resolveStatus(
-          'upcoming',
-          now.subtract(const Duration(days: 2)),
-          now.subtract(const Duration(days: 1)),
-          now,
-        ),
-        TripTab.completed,
-      );
-      expect(
-        TripsController.resolveStatus(
-          'cancelled',
-          now.add(const Duration(days: 1)),
-          now.add(const Duration(days: 2)),
-          now,
-        ),
-        TripTab.cancelled,
-      );
     });
   });
 }
