@@ -4,7 +4,7 @@ Map<String, dynamic> parseHotelLocationInput(String value) {
     throw const FormatException('Invalid hotel location');
   }
 
-  final decoded = Uri.decodeComponent(input);
+  final decoded = _decode(input);
   final parts = decoded
       .split(RegExp(r'[\r\n]+'))
       .map((part) => part.trim())
@@ -60,6 +60,14 @@ Map<String, dynamic> parseHotelLocationInput(String value) {
     return {'location_input': input};
   }
   throw const FormatException('Invalid hotel location');
+}
+
+String _decode(String input) {
+  try {
+    return Uri.decodeComponent(input);
+  } on ArgumentError {
+    throw const FormatException('Invalid hotel location');
+  }
 }
 
 bool _isGoogleMapsUrl(String value) {

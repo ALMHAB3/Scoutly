@@ -126,8 +126,7 @@ void main() {
         (4.8125, '4.8125'),
         (5.10, '5.1'),
       ]) {
-        expect(
-            LydRateViewModel(rates: FakeRates()..unitsPerUsd = value).text,
+        expect(LydRateViewModel(rates: FakeRates()..unitsPerUsd = value).text,
             text);
       }
     });

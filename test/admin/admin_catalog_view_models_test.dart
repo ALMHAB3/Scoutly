@@ -96,8 +96,10 @@ void main() {
       board.list = ApiResult.success(const []);
       expect(await opened(), '', reason: 'it was deleted: a new draft');
       board.list = ApiResult.failure('offline');
-      expect((await offers.announcementOf(offer({'announced': true})))
-          .errorMessage, 'offline');
+      expect(
+          (await offers.announcementOf(offer({'announced': true})))
+              .errorMessage,
+          'offline');
     });
 
     test('long words are cut to what the server accepts', () {

@@ -17,7 +17,7 @@ import 'widgets/admin_overview_view.dart';
 import 'widgets/admin_panel.dart';
 import 'widgets/admin_popularity_view.dart';
 import 'widgets/admin_reservation_tile.dart';
-import 'widgets/admin_side_navigation.dart';
+import 'widgets/dashboard_side_navigation.dart';
 import 'widgets/confirm_logout.dart';
 import 'widgets/reloadable.dart';
 
@@ -71,10 +71,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           child: Row(
             children: [
               if (isWide)
-                AdminSideNavigation(
-                  name: admin.name,
+                DashboardSideNavigation(
+                  subtitle: l10n.adminWorkspaceLabel,
+                  sections: _sections(l10n),
                   selected: dashboard.section,
                   onSelected: dashboard.select,
+                  footer: _AdminIdentity(name: admin.name),
                 ),
               Expanded(
                 child: Column(
@@ -99,34 +101,34 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     });
   }
 
+  List<DashboardSection<AdminSection>> _sections(AppLocalizations l10n) => [
+        for (final section in AdminSection.values)
+          (
+            value: section,
+            label: _sectionTitle(l10n, section),
+            icon: switch (section) {
+              AdminSection.overview => Icons.space_dashboard_outlined,
+              AdminSection.popularity => Icons.insights_outlined,
+              AdminSection.partners => Icons.business_outlined,
+              AdminSection.offers => Icons.local_offer_outlined,
+              AdminSection.reservations => Icons.book_online_outlined,
+              AdminSection.customers => Icons.people_outline_rounded,
+            }
+          ),
+      ];
+
   Widget _mobileNavigation(
-      AppLocalizations l10n, AdminDashboardViewModel dashboard) {
-    return NavigationBar(
-      selectedIndex: dashboard.section.index,
-      onDestinationSelected: (value) =>
-          dashboard.select(AdminSection.values[value]),
-      destinations: [
-        NavigationDestination(
-            icon: const Icon(Icons.space_dashboard_outlined),
-            label: l10n.adminOverview),
-        NavigationDestination(
-            icon: const Icon(Icons.insights_outlined),
-            label: l10n.adminPopularity),
-        NavigationDestination(
-            icon: const Icon(Icons.business_outlined),
-            label: l10n.adminPartners),
-        NavigationDestination(
-            icon: const Icon(Icons.local_offer_outlined),
-            label: l10n.adminCatalog),
-        NavigationDestination(
-            icon: const Icon(Icons.book_online_outlined),
-            label: l10n.adminReservations),
-        NavigationDestination(
-            icon: const Icon(Icons.people_outline_rounded),
-            label: l10n.adminCustomers),
-      ],
-    );
-  }
+          AppLocalizations l10n, AdminDashboardViewModel dashboard) =>
+      NavigationBar(
+        selectedIndex: dashboard.section.index,
+        onDestinationSelected: (value) =>
+            dashboard.select(AdminSection.values[value]),
+        destinations: [
+          for (final section in _sections(l10n))
+            NavigationDestination(
+                icon: Icon(section.icon), label: section.label),
+        ],
+      );
 
   Widget _topBar(
       AppLocalizations l10n, AdminDashboardViewModel dashboard, bool isWide) {
@@ -435,4 +437,35 @@ class _AccessDenied extends StatelessWidget {
           ),
         ),
       );
+}
+
+class _AdminIdentity extends StatelessWidget {
+  final String name;
+
+  const _AdminIdentity({required this.name});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        CircleAvatar(
+          radius: 17,
+          backgroundColor: context.uiTint,
+          child: Text(
+            name.isEmpty ? 'Z' : name[0].toUpperCase(),
+            style: TextStyle(
+                color: context.uiPrimary, fontWeight: FontWeight.w800),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            name,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+          ),
+        ),
+      ],
+    );
+  }
 }

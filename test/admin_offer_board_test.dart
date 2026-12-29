@@ -21,11 +21,11 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final server = _Server(announced);
     ApiService.instance.httpClientAdapterForTesting = server;
-    await tester.pumpWidget(MaterialApp(
-      locale: const Locale('ar'),
+    await tester.pumpWidget(const MaterialApp(
+      locale: Locale('ar'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const Scaffold(body: AdminOffersTab()),
+      home: Scaffold(body: AdminOffersTab()),
     ));
     await _wait(tester);
     return server;
