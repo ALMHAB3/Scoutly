@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../data/visa_countries.dart';
+import '../../../../core/constants/visa_countries.dart';
 
 /// Opens a searchable country picker and returns the chosen ISO code.
 /// The list narrows as the applicant types, matching the Arabic name, the
@@ -111,8 +111,7 @@ class _VisaCountryPickerSheetState extends State<_VisaCountryPickerSheet> {
                       return ListTile(
                         key: ValueKey('visa-country-${c.iso}'),
                         title: Text('${c.ar} (${c.en})'),
-                        trailing:
-                            selected ? const Icon(Icons.check) : null,
+                        trailing: selected ? const Icon(Icons.check) : null,
                         onTap: () => Navigator.of(context).pop(c.iso),
                       );
                     },

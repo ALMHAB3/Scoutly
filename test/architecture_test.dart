@@ -8,7 +8,6 @@ const _waiting = {
   'admin', 'attractions', 'auth', 'car_rental', 'chatbot', 'favorites', //
   'flight_booking', 'home', 'hotel_booking', 'nearby', 'notifications',
   'onboarding', 'price_alerts', 'profile', 'splash', 'transfers', 'trips',
-  'visa',
 };
 
 /// Drawings and their data: no screens and no state.
@@ -30,10 +29,11 @@ void main() {
   for (final feature in moved) {
     group(feature, () {
       test('has only the folders of MVVM', () {
-        final parts = Directory('lib/features/$feature')
-            .listSync()
-            .map((e) => e.uri.pathSegments.lastWhere((p) => p.isNotEmpty))
-            .toSet();
+        final root = 'lib/features/$feature/';
+        final parts = {
+          for (final file in _files(root))
+            file.path.substring(root.length).split('/').first,
+        };
         expect(parts.difference({'data', 'view_models', 'views'}), isEmpty);
         expect(parts, containsAll({'view_models', 'views'}));
       });

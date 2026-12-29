@@ -27,7 +27,7 @@ import '../features/transfers/presentation/screens/transfers_screen.dart';
 import '../features/profile/presentation/screens/terms_screen.dart';
 import '../features/admin/presentation/screens/admin_dashboard_screen.dart';
 import '../features/admin/presentation/screens/partner_dashboard_screen.dart';
-import '../features/visa/presentation/screens/visa_screen.dart';
+import '../features/visa/views/visa_screen.dart';
 import '../global_widgets/app_shell.dart';
 import '../models/travel_package_model.dart';
 import '../models/trip_model.dart';

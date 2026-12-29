@@ -7,6 +7,12 @@ import 'package:scoutly/core/mvvm/view_model.dart';
 import 'package:scoutly/core/mvvm/view_model_builder.dart';
 import 'package:scoutly/core/services/api_result.dart';
 
+class _Numbers extends ListViewModel<int> {
+  _Numbers(super.load);
+
+  void change(int from, int to) => replace((item) => item == from, to);
+}
+
 class _Counter extends ViewModel {
   int value = 0;
 
@@ -58,6 +64,36 @@ void main() {
       expect(list.isLoading, isFalse);
       expect(list.items, [1, 2]);
       expect(list.error, isNull);
+    });
+
+    test('says when it is being read again', () async {
+      var answer = Completer<ApiResult<List<int>>>();
+      final list = ListViewModel<int>(() => answer.future);
+      expect(list.isReading, isFalse);
+      for (final result in [
+        ApiResult.success([1]),
+        ApiResult<List<int>>.failure('offline'),
+      ]) {
+        answer = Completer();
+        final seen = <bool>[];
+        void listener() => seen.add(list.isReading);
+        list.addListener(listener);
+        final reload = list.reload();
+        answer.complete(result);
+        await reload;
+        expect(seen, [true, false]);
+        list.removeListener(listener);
+      }
+      expect(list.items, [1]);
+    });
+
+    test('takes the newer copy of one item', () async {
+      final numbers = _Numbers(() async => ApiResult.success([1, 2, 3]));
+      numbers.change(2, 5);
+      expect(numbers.items, isNull);
+      await numbers.reload();
+      numbers.change(2, 5);
+      expect(numbers.items, [1, 5, 3]);
     });
 
     test('says why it could not load, and recovers', () async {

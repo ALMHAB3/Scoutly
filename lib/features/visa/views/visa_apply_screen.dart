@@ -1,30 +1,20 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/services/api_result.dart';
-import '../../../../core/services/api_service.dart';
-import '../../../../global_widgets/app_snackbar.dart';
-import '../../../../global_widgets/ui/ui.dart';
-import '../../../../l10n/app_localizations.dart';
-import '../../../../models/visa_application.dart';
-import '../../data/visa_countries.dart';
-import '../../../../core/security/no_screenshot_mixin.dart';
-import '../widgets/country_search_picker.dart';
-import '../../data/residence_countries.dart';
-import '../../data/visa_types.dart';
-
-typedef VisaSubmitter = Future<ApiResult<VisaApplication>> Function(
-    VisaApplicationRequest request);
+import '../../../core/constants/residence_countries.dart';
+import '../../../core/constants/visa_countries.dart';
+import '../../../core/constants/visa_types.dart';
+import '../../../core/security/no_screenshot_mixin.dart';
+import '../../../global_widgets/app_snackbar.dart';
+import '../../../global_widgets/ui/ui.dart';
+import '../../../l10n/app_localizations.dart';
+import '../view_models/visa_form_view_model.dart';
+import 'widgets/country_search_picker.dart';
 
 /// Libya visa application form. Pops with the created application.
 class VisaApplyScreen extends StatefulWidget {
-  final VisaSubmitter? submitter;
-  final DateTime Function() clock;
+  const VisaApplyScreen({super.key, this.create = VisaFormViewModel.new});
 
-  const VisaApplyScreen({
-    super.key,
-    this.submitter,
-    this.clock = DateTime.now,
-  });
+  final VisaFormViewModel Function() create;
 
   @override
   State<VisaApplyScreen> createState() => _VisaApplyScreenState();
@@ -32,45 +22,22 @@ class VisaApplyScreen extends StatefulWidget {
 
 class _VisaApplyScreenState extends State<VisaApplyScreen>
     with NoScreenshotMixin {
+  late final _viewModel = widget.create();
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
-  String? _nationalityIso;
-  String? _residenceIso;
   final _passport = TextEditingController();
   final _email = TextEditingController();
-  final _phone = TextEditingController();
+  late final _phone = TextEditingController(text: _viewModel.phone);
   final _stay = TextEditingController(text: '14');
-  DateTime? _dateOfBirth;
-  DateTime? _passportExpiry;
-  DateTime? _arrival;
-  String _visaType = defaultVisaType;
-  String _referralReference = '';
-  bool _submitting = false;
-  bool _submitted = false;
-
-  @override
-  void initState() {
-    super.initState();
-    final user = ApiService.instance.currentUser;
-    if (user != null) {
-      _phone.text = user.phone;
-    }
-  }
 
   @override
   void dispose() {
     for (final c in [_name, _passport, _email, _phone, _stay]) {
       c.dispose();
     }
+    _viewModel.dispose();
     super.dispose();
   }
-
-  DateTime get _today {
-    final now = widget.clock();
-    return DateTime(now.year, now.month, now.day);
-  }
-
-  int? get _stayDays => int.tryParse(_stay.text.trim());
 
   Future<void> _pickDate({
     required DateTime? current,
@@ -85,167 +52,126 @@ class _VisaApplyScreenState extends State<VisaApplyScreen>
       firstDate: first,
       lastDate: last,
     );
-    if (picked != null) setState(() => onPicked(picked));
-  }
-
-  String? _passportExpiryError(AppLocalizations l10n) {
-    final expiry = _passportExpiry;
-    if (expiry == null) return l10n.visaFieldRequired;
-    final arrival = _arrival;
-    if (arrival == null) return null;
-    final minimum = DateTime(arrival.year, arrival.month + 6, arrival.day);
-    return expiry.isBefore(minimum) ? l10n.visaPassportValidity : null;
+    if (picked != null && mounted) onPicked(picked);
   }
 
   Future<void> _submit() async {
-    final l10n = AppLocalizations.of(context);
-    setState(() => _submitted = true);
-    final formOk = _formKey.currentState?.validate() ?? false;
-    if (!formOk ||
-        _nationalityIso == null ||
-        _dateOfBirth == null ||
-        _arrival == null ||
-        _passportExpiryError(l10n) != null) {
-      return;
-    }
-    setState(() => _submitting = true);
-    final request = VisaApplicationRequest(
+    // Shows what is wrong beside each field; the view model decides.
+    _formKey.currentState!.validate();
+    final result = await _viewModel.send(
       fullName: _name.text,
-        nationality: visaCountryByIso(_nationalityIso)?.en ?? '',
-      residence: residenceCountryByIso(_residenceIso)?.en,
-      dateOfBirth: _dateOfBirth!,
-      passportNumber: _passport.text.replaceAll(' ', ''),
-      passportExpiry: _passportExpiry!,
+      passportNumber: _passport.text,
       email: _email.text,
       phone: _phone.text,
-      arrivalDate: _arrival!,
-      stayDays: _stayDays!,
-      visaType: _visaType,
-      referralReference: _referralReference.isEmpty ? null : _referralReference,
+      stayDays: _stay.text,
     );
-    final submit = widget.submitter ?? ApiService.instance.applyForVisa;
-    final result = await submit(request);
-    if (!mounted) return;
-    setState(() => _submitting = false);
-    if (result.isFailure || result.data == null) {
-      AppSnackbar.error(context, result.errorMessage ?? l10n.genericError);
+    if (result == null || !mounted) return;
+    if (result.data == null) {
+      AppSnackbar.error(context,
+          result.errorMessage ?? AppLocalizations.of(context).genericError);
       return;
     }
     Navigator.of(context).pop(result.data);
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: _viewModel,
+        builder: (context, _) => _page(context),
+      );
+
+  Widget _page(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final today = _today;
-    String? required(String? value) =>
-        (value ?? '').trim().isEmpty ? l10n.visaFieldRequired : null;
+    final form = _viewModel;
+    final today = form.today;
 
     return Scaffold(
       backgroundColor: context.uiPageBackground,
       appBar: AppBar(title: Text(l10n.visaApply)),
       body: Form(
         key: _formKey,
-        autovalidateMode: _submitted
+        autovalidateMode: form.wasChecked
             ? AutovalidateMode.onUserInteraction
             : AutovalidateMode.disabled,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
           children: [
-            _field(_name, l10n.visaFullName, Icons.person_outline_rounded,
-                validator: required,
+            _field(VisaField.fullName, _name, l10n.visaFullName,
+                Icons.person_outline_rounded,
                 key: const ValueKey('visa-name'),
                 capitalization: TextCapitalization.words),
             _nationalityField(l10n),
             _residenceField(l10n),
             _dateField(
               label: l10n.visaDateOfBirth,
-              value: _dateOfBirth,
+              value: form.born,
               fieldKey: const ValueKey('visa-dob'),
               onTap: () => _pickDate(
-                current: _dateOfBirth,
+                current: form.born,
                 first: DateTime(today.year - 110),
                 last: today.subtract(const Duration(days: 1)),
                 initial: DateTime(today.year - 30, today.month, today.day),
-                onPicked: (d) => _dateOfBirth = d,
+                onPicked: (date) => form.born = date,
               ),
-              error: _submitted && _dateOfBirth == null
-                  ? l10n.visaFieldRequired
-                  : null,
+              error: form.bornMissing ? l10n.visaFieldRequired : null,
             ),
-            _field(_passport, l10n.visaPassportNumber, Icons.badge_outlined,
+            _field(VisaField.passportNumber, _passport, l10n.visaPassportNumber,
+                Icons.badge_outlined,
                 key: const ValueKey('visa-passport'),
-                capitalization: TextCapitalization.characters,
-                validator: (value) {
-              final text = (value ?? '').replaceAll(' ', '');
-              if (text.isEmpty) return l10n.visaFieldRequired;
-              return RegExp(r'^[A-Za-z0-9]{5,20}$').hasMatch(text)
-                  ? null
-                  : l10n.visaPassportInvalid;
-            }),
+                capitalization: TextCapitalization.characters),
             _dateField(
               label: l10n.visaPassportExpiry,
-              value: _passportExpiry,
+              value: form.expiry,
               fieldKey: const ValueKey('visa-passport-expiry'),
               onTap: () => _pickDate(
-                current: _passportExpiry,
+                current: form.expiry,
                 first: today,
                 last: DateTime(today.year + 15),
                 initial: DateTime(today.year + 2, today.month, today.day),
-                onPicked: (d) => _passportExpiry = d,
+                onPicked: (date) => form.expiry = date,
               ),
-              error: _submitted ? _passportExpiryError(l10n) : null,
+              error: switch (form.expiryProblem) {
+                ExpiryProblem.missing => l10n.visaFieldRequired,
+                ExpiryProblem.tooSoon => l10n.visaPassportValidity,
+                null => null,
+              },
               helper: l10n.visaPassportValidityHint,
             ),
-            _field(_email, l10n.visaEmail, Icons.mail_outline_rounded,
+            _field(VisaField.email, _email, l10n.visaEmail,
+                Icons.mail_outline_rounded,
                 key: const ValueKey('visa-email'),
-                keyboard: TextInputType.emailAddress, validator: (value) {
-              final text = (value ?? '').trim();
-              if (text.isEmpty) return l10n.visaFieldRequired;
-              return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)
-                  ? null
-                  : l10n.visaEmailInvalid;
-            }),
-                        _field(_phone, l10n.visaPhone, Icons.phone_outlined,
+                keyboard: TextInputType.emailAddress),
+            _field(
+                VisaField.phone, _phone, l10n.visaPhone, Icons.phone_outlined,
                 textDirection: TextDirection.ltr,
                 key: const ValueKey('visa-phone'),
-                keyboard: TextInputType.phone,
-                validator: required),
+                keyboard: TextInputType.phone),
             _dateField(
               label: l10n.visaArrivalDate,
-              value: _arrival,
+              value: form.arrival,
               fieldKey: const ValueKey('visa-arrival'),
               onTap: () => _pickDate(
-                current: _arrival,
+                current: form.arrival,
                 first: today,
                 last: DateTime(today.year + 1, today.month, today.day),
                 initial: today.add(const Duration(days: 14)),
-                onPicked: (d) => _arrival = d,
+                onPicked: (date) => form.arrival = date,
               ),
-              error: _submitted && _arrival == null
-                  ? l10n.visaFieldRequired
-                  : null,
+              error: form.arrivalMissing ? l10n.visaFieldRequired : null,
             ),
-            _field(_stay, l10n.visaStayDays, Icons.numbers_outlined,
+            _field(VisaField.stayDays, _stay, l10n.visaStayDays,
+                Icons.numbers_outlined,
                 key: const ValueKey('visa-stay'),
-                keyboard: TextInputType.number,
-                onChanged: (_) => setState(() {}),
-                validator: (value) {
-                  final days = int.tryParse((value ?? '').trim());
-                  return days == null || days < 1 || days > 365
-                      ? l10n.visaStayRange
-                      : null;
-                }),
-        _visaTypeField(l10n),
-        _referralField(l10n),
-
-        const SizedBox(height: 24),
-        AppButton(
-        key: const ValueKey("visa-submit"),
-        onPressed: _submitting ? null : _submit,
-        loading: _submitting,
-        child: Text(l10n.visaSubmit),
-        ),
+                keyboard: TextInputType.number),
+            _visaTypeField(l10n),
+            _referralField(l10n),
+            const SizedBox(height: 24),
+            AppButton(
+              key: const ValueKey('visa-submit'),
+              onPressed: form.isSending ? null : _submit,
+              loading: form.isSending,
+              child: Text(l10n.visaSubmit),
+            ),
           ],
         ),
       ),
@@ -258,7 +184,7 @@ class _VisaApplyScreenState extends State<VisaApplyScreen>
       padding: const EdgeInsets.only(bottom: 12),
       child: FormField<String>(
         key: const ValueKey('visa-residence'),
-        initialValue: _residenceIso,
+        initialValue: _viewModel.residence,
         builder: (field) {
           final selected =
               field.value == null ? null : residenceCountryByIso(field.value!);
@@ -274,7 +200,7 @@ class _VisaApplyScreenState extends State<VisaApplyScreen>
               );
               if (iso != null) {
                 field.didChange(iso);
-                setState(() => _residenceIso = iso);
+                _viewModel.residence = iso;
               }
             },
             child: InputDecorator(
@@ -320,7 +246,7 @@ class _VisaApplyScreenState extends State<VisaApplyScreen>
           child: DropdownButton<String>(
             key: const ValueKey('visa-type'),
             isExpanded: true,
-            value: _visaType,
+            value: _viewModel.visaType,
             items: [
               for (final code in visaTypeCodes)
                 DropdownMenuItem<String>(
@@ -329,7 +255,7 @@ class _VisaApplyScreenState extends State<VisaApplyScreen>
                 ),
             ],
             onChanged: (value) {
-              if (value != null) setState(() => _visaType = value);
+              if (value != null) _viewModel.visaType = value;
             },
           ),
         ),
@@ -347,7 +273,7 @@ class _VisaApplyScreenState extends State<VisaApplyScreen>
           helperText: l10n.visaReferralHint,
           prefixIcon: const Icon(Icons.badge_outlined),
         ),
-        onChanged: (value) => _referralReference = value.trim(),
+        onChanged: (value) => _viewModel.referral = value,
       ),
     );
   }
@@ -357,7 +283,7 @@ class _VisaApplyScreenState extends State<VisaApplyScreen>
       padding: const EdgeInsets.only(bottom: 12),
       child: FormField<String>(
         key: const ValueKey('visa-nationality'),
-        initialValue: _nationalityIso,
+        initialValue: _viewModel.nationality,
         validator: (v) => v == null ? l10n.visaFieldRequired : null,
         builder: (field) {
           final selected =
@@ -373,7 +299,7 @@ class _VisaApplyScreenState extends State<VisaApplyScreen>
               );
               if (iso != null) {
                 field.didChange(iso);
-                setState(() => _nationalityIso = iso);
+                _viewModel.nationality = iso;
               }
             },
             child: InputDecorator(
@@ -396,14 +322,13 @@ class _VisaApplyScreenState extends State<VisaApplyScreen>
   }
 
   Widget _field(
+    VisaField kind,
     TextEditingController controller,
     String label,
     IconData icon, {
-    required String? Function(String?) validator,
     Key? key,
     TextInputType? keyboard,
     TextCapitalization capitalization = TextCapitalization.none,
-    ValueChanged<String>? onChanged,
     TextDirection? textDirection,
   }) =>
       Padding(
@@ -414,14 +339,27 @@ class _VisaApplyScreenState extends State<VisaApplyScreen>
           keyboardType: keyboard,
           textCapitalization: capitalization,
           textDirection: textDirection,
-          onChanged: onChanged,
           decoration: InputDecoration(
             labelText: label,
             prefixIcon: Icon(icon),
           ),
-          validator: validator,
+          validator: (value) => _problem(kind, value ?? ''),
         ),
       );
+
+  String? _problem(VisaField kind, String value) {
+    final l10n = AppLocalizations.of(context);
+    return switch (kind.problem(value)) {
+      null => null,
+      VisaFieldProblem.missing => l10n.visaFieldRequired,
+      VisaFieldProblem.invalid => switch (kind) {
+          VisaField.passportNumber => l10n.visaPassportInvalid,
+          VisaField.email => l10n.visaEmailInvalid,
+          VisaField.stayDays => l10n.visaStayRange,
+          _ => l10n.errorCheckInput,
+        },
+    };
+  }
 
   Widget _dateField({
     required String label,

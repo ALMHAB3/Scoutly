@@ -4,160 +4,11 @@ import 'package:printing/printing.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/services/api_result.dart';
-import '../../../../core/services/api_service.dart';
 import '../../../../global_widgets/app_snackbar.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/visa_application.dart';
-import 'visa_apply_screen.dart';
-import '../../../../core/security/no_screenshot_mixin.dart';
-
-typedef VisaApplicationsLoader = Future<ApiResult<List<VisaApplication>>>
-    Function();
-
-typedef VisaDocumentLoader = Future<ApiResult<Uint8List>> Function(String url);
-
-/// Libya visa hub: the traveler's applications, the issued visa and the
-/// prepaid SIM (calls + internet) code that comes with an approved visa.
-class VisaScreen extends StatefulWidget {
-  final VisaApplicationsLoader? loader;
-  final VisaSubmitter? submitter;
-
-  const VisaScreen({super.key, this.loader, this.submitter});
-
-  @override
-  State<VisaScreen> createState() => _VisaScreenState();
-}
-
-class _VisaScreenState extends State<VisaScreen> with NoScreenshotMixin {
-  List<VisaApplication> _applications = const [];
-  bool _loading = true;
-  bool _failed = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _failed = false;
-    });
-    final loader = widget.loader ?? ApiService.instance.getVisaApplications;
-    final result = await loader();
-    if (!mounted) return;
-    setState(() {
-      _loading = false;
-      _failed = result.isFailure;
-      _applications = result.data ?? const [];
-    });
-  }
-
-  Future<void> _apply() async {
-    final submitted = await Navigator.of(context).push<VisaApplication>(
-      MaterialPageRoute(
-        builder: (_) => VisaApplyScreen(submitter: widget.submitter),
-      ),
-    );
-    if (submitted == null || !mounted) return;
-    AppSnackbar.success(context, AppLocalizations.of(context).visaSubmitted);
-    await _load();
-  }
-
-  bool get _hasPending => _applications.any((a) => a.isUnderReview);
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Scaffold(
-      backgroundColor: context.uiPageBackground,
-      appBar: AppBar(title: Text(l10n.visaTitle)),
-      body: ScoutlyRefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          children: [
-            _IntroCard(text: l10n.visaIntro),
-            const SizedBox(height: 14),
-            AppButton.icon(
-              key: const ValueKey('visa-apply'),
-              onPressed: _loading || _hasPending ? null : _apply,
-              icon: const Icon(Icons.assignment_ind_outlined),
-              label: Text(l10n.visaApply),
-            ),
-            const SizedBox(height: 18),
-            if (_loading)
-              Padding(
-                padding: EdgeInsets.all(32),
-                child: Center(
-                  child: ScoutlyLoadingIndicator(),
-                ),
-              )
-            else if (_failed)
-              AppEmptyState(
-                icon: Icons.cloud_off_rounded,
-                title: l10n.visaLoadFailed,
-                isError: true,
-                actions: [
-                  AppButton.label(
-                    text: l10n.retry,
-                    expand: false,
-                    variant: AppButtonVariant.secondary,
-                    onPressed: _load,
-                  ),
-                ],
-              )
-            else if (_applications.isEmpty)
-              AppEmptyState(
-                icon: Icons.assignment_outlined,
-                title: l10n.visaNoApplications,
-              )
-            else
-              for (final application in _applications) ...[
-                VisaApplicationCard(application: application),
-                const SizedBox(height: 12),
-              ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _IntroCard extends StatelessWidget {
-  final String text;
-  const _IntroCard({required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      gradient: const LinearGradient(
-        colors: [AppColors.primary, AppColors.primaryLight],
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.travel_explore_rounded,
-              color: AppColors.white, size: 34),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              text,
-              style: const TextStyle(
-                color: AppColors.white,
-                fontSize: 13,
-                height: 1.4,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
+import '../../view_models/visa_view_model.dart';
 
 String visaStatusLabel(AppLocalizations l10n, VisaApplication application) {
   final isAr = l10n.localeName.toLowerCase().startsWith('ar');
@@ -186,14 +37,14 @@ String visaDate(BuildContext context, DateTime? date) => date == null
 /// the SIM activation code (text, copy button and QR code).
 class VisaApplicationCard extends StatelessWidget {
   final VisaApplication application;
+  final VisaListViewModel visas;
   final Widget? actions;
-  final VisaDocumentLoader? documentLoader;
 
   const VisaApplicationCard({
     super.key,
     required this.application,
+    required this.visas,
     this.actions,
-    this.documentLoader,
   });
 
   @override
@@ -308,11 +159,7 @@ class VisaApplicationCard extends StatelessWidget {
             ),
             if (application.approvalDocumentUrl != null) ...[
               const SizedBox(height: 12),
-              _ApprovalDocumentPanel(
-                url: application.approvalDocumentUrl!,
-                name: application.approvalDocumentName,
-                loader: documentLoader ?? ApiService.instance.getVisaDocument,
-              ),
+              _ApprovalDocumentPanel(application: application, visas: visas),
             ],
             if (application.simActivationCode != null) ...[
               const SizedBox(height: 14),
@@ -332,44 +179,33 @@ class VisaApplicationCard extends StatelessWidget {
   }
 }
 
-class _ApprovalDocumentPanel extends StatefulWidget {
-  final String url;
-  final String? name;
-  final VisaDocumentLoader loader;
+class _ApprovalDocumentPanel extends StatelessWidget {
+  final VisaApplication application;
+  final VisaListViewModel visas;
   const _ApprovalDocumentPanel({
-    required this.url,
-    required this.loader,
-    this.name,
+    required this.application,
+    required this.visas,
   });
 
-  @override
-  State<_ApprovalDocumentPanel> createState() => _ApprovalDocumentPanelState();
-}
-
-class _ApprovalDocumentPanelState extends State<_ApprovalDocumentPanel> {
-  bool _opening = false;
-
-  Future<void> _open(bool isAr) async {
-    setState(() => _opening = true);
-    final result = await widget.loader(widget.url);
-    if (!mounted) return;
-    setState(() => _opening = false);
+  Future<void> _open(BuildContext context, bool isAr) async {
+    final result = await visas.open(application);
+    if (!context.mounted) return;
     final failed =
         isAr ? 'تعذر فتح وثيقة الموافقة.' : 'Could not open approval document.';
-    final bytes = result.data;
-    if (result.isFailure || bytes == null || bytes.isEmpty) {
+    final document = result.data;
+    if (document == null) {
       AppSnackbar.error(context, result.errorMessage ?? failed);
       return;
     }
-    if (String.fromCharCodes(bytes.take(5)) == '%PDF-') {
-      final name = (widget.name ?? '').trim();
+    if (document.isPdf) {
+      final name = (application.approvalDocumentName ?? '').trim();
       try {
         await Printing.sharePdf(
-          bytes: bytes,
+          bytes: document.bytes,
           filename: name.isEmpty ? 'visa-approval.pdf' : name,
         );
       } catch (_) {
-        if (mounted) AppSnackbar.error(context, failed);
+        if (context.mounted) AppSnackbar.error(context, failed);
       }
       return;
     }
@@ -379,7 +215,7 @@ class _ApprovalDocumentPanelState extends State<_ApprovalDocumentPanel> {
         child: InteractiveViewer(
           maxScale: 5,
           child: Image.memory(
-            bytes,
+            document.bytes,
             key: const ValueKey('visa-document-image'),
             fit: BoxFit.contain,
           ),
@@ -392,8 +228,9 @@ class _ApprovalDocumentPanelState extends State<_ApprovalDocumentPanel> {
   Widget build(BuildContext context) {
     final isAr =
         AppLocalizations.of(context).localeName.toLowerCase().startsWith('ar');
-    final displayName = (widget.name ?? '').trim().isNotEmpty
-        ? widget.name!.trim()
+    final name = (application.approvalDocumentName ?? '').trim();
+    final displayName = name.isNotEmpty
+        ? name
         : (isAr ? 'وثيقة موافقة التأشيرة' : 'Visa approval document');
     return Container(
       padding: const EdgeInsets.all(12),
@@ -434,7 +271,9 @@ class _ApprovalDocumentPanelState extends State<_ApprovalDocumentPanel> {
           ),
           TextButton.icon(
             key: const ValueKey('visa-open-approval-doc'),
-            onPressed: _opening ? null : () => _open(isAr),
+            onPressed: visas.isOpening(application.id)
+                ? null
+                : () => _open(context, isAr),
             icon: const Icon(Icons.open_in_new_rounded, size: 16),
             label: Text(isAr ? 'عرض' : 'View'),
           ),
