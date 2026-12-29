@@ -13,7 +13,7 @@ import '../../../../routes/app_routes.dart';
 import 'admin_announcements.dart';
 import 'admin_catalog_management.dart';
 import 'admin_partners_management.dart';
-import '../../../requests/presentation/screens/admin_requests_screen.dart';
+import '../../../requests/views/admin_requests_screen.dart';
 import '../../../../global_widgets/ui/ui.dart';
 
 enum _AdminSection {

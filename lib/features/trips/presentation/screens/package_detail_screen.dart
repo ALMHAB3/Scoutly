@@ -10,7 +10,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../routes/app_routes.dart';
 import '../../../../models/travel_package_model.dart';
 import '../../../../global_widgets/ui/ui.dart';
-import '../../../requests/presentation/screens/trip_request_screens.dart';
+import '../../../requests/views/trip_request_screen.dart';
 import '../widgets/offer_price.dart';
 import 'offer_day_plan_view.dart';
 

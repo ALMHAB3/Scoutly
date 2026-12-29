@@ -8,7 +8,7 @@ import '../../logic/trips_controller.dart';
 import 'trip_details_screen.dart';
 import 'trip_item_card.dart';
 import 'itinerary_screen.dart';
-import '../../../requests/presentation/screens/trip_request_screens.dart';
+import '../../../requests/views/my_trip_requests_screen.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../global_widgets/app_snackbar.dart';
 

@@ -7,8 +7,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/core/services/api_service.dart';
 import 'package:scoutly/core/services/kept_payments.dart';
-import 'package:scoutly/features/requests/presentation/screens/admin_requests_screen.dart';
-import 'package:scoutly/features/requests/presentation/screens/trip_request_screens.dart';
+import 'package:scoutly/features/requests/views/admin_requests_screen.dart';
+import 'package:scoutly/features/requests/views/my_trip_requests_screen.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

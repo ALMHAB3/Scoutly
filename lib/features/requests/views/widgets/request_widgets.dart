@@ -1,90 +1,67 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
-import '../../../../core/services/api_result.dart';
+import '../../../../core/mvvm/list_view_model.dart';
 import '../../../../global_widgets/app_snackbar.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/customer_request.dart';
+import '../../view_models/admin_requests_view_models.dart';
 
-/// Loads a list and shows it, or says why there is nothing to show.
-class RequestList<T> extends StatefulWidget {
+/// Shows the list of a view model, or says why there is nothing to show.
+class RequestList<T> extends StatelessWidget {
   const RequestList({
     super.key,
-    required this.loader,
+    required this.viewModel,
     required this.itemBuilder,
     required this.icon,
     required this.emptyTitle,
     this.emptyBody,
   });
 
-  final Future<ApiResult<List<T>>> Function() loader;
-
-  /// Builds one entry; calling `reload` reads the list again.
-  final Widget Function(T item, Future<void> Function() reload) itemBuilder;
+  final ListViewModel<T> viewModel;
+  final Widget Function(T item) itemBuilder;
   final IconData icon;
   final String emptyTitle;
   final String? emptyBody;
 
   @override
-  State<RequestList<T>> createState() => RequestListState<T>();
-}
-
-class RequestListState<T> extends State<RequestList<T>> {
-  List<T>? _items;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    reload();
-  }
-
-  Future<void> reload() async {
-    final result = await widget.loader();
-    if (!mounted) return;
-    setState(() {
-      _items = result.data ?? _items;
-      _error = result.isFailure
-          ? result.errorMessage ?? AppLocalizations.of(context).genericError
-          : null;
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final items = _items;
-    if (_error == null && items == null) {
+    final items = viewModel.items;
+    final error = viewModel.error;
+    if (viewModel.isLoading) {
       return Center(child: CircularProgressIndicator(color: context.uiPrimary));
     }
     return RefreshIndicator(
-      onRefresh: reload,
+      onRefresh: viewModel.reload,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         children: [
-          if (_error != null)
+          if (error != null)
             AppEmptyState(
               icon: Icons.cloud_off_rounded,
-              title: _error!,
+              title: error,
               isError: true,
               actions: [
                 AppButton.label(
-                    text: l10n.retry, expand: false, onPressed: reload),
+                    text: l10n.retry,
+                    expand: false,
+                    onPressed: viewModel.reload),
               ],
             )
           else if (items!.isEmpty)
             AppEmptyState(
-              icon: widget.icon,
-              title: widget.emptyTitle,
-              body: widget.emptyBody,
+              icon: icon,
+              title: emptyTitle,
+              body: emptyBody,
             )
           else
             for (final item in items)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: widget.itemBuilder(item, reload),
+                child: itemBuilder(item),
               ),
         ],
       ),
@@ -201,68 +178,49 @@ class RequestCard extends StatelessWidget {
   }
 }
 
-typedef RequestReviewer = Future<ApiResult<void>> Function(
-  int id, {
-  required bool approve,
-  String? note,
-});
-
 /// The administrator's approve and reject buttons of a waiting request.
-class ReviewButtons extends StatefulWidget {
+class ReviewButtons extends StatelessWidget {
   const ReviewButtons({
     super.key,
     required this.id,
-    required this.reviewer,
-    required this.onReviewed,
+    required this.requests,
     this.reasonRequired = false,
   });
 
   final int id;
-  final RequestReviewer reviewer;
-  final Future<void> Function() onReviewed;
+  final ReviewViewModel requests;
   final bool reasonRequired;
 
-  @override
-  State<ReviewButtons> createState() => _ReviewButtonsState();
-}
-
-class _ReviewButtonsState extends State<ReviewButtons> {
-  bool _busy = false;
-
-  Future<void> _review(bool approve) async {
+  Future<void> _review(BuildContext context, bool approve) async {
     final l10n = AppLocalizations.of(context);
     String? note;
     if (!approve) {
       note = await showDialog<String>(
         context: context,
-        builder: (_) => _ReasonDialog(required: widget.reasonRequired),
+        builder: (_) => _ReasonDialog(required: reasonRequired),
       );
-      if (note == null || !mounted) return;
+      if (note == null || !context.mounted) return;
     }
-    setState(() => _busy = true);
-    final result =
-        await widget.reviewer(widget.id, approve: approve, note: note);
-    if (!mounted) return;
-    setState(() => _busy = false);
+    final result = await requests.review(id, approve: approve, note: note);
+    if (!context.mounted) return;
     if (result.isFailure) {
       AppSnackbar.error(context, result.errorMessage ?? l10n.genericError);
     } else {
       AppSnackbar.success(
           context, approve ? l10n.requestApproved : l10n.requestRejected);
     }
-    // Also after a failure: someone else may have decided already.
-    await widget.onReviewed();
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final busy = requests.isReviewing(id);
     return Row(
       children: [
         Expanded(
           child: AppButton(
-            key: ValueKey('reject-${widget.id}'),
-            onPressed: _busy ? null : () => _review(false),
+            key: ValueKey('reject-$id'),
+            onPressed: busy ? null : () => _review(context, false),
             variant: AppButtonVariant.secondary,
             child: Text(l10n.visaReject),
           ),
@@ -270,9 +228,9 @@ class _ReviewButtonsState extends State<ReviewButtons> {
         const SizedBox(width: 12),
         Expanded(
           child: AppButton(
-            key: ValueKey('approve-${widget.id}'),
-            onPressed: _busy ? null : () => _review(true),
-            loading: _busy,
+            key: ValueKey('approve-$id'),
+            onPressed: busy ? null : () => _review(context, true),
+            loading: busy,
             child: Text(l10n.visaApprove),
           ),
         ),

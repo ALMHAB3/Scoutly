@@ -22,7 +22,8 @@ The development server starts, the Flutter checks pass, and the complete backend
 ### Application structure
 
 - **Client:** Flutter/Dart, organized by feature (auth, home, trips, flight booking, hotel booking, cars, transfers, attractions, nearby/maps, chatbot, profile, admin, and partner).
-- **Client state/networking:** Feature controllers call a shared Dio-based `ApiService`; models normalize API responses. English and Arabic localization files are present, and the app supports RTL.
+- **Client structure:** The features are being moved to MVVM one by one; see `docs/MVVM.md` for the rules and the state of the move.
+- **Client state/networking:** In features not moved yet, controllers call a shared Dio-based `ApiService`; models normalize API responses. English and Arabic localization files are present, and the app supports RTL.
 - **Backend:** Spring Boot 3.5.6 on Java 25. Controllers expose the `/api` contract; services call external providers; JDBC/JPA connect to PostgreSQL.
 - **Database:** PostgreSQL through Supabase connection settings. The Flutter code does not use Supabase as its application data API; database access is through the backend. `supabase_flutter` is declared in `pubspec.yaml`, but no application source use of `Supabase.instance` was found.
 - **Authentication:** The backend issues bearer tokens and stores their SHA-256 hashes in `api_tokens`. `TokenAuthFilter` looks up the token and loads the current role and partner ID from `users`; it does not trust a role from the request body. The Flutter client persists its bearer token in `SharedPreferences`.
