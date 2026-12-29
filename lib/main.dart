@@ -11,7 +11,7 @@ import 'core/services/currency_service.dart';
 import 'core/utils/price_format.dart';
 import 'core/services/connectivity_service.dart';
 import 'core/services/push_notification_service.dart';
-import 'features/auth/logic/auth_controller.dart';
+import 'features/auth/data/auth_repository.dart';
 import 'features/favorites/data/favorites_store.dart';
 import 'features/notifications/data/notifications_store.dart';
 import 'features/price_alerts/data/price_alerts_store.dart';
@@ -31,7 +31,7 @@ Future<void> main() async {
 
   // عند أي رد 401 من الخادم: امسح الجلسة وأعد التوجيه لشاشة الدخول فوراً.
   ApiService.instance.onSessionExpired = () {
-    AuthController.clearUserStores();
+    AuthRepository.forgetAccount();
     final context = navigatorKey.currentContext;
     if (context != null) {
       AppSnackbar.warning(

@@ -8,7 +8,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../models/itinerary_plan.dart';
 import '../../../../models/travel_preferences.dart';
 import '../../../chatbot/presentation/widgets/itinerary_plan_card.dart';
-import '../../../profile/presentation/widgets/preference_fields.dart';
+import '../../../profile/views/widgets/preference_fields.dart';
 
 /// Plans the days of a trip from a form, without the AI chat. The server
 /// makes the plan, so both give the same one.

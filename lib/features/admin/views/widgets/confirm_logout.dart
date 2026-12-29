@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../auth/logic/auth_controller.dart';
+import '../../../auth/view_models/sign_out_view_model.dart';
 import '../../../../global_widgets/confirm_dialog.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../routes/app_routes.dart';
@@ -16,7 +16,7 @@ Future<void> confirmLogout(BuildContext context) async {
     isDanger: true,
   );
   if (!confirmed || !context.mounted) return;
-  await AuthController().logout();
+  await SignOutViewModel().signOut();
   if (!context.mounted) return;
   Navigator.pushNamedAndRemoveUntil(context, AppRoutes.auth, (_) => false);
 }

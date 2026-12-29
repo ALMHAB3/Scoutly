@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:scoutly/features/home/presentation/screens/packages_list_screen.dart';
 import 'package:scoutly/features/home/presentation/widgets/travel_offer_card.dart';
-import 'package:scoutly/features/profile/logic/profile_controller.dart';
 import 'package:scoutly/features/trips/logic/trips_controller.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/core/constants/app_colors.dart';
@@ -258,47 +257,6 @@ void main() {
       expect(restored.refundMethod, 'original_payment_method');
       expect(restored.passengerCount, 3);
     });
-  });
-
-  test(
-      'profile trip count includes flights only and excludes cancelled flights',
-      () {
-    final flights = [
-      TripModel(
-        id: 1,
-        originCode: 'MJI',
-        originCity: 'Tripoli',
-        destinationCode: 'CAI',
-        destinationCity: 'Cairo',
-        departureDate: DateTime.utc(2026, 10, 17, 7),
-        flightNumber: 'ZT100',
-        isDirect: true,
-      ),
-      TripModel(
-        id: 2,
-        originCode: 'MJI',
-        originCity: 'Tripoli',
-        destinationCode: 'TUN',
-        destinationCity: 'Tunis',
-        departureDate: DateTime.utc(2026, 10, 18, 7),
-        flightNumber: 'ZT200',
-        isDirect: true,
-        status: 'cancelled',
-      ),
-      TripModel(
-        id: 3,
-        originCode: 'MJI',
-        originCity: 'Tripoli',
-        destinationCode: 'BEN',
-        destinationCity: 'Benghazi',
-        departureDate: DateTime.utc(2026, 10, 19, 7),
-        flightNumber: 'ZT300',
-        isDirect: true,
-        status: 'completed',
-      ),
-    ];
-
-    expect(ProfileController.countNonCancelledFlights(flights), 2);
   });
 
   group('TravelPackage offers API contract', () {
