@@ -3,13 +3,14 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/api_service.dart';
-import '../../../../features/favorites/logic/favorites_controller.dart';
+import '../../../favorites/data/favorites_store.dart';
 import '../../../../global_widgets/app_network_image.dart';
 import '../../../../global_widgets/currency_amount_text.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../routes/app_routes.dart';
 import '../../../../models/travel_package_model.dart';
 import '../../../../global_widgets/ui/ui.dart';
+import '../../../../models/favorite_place.dart';
 import '../../../requests/views/trip_request_screen.dart';
 import '../widgets/offer_price.dart';
 import 'offer_day_plan_view.dart';
@@ -292,10 +293,10 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
             ),
             actions: [
               ListenableBuilder(
-                listenable: FavoritesController.instance,
+                listenable: FavoritesStore.instance,
                 builder: (_, __) {
                   final isFav =
-                      FavoritesController.instance.isFavorite(package.id);
+                      FavoritesStore.instance.isFavorite(package.id);
                   return IconButton(
                     tooltip:
                         isFav ? l10n.removeFromFavorites : l10n.addToFavorites,
@@ -304,7 +305,7 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
                             ? Icons.bookmark_rounded
                             : Icons.bookmark_border_rounded,
                         color: AppColors.white),
-                    onPressed: () => FavoritesController.instance.toggle(
+                    onPressed: () => FavoritesStore.instance.toggle(
                       FavoritePlace(
                           id: package.id,
                           title: package.displayTitle(languageCode),

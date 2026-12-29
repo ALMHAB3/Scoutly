@@ -9,10 +9,11 @@ import '../../../../global_widgets/app_snackbar.dart';
 import '../../../../global_widgets/boarding_pass_card.dart';
 import '../../../../global_widgets/confirm_dialog.dart';
 import '../../../../global_widgets/ticket_qr_screen.dart';
-import '../../../../features/notifications/logic/notifications_store.dart';
+import '../../../notifications/data/notifications_store.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/trip_model.dart';
 import '../../../../global_widgets/ui/ui.dart';
+import '../../../../models/notification_item.dart';
 
 class TripDetailsScreen extends StatefulWidget {
   final TripModel trip;

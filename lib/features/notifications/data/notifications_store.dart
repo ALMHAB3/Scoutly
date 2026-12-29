@@ -2,122 +2,12 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/services/api_service.dart';
+import '../../../models/notification_item.dart';
 import '../../../models/travel_package_model.dart';
 import '../../../models/trip_model.dart';
 
-enum NotifKind { booking, cancel, chat, promo, reminder }
-
-class NotificationItem {
-  final String id;
-  final NotifKind kind;
-  final String title;
-  final String subtitle;
-  final String? titleAr;
-  final String? subtitleAr;
-  final DateTime createdAt;
-  final bool isRead;
-  final int? serverId;
-  final String? targetType;
-  final int? targetId;
-  final String? bookingRef;
-
-  const NotificationItem({
-    required this.id,
-    required this.kind,
-    required this.title,
-    required this.subtitle,
-    required this.createdAt,
-    this.isRead = false,
-    this.titleAr,
-    this.subtitleAr,
-    this.serverId,
-    this.targetType,
-    this.targetId,
-    this.bookingRef,
-  });
-
-  String localizedTitle(String languageCode) =>
-      languageCode == 'ar' ? titleAr ?? title : title;
-
-  String localizedSubtitle(String languageCode) =>
-      languageCode == 'ar' ? subtitleAr ?? subtitle : subtitle;
-
-  NotificationItem copyWith({bool? isRead}) => NotificationItem(
-        id: id,
-        kind: kind,
-        title: title,
-        subtitle: subtitle,
-        titleAr: titleAr,
-        subtitleAr: subtitleAr,
-        createdAt: createdAt,
-        isRead: isRead ?? this.isRead,
-        serverId: serverId,
-        targetType: targetType,
-        targetId: targetId,
-        bookingRef: bookingRef,
-      );
-
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'kind': kind.name,
-        'title': title,
-        'subtitle': subtitle,
-        'created_at': createdAt.toIso8601String(),
-        'is_read': isRead,
-        if (bookingRef != null) 'booking_ref': bookingRef,
-      };
-
-  factory NotificationItem.fromJson(Map<String, dynamic> j) {
-    final id = j['id']?.toString() ?? '';
-    final kindName = j['kind']?.toString();
-    return NotificationItem(
-      id: id,
-      kind: NotifKind.values.firstWhere(
-        (kind) => kind.name == kindName,
-        orElse: () => NotifKind.booking,
-      ),
-      title: j['title']?.toString() ?? '',
-      subtitle: j['subtitle']?.toString() ?? '',
-      createdAt: DateTime.tryParse(j['created_at']?.toString() ?? '') ??
-          DateTime.now(),
-      isRead: j['is_read'] == true,
-      bookingRef: j['booking_ref']?.toString(),
-    );
-  }
-
-  factory NotificationItem.fromServerJson(Map<String, dynamic> json) {
-    final id = _notificationInteger(json['id']);
-    final kindName = json['kind']?.toString();
-    return NotificationItem(
-      id: 'server-$id',
-      serverId: id,
-      kind: NotifKind.values.firstWhere(
-        (kind) => kind.name == kindName,
-        orElse: () => NotifKind.booking,
-      ),
-      title: json['title_en']?.toString() ?? '',
-      titleAr: json['title_ar']?.toString(),
-      subtitle: json['body_en']?.toString() ?? '',
-      subtitleAr: json['body_ar']?.toString(),
-      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ??
-          DateTime.now(),
-      isRead: json['is_read'] == true,
-      targetType: json['target_type']?.toString(),
-      targetId: _notificationInteger(json['target_id']),
-      bookingRef: json['booking_ref']?.toString(),
-    );
-  }
-
-  static int? _notificationInteger(Object? value) {
-    if (value is int) return value;
-    if (value is num) return value.toInt();
-    return int.tryParse(value?.toString() ?? '');
-  }
-}
-
-/// إشعارات حقيقية بتتولّد من أحداث فعلية في التطبيق (حجز ناجح، إلغاء
-/// رحلة..إلخ) — مش بيانات وهمية ثابتة. متخزنة محليًا ومربوطة بحساب
-/// المستخدم الحالي، بنفس أسلوب المفضلة بالظبط.
+/// The account's notifications: the server's inbox, and what happened on
+/// this device (a booking, a cancelled trip), which is kept on the device.
 class NotificationsStore extends ChangeNotifier {
   static final NotificationsStore instance = NotificationsStore._();
   NotificationsStore._();
@@ -127,9 +17,11 @@ class NotificationsStore extends ChangeNotifier {
 
   List<NotificationItem> get all => List.unmodifiable(_items);
   bool get hasUnread => _items.any((n) => !n.isRead);
-  int get unreadCount => _items.where((notification) => !notification.isRead).length;
+  int get unreadCount =>
+      _items.where((notification) => !notification.isRead).length;
 
-  String get _key => 'notifications_${ApiService.instance.currentUser?.email ?? 'guest'}';
+  String get _key =>
+      'notifications_${ApiService.instance.currentUser?.email ?? 'guest'}';
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -172,7 +64,7 @@ class NotificationsStore extends ChangeNotifier {
     await _persist();
   }
 
-  /// بتتنادى عند تسجيل الخروج — عشان الإشعارات متفضلش في الذاكرة لحساب قديم.
+  /// Forgets the list in memory when the account signs out.
   void clear() {
     _items.clear();
     notifyListeners();
@@ -185,16 +77,19 @@ class NotificationsStore extends ChangeNotifier {
     String? dedupeId,
     String? bookingRef,
   }) async {
-    if (dedupeId != null && _items.any((n) => n.id == dedupeId)) return; // إشعار زي ده اتبعت قبل كده
-    _items.insert(0, NotificationItem(
-      id: dedupeId ?? DateTime.now().millisecondsSinceEpoch.toString(),
-      kind: kind,
-      title: title,
-      subtitle: subtitle,
-      createdAt: DateTime.now(),
-      bookingRef: bookingRef,
-    ));
-    if (_items.length > _maxStored) _items.removeRange(_maxStored, _items.length);
+    if (dedupeId != null && _items.any((n) => n.id == dedupeId)) return;
+    _items.insert(
+        0,
+        NotificationItem(
+          id: dedupeId ?? DateTime.now().millisecondsSinceEpoch.toString(),
+          kind: kind,
+          title: title,
+          subtitle: subtitle,
+          createdAt: DateTime.now(),
+          bookingRef: bookingRef,
+        ));
+    if (_items.length > _maxStored)
+      _items.removeRange(_maxStored, _items.length);
     notifyListeners();
     await _persist();
   }
@@ -220,10 +115,10 @@ class NotificationsStore extends ChangeNotifier {
     );
   }
 
-  /// بتقارن العروض الحالية بآخر عروض شافها المستخدم، وتولّد إشعار بس
-  /// للعروض الجديدة فعلاً. أول مرة يفتح فيها المستخدم التطبيق، كل العروض
-  /// بتتسجّل كـ "متشافة" من غير ما تغرقه بإشعارات لعروض كانت موجودة أصلاً.
-  Future<void> notifyNewOffers(List<TravelPackage> offers, {required String promoTitle}) async {
+  /// Tells about offers this account has not seen yet. The first time, all
+  /// offers count as seen, so nobody starts with a pile of notifications.
+  Future<void> notifyNewOffers(List<TravelPackage> offers,
+      {required String promoTitle}) async {
     final seenKey = '${_key}_seen_offers';
     final prefs = await SharedPreferences.getInstance();
     final seen = (prefs.getStringList(seenKey) ?? []).toSet();
@@ -233,16 +128,20 @@ class NotificationsStore extends ChangeNotifier {
       if (seen.add(o.id)) {
         changed = true;
         if (!isFirstRun) {
-          await add(kind: NotifKind.promo, title: promoTitle, subtitle: o.title, dedupeId: 'offer_${o.id}');
+          await add(
+              kind: NotifKind.promo,
+              title: promoTitle,
+              subtitle: o.title,
+              dedupeId: 'offer_${o.id}');
         }
       }
     }
     if (changed) await prefs.setStringList(seenKey, seen.toList());
   }
 
-  /// بيدوّر على رحلات قريب ميعادها (خلال 3 أيام) ويولّد تذكير — مرة واحدة
-  /// بس لكل رحلة (مش هيكرر التذكير كل ما تفتح التطبيق).
-  Future<void> checkTripReminders(List<TripModel> trips, {required String reminderTitle}) async {
+  /// Reminds once of each trip that leaves within three days.
+  Future<void> checkTripReminders(List<TripModel> trips,
+      {required String reminderTitle}) async {
     final now = DateTime.now();
     for (final t in trips) {
       if (t.status != 'upcoming') continue;
@@ -302,7 +201,9 @@ class NotificationsStore extends ChangeNotifier {
         _items.where((notification) => notification.serverId == null);
     await prefs.setStringList(
       _key,
-      localItems.map((notification) => jsonEncode(notification.toJson())).toList(),
+      localItems
+          .map((notification) => jsonEncode(notification.toJson()))
+          .toList(),
     );
   }
 }

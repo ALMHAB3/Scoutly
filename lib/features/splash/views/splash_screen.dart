@@ -2,22 +2,16 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
-
 import 'package:flutter/material.dart';
-import '../../../../core/utils/auth_fonts.dart'
+
+import '../../../core/constants/app_colors.dart';
+import '../../../core/motion/device_tilt.dart';
+import '../../../core/utils/auth_fonts.dart'
     as GoogleFonts; // ignore: library_prefixes
-import 'package:shared_preferences/shared_preferences.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../core/services/api_service.dart';
-import '../../../../features/favorites/logic/favorites_controller.dart';
-import '../../../../features/notifications/logic/notifications_store.dart';
-import '../../../../features/price_alerts/logic/price_alerts_store.dart';
-import '../../../../global_widgets/app_logo.dart';
-import '../../../../l10n/app_localizations.dart';
-import '../../../../routes/app_routes.dart';
-import '../../../../core/services/user_settings_sync.dart';
-import '../../../onboarding/presentation/screens/onboarding_screen.dart';
-import '../../../../core/motion/device_tilt.dart';
+import '../../../global_widgets/app_logo.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../routes/app_routes.dart';
+import '../view_models/splash_view_model.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -40,6 +34,7 @@ class _SplashScreenState extends State<SplashScreen>
     duration: const Duration(milliseconds: 250),
   );
 
+  final _viewModel = SplashViewModel();
   final Completer<void> _introDone = Completer<void>();
   bool _still = false;
   bool _started = false;
@@ -59,8 +54,7 @@ class _SplashScreenState extends State<SplashScreen>
       // Preload camel assets in parallel without blocking the first splash frame.
       for (final c in _herd) {
         unawaited(
-          precacheImage(AssetImage(c.asset), context)
-              .catchError((Object _) {}),
+          precacheImage(AssetImage(c.asset), context).catchError((Object _) {}),
         );
       }
       _intro.forward().whenComplete(() {
@@ -74,6 +68,7 @@ class _SplashScreenState extends State<SplashScreen>
   void dispose() {
     _intro.dispose();
     _outro.dispose();
+    _viewModel.dispose();
     super.dispose();
   }
 
@@ -98,85 +93,20 @@ class _SplashScreenState extends State<SplashScreen>
       }
     }
 
-    // الشاشة تبقى حتى تنتهي الحركة (ثلاث ثوانٍ تقريباً) أو حتى يكتمل
-    // التحميل، أيهما أطول.
-    final results = await Future.wait<Object>([
-      _introDone.future.then((_) => true),
-      _restoreSessionSafely(),
-      _readOnboardingSafely(),
-    ]);
-
-    if (!mounted) return;
-    final hasSession = results[1] as bool;
-    final hasSeenOnboarding = results[2] as bool;
-
-    if (hasSession) {
-      // في main() حمّلنا المفضلة قبل ما نعرف مين المستخدم (كانت لسه
-      // 'guest'). دلوقتي عرفنا هويته بعد استعادة الجلسة، فنعيد التحميل
-      // ببيانات حسابه هو بالذات.
-      await _loadUserScopedStoresSafely();
-      if (!mounted) return;
-      await _leave();
-      if (!mounted) return;
-      final user = ApiService.instance.currentUser;
-      final destination = user?.isAdmin == true
-          ? AppRoutes.adminDashboard
-          : user?.isPartner == true
-              ? AppRoutes.partnerDashboard
-              : AppRoutes.home;
-      Navigator.pushReplacementNamed(context, destination);
-      return;
-    }
+    // The scene stays until it was shown whole or the app is ready, whichever
+    // takes longer.
+    final screen = await _viewModel.start(intro: _introDone.future);
     await _leave();
     if (!mounted) return;
-    if (!hasSeenOnboarding) {
-      Navigator.pushReplacementNamed(context, AppRoutes.onboarding);
-    } else {
-      Navigator.pushReplacementNamed(context, AppRoutes.auth);
-    }
-  }
-
-  Future<bool> _restoreSessionSafely() async {
-    try {
-      return await ApiService.instance
-          .restoreSession()
-          .timeout(const Duration(seconds: 8),
-              onTimeout: ApiService.instance.restoreSavedUser);
-    } catch (error) {
-      debugPrint('Session restoration was skipped: $error');
-      return false;
-    }
-  }
-
-  Future<bool> _readOnboardingSafely() async {
-    try {
-      return await SharedPreferences.getInstance()
-          .then((prefs) => prefs.getBool(OnboardingScreen.seenKey) ?? false)
-          .timeout(const Duration(seconds: 4), onTimeout: () => false);
-    } catch (error) {
-      debugPrint('Onboarding state was unavailable: $error');
-      return false;
-    }
-  }
-
-  Future<void> _loadUserScopedStoresSafely() async {
-    await Future.wait([
-      _runOptionalLoad('favorites', FavoritesController.instance.load),
-      _runOptionalLoad('notifications', NotificationsStore.instance.load),
-      _runOptionalLoad('price alerts', PriceAlertsStore.instance.load),
-      _runOptionalLoad('settings', UserSettingsSync.instance.pullAndApply),
-    ]);
-  }
-
-  Future<void> _runOptionalLoad(
-    String service,
-    Future<void> Function() load,
-  ) async {
-    try {
-      await load().timeout(const Duration(seconds: 5));
-    } catch (error) {
-      debugPrint('Loading $service was skipped during startup: $error');
-    }
+    Navigator.pushReplacementNamed(
+        context,
+        switch (screen) {
+          StartScreen.onboarding => AppRoutes.onboarding,
+          StartScreen.signIn => AppRoutes.auth,
+          StartScreen.home => AppRoutes.home,
+          StartScreen.partnerDashboard => AppRoutes.partnerDashboard,
+          StartScreen.adminDashboard => AppRoutes.adminDashboard,
+        });
   }
 
   @override

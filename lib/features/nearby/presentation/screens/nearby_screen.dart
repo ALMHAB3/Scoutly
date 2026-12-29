@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/services/location_settings_service.dart';
 import '../../../../core/constants/app_colors.dart';
-import '../../../../features/favorites/logic/favorites_controller.dart';
+import '../../../favorites/data/favorites_store.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/map_search_result.dart';
 import '../../logic/nearby_controller.dart';
 import 'places_map_screen.dart';
 import '../../../../global_widgets/ui/ui.dart';
+import '../../../../models/favorite_place.dart';
 
 IconData _nearbyCategoryIcon(String category) =>
     switch (category.toLowerCase()) {
@@ -355,18 +356,18 @@ class _PlaceCard extends StatelessWidget {
                 Icon(Icons.chevron_right_rounded,
                     color: context.uiMuted, size: 18),
                 ListenableBuilder(
-                  listenable: FavoritesController.instance,
+                  listenable: FavoritesStore.instance,
                   builder: (_, __) {
                     final favorite = FavoritePlace.fromMapSearchResult(place);
                     final isSaved =
-                        FavoritesController.instance.isFavorite(favorite.id);
+                        FavoritesStore.instance.isFavorite(favorite.id);
                     return IconButton(
                       visualDensity: VisualDensity.compact,
                       tooltip: isSaved
                           ? AppLocalizations.of(context).removeSavedPlace
                           : AppLocalizations.of(context).savePlace,
                       onPressed: () =>
-                          FavoritesController.instance.toggle(favorite),
+                          FavoritesStore.instance.toggle(favorite),
                       icon: Icon(
                         isSaved
                             ? Icons.bookmark_rounded

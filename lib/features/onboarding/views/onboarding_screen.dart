@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../l10n/app_localizations.dart';
-import '../../../../routes/app_routes.dart';
-import '../../../../global_widgets/ui/ui.dart';
+
+import '../../../core/constants/app_colors.dart';
+import '../../../global_widgets/ui/ui.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../routes/app_routes.dart';
+import '../view_models/onboarding_view_model.dart';
 
 class OnboardingScreen extends StatefulWidget {
-  static const String seenKey = 'onboarding_seen';
   const OnboardingScreen({super.key});
 
   @override
@@ -16,8 +16,7 @@ class OnboardingScreen extends StatefulWidget {
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final _controller = PageController();
-  int _currentPage = 0;
-  bool _finishing = false;
+  final _onboarding = OnboardingViewModel();
 
   List<_Page> get _pages => [
         _Page(
@@ -41,46 +40,38 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ];
 
   Future<void> _finish() async {
-    if (_finishing) return;
-    _finishing = true;
-
-    try {
-      final prefs = await SharedPreferences.getInstance()
-          .timeout(const Duration(seconds: 2));
-      await prefs
-          .setBool(OnboardingScreen.seenKey, true)
-          .timeout(const Duration(seconds: 2));
-    } catch (error) {
-      // Browser storage can be unavailable (for example, in a restricted
-      // browser context). It must not keep the user trapped in onboarding.
-      debugPrint('Could not persist onboarding completion: $error');
-    }
-
-    if (mounted) Navigator.pushReplacementNamed(context, AppRoutes.auth);
+    if (!await _onboarding.finish() || !mounted) return;
+    Navigator.pushReplacementNamed(context, AppRoutes.auth);
   }
 
   void _next() {
-    if (_finishing) return;
-    if (_currentPage < _pages.length - 1) {
+    if (_onboarding.isFinishing) return;
+    if (_onboarding.isLast) {
+      _finish();
+    } else {
       _controller.nextPage(
           duration: const Duration(milliseconds: 650),
           curve: Curves.easeOutCubic);
-    } else {
-      _finish();
     }
   }
 
   @override
   void dispose() {
     _controller.dispose();
+    _onboarding.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: _onboarding,
+        builder: (context, _) => _content(context),
+      );
+
+  Widget _content(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final pages = _pages;
-    final isLast = _currentPage == pages.length - 1;
+    final isLast = _onboarding.isLast;
 
     return Scaffold(
       body: Column(
@@ -102,7 +93,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             child: PageView.builder(
               controller: _controller,
               itemCount: pages.length,
-              onPageChanged: (i) => setState(() => _currentPage = i),
+              onPageChanged: _onboarding.showPage,
               itemBuilder: (_, i) => _OnboardingPage(page: pages[i]),
             ),
           ),
@@ -114,10 +105,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 (i) => AnimatedContainer(
                       duration: const Duration(milliseconds: 300),
                       margin: const EdgeInsets.symmetric(horizontal: 4),
-                      width: _currentPage == i ? 24 : 8,
+                      width: _onboarding.page == i ? 24 : 8,
                       height: 8,
                       decoration: BoxDecoration(
-                        color: _currentPage == i
+                        color: _onboarding.page == i
                             ? AppColors.primary
                             : AppColors.border,
                         borderRadius: BorderRadius.circular(4),

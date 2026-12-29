@@ -4,9 +4,9 @@ import '../../../core/services/api_result.dart';
 import '../../../core/services/api_service.dart';
 import '../../../core/services/push_notification_service.dart';
 import '../../../core/services/social_auth_service.dart';
-import '../../../features/favorites/logic/favorites_controller.dart';
-import '../../../features/notifications/logic/notifications_store.dart';
-import '../../../features/price_alerts/logic/price_alerts_store.dart';
+import '../../favorites/data/favorites_store.dart';
+import '../../notifications/data/notifications_store.dart';
+import '../../price_alerts/data/price_alerts_store.dart';
 import '../../../core/services/user_settings_sync.dart';
 import '../../../models/user_model.dart';
 
@@ -121,7 +121,7 @@ class AuthController extends ChangeNotifier {
   }
 
   static void clearUserStores() {
-    FavoritesController.instance.clear();
+    FavoritesStore.instance.clear();
     NotificationsStore.instance.clear();
     PriceAlertsStore.instance.clear();
   }
@@ -131,7 +131,7 @@ class AuthController extends ChangeNotifier {
   /// Loads the data of the account that has just signed in.
   Future<void> _signedIn(UserModel? user) async {
     currentUser = user;
-    await FavoritesController.instance.load();
+    await FavoritesStore.instance.load();
     await NotificationsStore.instance.load();
     await PriceAlertsStore.instance.load();
     await UserSettingsSync.instance.pullAndApply();

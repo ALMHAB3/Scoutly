@@ -10,7 +10,7 @@ import '../../../../models/flight_model.dart';
 import '../../../../models/hotel_destination_suggestion.dart';
 import '../../../../routes/app_routes.dart';
 import '../../logic/hotel_controller.dart';
-import '../../../notifications/presentation/screens/notifications_screen.dart';
+import '../../../notifications/views/notifications_screen.dart';
 import '../hotel_labels.dart';
 import '../../../../global_widgets/ui/ui.dart';
 

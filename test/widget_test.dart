@@ -8,7 +8,7 @@ import 'package:scoutly/features/trips/logic/trips_controller.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/core/constants/app_colors.dart';
 import 'package:scoutly/models/booking_model.dart';
-import 'package:scoutly/features/favorites/logic/favorites_controller.dart';
+import 'package:scoutly/features/favorites/data/favorites_store.dart';
 import 'package:scoutly/models/flight_model.dart';
 import 'package:scoutly/models/hotel_model.dart';
 import 'package:scoutly/models/map_search_result.dart';
@@ -21,6 +21,7 @@ import 'package:scoutly/models/transfer_model.dart';
 import 'package:scoutly/global_widgets/payment_checkout_screen.dart';
 import 'package:scoutly/global_widgets/confirm_dialog.dart';
 import 'package:scoutly/global_widgets/scoutly_loading_indicator.dart';
+import 'package:scoutly/models/favorite_place.dart';
 
 void main() {
   testWidgets('mock payment loader stays centered while payment completes',
@@ -186,7 +187,7 @@ void main() {
 
     test('persists a saved place and removes it after reload', () async {
       SharedPreferences.setMockInitialValues({});
-      final controller = FavoritesController.instance;
+      final controller = FavoritesStore.instance;
       await controller.load();
       const result = MapSearchResult(
         title: 'Cafe Example',

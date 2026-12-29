@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/services/api_service.dart';
-import '../features/splash/presentation/screen/splash_screen.dart';
-import '../features/onboarding/presentation/screens/onboarding_screen.dart';
+import '../features/splash/views/splash_screen.dart';
+import '../features/onboarding/views/onboarding_screen.dart';
 import '../features/auth/presentation/screens/login_screen.dart';
 import '../features/auth/presentation/screens/register_screen.dart';
 import '../features/auth/presentation/screens/forgot_password_screen.dart';

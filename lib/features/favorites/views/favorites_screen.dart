@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
-import '../../../../routes/app_routes.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../l10n/app_localizations.dart';
-import '../../logic/favorites_controller.dart';
-import '../../../../global_widgets/ui/ui.dart';
+
+import '../../../core/constants/app_colors.dart';
+import '../../../core/mvvm/view_model_builder.dart';
+import '../../../global_widgets/ui/ui.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../routes/app_routes.dart';
+import '../view_models/favorites_view_model.dart';
 
 class FavoritesScreen extends StatelessWidget {
   const FavoritesScreen({super.key});
@@ -15,10 +17,10 @@ class FavoritesScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.favorites)),
-      body: ListenableBuilder(
-        listenable: FavoritesController.instance,
-        builder: (_, __) {
-          final favs = FavoritesController.instance.all;
+      body: ViewModelBuilder(
+        create: FavoritesViewModel.new,
+        builder: (context, favorites) {
+          final favs = favorites.places;
           if (favs.isEmpty) {
             return AppEmptyState(
               icon: Icons.bookmark_border_rounded,
@@ -51,7 +53,7 @@ class FavoritesScreen extends StatelessWidget {
                   child: Icon(Icons.bookmark_remove_rounded,
                       color: context.uiDanger),
                 ),
-                onDismissed: (_) => FavoritesController.instance.remove(fav.id),
+                onDismissed: (_) => favorites.remove(fav),
                 child: AppCard(
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(14),
@@ -85,8 +87,7 @@ class FavoritesScreen extends StatelessWidget {
                         ),
                       ),
                       GestureDetector(
-                        onTap: () =>
-                            FavoritesController.instance.remove(fav.id),
+                        onTap: () => favorites.remove(fav),
                         child: Icon(Icons.bookmark_rounded,
                             color: context.uiPrimary, size: 22),
                       ),

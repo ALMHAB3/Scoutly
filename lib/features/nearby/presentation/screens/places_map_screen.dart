@@ -7,12 +7,13 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/libya_scope.dart';
 import '../../../../core/services/api_service.dart';
 import '../../../../core/services/current_location_service.dart';
-import '../../../../features/favorites/logic/favorites_controller.dart';
+import '../../../favorites/data/favorites_store.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/attraction_map_viewport.dart';
 import '../../../../models/attraction_model.dart';
 import '../../../../models/map_search_result.dart';
 import '../../../../global_widgets/ui/ui.dart';
+import '../../../../models/favorite_place.dart';
 import "package:url_launcher/url_launcher.dart";
 
 typedef AttractionViewportLoader = Future<AttractionMapViewport> Function({
@@ -322,7 +323,7 @@ class _PlacesMapScreenState extends State<PlacesMapScreen> {
         if (visibleResultIds.add(place.id)) list.add(place);
       }
     }
-    for (final f in FavoritesController.instance.all) {
+    for (final f in FavoritesStore.instance.all) {
       if (f.latitude == null || f.longitude == null) continue;
       if ((_activeLayer != null && _activeLayer != _MapLayer.favorites) ||
           visibleResultIds.contains(f.id)) {
@@ -427,24 +428,24 @@ class _PlacesMapScreenState extends State<PlacesMapScreen> {
               Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: ListenableBuilder(
-                  listenable: FavoritesController.instance,
+                  listenable: FavoritesStore.instance,
                   builder: (_, __) {
                     final favoriteId = place.result == null
                         ? place.favoriteId
                         : FavoritePlace.fromMapSearchResult(place.result!).id;
                     final isSaved = favoriteId != null &&
-                        FavoritesController.instance.isFavorite(favoriteId);
+                        FavoritesStore.instance.isFavorite(favoriteId);
                     return AppButton.icon(
                       onPressed: favoriteId == null
                           ? null
                           : () async {
                               if (place.result != null) {
-                                await FavoritesController.instance.toggle(
+                                await FavoritesStore.instance.toggle(
                                   FavoritePlace.fromMapSearchResult(
                                       place.result!),
                                 );
                               } else {
-                                await FavoritesController.instance
+                                await FavoritesStore.instance
                                     .remove(favoriteId);
                               }
                               if (mounted) setState(() {});

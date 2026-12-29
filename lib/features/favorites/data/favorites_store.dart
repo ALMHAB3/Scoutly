@@ -3,71 +3,16 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/services/api_service.dart';
 import '../../../core/utils/json_values.dart';
-import '../../../models/map_search_result.dart';
+import '../../../models/favorite_place.dart';
 
-class FavoritePlace {
-  final String id;
-  final String title;
-  final String subtitle;
-  final String
-      type; // 'destination' | 'hotel' | 'attraction' | 'restaurant' | 'cafe'
-  final String? imageUrl;
-  final double? latitude;
-  final double? longitude;
-
-  const FavoritePlace({
-    required this.id,
-    required this.title,
-    required this.subtitle,
-    required this.type,
-    this.imageUrl,
-    this.latitude,
-    this.longitude,
-  });
-
-  factory FavoritePlace.fromMapSearchResult(MapSearchResult place) {
-    final id = place.placeId ??
-        '${place.category}:${place.title}:${place.address}'.toLowerCase();
-    return FavoritePlace(
-      id: id,
-      title: place.title,
-      subtitle: place.address,
-      type: place.category,
-      imageUrl: place.thumbnail,
-      latitude: place.latitude,
-      longitude: place.longitude,
-    );
-  }
-
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'subtitle': subtitle,
-        'type': type,
-        'image_url': imageUrl,
-        'latitude': latitude,
-        'longitude': longitude,
-      };
-
-  factory FavoritePlace.fromJson(Map<String, dynamic> j) => FavoritePlace(
-        id: j['id'] as String,
-        title: j['title'] as String,
-        subtitle: (j['subtitle'] as String?) ?? '',
-        type: j['type'] as String,
-        imageUrl: j['image_url'] as String?,
-        latitude: (j['latitude'] as num?)?.toDouble(),
-        longitude: (j['longitude'] as num?)?.toDouble(),
-      );
-}
-
-class FavoritesController extends ChangeNotifier {
-  static final FavoritesController instance = FavoritesController._();
-  FavoritesController._();
+/// The places the account saved, on the device and on the server.
+class FavoritesStore extends ChangeNotifier {
+  static final FavoritesStore instance = FavoritesStore._();
+  FavoritesStore._();
 
   final List<FavoritePlace> _favorites = [];
 
-  /// مفتاح مربوط بإيميل الحساب المسجّل دخول حاليًا — عشان مفضلة حساب
-  /// معيّن متختلطش مع حساب تاني على نفس الجهاز.
+  /// Each account on the device has a list of its own.
   String get _key =>
       'favorites_v2_${ApiService.instance.currentUser?.email ?? 'guest'}';
 
@@ -84,7 +29,8 @@ class FavoritesController extends ChangeNotifier {
   String get _unsentKey => '${_key}_unsent';
   String get _unsentRemovalsKey => '${_key}_unsent_removals';
 
-  Future<void> _remember(String listKey, String id, {required bool unsent}) async {
+  Future<void> _remember(String listKey, String id,
+      {required bool unsent}) async {
     final prefs = await SharedPreferences.getInstance();
     final ids = {...?prefs.getStringList(listKey)};
     if (unsent ? ids.add(id) : ids.remove(id)) {
@@ -103,7 +49,8 @@ class FavoritesController extends ChangeNotifier {
     await _syncFromServer(prefs, keyAtLoad);
   }
 
-  Future<void> _syncFromServer(SharedPreferences prefs, String keyAtLoad) async {
+  Future<void> _syncFromServer(
+      SharedPreferences prefs, String keyAtLoad) async {
     final api = ApiService.instance;
     if (!api.canSyncSavedData) return;
     final result = await api.getFavorites();
@@ -129,8 +76,7 @@ class FavoritesController extends ChangeNotifier {
     final serverIds = server.map((f) => f.id).toSet();
     for (final local in _favorites
         .where((f) =>
-            !serverIds.contains(f.id) &&
-            (firstUpload || unsent.contains(f.id)))
+            !serverIds.contains(f.id) && (firstUpload || unsent.contains(f.id)))
         .toList()) {
       final saved = await api.saveFavorite(local.toJson());
       if (_key != keyAtLoad) return;
@@ -146,8 +92,7 @@ class FavoritesController extends ChangeNotifier {
     await _persist();
   }
 
-  /// بتتنادى عند تسجيل الخروج — عشان القائمة متفضلش شايلة بيانات الحساب
-  /// القديم في الذاكرة لحد ما تسجل دخول تاني.
+  /// Forgets the list in memory when the account signs out.
   void clear() {
     _favorites.clear();
     notifyListeners();
@@ -172,7 +117,8 @@ class FavoritesController extends ChangeNotifier {
     await _remember(_unsentKey, place.id,
         unsent: !removing && result.isFailure);
     if (result.isFailure) {
-      debugPrint('Favorite was kept on this device only: ${result.errorMessage}');
+      debugPrint(
+          'Favorite was kept on this device only: ${result.errorMessage}');
     }
   }
 
@@ -186,7 +132,8 @@ class FavoritesController extends ChangeNotifier {
     await _remember(_unsentRemovalsKey, id, unsent: result.isFailure);
     await _remember(_unsentKey, id, unsent: false);
     if (result.isFailure) {
-      debugPrint('Favorite removal was kept on this device only: ${result.errorMessage}');
+      debugPrint(
+          'Favorite removal was kept on this device only: ${result.errorMessage}');
     }
   }
 

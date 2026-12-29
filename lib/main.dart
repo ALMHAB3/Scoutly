@@ -12,9 +12,9 @@ import 'core/utils/price_format.dart';
 import 'core/services/connectivity_service.dart';
 import 'core/services/push_notification_service.dart';
 import 'features/auth/logic/auth_controller.dart';
-import 'features/favorites/logic/favorites_controller.dart';
-import 'features/notifications/logic/notifications_store.dart';
-import 'features/price_alerts/logic/price_alerts_store.dart';
+import 'features/favorites/data/favorites_store.dart';
+import 'features/notifications/data/notifications_store.dart';
+import 'features/price_alerts/data/price_alerts_store.dart';
 import 'global_widgets/app_shell.dart';
 import 'global_widgets/app_snackbar.dart';
 import 'global_widgets/locale_controller.dart';
@@ -54,7 +54,7 @@ Future<void> _initializeServices() async {
   await Future.wait([
     _initializeSafely('theme', ThemeController.instance.loadSavedTheme),
     _initializeSafely('locale', LocaleController.instance.loadSavedLocale),
-    _initializeSafely('favorites', FavoritesController.instance.load),
+    _initializeSafely('favorites', FavoritesStore.instance.load),
     _initializeSafely('notifications', NotificationsStore.instance.load),
     _initializeSafely('price alerts', PriceAlertsStore.instance.load),
     _initializeSafely('currency', CurrencyService.instance.init),

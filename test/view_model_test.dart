@@ -14,6 +14,9 @@ class _Numbers extends ListViewModel<int> {
 }
 
 class _Counter extends ViewModel {
+  @override
+  void follow(Listenable source) => super.follow(source);
+
   int value = 0;
 
   void add() {
@@ -29,6 +32,18 @@ void main() {
     counter.dispose();
     counter.add();
     expect(counter.isDisposed, isTrue);
+  });
+
+  test('it passes on the changes of what it follows until it is closed', () {
+    final source = ChangeNotifier();
+    final counter = _Counter()..follow(source);
+    var changes = 0;
+    counter.addListener(() => changes++);
+    source.notifyListeners();
+    expect(changes, 1);
+    counter.dispose();
+    // ignore: invalid_use_of_protected_member
+    expect(source.hasListeners, isFalse);
   });
 
   testWidgets('the builder follows its view model and closes it',

@@ -1,114 +1,90 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_colors.dart';
-import '../../../../features/notifications/logic/notifications_store.dart';
-import '../../../../global_widgets/app_shell.dart';
-import '../../../../l10n/app_localizations.dart';
-import '../../../../global_widgets/ui/ui.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/mvvm/view_model_builder.dart';
+import '../../../global_widgets/app_shell.dart';
+import '../../../global_widgets/ui/ui.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../models/notification_item.dart';
+import '../view_models/notifications_view_model.dart';
 
-class NotificationsScreen extends StatefulWidget {
-  const NotificationsScreen({super.key});
+class NotificationsScreen extends StatelessWidget {
+  const NotificationsScreen({
+    super.key,
+    this.create = NotificationsViewModel.new,
+  });
 
-  @override
-  State<NotificationsScreen> createState() => _NotificationsScreenState();
-}
-
-class _NotificationsScreenState extends State<NotificationsScreen> {
-  final NotificationsStore _store = NotificationsStore.instance;
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_store.load());
-  }
+  final NotificationsViewModel Function() create;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ViewModelBuilder(
+        create: () => create()..load(),
+        builder: _page,
+      );
+
+  Widget _page(BuildContext context, NotificationsViewModel notifications) {
     final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-
+    final NotificationsViewModel(:unread, :earlier) = notifications;
+    final rows = [
+      if (unread.isNotEmpty) _NotificationRow.section(l10n.notifNewSection),
+      ...unread.map(_NotificationRow.notification),
+      if (earlier.isNotEmpty)
+        _NotificationRow.section(l10n.notifEarlierSection),
+      ...earlier.map(_NotificationRow.notification),
+    ];
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.notificationsTitle),
         actions: [
-          AnimatedBuilder(
-            animation: _store,
-            builder: (context, _) {
-              if (!_store.hasUnread) return const SizedBox.shrink();
-              return AppButton(
-                onPressed: _store.markAllRead,
-                child: Text(l10n.notifMarkAllRead),
-                variant: AppButtonVariant.text,
-              );
-            },
-          ),
+          if (notifications.hasUnread)
+            AppButton(
+              onPressed: notifications.markAllRead,
+              child: Text(l10n.notifMarkAllRead),
+              variant: AppButtonVariant.text,
+            ),
         ],
       ),
-      body: AnimatedBuilder(
-        animation: _store,
-        builder: (context, _) {
-          final unread =
-              _store.all.where((notification) => !notification.isRead).toList();
-          final earlier =
-              _store.all.where((notification) => notification.isRead).toList();
-          if (unread.isEmpty && earlier.isEmpty) {
-            return AppEmptyState(
+      body: notifications.isEmpty
+          ? AppEmptyState(
               icon: Icons.notifications_none_rounded,
               title: l10n.notifEmptyTitle,
               body: l10n.notifEmptyHint,
-            );
-          }
-
-          final rows = <_NotificationRow>[];
-          if (unread.isNotEmpty) {
-            rows.add(_NotificationRow.section(l10n.notifNewSection));
-            rows.addAll(unread.map(_NotificationRow.notification));
-          }
-          if (earlier.isNotEmpty) {
-            rows.add(_NotificationRow.section(l10n.notifEarlierSection));
-            rows.addAll(earlier.map(_NotificationRow.notification));
-          }
-
-          return ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
-            itemCount: rows.length,
-            itemBuilder: (context, index) {
-              final row = rows[index];
-              if (row.sectionTitle != null) {
-                return Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(4, 14, 4, 8),
-                  child: Text(
-                    row.sectionTitle!,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: isDark
-                              ? AppColors.darkTextSecondary
-                              : context.uiMuted,
-                          fontWeight: FontWeight.w700,
-                        ),
-                  ),
+            )
+          : ListView.builder(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+              itemCount: rows.length,
+              itemBuilder: (context, index) {
+                final row = rows[index];
+                if (row.sectionTitle != null) {
+                  return Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(4, 14, 4, 8),
+                    child: Text(
+                      row.sectionTitle!,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            color: isDark
+                                ? AppColors.darkTextSecondary
+                                : context.uiMuted,
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                  );
+                }
+                return _NotificationCard(
+                  notification: row.notification!,
+                  onTap: () => _open(context, notifications, row.notification!),
                 );
-              }
-              return _NotificationCard(
-                notification: row.notification!,
-                onTap: () => _openNotification(row.notification!),
-              );
-            },
-          );
-        },
-      ),
+              },
+            ),
     );
   }
 
-  Future<void> _openNotification(NotificationItem notification) async {
-    await _store.markRead(notification.id);
-    if (!mounted) return;
-    if (notification.targetType == 'trip' ||
-        notification.targetType == 'booking') {
-      Navigator.of(context).pop();
-      AppShellTabController.goToTab(3);
-    }
+  Future<void> _open(BuildContext context, NotificationsViewModel notifications,
+      NotificationItem item) async {
+    final showTrips = await notifications.open(item);
+    if (!showTrips || !context.mounted) return;
+    Navigator.of(context).pop();
+    AppShellTabController.goToTab(3);
   }
 }
 

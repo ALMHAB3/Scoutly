@@ -4,13 +4,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/services/currency_service.dart';
 import '../../../core/utils/json_values.dart';
 import '../../../core/services/api_service.dart';
-import '../../../features/notifications/logic/notifications_store.dart';
+import '../../notifications/data/notifications_store.dart';
 import '../../../global_widgets/locale_controller.dart';
 import '../../../models/flight_model.dart';
+import '../../../models/notification_item.dart';
 import '../../../models/price_alert_model.dart';
 
-/// تتبّع أسعار رحلات محددة — ولو السعر نزل عن آخر سعر شفناه، بيولّد إشعار
-/// حقيقي (عن طريق NotificationsStore) بدل ما يفضل المستخدم يفتح ويقارن بنفسه.
+/// The flights whose price the account follows. A price below the last known
+/// one becomes a notification.
 class PriceAlertsStore extends ChangeNotifier {
   static final PriceAlertsStore instance = PriceAlertsStore._();
   PriceAlertsStore._();
@@ -46,7 +47,8 @@ class PriceAlertsStore extends ChangeNotifier {
     await _syncFromServer(prefs, keyAtLoad);
   }
 
-  Future<void> _syncFromServer(SharedPreferences prefs, String keyAtLoad) async {
+  Future<void> _syncFromServer(
+      SharedPreferences prefs, String keyAtLoad) async {
     final api = ApiService.instance;
     if (!api.canSyncSavedData) return;
     final result = await api.getPriceAlerts();
@@ -159,8 +161,8 @@ class PriceAlertsStore extends ChangeNotifier {
     if (result.isFailure) _logLocalOnly('removal', result.errorMessage);
   }
 
-  /// بتتنادى بعد كل نتيجة بحث رحلات جديدة — بتقارن بالتنبيهات المسجّلة،
-  /// ولو لقت سعر أقل من آخر سعر مسجّل، بتولّد إشعار وتحدّث السعر المرجعي.
+  /// Compares new search results with the followed flights: a lower price
+  /// becomes a notification and the new price to compare with.
   Future<void> checkResults(List<FlightModel> results,
       {required String promoTitle}) async {
     var changed = false;
@@ -191,7 +193,8 @@ class PriceAlertsStore extends ChangeNotifier {
         final api = ApiService.instance;
         if (api.canSyncSavedData) {
           final result = await api.updatePriceAlertPrice(alert.id, priceUsd);
-          if (result.isFailure) _logLocalOnly('price update', result.errorMessage);
+          if (result.isFailure)
+            _logLocalOnly('price update', result.errorMessage);
         }
       }
     }

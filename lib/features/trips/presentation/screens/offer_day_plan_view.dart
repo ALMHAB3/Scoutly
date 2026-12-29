@@ -4,7 +4,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../../../features/favorites/logic/favorites_controller.dart';
+import '../../../favorites/data/favorites_store.dart';
 import '../../../../global_widgets/app_network_image.dart';
 import '../../../../global_widgets/app_snackbar.dart';
 import '../../../../global_widgets/ui/ui.dart';
@@ -12,6 +12,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../models/offer_stop.dart';
 import '../../../../models/travel_package_model.dart';
 import '../../../../global_widgets/ui/numbered_route_map.dart';
+import '../../../../models/favorite_place.dart';
 
 /// Minutes from the first stop's start to the end of the last stop.
 int offerDayMinutes(List<OfferStop> stops) {
@@ -110,17 +111,17 @@ class _OfferDayPlanViewState extends State<OfferDayPlanView> {
                     ),
                   ),
                   ListenableBuilder(
-                    listenable: FavoritesController.instance,
+                    listenable: FavoritesStore.instance,
                     builder: (_, __) {
                       final fav =
-                          FavoritesController.instance.isFavorite(package.id);
+                          FavoritesStore.instance.isFavorite(package.id);
                       return AppIconButton(
                         icon: fav
                             ? Icons.bookmark_rounded
                             : Icons.bookmark_border_rounded,
                         tooltip: package.displayTitle(lang),
                         color: fav ? AppColors.primary : null,
-                        onPressed: () => FavoritesController.instance.toggle(
+                        onPressed: () => FavoritesStore.instance.toggle(
                           FavoritePlace(
                             id: package.id,
                             title: package.displayTitle(lang),

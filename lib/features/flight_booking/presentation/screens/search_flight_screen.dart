@@ -7,7 +7,7 @@ import 'package:shimmer/shimmer.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/price_format.dart';
-import '../../../../features/price_alerts/logic/price_alerts_store.dart';
+import '../../../price_alerts/data/price_alerts_store.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/flight_model.dart';
 import '../../../../models/flight_price_breakdown.dart';
