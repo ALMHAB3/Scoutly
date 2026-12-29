@@ -61,7 +61,7 @@ For an existing database, first run the read-only schema/policy inspection query
 
 Shortcut: `backend/scripts/supabase_sync_to_project.sql` contains steps 1–15 (and the payment migrations) plus a guarded cleanup, in this order, and is safe to rerun. Paste it into SQL Editor after taking a backup; its last result must show `OK` on every row.
 
-Shortcut for steps 23–32: `backend/scripts/supabase_steps_23_to_32.sql` applies them together or not at all, stops with the names of the earlier steps it needs when they are missing, and is safe to rerun. Take a backup first; its last result must show `OK` on every row.
+Shortcut for steps 23–34: `backend/scripts/supabase_steps_23_to_34.sql` applies them together or not at all, stops with the names of the earlier steps it needs when they are missing, and is safe to rerun. Take a backup first; its last result must show `OK` on every row.
 
 The feature migrations are transactional and safe to rerun after a successful commit. Do not mark an older migration as applied merely because a similarly named table exists; verify its columns, policies, grants, and helper functions first. The backend does not run production migrations automatically. After applying, confirm `zentrip_api_runtime` is `NOLOGIN` and `NOBYPASSRLS`, the database login can `SET ROLE zentrip_api_runtime`, and the visit tables deny direct `anon`/`authenticated` access while runtime API calls still work. If `SUPABASE_DB_USER` is not `postgres`, verify it can assume the runtime role.
 

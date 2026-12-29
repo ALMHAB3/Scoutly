@@ -1,5 +1,5 @@
 -- =====================================================================
--- Scoutly: README steps 23-32 in one file
+-- Scoutly: README steps 23-34 in one file
 -- =====================================================================
 -- Paste the WHOLE file into Supabase SQL Editor and press Run.
 --
@@ -8,7 +8,8 @@
 -- Everything is one transaction: either all of it is applied or nothing is.
 -- It first checks that the earlier steps it needs are there, and names those
 -- that are not. It is safe to rerun, also when some steps were applied before.
--- No customer rows are deleted or changed.
+-- No customer rows are deleted or changed; step 33 copies the requests of the
+-- former offer form to the administrator's list, once.
 --
 -- The last result must show OK on every row. Steps 15-22 are only checked:
 -- for one that is MISSING, run the file named beside it.
@@ -34,7 +35,12 @@ BEGIN
             AND to_regprocedure('public.zentrip_rls_user_id()') IS NOT NULL),
         ('09 user_notifications', to_regclass('public.user_notifications') IS NOT NULL),
         ('13 visa_applications', to_regclass('public.visa_applications') IS NOT NULL),
-        ('21 announcements', to_regclass('public.announcements') IS NOT NULL)
+        ('21 announcements', to_regclass('public.announcements') IS NOT NULL),
+        ('MyPay payments (supabase_sync_to_project.sql)',
+            to_regprocedure('public.zentrip_rls_payment_session()') IS NOT NULL
+            AND EXISTS (SELECT 1 FROM pg_constraint
+                        WHERE conrelid = to_regclass('public.payment_attempts')
+                          AND pg_get_constraintdef(oid) LIKE '%mypay%'))
     ) AS needed (step, present)
     WHERE NOT present;
     IF missing IS NOT NULL THEN
@@ -605,6 +611,112 @@ INSERT INTO public.schema_migrations (version, name)
 VALUES ('20261229_visa_document_encryption', 'visa_document_encryption')
 ON CONFLICT (version) DO NOTHING;
 
+
+-- ---------------------------------------------------------------------
+-- Step 33: 20261230_offer_requests_to_admin.sql
+-- ---------------------------------------------------------------------
+-- Every request for an offer now waits in trip_requests for the administrator.
+-- Copies what customers sent with the former program form; nothing is deleted.
+
+DO $$
+BEGIN
+    IF to_regclass('public.schema_migrations') IS NULL
+       OR to_regclass('public.trip_requests') IS NULL THEN
+        RAISE EXCEPTION 'Migration 20261230_offer_requests_to_admin requires 20261228_admin_requests';
+    END IF;
+    -- Once only: running it again must not copy them twice.
+    IF to_regclass('public.offer_booking_requests') IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM public.schema_migrations
+                       WHERE version = '20261230_offer_requests_to_admin') THEN
+        INSERT INTO public.trip_requests (user_id, offer_id, offer_title, offer_title_ar,
+            price_per_person, duration_nights, start_date, travelers, phone, note,
+            status, review_note, reviewed_by, reviewed_at, created_at)
+        SELECT r.user_id, r.offer_id, r.offer_title, r.offer_title_ar,
+               COALESCE(r.confirmed_price_usd, r.estimated_price_usd),
+               o.duration_nights, r.preferred_travel_date, r.travelers,
+               LEFT(COALESCE(u.phone, ''), 32), LEFT(r.customer_note, 500),
+               CASE r.status WHEN 'availability_confirmed' THEN 'approved'
+                             WHEN 'unavailable' THEN 'rejected'
+                             ELSE 'pending' END,
+               NULLIF(LEFT(r.admin_note, 500), ''), r.reviewed_by, r.reviewed_at, r.created_at
+        FROM public.offer_booking_requests r
+        JOIN public.offers o ON o.id = r.offer_id
+        JOIN public.users u ON u.id = r.user_id
+        ORDER BY r.id DESC
+        -- One waiting request per customer and offer: the latest is kept.
+        ON CONFLICT DO NOTHING;
+    END IF;
+END
+$$;
+
+INSERT INTO public.schema_migrations (version, name)
+VALUES ('20261230_offer_requests_to_admin', 'offer_requests_to_admin')
+ON CONFLICT (version) DO NOTHING;
+
+
+-- ---------------------------------------------------------------------
+-- Step 34: 20261231_trip_request_payments.sql
+-- ---------------------------------------------------------------------
+-- The customer pays for a trip request once an administrator approved it.
+
+DO $$
+BEGIN
+    IF to_regclass('public.schema_migrations') IS NULL
+       OR to_regclass('public.trip_requests') IS NULL
+       OR NOT EXISTS (SELECT 1 FROM public.schema_migrations
+                      WHERE version = '20261210_mypay_payments') THEN
+        RAISE EXCEPTION 'Migration 20261231_trip_request_payments requires 20261210_mypay_payments and 20261228_admin_requests';
+    END IF;
+END
+$$;
+
+-- The request a payment is for: known from the start of the checkout, so that
+-- a payment is found again when the app was closed before it could say so.
+ALTER TABLE public.payment_attempts
+    ADD COLUMN IF NOT EXISTS trip_request_id BIGINT NULL
+        REFERENCES public.trip_requests(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS payment_attempts_trip_request_index
+    ON public.payment_attempts (trip_request_id) WHERE trip_request_id IS NOT NULL;
+-- One payment pays for one thing.
+ALTER TABLE public.payment_attempts
+    DROP CONSTRAINT IF EXISTS payment_attempts_single_booking_link;
+ALTER TABLE public.payment_attempts
+    ADD CONSTRAINT payment_attempts_single_booking_link
+        CHECK (num_nonnulls(booking_id, trip_id, transfer_id, trip_request_id) <= 1);
+
+-- The payment that settled the request, and what the customer was charged.
+ALTER TABLE public.trip_requests
+    ADD COLUMN IF NOT EXISTS payment_attempt_id BIGINT NULL UNIQUE
+        REFERENCES public.payment_attempts(id) ON DELETE SET NULL,
+    ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ NULL,
+    ADD COLUMN IF NOT EXISTS paid_amount NUMERIC(12, 2) NULL,
+    ADD COLUMN IF NOT EXISTS paid_currency VARCHAR(3) NULL;
+ALTER TABLE public.trip_requests
+    DROP CONSTRAINT IF EXISTS trip_requests_paid_when_approved;
+ALTER TABLE public.trip_requests
+    ADD CONSTRAINT trip_requests_paid_when_approved
+        CHECK (paid_at IS NULL OR (status = 'approved'
+            AND paid_amount IS NOT NULL AND paid_currency IS NOT NULL));
+
+-- The only change customers can make: an approved request becomes paid, with
+-- their own successful payment for it.
+DROP POLICY IF EXISTS trip_requests_owner_pay ON public.trip_requests;
+CREATE POLICY trip_requests_owner_pay
+    ON public.trip_requests FOR UPDATE TO zentrip_api_runtime
+    USING (user_id = public.zentrip_rls_user_id()
+           AND status = 'approved' AND paid_at IS NULL)
+    WITH CHECK (user_id = public.zentrip_rls_user_id()
+                AND status = 'approved' AND paid_at IS NOT NULL
+                AND EXISTS (SELECT 1 FROM public.payment_attempts p
+                            WHERE p.id = payment_attempt_id
+                              AND p.trip_request_id = trip_requests.id
+                              AND p.user_id = public.zentrip_rls_user_id()
+                              AND p.status = 'success'));
+
+INSERT INTO public.schema_migrations (version, name)
+VALUES ('20261231_trip_request_payments', 'trip_request_payments')
+ON CONFLICT (version) DO NOTHING;
+
 COMMIT;
 
 
@@ -674,7 +786,15 @@ checks (step, item, present, fixed_by) AS (
         '20261229_passport_profile_keys.sql'),
     (32, 'encrypted visa documents',
         EXISTS (SELECT 1 FROM columns WHERE name = 'visa_applications.sealed_document'),
-        '20261229_visa_document_encryption.sql')
+        '20261229_visa_document_encryption.sql'),
+    (33, 'former offer requests sent to the administrator',
+        EXISTS (SELECT 1 FROM public.schema_migrations
+                WHERE version = '20261230_offer_requests_to_admin'),
+        '20261230_offer_requests_to_admin.sql'),
+    (34, 'payment after approval',
+        EXISTS (SELECT 1 FROM columns WHERE name = 'trip_requests.paid_at')
+        AND EXISTS (SELECT 1 FROM columns WHERE name = 'payment_attempts.trip_request_id'),
+        '20261231_trip_request_payments.sql')
 )
 SELECT step, item, CASE WHEN present THEN 'OK' ELSE 'MISSING' END AS status, fixed_by
 FROM checks
