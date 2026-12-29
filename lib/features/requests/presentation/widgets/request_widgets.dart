@@ -113,6 +113,11 @@ class RequestCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final (icon, label, color) = switch (request.status) {
+      _ when request.isPaid => (
+          Icons.verified_rounded,
+          l10n.tripRequestPaid,
+          context.uiSuccess
+        ),
       RequestStatus.pending => (
           Icons.schedule_rounded,
           l10n.visaStatusPending,

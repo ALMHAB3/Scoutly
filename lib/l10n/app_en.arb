@@ -1919,7 +1919,7 @@
   "tripRequestNoteLabel": "Note",
   "tripRequestTotal": "Expected total",
   "tripRequestSent": "Your request was sent",
-  "tripRequestSentBody": "You are notified when it is approved or declined. Payment comes after approval; the administrator contacts you to complete it.",
+  "tripRequestSentBody": "You are notified when it is approved or declined. After approval, pay from “My trip requests”.",
   "tripRequestAlreadyPending": "You already have a request for this trip under review.",
   "tripRequestsMine": "My trip requests",
   "tripRequestsEmptyTitle": "No requests yet",
@@ -1947,5 +1947,9 @@
   "adminOfferShowOnBoardHint": "An announcement appears on the home screen; tapping it opens the offer.",
   "adminOfferOnBoard": "On the announcement board",
   "adminOfferAnnouncement": "Edit its announcement",
-  "tripRequestPayLater": "Payment is after the request is approved"
+  "tripRequestPayLater": "Payment is after the request is approved",
+  "tripRequestPayNow": "Pay now",
+  "tripRequestPaid": "Paid",
+  "tripRequestPaidBody": "Your payment was received.",
+  "tripRequestNotPayable": "This request cannot be paid now. Refresh the list to see its status."
 }

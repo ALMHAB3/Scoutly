@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../../global_widgets/payment_checkout_screen.dart';
+import '../../../../global_widgets/app_snackbar.dart';
+import '../../../../core/utils/money_format.dart';
 import '../../../../core/services/api_service.dart';
 import '../../../../core/utils/price_format.dart';
 import '../../../../global_widgets/ui/ui.dart';
@@ -241,10 +244,86 @@ class MyTripRequestsScreen extends StatelessWidget {
         icon: Icons.luggage_outlined,
         emptyTitle: l10n.tripRequestsEmptyTitle,
         emptyBody: l10n.tripRequestsEmptyBody,
-        itemBuilder: (item, _) => TripRequestCard(request: item),
+        itemBuilder: (item, reload) => TripRequestCard(
+          request: item,
+          actions: item.payable
+              ? _PayButton(request: item, onChanged: reload)
+              : null,
+        ),
       ),
     );
   }
+}
+
+/// Pays for an approved request and shows it as paid.
+class _PayButton extends StatefulWidget {
+  const _PayButton({required this.request, required this.onChanged});
+
+  final TripRequest request;
+  final Future<void> Function() onChanged;
+
+  @override
+  State<_PayButton> createState() => _PayButtonState();
+}
+
+class _PayButtonState extends State<_PayButton> {
+  bool _paying = false;
+
+  Future<void> _pay() async {
+    if (_paying) return;
+    setState(() => _paying = true);
+    await _settle();
+    if (mounted) setState(() => _paying = false);
+  }
+
+  Future<void> _settle() async {
+    final l10n = AppLocalizations.of(context);
+    final api = ApiService.instance;
+    final request = widget.request;
+    // An earlier payment may have gone through without the app knowing.
+    var settled = await api.payTripRequest(request.id);
+    if (!mounted) return;
+    int? attemptId;
+    if (settled.data == false) {
+      final converted = convertPrice(context, request.total);
+      final currency = converted == null ? 'USD' : userCurrencyCode(context);
+      final receipt = await PaymentCheckoutScreen.start(
+        context,
+        amountUsd: double.parse((converted ?? request.total)
+            .toStringAsFixed(currencyDecimalDigits(currency))),
+        currencyCode: currency,
+        description:
+            request.displayTitle(Localizations.localeOf(context).languageCode),
+        referenceId: 'trip-request-${request.id}',
+        tripRequestId: request.id,
+      );
+      if (!mounted) return;
+      if (receipt == null || !receipt.paid) {
+        AppSnackbar.error(context, PaymentCheckoutScreen.unpaidMessage(l10n));
+        return;
+      }
+      attemptId = receipt.attemptId;
+      settled = await api.payTripRequest(request.id, attemptId: attemptId);
+      if (!mounted) return;
+    }
+    if (settled.data != true) {
+      AppSnackbar.error(
+          context,
+          PaymentCheckoutScreen.bookingFailedMessage(l10n, settled.errorMessage,
+              attemptId: attemptId));
+      return;
+    }
+    AppSnackbar.success(context, l10n.tripRequestPaidBody);
+    await widget.onChanged();
+  }
+
+  @override
+  Widget build(BuildContext context) => AppButton(
+        key: ValueKey('trip-request-pay-${widget.request.id}'),
+        onPressed: _pay,
+        loading: _paying,
+        child: Text(AppLocalizations.of(context).tripRequestPayNow),
+      );
 }
 
 class TripRequestCard extends StatelessWidget {
@@ -283,6 +362,13 @@ class TripRequestCard extends StatelessWidget {
         ),
         (l10n.tripRequestTravelers, '${request.travelers}'),
         (l10n.tripRequestTotal, formatPrice(context, request.total)),
+        (
+          l10n.taxiPaidLabel,
+          request.isPaid
+              ? formatCurrencyAmount(request.paidAmount, request.paidCurrency,
+                  locale: Localizations.localeOf(context).languageCode)
+              : ''
+        ),
         // Kept left to right inside Arabic text.
         (l10n.visaPhone, '\u2066${request.phone}\u2069'),
         (l10n.tripRequestNoteLabel, request.note),

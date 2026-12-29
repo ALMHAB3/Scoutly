@@ -4996,7 +4996,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tripRequestSentBody =>
-      'You are notified when it is approved or declined. Payment comes after approval; the administrator contacts you to complete it.';
+      'You are notified when it is approved or declined. After approval, pay from “My trip requests”.';
 
   @override
   String get tripRequestAlreadyPending =>
@@ -5095,4 +5095,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tripRequestPayLater => 'Payment is after the request is approved';
+
+  @override
+  String get tripRequestPayNow => 'Pay now';
+
+  @override
+  String get tripRequestPaid => 'Paid';
+
+  @override
+  String get tripRequestPaidBody => 'Your payment was received.';
+
+  @override
+  String get tripRequestNotPayable =>
+      'This request cannot be paid now. Refresh the list to see its status.';
 }
