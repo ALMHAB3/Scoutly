@@ -7,7 +7,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:scoutly/core/services/api_service.dart';
-import 'package:scoutly/features/admin/presentation/screens/admin_announcements.dart';
+import 'package:scoutly/features/admin/view_models/announcement_view_models.dart';
+import 'package:scoutly/features/admin/views/admin_announcements_tab.dart';
 import 'package:scoutly/features/home/presentation/widgets/announcement_board.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/announcement_model.dart';
@@ -138,11 +139,15 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final server = _Server();
     ApiService.instance.httpClientAdapterForTesting = server;
-    await tester.pumpWidget(_app(AdminAnnouncements(
-      pickImage: () async => XFile.fromData(
-        Uint8List.fromList([1, 2, 3]),
-        name: 'a.png',
-        mimeType: 'image/png',
+    await tester.pumpWidget(_app(AdminAnnouncementsTab(
+      createEditor: ({item = const Announcement()}) =>
+          AnnouncementEditorViewModel(
+        item: item,
+        pickPicture: () async => XFile.fromData(
+          Uint8List.fromList([1, 2, 3]),
+          name: 'a.png',
+          mimeType: 'image/png',
+        ),
       ),
     )));
     await _wait(tester);

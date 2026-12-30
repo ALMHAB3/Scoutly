@@ -106,8 +106,8 @@ Repeated controls inside a builder (for example, every flight card’s select ac
 | `/packages-list` | `lib/features/home/presentation/screens/packages_list_screen.dart` — `PackagesListScreen` |
 | `/transfers` | `lib/features/transfers/presentation/screens/transfers_screen.dart` — `TransfersScreen` |
 | `/terms`, `/privacy` | `lib/features/profile/presentation/screens/terms_screen.dart` — `TermsScreen` |
-| `/admin-dashboard` | `lib/features/admin/presentation/screens/admin_dashboard_screen.dart` — `AdminDashboardScreen` |
-| `/partner-dashboard` | `lib/features/admin/presentation/screens/partner_dashboard_screen.dart` — `PartnerDashboardScreen` |
+| `/admin-dashboard` | `lib/features/admin/views/admin_dashboard_screen.dart` — `AdminDashboardScreen` |
+| `/partner-dashboard` | `lib/features/admin/views/partner_dashboard_screen.dart` — `PartnerDashboardScreen` |
 
 The AppShell tab widgets are `HomeScreen`, `NearbyScreen` (`lib/features/nearby/presentation/screens/nearby_screen.dart`), `ChatbotScreen` (`lib/features/chatbot/presentation/screens/chatbot_screen.dart`), `MyTripsScreen` (`lib/features/trips/presentation/screens/my_trips_screen.dart`), and `ProfileScreen` (`lib/features/profile/presentation/screens/profile_screen.dart`). Checkout subpages are `FlightChooseFareScreen`, `FlightPassengersScreen`, `FlightSeatSelectionScreen`, and `FlightReviewPayScreen` under `lib/features/flight_booking/presentation/screens/`.
 
@@ -154,7 +154,7 @@ The AppShell tab widgets are `HomeScreen`, `NearbyScreen` (`lib/features/nearby/
 | Map location picker (`lib/features/transfers/presentation/screens/transfers_screen.dart`) | Select/confirm pickup/dropoff or map destination | Code-read only |
 | Review form sheet (`lib/global_widgets/review_form_sheet.dart`) | Rating stars, comment field, submit/close | Code-read only |
 | Booking simulator (`lib/global_widgets/payment_checkout_screen.dart`) | Explicit simulated success/failure buttons | Widget-tested, no real charge |
-| Partner/admin CRUD dialogs (`lib/features/admin/presentation/screens/admin_partners_management.dart`, `admin_catalog_management.dart`, `partner_dashboard_screen.dart`) | Form controls, save/cancel, confirmation | Code-read/model-tested |
+| Partner/admin CRUD dialogs (`lib/features/admin/views/admin_partners_tab.dart`, `admin_catalog_tabs.dart`, `partner_dashboard_screen.dart`) | Form controls, save/cancel, confirmation | Code-read/model-tested |
 
 ## API and provider usage
 

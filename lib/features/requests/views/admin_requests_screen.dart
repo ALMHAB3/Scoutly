@@ -8,7 +8,7 @@ import '../../../core/services/api_result.dart';
 import '../../../global_widgets/ui/ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/customer_request.dart';
-import '../../visa/presentation/screens/admin_visa_screen.dart';
+import '../../visa/views/admin_visa_screen.dart';
 import '../view_models/admin_requests_view_models.dart';
 import 'widgets/passport_request_card.dart';
 import 'widgets/request_widgets.dart';

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'travel_package_model.dart';
+
 /// Where an announcement's button leads.
 enum AnnouncementTarget {
   none,
@@ -51,6 +53,27 @@ class Announcement {
     this.sortOrder = 0,
     this.status = '',
   });
+
+  /// A draft that opens the offer, with the offer's own words.
+  factory Announcement.forOffer(TravelPackage offer) => Announcement(
+        title: _cut(offer.title, 120),
+        titleAr: _cut(offer.titleAr, 120),
+        body: _cut(offer.description, 1000),
+        bodyAr: _cut(offer.descriptionAr, 1000),
+        imageUrl: offer.imageUrl.startsWith('https://') ? offer.imageUrl : '',
+        target: AnnouncementTarget.offer,
+        offerId: offer.id,
+      );
+
+  /// The server counts characters like Dart does, and has a limit.
+  static String _cut(String text, int max) {
+    if (text.length <= max) return text;
+    var short = text.characters;
+    while (short.string.length >= max) {
+      short = short.skipLast(1);
+    }
+    return '${short.string}…';
+  }
 
   factory Announcement.fromJson(Map<String, dynamic> json) {
     String text(String key) => (json[key] ?? '').toString();
