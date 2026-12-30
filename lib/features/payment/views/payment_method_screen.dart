@@ -6,6 +6,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../models/payment_method_option.dart';
 import '../../../global_widgets/ui/ui.dart';
 import '../../../core/security/no_screenshot_mixin.dart';
+import 'widgets/payment_method_logo.dart';
 
 /// "How would you like to pay?": lists the payment methods the payment
 /// gateway offers (cards, digital wallets, other) and returns the chosen one.
@@ -187,22 +188,6 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen>
   }
 }
 
-class _MethodLogo extends StatelessWidget {
-  final PaymentMethodOption method;
-  const _MethodLogo(this.method);
-
-  @override
-  Widget build(BuildContext context) => Container(
-        width: 46,
-        height: 34,
-        decoration: BoxDecoration(
-          color: AppColors.primary.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Icon(method.icon, color: context.uiPrimary, size: 22),
-      );
-}
-
 /// A square payment-method box. Not-yet-activated methods are shown dimmed
 /// with a note and can't be chosen.
 class _MethodTile extends StatelessWidget {
@@ -238,16 +223,7 @@ class _MethodTile extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(
-                        width: 56,
-                        height: 56,
-                        decoration: BoxDecoration(
-                          color: AppColors.primary.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Icon(method.icon,
-                            color: context.uiPrimary, size: 30),
-                      ),
+                      PaymentMethodLogo(method),
                       const SizedBox(height: 10),
                       Text(
                         method.name(arabic),
@@ -317,7 +293,7 @@ class _PayBar extends StatelessWidget {
         child: Row(
           children: [
             if (method != null) ...[
-              _MethodLogo(method!),
+              PaymentMethodLogo(method!, size: 42),
               const SizedBox(width: 12),
             ],
             Expanded(

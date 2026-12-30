@@ -1,5 +1,3 @@
-import 'package:flutter/material.dart';
-
 /// Section a payment method is listed under on "How would you like to pay?".
 enum PaymentMethodGroup { cards, wallets, other }
 
@@ -41,17 +39,8 @@ class PaymentMethodOption {
     );
   }
 
-  IconData get icon => switch (id) {
-        'card' => Icons.credit_card_rounded,
-        'tadawul' => Icons.account_balance_rounded,
-        'sadad' => Icons.phone_iphone_rounded,
-        'edfaali' => Icons.phone_android_rounded,
-        'yusr_pay' => Icons.account_balance_wallet_rounded,
-        'masrafi_pay' => Icons.account_balance_rounded,
-        'sahary_pay' => Icons.account_balance_wallet_rounded,
-        'mobicash' => Icons.phone_iphone_rounded,
-        _ => Icons.payments_rounded,
-      };
+  /// Its logo, one file for each of the ids below.
+  String get logo => 'assets/images/payment/$id.png';
 
   String name(bool arabic) => _names[id]!.$1.pick(arabic);
   String detail(bool arabic) => _names[id]!.$2.pick(arabic);
