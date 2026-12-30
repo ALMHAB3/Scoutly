@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/mvvm/view_model_builder.dart';
-import '../../../global_widgets/app_logo.dart';
 import '../../../global_widgets/ui/ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/admin_dashboard_model.dart';
@@ -147,10 +146,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       ),
       child: Row(
         children: [
-          if (!isWide) ...[
-            const AppLogo(size: 44),
-            const SizedBox(width: 10),
-          ],
           Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
