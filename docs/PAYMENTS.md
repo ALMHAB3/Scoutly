@@ -50,6 +50,8 @@ The checkout shows four boxes, and up to three more named in `PAYMENT_METHODS`:
 | MobiCash / موبي كاش (`mobicash`) | `mobicash` |
 | Libyan bank card / بطاقة مصرفية محلية (`tadawul`) | `moamalat` |
 
+Each box shows the logo `assets/images/payment/<id>.png` (176×176, on white).
+
 On Android and iOS the customer pays inside the app, on the screens of MyPay's
 package `libyan_payments_for_mypay`. The app sends `native: true` with the
 checkout; the server opens a session (`POST /checkout/sessions`) and gives the

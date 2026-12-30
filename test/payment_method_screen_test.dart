@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/features/payment/view_models/payment_methods_view_model.dart';
 import 'package:scoutly/features/payment/views/payment_method_screen.dart';
+import 'package:scoutly/features/payment/views/widgets/payment_method_logo.dart';
 import 'package:scoutly/features/payment/views/widgets/payment_methods_card.dart';
 import 'package:scoutly/global_widgets/ui/ui.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
@@ -36,6 +37,39 @@ void main() {
         'مصرفي باي');
     expect(PaymentMethodOption.fromJson({'id': 'paypal'}), isNull);
     expect(PaymentMethodOption.fromJson({'id': 'sadad'})!.available, isTrue);
+  });
+
+  test('Sadad belongs to Almadar, Edfaali to the bank of commerce', () {
+    final sadad = PaymentMethodOption.fromJson({'id': 'sadad'})!;
+    expect(sadad.detail(true), 'محفظة المدار');
+    expect(sadad.detail(false), 'Almadar mobile wallet');
+    final edfaali = PaymentMethodOption.fromJson({'id': 'edfaali'})!;
+    expect(edfaali.detail(true), 'مصرف التجارة والتنمية');
+    expect(edfaali.detail(false), 'Bank of Commerce & Development');
+  });
+
+  testWidgets('every payment service shows its own logo', (tester) async {
+    const ids = [
+      'card',
+      'tadawul',
+      'sadad',
+      'edfaali',
+      'yusr_pay',
+      'masrafi_pay',
+      'sahary_pay',
+      'mobicash',
+    ];
+    final pictures = <String>{};
+    for (final id in ids) {
+      final method = PaymentMethodOption.fromJson({'id': id})!;
+      await tester.pumpWidget(_app(PaymentMethodLogo(method)));
+      final image = tester.widget<Image>(find.byType(Image)).image;
+      await tester.runAsync(
+          () => precacheImage(image, tester.element(find.byType(Image))));
+      expect(tester.takeException(), isNull, reason: id);
+      pictures.add((image as AssetImage).assetName);
+    }
+    expect(pictures, hasLength(ids.length));
   });
 
   testWidgets('shows the four wallet tiles; only activated ones can be chosen',

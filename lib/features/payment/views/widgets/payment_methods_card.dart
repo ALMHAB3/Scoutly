@@ -5,6 +5,7 @@ import '../../../../core/mvvm/view_model_builder.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../view_models/payment_methods_view_model.dart';
+import 'payment_method_logo.dart';
 
 /// "Payment Method" card on the booking screens. Without gateway payment
 /// methods it shows the hosted bank-card page; when the server offers real
@@ -64,7 +65,10 @@ class PaymentMethodsCard extends StatelessWidget {
                     runSpacing: 8,
                     children: [
                       for (final method in methods)
-                        AppPill(icon: method.icon, text: method.name(ar)),
+                        AppPill(
+                          leading: PaymentMethodLogo(method, size: 28),
+                          text: method.name(ar),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 8),

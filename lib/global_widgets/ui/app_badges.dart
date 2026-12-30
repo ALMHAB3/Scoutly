@@ -43,9 +43,12 @@ class AppRatingBadge extends StatelessWidget {
 
 /// Small white pill with an icon, e.g. "184 m away" over a photo.
 class AppPill extends StatelessWidget {
-  final IconData icon;
+  final IconData? icon;
+
+  /// Shown in place of the [icon], such as a logo.
+  final Widget? leading;
   final String text;
-  const AppPill({super.key, required this.icon, required this.text});
+  const AppPill({super.key, this.icon, this.leading, required this.text});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -61,8 +64,8 @@ class AppPill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 13, color: context.uiPrimary),
-            const SizedBox(width: 4),
+            leading ?? Icon(icon, size: 13, color: context.uiPrimary),
+            SizedBox(width: leading == null ? 4 : 7),
             Text(
               text,
               style: TextStyle(
