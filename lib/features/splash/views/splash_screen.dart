@@ -8,7 +8,6 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/motion/device_tilt.dart';
 import '../../../core/utils/auth_fonts.dart'
     as GoogleFonts; // ignore: library_prefixes
-import '../../../global_widgets/app_logo.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../routes/app_routes.dart';
 import '../view_models/splash_view_model.dart';
@@ -174,10 +173,9 @@ class _SplashScene extends StatelessWidget {
                   Positioned(
                     left: 0,
                     right: 0,
-                    // The badge (64) and its gap (12) sit above the name.
                     top: math.max(
                       MediaQuery.paddingOf(context).top + 8,
-                      box.maxHeight * 0.15 - 76,
+                      box.maxHeight * 0.15,
                     ),
                     child: Column(
                       children: [
@@ -185,20 +183,14 @@ class _SplashScene extends StatelessWidget {
                           opacity: words,
                           child: Transform.translate(
                             offset: Offset(0, 14 * (1 - words)),
-                            child: Column(
-                              children: [
-                                const AppLogo(size: 64),
-                                const SizedBox(height: 12),
-                                Text(
-                                  'Scoutly',
-                                  style: GoogleFonts.plusJakartaSans(
-                                    color: AppColors.primary,
-                                    fontSize: 40,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -1,
-                                  ),
-                                ),
-                              ],
+                            child: Text(
+                              'Scoutly',
+                              style: GoogleFonts.plusJakartaSans(
+                                color: AppColors.primary,
+                                fontSize: 40,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -1,
+                              ),
                             ),
                           ),
                         ),
