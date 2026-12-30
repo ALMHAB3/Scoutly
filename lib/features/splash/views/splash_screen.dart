@@ -12,6 +12,7 @@ import '../../../global_widgets/app_logo.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../routes/app_routes.dart';
 import '../view_models/splash_view_model.dart';
+import 'widgets/herd_camel.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -320,9 +321,8 @@ const double _camelScale = 1.9;
 ) {
   const pace = 22.0; // scene units per second, left to right
   final depthScale = _camelScale * (0.75 + c.feet.dy / 600);
-  final x = c.feet.dx + pace * seconds;
-  final bob = -1.3 * math.sin(seconds * 6 + i * 1.7).abs();
-  final feet = v.p(x, c.feet.dy + bob);
+  final walked = pace * seconds;
+  final feet = v.p(c.feet.dx + walked, c.feet.dy);
   final size = c.size * depthScale * v.s;
   return (
     y: c.feet.dy,
@@ -331,10 +331,11 @@ const double _camelScale = 1.9;
       top: feet.dy - size.height + 4 * v.s,
       width: size.width,
       height: size.height,
-      child: Image(
-        image: AssetImage(c.asset),
-        fit: BoxFit.fill,
-        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+      child: HerdCamel(
+        asset: c.asset,
+        // Every camel starts at another point of its stride.
+        strides: i * 0.37 +
+            HerdCamel.stridesAfter(walked, width: c.size.width * depthScale),
       ),
     ),
   );
