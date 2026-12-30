@@ -64,7 +64,7 @@ void main() {
   });
 
   Future<void> open(WidgetTester tester, {String language = 'ar'}) async {
-    tester.view.physicalSize = const Size(400, 2600);
+    tester.view.physicalSize = const Size(400, 3400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(
@@ -110,7 +110,7 @@ void main() {
       'pace': 'relaxed',
     });
     expect(find.byType(ItineraryPlanCard), findsOneWidget);
-    expect(find.text('هذه الخطة لا تُحفظ في رحلاتك'), findsOneWidget);
+    expect(find.text('حفظ الخطة'), findsOneWidget);
 
     // Another choice removes the plan that no longer belongs to the form.
     await tester.tap(find.widgetWithText(FilterChip, 'الطبيعة'));
@@ -143,6 +143,35 @@ void main() {
     expect(server.asked.single['city'], 'Benghazi');
     expect(server.asked.single['start_date'],
         '${now.year}-${two(now.month)}-${two(now.day)}');
+  });
+
+  testWidgets('a saved plan is found again and can be deleted', (tester) async {
+    await open(tester);
+    await tester.tap(find.widgetWithText(ChoiceChip, '2'));
+    await create(tester);
+    await tester.tap(find.byKey(const ValueKey('plan-trip-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('تم حفظ الخطة'), findsWidgets);
+    await closeMessages(tester);
+    // The same plan is not kept twice.
+    await tester.tap(find.byKey(const ValueKey('plan-trip-save')));
+    await tester.pump();
+
+    await tester.tap(find.byKey(const ValueKey('plan-trip-saved')));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.delete_outline_rounded), findsOneWidget);
+    await tester.tap(find.textContaining('السياحي'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ItineraryPlanCard), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.delete_outline_rounded));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('saved-plan-delete-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('لا توجد خطط محفوظة'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('says why there is no plan', (tester) async {

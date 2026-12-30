@@ -8,6 +8,7 @@ import 'trip_details_screen.dart';
 import 'widgets/booking_details_sheet.dart';
 import 'widgets/empty_trips.dart';
 import 'widgets/plan_trip_card.dart';
+import 'widgets/saved_plans_card.dart';
 import 'widgets/trip_item_card.dart';
 import 'itinerary_screen.dart';
 import '../../requests/views/my_trip_requests_screen.dart';
@@ -115,7 +116,7 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
             ),
             const Padding(
               padding: EdgeInsets.fromLTRB(20, 0, 20, 12),
-              child: PlanTripCard(),
+              child: Column(children: [PlanTripCard(), SavedPlansCard()]),
             ),
             // ── Tabs ───────────────────────────────────────────────────
             ListenableBuilder(

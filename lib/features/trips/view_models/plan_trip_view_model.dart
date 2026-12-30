@@ -3,16 +3,21 @@ import '../../../core/mvvm/view_model.dart';
 import '../../../core/services/api_result.dart';
 import '../../../models/itinerary_plan.dart';
 import '../../../models/travel_preferences.dart';
+import '../data/saved_plans_store.dart';
 import '../data/trip_plan_repository.dart';
 
 /// Asks the server for a plan of the days of a trip.
 class PlanTripViewModel extends ViewModel {
-  PlanTripViewModel({TripPlanRepository plans = const TripPlanRepository()})
-      : _plans = plans;
+  PlanTripViewModel({
+    TripPlanRepository plans = const TripPlanRepository(),
+    SavedPlansStore? saved,
+  })  : _plans = plans,
+        _saved = saved ?? SavedPlansStore.instance;
 
   static const maxDays = 7;
 
   final TripPlanRepository _plans;
+  final SavedPlansStore _saved;
   Map<String, dynamic>? _answer;
 
   bool get isLoading => _loading;
@@ -48,6 +53,13 @@ class PlanTripViewModel extends ViewModel {
   ItineraryPlan? get itinerary => _itinerary;
   ItineraryPlan? _itinerary;
 
+  /// The plan on screen is kept on the device.
+  bool get isSaved => _isSaved;
+  bool _isSaved = false;
+
+  bool get isSaving => _saving;
+  bool _saving = false;
+
   List<String> warnings(String language) =>
       ItineraryPlan.warningsOf(_answer ?? const {}, language);
 
@@ -60,6 +72,7 @@ class PlanTripViewModel extends ViewModel {
 
   void _show(Map<String, dynamic>? answer) {
     _answer = answer;
+    _isSaved = false;
     _itinerary = ItineraryPlan.tryParse(answer);
   }
 
@@ -77,6 +90,25 @@ class PlanTripViewModel extends ViewModel {
       }
     }
     notifyListeners();
+  }
+
+  /// Whether the plan is kept now.
+  Future<bool> save() async {
+    final plan = _itinerary;
+    if (plan == null || _isSaved || _saving) return _isSaved;
+    _saving = true;
+    notifyListeners();
+    var kept = true;
+    try {
+      await _saved.save(plan);
+    } on Exception {
+      kept = false;
+    }
+    _saving = false;
+    // Another plan may be on screen by now.
+    if (identical(plan, _itinerary)) _isSaved = kept;
+    notifyListeners();
+    return kept;
   }
 
   /// Null when nothing was sent.

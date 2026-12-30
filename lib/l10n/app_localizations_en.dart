@@ -4874,7 +4874,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get planTripEmpty => 'No plan could be made';
 
   @override
-  String get planTripNotSaved => 'This plan is not saved in your trips';
+  String get savePlan => 'Save the plan';
+
+  @override
+  String get planSaved => 'Plan saved';
+
+  @override
+  String get planSaveFailed => 'The plan couldn\'t be saved. Try again.';
+
+  @override
+  String get planTripDeviceOnly => 'Plans are saved on this device only';
+
+  @override
+  String get savedPlansTitle => 'My saved plans';
+
+  @override
+  String get savedPlansEmpty => 'No saved plans';
+
+  @override
+  String get savedPlansEmptyHint =>
+      'Create a plan, then tap \"Save the plan\" to find it here.';
+
+  @override
+  String get savedPlanDeleteTitle => 'Delete the plan?';
+
+  @override
+  String get savedPlanDeleteBody =>
+      'The plan will be removed from this device.';
+
+  @override
+  String get showOnGoogleMaps => 'Show on Google Maps';
+
+  @override
+  String get planNavigateDay => 'Start the day\'s route in Google Maps';
 
   @override
   String get planTripTodayOver =>
