@@ -78,6 +78,10 @@ dev_dependencies:
 
 dependency_overrides:
   intl: ^0.20.2
+  # live_activities (iPhone only here) brings 14.x, which needs Android platform
+  # 37. The Android Gradle Plugin in android/settings.gradle.kts cannot build
+  # with it; remove this line when that is 9.x.
+  permission_handler_android: 13.0.1
 
 flutter:
   uses-material-design: true
