@@ -398,6 +398,13 @@ final _calls = <String, Future<Object?> Function()>{
 final _shared = <String, Future<Object?> Function()>{
   'payment opened': () => const PaymentsRepository().open(
       amount: 140, currencyCode: 'usd', description: 'Trip', reference: 'r1'),
+  'payment opened inside the app': () => const PaymentsRepository().open(
+      amount: 140,
+      currencyCode: 'lyd',
+      description: 'Trip',
+      reference: 'r1',
+      method: 'sadad',
+      isNative: true),
   'payment opened for a request': () => const PaymentsRepository().open(
       tripRequestId: 8,
       amount: 140,

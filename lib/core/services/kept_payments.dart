@@ -9,6 +9,7 @@ class KeptPayments {
 
   final Map<String, int> _paid = {};
   final Map<String, String> _openSessions = {};
+  final Set<String> _confirming = {};
 
   /// The last payment check got no answer, so it is not known whether the
   /// customer paid.
@@ -29,10 +30,19 @@ class KeptPayments {
 
   void opened(String key, String sessionId) => _openSessions[key] = sessionId;
 
-  void closed(String key) => _openSessions.remove(key);
+  void closed(String key) {
+    _openSessions.remove(key);
+    _confirming.remove(key);
+  }
+
+  /// The customer finished paying, but the server cannot confirm it yet. The
+  /// same purchase must not be charged again until it can.
+  void confirming(String key) => _confirming.add(key);
+
+  bool isConfirming(String key) => _confirming.contains(key);
 
   void paid(String key, int attemptId) {
-    _openSessions.remove(key);
+    closed(key);
     _paid[key] = attemptId;
   }
 
@@ -45,6 +55,7 @@ class KeptPayments {
   void clear() {
     _paid.clear();
     _openSessions.clear();
+    _confirming.clear();
     outcomeUnknown = false;
   }
 }

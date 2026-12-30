@@ -33,7 +33,8 @@ class PaymentsRepository {
     }
   }
 
-  /// Starts a payment. With [tripRequestId] it settles that request.
+  /// Starts a payment. With [tripRequestId] it settles that request;
+  /// [isNative] asks for the checkout inside the app instead of a page.
   Future<ApiResult<PaymentSession>> open({
     int? tripRequestId,
     required double amount,
@@ -41,6 +42,7 @@ class PaymentsRepository {
     required String description,
     required String reference,
     String? method,
+    bool isNative = false,
   }) =>
       _api.request((http) async {
         final answer = await http.post('/payments/checkout', data: {
@@ -50,6 +52,7 @@ class PaymentsRepository {
           'description': description,
           'reference_id': reference,
           if (method != null) 'payment_method': method,
+          if (isNative) 'native': true,
           'lang': LocaleController.instance.locale.languageCode,
         });
         return PaymentSession.fromJson(answer.data as Map<String, dynamic>);

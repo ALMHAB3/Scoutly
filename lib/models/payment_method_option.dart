@@ -48,6 +48,8 @@ class PaymentMethodOption {
         'edfaali' => Icons.phone_android_rounded,
         'yusr_pay' => Icons.account_balance_wallet_rounded,
         'masrafi_pay' => Icons.account_balance_rounded,
+        'sahary_pay' => Icons.account_balance_wallet_rounded,
+        'mobicash' => Icons.phone_iphone_rounded,
         _ => Icons.payments_rounded,
       };
 
@@ -75,6 +77,14 @@ class PaymentMethodOption {
     'masrafi_pay': (
       ('Masrafi Pay', 'مصرفي باي'),
       ('Jumhouria Bank', 'مصرف الجمهورية')
+    ),
+    'sahary_pay': (
+      ('Sahara Pay', 'صحاري باي'),
+      ('Sahara Bank', 'مصرف الصحاري')
+    ),
+    'mobicash': (
+      ('MobiCash', 'موبي كاش'),
+      ('Mobile wallet', 'محفظة إلكترونية')
     ),
   };
 }

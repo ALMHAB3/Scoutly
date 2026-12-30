@@ -760,6 +760,12 @@ answer: success PaymentSession
 server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
 no data: success PaymentSession
 
+# payment opened inside the app
+POST /payments/checkout {"amount":140.0,"currency":"LYD","description":"Trip","reference_id":"r1","payment_method":"sadad","native":true,"lang":"ar"}
+answer: success PaymentSession
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success PaymentSession
+
 # payment opened for a request
 POST /payments/checkout {"trip_request_id":8,"amount":140.0,"currency":"LYD","description":"Trip","reference_id":"r1","payment_method":"card","lang":"ar"}
 answer: success PaymentSession
