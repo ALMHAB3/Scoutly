@@ -57,6 +57,7 @@ public class SecurityConfig {
                 .requestMatchers("/uploads/visa-approvals/**").denyAll()
                 .requestMatchers(
                     "/api/auth/register",
+                    "/api/auth/register/code",
                     "/api/auth/login",
                     // The refresh token itself is the proof; the access token has expired.
                     "/api/auth/refresh",

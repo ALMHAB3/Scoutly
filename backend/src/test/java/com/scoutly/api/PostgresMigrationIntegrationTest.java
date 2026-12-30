@@ -32,7 +32,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         // Nothing listens here, so road times are estimated.
         "routing.osrm-base-url=http://127.0.0.1:1",
         "landmarks.duplicate-verifier.api-key=",
-        "spring.datasource.hikari.data-source-properties.prepareThreshold=0"
+        "spring.datasource.hikari.data-source-properties.prepareThreshold=0",
+        // Messages go to a mock, which hands their codes to the tests.
+        "app.mail.enabled=true", "spring.mail.host=smtp.example.invalid",
+        "app.mail.from=noreply@example.invalid",
+        "app.password-reset.hmac-secret=a-test-only-secret-with-at-least-32-characters"
 })
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "SCOUTLY_POSTGRES_TEST_URL", matches = "jdbc:postgresql://127\\.0\\.0\\.1:.*")
@@ -43,6 +47,8 @@ class PostgresMigrationIntegrationTest {
     @Autowired LandmarkCatalogService landmarkCatalog;
     @Autowired ApiController apiController;
     @Autowired AppSettingsService appSettings;
+    @org.springframework.boot.test.mock.mockito.MockBean
+    org.springframework.mail.javamail.JavaMailSender mailSender;
     @org.springframework.beans.factory.annotation.Value("${app.upload-dir:uploads}")
     String uploadDirectory;
     private static final String REPLACED_KEY = PassportDataEncryptionServiceTest.newKey(3072);
@@ -643,7 +649,9 @@ class PostgresMigrationIntegrationTest {
 
         // Signing up with a photo, then replacing it.
         String email = "photo-" + UUID.randomUUID() + "@example.invalid";
+        String code = signUpCode(email);
         String signUp = http.perform(multipart("/api/auth/register").file(photo)
+                .param("code", code)
                 .param("name", "Photo Test").param("email", email).param("phone", "0910000000")
                 .param("password", "long-enough-1").param("password_confirmation", "long-enough-1"))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
@@ -893,7 +901,8 @@ class PostgresMigrationIntegrationTest {
     @Test
     void registrationReturnsOneGeneratedIdAndValidSession() throws Exception {
         String email = UUID.randomUUID() + "@example.invalid";
-        MvcResult result = http.perform(multipart("/api/auth/register")
+        String code = signUpCode(email);
+        MvcResult result = http.perform(multipart("/api/auth/register").param("code", code)
                         .param("name", "New Customer").param("email", email).param("phone", "123456789")
                         .param("password", "test-password-123").param("password_confirmation", "test-password-123"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.token").isString()).andReturn();
@@ -907,27 +916,131 @@ class PostgresMigrationIntegrationTest {
     void registrationSavesTheUserNameAndATakenOneCreatesNoAccount() throws Exception {
         String name = "r" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
         String email = UUID.randomUUID() + "@example.invalid";
-        http.perform(signUp(email).param("username", name.toUpperCase(java.util.Locale.ROOT)))
+        http.perform(signUp(email, signUpCode(email))
+                        .param("username", name.toUpperCase(java.util.Locale.ROOT)))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.user.username").value(name));
 
         String second = UUID.randomUUID() + "@example.invalid";
-        http.perform(signUp(second).param("username", name)).andExpect(status().isConflict());
-        assertEquals(0, jdbc.queryForObject(
-                "SELECT count(*) FROM users WHERE email = ?", Integer.class, second));
-        // The same visitor can sign up again without the taken name.
-        http.perform(signUp(second)).andExpect(status().isCreated())
+        String code = signUpCode(second);
+        http.perform(signUp(second, code).param("username", name)).andExpect(status().isConflict());
+        assertEquals(0, accounts(second));
+        // Asked for together with the code, the taken name is refused before anything is mailed.
+        http.perform(post("/api/auth/register/code").contentType("application/json")
+                        .content(json.writeValueAsString(Map.of(
+                                "email", UUID.randomUUID() + "@example.invalid", "username", name)))
+                        .with(from("192.0.2.77")))
+                .andExpect(status().isConflict());
+        // The same visitor can sign up again without the taken name, with the same code.
+        http.perform(signUp(second, code)).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.user.username").isEmpty());
     }
 
+    @Test
+    void anAccountIsOpenedOnlyWithTheCodeMailedToItsAddress() throws Exception {
+        String email = UUID.randomUUID() + "@example.invalid";
+        String other = UUID.randomUUID() + "@example.invalid";
+        String code = signUpCode(email);
+        String wrong = code.equals("000000") ? "000001" : "000000";
+
+        http.perform(signUp(email, wrong)).andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.errors.code[0]").value("The code is invalid or expired."));
+        http.perform(signUp(other, code)).andExpect(status().isUnprocessableEntity());
+        // The refused try is remembered, and a sign-up code does not reset a password.
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT attempts FROM password_reset_codes WHERE email = ?", Integer.class, email));
+        http.perform(post("/api/auth/verify-code").contentType("application/json")
+                        .content(json.writeValueAsString(Map.of("email", email, "code", code)))
+                        .with(from("192.0.2.77")))
+                .andExpect(status().isUnprocessableEntity());
+        assertEquals(0, accounts(email) + accounts(other));
+
+        http.perform(signUp(email, code)).andExpect(status().isCreated());
+        assertEquals(1, accounts(email));
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT count(*) FROM password_reset_codes WHERE email = ?", Integer.class, email));
+        http.perform(post("/api/auth/register/code").contentType("application/json")
+                        .content(json.writeValueAsString(
+                                Map.of("email", email.toUpperCase(java.util.Locale.ROOT))))
+                        .with(from("192.0.2.77")))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.errors.email[0]").value("The email has already been taken."));
+    }
+
+    @Test
+    void aSignUpCodeStopsWorkingAfterFiveWrongTries() throws Exception {
+        String email = UUID.randomUUID() + "@example.invalid";
+        String code = signUpCode(email);
+        String wrong = code.equals("000000") ? "000001" : "000000";
+        for (int i = 0; i < 5; i++) {
+            http.perform(signUp(email, wrong).with(from("192.0.2.78")))
+                    .andExpect(status().isUnprocessableEntity());
+        }
+        http.perform(signUp(email, code).with(from("192.0.2.78")))
+                .andExpect(status().isUnprocessableEntity());
+        assertEquals(0, accounts(email));
+    }
+
+    @Test
+    void aForgottenPasswordIsReplacedWithTheMailedCode() throws Exception {
+        String email = token + "@example.invalid";
+        http.perform(post("/api/auth/forgot-password").contentType("application/json")
+                        .content(json.writeValueAsString(Map.of("email", email))))
+                .andExpect(status().isOk());
+        String code = mailedCode(email);
+        // It cannot open another account for the address.
+        http.perform(signUp(email, code).with(from("192.0.2.79")))
+                .andExpect(status().isUnprocessableEntity());
+        http.perform(post("/api/auth/reset-password").contentType("application/json")
+                        .content(json.writeValueAsString(Map.of("email", email, "code", code,
+                                "password", "brand-new-pass", "password_confirmation", "brand-new-pass")))
+                        .with(from("192.0.2.79")))
+                .andExpect(status().isOk());
+        http.perform(post("/api/auth/login").contentType("application/json")
+                        .content(json.writeValueAsString(
+                                Map.of("email", email, "password", "brand-new-pass"))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.user.email").value(email));
+    }
+
+    private int accounts(String email) {
+        return jdbc.queryForObject("SELECT count(*) FROM users WHERE email = ?", Integer.class, email);
+    }
+
+    /** Asks for the code that confirms a new address and reads it from the message. */
+    private String signUpCode(String email) throws Exception {
+        http.perform(post("/api/auth/register/code").contentType("application/json")
+                        .content(json.writeValueAsString(Map.of("email", email)))
+                        .with(from("192.0.2.77")))
+                .andExpect(status().isOk());
+        return mailedCode(email);
+    }
+
+    private String mailedCode(String email) {
+        var messages = org.mockito.ArgumentCaptor.forClass(
+                org.springframework.mail.SimpleMailMessage.class);
+        org.mockito.Mockito.verify(mailSender, org.mockito.Mockito.atLeastOnce())
+                .send(messages.capture());
+        var message = messages.getAllValues().getLast();
+        assertEquals(email, message.getTo()[0]);
+        assertEquals("noreply@example.invalid", message.getFrom());
+        var code = java.util.regex.Pattern.compile("\\b\\d{6}\\b").matcher(message.getText());
+        assertTrue(code.find());
+        return code.group();
+    }
+
     private static org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder
-            signUp(String email) {
+            signUp(String email, String code) {
         var request = multipart("/api/auth/register");
         request.param("name", "New Customer").param("email", email).param("phone", "123456789")
                 .param("password", "test-password-123")
-                .param("password_confirmation", "test-password-123");
-        // Its own address, so that other tests do not use up the hourly limit.
-        request.with(r -> { r.setRemoteAddr("192.0.2.77"); return r; });
+                .param("password_confirmation", "test-password-123").param("code", code);
+        request.with(from("192.0.2.77"));
         return request;
+    }
+
+    /** Its own address, so that other tests do not use up the hourly limits. */
+    private static org.springframework.test.web.servlet.request.RequestPostProcessor from(
+            String address) {
+        return request -> { request.setRemoteAddr(address); return request; };
     }
 
     @Test

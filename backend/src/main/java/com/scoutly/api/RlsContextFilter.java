@@ -28,6 +28,7 @@ public class RlsContextFilter extends OncePerRequestFilter {
     private static final String RUNTIME_ROLE = "zentrip_api_runtime";
     private static final Set<String> PUBLIC_AUTH_PATHS = Set.of(
             "/api/auth/register",
+            "/api/auth/register/code",
             "/api/auth/login",
             "/api/auth/forgot-password",
             "/api/auth/verify-code",

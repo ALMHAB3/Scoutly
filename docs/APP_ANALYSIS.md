@@ -57,7 +57,8 @@ Roles below describe the Spring Security rule currently applied. “Public” me
 
 | Method and path | Allowed role(s) |
 |---|---|
-| `POST /api/auth/register` | Public |
+| `POST /api/auth/register/code` | Public |
+| `POST /api/auth/register` | Public; needs the mailed code |
 | `POST /api/auth/login` | Public |
 | `POST /api/auth/forgot-password` | Public |
 | `POST /api/auth/verify-code` | Public |
@@ -233,7 +234,7 @@ The recent booking-history implementation returns customer-scoped booking/trip d
 4. SerpAPI, Geoapify, and OpenTripMap use query-string API keys. Keep full URLs out of logs, exceptions, analytics, and request tracing. Duffel, LiteAPI, Google Gemini, Google Places, and Anthropic use headers.
 5. The code enables OpenTripMap's free-plan mode while `app.commercial-use` defaults to true. Startup warns that the free plan is non-commercial. Confirm licensing or switch to an appropriate plan before commercial operation.
 6. CORS is exact-origin by default; upload URLs are also exposed as static resources. Confirm upload access/content-type policy before accepting arbitrary public uploads.
-7. Password reset delivery depends on mail configuration (`MAIL_ENABLED` defaults false). Production recovery must be tested with actual SMTP configuration; the API returning success alone does not prove the user received a code.
+7. Signing up and password recovery both need a mailed code, so they depend on mail configuration (`MAIL_ENABLED` defaults false). Production delivery must be tested with actual SMTP configuration; the API returning success alone does not prove the user received a code.
 
 ## Code quality, performance, localization, and tests
 

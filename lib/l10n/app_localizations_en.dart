@@ -283,9 +283,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get demoLoginHint => 'Mock mode: any email & password will work';
 
   @override
-  String get mockVerifyCodeHint => 'Mock mode: use code 123456';
-
-  @override
   String get forgotPasswordTitle => 'Forgot Password?';
 
   @override
@@ -309,14 +306,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resetPasswordTitle => 'Create New Password';
-
-  @override
-  String get demoPasswordResetNotice =>
-      'Preview demo only: use code 123456. This will not change a real account.';
-
-  @override
-  String get demoPasswordResetComplete =>
-      'Demo completed. The real account password was not changed.';
 
   @override
   String get showPassword => 'Show password';
@@ -3609,6 +3598,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get verificationCodeHint => 'Enter verification code';
 
   @override
+  String get confirmEmailSubtitle =>
+      'We sent you a 6-digit code that is valid for 10 minutes.';
+
+  @override
+  String get confirmAndCreateAccount => 'Confirm and Create Account';
+
+  @override
   String resetStepOf(int step, int total) {
     return 'Step $step of $total';
   }
@@ -4544,7 +4540,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Google and Apple sign-in aren\'t available right now.';
 
   @override
-  String get errorResetCodeInvalid => 'The reset code is invalid or expired.';
+  String get errorCodeInvalid => 'The code is invalid or expired.';
+
+  @override
+  String get errorEmailNotSent =>
+      'The code could not be sent to your email right now. Please try again later.';
 
   @override
   String get errorPhotoType => 'Choose a JPEG, PNG, or WebP photo.';

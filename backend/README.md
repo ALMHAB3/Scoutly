@@ -44,9 +44,31 @@ SUPABASE_DB_URL=jdbc:postgresql://aws-0-us-east-1.pooler.supabase.com:6543/postg
 
 The schema initializer creates missing tables; it does not delete or reset an existing database. The project is currently configured for PostgreSQL/Supabase compatibility, and any legacy MySQL-specific SQL should be reviewed against PostgreSQL equivalents before running against Supabase.
 
-## Password recovery
+## Email codes: signing up and forgotten passwords
 
-Password reset codes are six digits, expire after 10 minutes, and are limited to five verification attempts. To enable email recovery, configure `MAIL_ENABLED=true`, SMTP host/port/username/password, `MAIL_FROM`, and a unique `PASSWORD_RESET_HMAC_SECRET` of at least 32 characters in `backend/.env`, then restart the backend. Until SMTP is configured, the recovery API returns an explicit unavailable response rather than claiming that a message was sent. The reset-code table is created automatically by the schema initializer.
+An account is opened only with a code that was mailed to its address, and a forgotten password is replaced with one. No code is built into the app or the server.
+
+| Step | Request |
+|---|---|
+| Ask for the sign-up code | `POST /api/auth/register/code` with `email` and, if chosen, `username` |
+| Open the account | `POST /api/auth/register` with the form and `code` |
+| Ask for the reset code | `POST /api/auth/forgot-password` |
+| Check it, then change the password | `POST /api/auth/verify-code`, `POST /api/auth/reset-password` |
+
+Codes are six digits, expire after 10 minutes, allow five tries and can be requested again after a minute. The table `password_reset_codes` holds their hashes for both uses; what a code was sent for is part of the hash, so it does not work for the other.
+
+The messages are sent over SMTP. For [Brevo](https://www.brevo.com), authenticate the domain there, add the sender, create an SMTP key, and set these in Replit Secrets (or `backend/.env`), then restart the backend:
+
+| Variable | Value |
+|---|---|
+| `MAIL_ENABLED` | `true` |
+| `SMTP_HOST`, `SMTP_PORT` | `smtp-relay.brevo.com`, `587` |
+| `SMTP_USERNAME` | the login shown on Brevo's SMTP page |
+| `SMTP_PASSWORD` | the SMTP key |
+| `MAIL_FROM` | `noreply@scoutly.ly` |
+| `PASSWORD_RESET_HMAC_SECRET` | the output of `openssl rand -hex 32`; it signs both kinds of code |
+
+**Without them nobody can sign up or reset a password:** the server logs a warning when it starts and answers `503 EMAIL_NOT_CONFIGURED` instead of claiming that a message was sent. Existing accounts can still sign in.
 
 ## Admin dashboard
 

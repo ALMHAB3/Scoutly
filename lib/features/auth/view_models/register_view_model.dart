@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/services/api_result.dart';
 import '../../../core/utils/validators.dart';
 import '../../../models/country_phone_option.dart';
+import '../../../models/sign_up_details.dart';
 import '../data/auth_repository.dart';
 import 'sign_in_view_model.dart';
 
@@ -18,7 +19,7 @@ enum RegisterField {
   terms
 }
 
-/// Fills and sends the form of a new account.
+/// Fills the form of a new account and has a code sent to its email.
 class RegisterViewModel extends SignInViewModel {
   RegisterViewModel({AuthRepository auth = const AuthRepository()})
       : super(auth);
@@ -62,13 +63,17 @@ class RegisterViewModel extends SignInViewModel {
     notifyListeners();
   }
 
-  Future<ApiResult<void>?> register({
+  /// [enterCode] opens the page that takes the code and opens the account; until
+  /// it closes, nothing more is sent. It answers whether the user name turned
+  /// out to be taken.
+  Future<ApiResult<void>?> submit({
     required String name,
     required String username,
     required String email,
     required String phone,
     required String password,
     required String confirmation,
+    required Future<bool> Function(SignUpDetails details) enterCode,
   }) async {
     if (isBusy) return null;
     _usernameTaken = false;
@@ -87,15 +92,24 @@ class RegisterViewModel extends SignInViewModel {
       return null;
     }
     final handle = username.trim().toLowerCase();
-    final result = await send(() => auth.register(
-          name: name.trim(),
-          email: email.trim(),
-          phone: '+${_country.dialCode}$phone',
-          password: password,
-          username: handle.isEmpty ? null : handle,
-          photo: _photo,
-        ));
-    if (result != null && auth.problemOf(result) == AuthProblem.usernameTaken) {
+    final details = SignUpDetails(
+      name: name.trim(),
+      email: email.trim(),
+      phone: '+${_country.dialCode}$phone',
+      password: password,
+      username: handle.isEmpty ? null : handle,
+      photo: _photo,
+    );
+    var taken = false;
+    final result = await send(() async {
+      final sent =
+          await auth.sendSignUpCode(details.email, username: details.username);
+      taken = sent.isSuccess
+          ? await enterCode(details)
+          : auth.problemOf(sent) == AuthProblem.usernameTaken;
+      return sent;
+    });
+    if (taken) {
       _usernameTaken = true;
       _problems = {RegisterField.username};
       notifyListeners();

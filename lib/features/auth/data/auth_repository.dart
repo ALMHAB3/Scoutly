@@ -1,6 +1,4 @@
 import 'package:dio/dio.dart' show Dio, FormData, Options, Response;
-import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:image_picker/image_picker.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_errors.dart';
@@ -10,6 +8,7 @@ import '../../../core/services/api_result.dart';
 import '../../../core/services/push_notification_service.dart';
 import '../../../core/services/social_auth_service.dart';
 import '../../../core/services/user_settings_sync.dart';
+import '../../../models/sign_up_details.dart';
 import '../../favorites/data/favorites_store.dart';
 import '../../notifications/data/notifications_store.dart';
 import '../../price_alerts/data/price_alerts_store.dart';
@@ -17,7 +16,7 @@ import '../../price_alerts/data/price_alerts_store.dart';
 enum SocialAccount { google, apple }
 
 /// Refusals that need more than showing the server's reason.
-enum AuthProblem { usernameTaken, invalidResetCode }
+enum AuthProblem { usernameTaken, invalidCode }
 
 /// Signing in, signing up and signing out, and the account's data that comes
 /// and goes with them.
@@ -33,21 +32,7 @@ class AuthRepository {
   /// answer with a short access token and a refresh token.
   static final _renewable = Options(headers: {'X-Session-Refresh': '1'});
 
-  static const _demoResetCode = '123456';
-
   bool get offersSocialSignIn => socialSignInConfigured;
-
-  /// The preview takes a fixed code instead of sending one. It never calls
-  /// the server nor changes a real account.
-  bool get isDemoReset => kIsWeb && isDemoHost(Uri.base.host);
-
-  /// Whether [host] is a preview; published addresses are not.
-  static bool isDemoHost(String host) {
-    final name = host.trim().toLowerCase();
-    return name == 'localhost' ||
-        name == '127.0.0.1' ||
-        name.endsWith('.replit.dev');
-  }
 
   Future<ApiResult<void>> signIn(
           {required String email, required String password}) =>
@@ -76,58 +61,54 @@ class AuthRepository {
         data: {'provider': account.name, 'id_token': idToken}));
   }
 
-  Future<ApiResult<void>> register({
-    required String name,
-    required String email,
-    required String phone,
-    required String password,
-    String? username,
-    XFile? photo,
-  }) =>
+  /// Mails the code that [register] needs. An email that already has an
+  /// account and a [username] that is taken are refused.
+  Future<ApiResult<void>> sendSignUpCode(String email, {String? username}) =>
+      _api.send((http) => http.post('/auth/register/code', data: {
+            'email': email,
+            if (username != null) 'username': username,
+          }));
+
+  /// Opens the account with the code of [sendSignUpCode].
+  Future<ApiResult<void>> register(SignUpDetails details,
+          {required String code}) =>
       _start((http) async => http.post(
             '/auth/register',
             data: FormData.fromMap({
-              'name': name,
-              'email': email,
-              'phone': phone,
-              'password': password,
-              'password_confirmation': password,
-              if (username != null) 'username': username,
-              if (photo != null) 'photo': await photoPart(photo),
+              'name': details.name,
+              'email': details.email,
+              'phone': details.phone,
+              'password': details.password,
+              'password_confirmation': details.password,
+              'code': code,
+              if (details.username != null) 'username': details.username,
+              if (details.photo != null)
+                'photo': await photoPart(details.photo!),
             }),
             options: _renewable,
           ));
 
-  Future<ApiResult<void>> sendResetCode(String email) async {
-    if (isDemoReset) return ApiResult.success();
-    return _api.send(
-        (http) => http.post('/auth/forgot-password', data: {'email': email}));
-  }
+  /// Mails the code for a new password when the email has an account; whether
+  /// it has one is not told.
+  Future<ApiResult<void>> sendResetCode(String email) => _api.send(
+      (http) => http.post('/auth/forgot-password', data: {'email': email}));
 
   Future<ApiResult<void>> verifyResetCode(
-      {required String email, required String code}) async {
-    if (isDemoReset) return _checkDemoCode(code);
-    return _api.send((http) =>
-        http.post('/auth/verify-code', data: {'email': email, 'code': code}));
-  }
+          {required String email, required String code}) =>
+      _api.send((http) =>
+          http.post('/auth/verify-code', data: {'email': email, 'code': code}));
 
   Future<ApiResult<void>> resetPassword({
     required String email,
     required String code,
     required String newPassword,
-  }) async {
-    if (isDemoReset) return _checkDemoCode(code);
-    return _api.send((http) => http.post('/auth/reset-password', data: {
-          'email': email,
-          'code': code,
-          'password': newPassword,
-          'password_confirmation': newPassword,
-        }));
-  }
-
-  static ApiResult<void> _checkDemoCode(String code) => code == _demoResetCode
-      ? ApiResult.success()
-      : ApiResult.failure(currentTexts.errorResetCodeInvalid);
+  }) =>
+      _api.send((http) => http.post('/auth/reset-password', data: {
+            'email': email,
+            'code': code,
+            'password': newPassword,
+            'password_confirmation': newPassword,
+          }));
 
   /// The device is signed out even when the server could not be told, so the
   /// next account must not see this one's data.
@@ -152,9 +133,7 @@ class AuthRepository {
     final l10n = currentTexts;
     final reason = result.errorMessage;
     if (reason == l10n.usernameTaken) return AuthProblem.usernameTaken;
-    if (reason == l10n.errorResetCodeInvalid) {
-      return AuthProblem.invalidResetCode;
-    }
+    if (reason == l10n.errorCodeInvalid) return AuthProblem.invalidCode;
     return null;
   }
 

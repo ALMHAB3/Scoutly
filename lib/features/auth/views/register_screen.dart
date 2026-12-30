@@ -5,11 +5,14 @@ import '../../../core/utils/auth_fonts.dart'
     as GoogleFonts; // ignore: library_prefixes
 
 import '../../../models/country_phone_option.dart';
+import '../../../routes/app_routes.dart';
 import '../view_models/register_view_model.dart';
+import 'confirm_email_screen.dart';
 import 'widgets/auth_shared.dart';
 import 'widgets/finish_sign_in.dart';
 import 'widgets/photo_picker_avatar.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../global_widgets/app_snackbar.dart';
 import '../../../global_widgets/ui/ui.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -47,15 +50,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
-    final result = await _viewModel.register(
+    final result = await _viewModel.submit(
       name: _nameCtrl.text,
       username: _usernameCtrl.text,
       email: _emailCtrl.text,
       phone: _phoneCtrl.text,
       password: _passCtrl.text,
       confirmation: _confirmCtrl.text,
+      enterCode: (details) async =>
+          mounted &&
+          await Navigator.of(context)
+                  .pushNamed(AppRoutes.confirmEmail, arguments: details) ==
+              ConfirmEmailScreen.usernameTaken,
     );
-    if (mounted) finishSignIn(context, result);
+    // The page of the code enters the app itself.
+    if (mounted && result != null && result.isFailure) {
+      AppSnackbar.error(context, result.errorMessage!);
+    }
   }
 
   Future<void> _socialLogin(SocialAccount account) async {

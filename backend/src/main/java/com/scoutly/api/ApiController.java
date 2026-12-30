@@ -68,7 +68,7 @@ public class ApiController {
     private static final Logger LOG = LoggerFactory.getLogger(ApiController.class);
     private final JdbcTemplate jdbc;
     private final ProfilePhotoStorage profilePhotoStorage;
-    private final PasswordResetService passwordResetService;
+    private final EmailCodeService emailCodes;
     private final LandmarkProvider openTripMapAttractionService;
     private LandmarkCatalogService landmarkCatalogService;
     private FeaturedLandmarkService featuredLandmarkService;
@@ -94,8 +94,11 @@ public class ApiController {
     private final HourlyLimiter nearbySearchLimiter = new HourlyLimiter(NEARBY_SEARCHES_PER_HOUR);
     static final int SEAT_HOLDS_PER_HOUR = 6;
     static final int REGISTRATIONS_PER_HOUR = 5;
+    /** Sign-up codes one client address may have mailed, to any email. */
+    static final int SIGN_UP_CODES_PER_HOUR = 20;
     private final HourlyLimiter seatHoldLimiter = new HourlyLimiter(SEAT_HOLDS_PER_HOUR);
     private final HourlyLimiter registrationLimiter = new HourlyLimiter(REGISTRATIONS_PER_HOUR);
+    private final HourlyLimiter signUpCodeLimiter = new HourlyLimiter(SIGN_UP_CODES_PER_HOUR);
 
     /** Database-backed limits; absent in unit tests, then memory alone applies. */
     private SharedRateLimiter sharedLimits;
@@ -125,13 +128,13 @@ public class ApiController {
     public ApiController(JdbcTemplate jdbc,
                          @Value("${serpapi.key:}") String serpApiKey,
                          ProfilePhotoStorage profilePhotoStorage,
-                         PasswordResetService passwordResetService,
+                         EmailCodeService emailCodes,
                            LandmarkProvider openTripMapAttractionService) {
         this.jdbc = jdbc;
         this.sessionTokens = new SessionTokenService(jdbc);
         this.serpApiKey = serpApiKey;
         this.profilePhotoStorage = profilePhotoStorage;
-        this.passwordResetService = passwordResetService;
+        this.emailCodes = emailCodes;
         this.openTripMapAttractionService = openTripMapAttractionService;
     }
 
@@ -301,6 +304,47 @@ public class ApiController {
         this.geoapifyAirportService = geocoder;
     }
 
+    /** Mails the code that {@link #register} needs, to an address without an account. */
+    @PostMapping("/auth/register/code")
+    public ResponseEntity<?> sendSignUpCode(
+            @RequestBody Map<String, Object> body, HttpServletRequest request) {
+        String email = text(body.get("email")).trim();
+        if (!email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+            return ResponseEntity.unprocessableEntity().body(validationError(
+                    "email", "Enter a valid email address."));
+        }
+        // Otherwise anyone could have messages sent to many strangers.
+        String client = text(request.getRemoteAddr());
+        if (!signUpCodeLimiter.tryAcquire("sign-up-code:" + client)
+                || !sharedAcquire("sign-up-code", client, Duration.ofHours(1),
+                        SIGN_UP_CODES_PER_HOUR)) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of(
+                    "message", "Too many sign-ups; try again later"));
+        }
+        // The name is checked again when the account is opened; here it saves a
+        // visitor from confirming the email first.
+        String username = text(body.get("username")).trim().toLowerCase(Locale.ROOT);
+        if (!username.isEmpty()) {
+            requireUsableUsername(username);
+            Integer holders = jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM users WHERE username = ?", Integer.class, username);
+            if (holders != null && holders > 0) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "USERNAME_TAKEN");
+            }
+        }
+        try {
+            if (!emailCodes.requestSignUpCode(email)) {
+                return ResponseEntity.unprocessableEntity().body(validationError(
+                        "email", "The email has already been taken."));
+            }
+        } catch (ResponseStatusException exception) {
+            return ResponseEntity.status(exception.getStatusCode()).body(Map.of(
+                    "message", text(exception.getReason())));
+        }
+        return ResponseEntity.ok(Map.of("message", "The confirmation code has been sent."));
+    }
+
+    /** Opens an account for an email confirmed with the code of {@link #sendSignUpCode}. */
     @PostMapping("/auth/register")
     @Transactional
     public ResponseEntity<?> register(@RequestParam String name,
@@ -308,6 +352,7 @@ public class ApiController {
                                       @RequestParam String phone,
                                       @RequestParam String password,
                                       @RequestParam("password_confirmation") String confirmation,
+                                      @RequestParam(value = "code", required = false) String code,
                                       @RequestParam(value = "username", required = false) String username,
                                       @RequestParam(value = "photo", required = false) MultipartFile photo,
                                       HttpServletRequest request) {
@@ -316,19 +361,30 @@ public class ApiController {
         }
         String normalizedUsername = text(username).trim().toLowerCase(Locale.ROOT);
         if (!normalizedUsername.isEmpty()) requireUsableUsername(normalizedUsername);
+        // Emails are stored lower-cased and compared without case, so
+        // "Supplier@x" cannot be registered next to "supplier@x" and later be
+        // picked up by case-insensitive lookups (login, partner promotion).
+        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+        String signUpClient = text(request.getRemoteAddr());
+        if (!resetGuessLimiter.allowed(signUpClient) || !sharedAllowed("reset-guess", signUpClient,
+                ResetGuessLimiter.WINDOW, ResetGuessLimiter.MAX_FAILURES)) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of(
+                    "message", "Too many attempts. Please wait, then try again."));
+        }
+        // An answer, not an exception, so that the wrong guess is saved.
+        if (!emailCodes.useSignUpCode(normalizedEmail, text(code).trim())) {
+            recordResetGuessFailure(signUpClient);
+            return ResponseEntity.unprocessableEntity().body(validationError(
+                    "code", "The code is invalid or expired."));
+        }
         // Accounts are free, so one address may only open a few per hour;
         // otherwise per-account limits (such as seat holds) mean little.
-        String signUpClient = text(request.getRemoteAddr());
         if (!registrationLimiter.tryAcquire("register:" + signUpClient)
                 || !sharedAcquire("register", signUpClient, Duration.ofHours(1),
                         REGISTRATIONS_PER_HOUR)) {
             throw new ResponseStatusException(
                     HttpStatus.TOO_MANY_REQUESTS, "Too many sign-ups; try again later");
         }
-        // Emails are stored lower-cased and compared without case, so
-        // "Supplier@x" cannot be registered next to "supplier@x" and later be
-        // picked up by case-insensitive lookups (login, partner promotion).
-        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
         setLocalRlsSetting("app.auth_email", normalizedEmail);
         if (jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE LOWER(email) = ?",
                 Integer.class, normalizedEmail) > 0) {
@@ -402,7 +458,7 @@ public class ApiController {
                     "email", "Enter a valid email address."));
         }
         try {
-            passwordResetService.requestCode(email);
+            emailCodes.requestCode(email);
         } catch (ResponseStatusException exception) {
             return ResponseEntity.status(exception.getStatusCode()).body(Map.of(
                     "message", text(exception.getReason())));
@@ -426,7 +482,7 @@ public class ApiController {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of(
                     "message", "Too many attempts. Please wait, then try again."));
         }
-        if (!passwordResetService.verifyCode(email, code)) {
+        if (!emailCodes.verifyCode(email, code)) {
             recordResetGuessFailure(client);
             return ResponseEntity.unprocessableEntity().body(validationError(
                     "code", "The code is invalid or expired."));
@@ -459,7 +515,7 @@ public class ApiController {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of(
                     "message", "Too many attempts. Please wait, then try again."));
         }
-        if (!passwordResetService.resetPassword(email, code, password)) {
+        if (!emailCodes.resetPassword(email, code, password)) {
             recordResetGuessFailure(client);
             return ResponseEntity.unprocessableEntity().body(validationError(
                     "code", "The code is invalid or expired."));
