@@ -13,9 +13,10 @@ import '../../../../global_widgets/herd_camel.dart';
 /// The static picture (sea, road, houses, palace) is one image. The bus and
 /// each camel are separate images placed on top, in the scene's own
 /// 390 x 440 coordinate space, so they line up with the road and the trail.
+/// Two houses of it are drawn again over what passes behind them.
 /// Tilting the phone leans the whole scene slightly (accelerometer).
-/// With reduced motion turned on, everything stays where the artwork has it,
-/// the camels in the middle of a step.
+/// With reduced motion turned on, everything stands still, the camels in the
+/// middle of a step.
 class AuthHeroScene extends StatefulWidget {
   final Alignment alignment;
 
@@ -104,10 +105,7 @@ class _AuthHeroSceneState extends State<AuthHeroScene>
                 clipBehavior: Clip.none,
                 children: [
                   const Positioned.fill(
-                    child: Image(
-                      image: AssetImage('assets/images/auth_scene.png'),
-                      fit: BoxFit.fill,
-                    ),
+                    child: Image(image: _scenePicture, fit: BoxFit.fill),
                   ),
                   ValueListenableBuilder<double>(
                     valueListenable: _seconds,
@@ -115,7 +113,9 @@ class _AuthHeroSceneState extends State<AuthHeroScene>
                       clipBehavior: Clip.none,
                       children: [
                         _bus(),
-                        ..._camels(t),
+                        ..._file(t, isBack: true),
+                        _RoadsideHouses.picture,
+                        ..._file(t, isBack: false),
                       ],
                     ),
                   ),
@@ -147,22 +147,19 @@ class _AuthHeroSceneState extends State<AuthHeroScene>
   /// wheels anchor along the road.
   static final double _busFront = _busAnchor.dx - _busSprite.rect.left;
 
-  /// Where the bus waits for the herd: its front a little before the first
-  /// place a camel steps onto the road.
-  static final double? _busStopAt = () {
-    final crossings = [
-      for (final c in _camelCrossings)
-        if (c != null) c.roadS,
-    ];
-    if (crossings.isEmpty) return null;
-    return crossings.reduce(math.min) - _busFront - 6;
-  }();
+  /// Where the bus waits for the herd: before the first place that camels
+  /// cross the road. They cross it aslant, so it leaves them room to do so.
+  static const double _busGap = 45;
+  static final double _busStopAt = [
+        for (final crossing in _crossings.values) crossing.roadS
+      ].reduce(math.min) -
+      _busFront -
+      _busGap;
 
   /// How long the road must stay clear before the bus pulls away.
   static const double _herdClearDelay = 0.8;
 
   void _driveBus(double t, double dt) {
-    final stopAt = _busStopAt;
     if (_herdOnRoad(t)) {
       _herdClearFor = 0;
     } else {
@@ -170,8 +167,8 @@ class _AuthHeroSceneState extends State<AuthHeroScene>
     }
 
     var target = _busCruise;
-    if (stopAt != null && _herdClearFor < _herdClearDelay) {
-      final toStop = stopAt - _busS;
+    if (_herdClearFor < _herdClearDelay) {
+      final toStop = _busStopAt - _busS;
       // Only stop if the bus can still do it without slamming the brakes;
       // once past that point it is committed and drives on through.
       final needed = _busV * _busV / (2 * _busMaxBrake);
@@ -218,109 +215,118 @@ class _AuthHeroSceneState extends State<AuthHeroScene>
 
   // ── Camels ───────────────────────────────────────────────────────────
 
-  /// Direction of the footprint trail (down and to the right).
-  static final Offset _trail = () {
-    const d = Offset(181, 94);
-    return d / d.distance;
-  }();
-  static final double _trailSlope = _trail.dy / _trail.dx;
-  static const double _camelSpeed = 5.5;
-  static const double _trailBefore = 130; // walk in from the left edge
-  static const double _trailAfter = 80; // and out past the herd
-  static const double _fade = 22;
+  /// The herd walks down to the right, as the footprints do, in two files.
+  /// Places on the way are measured to the right.
+  static const double _down = 94 / 181;
+  static const double _camelSpeed = 4.9;
+  static const double _wayFrom = -37; // out of sight on the left
+  static const double _wayTo = 283; // and under the sheet
+  static const double _fade = 20;
 
-  static double _along(Offset p) => p.dx * _trail.dx + p.dy * _trail.dy;
-
-  static final List<double> _camelStart = [
-    for (final c in _camelSprites) _along(c.rect.bottomCenter),
-  ];
-  static final double _trailFrom = _camelStart.reduce(math.min) - _trailBefore;
-  static final double _trailTo = _camelStart.reduce(math.max) + _trailAfter;
-
-  /// How far camel [i] has walked at time [t]. Camel 5 is the calf: it walks
-  /// a little faster to keep up.
-  static double _camelWalked(int i, double t) =>
-      t * _camelSpeed * (i == 5 ? 1.15 : 1.0);
-
-  /// Position of camel [i] along the trail at time [t].
-  static double _camelAlong(int i, double t) {
-    final span = _trailTo - _trailFrom;
-    final along = _camelStart[i] - _trailFrom + _camelWalked(i, t);
-    return _trailFrom + (along % span + span) % span;
+  /// The way at [x]. The back file crosses the road, passes behind the two
+  /// houses next to it, and then in front of the other ones. The front file
+  /// passes in front of all houses.
+  static Offset _wayAt(double x, {required bool isBack}) {
+    if (!isBack) return Offset(x, 330 + _down * x);
+    final past = ((x - 72) / 88).clamp(0.0, 1.0);
+    return Offset(x, 277 + 13 * past * past * (3 - 2 * past) + _down * x);
   }
 
-  /// Where each camel's walk crosses the road: its position along the trail
-  /// and the matching distance along the road. Null if it never crosses.
-  static final List<({double trailU, double roadS})?> _camelCrossings = [
-    for (var i = 0; i < _camelSprites.length; i++)
-      _road.crossing(
-        _camelSprites[i].rect.bottomCenter +
-            _trail * (_trailFrom - _camelStart[i]),
-        _camelSprites[i].rect.bottomCenter +
-            _trail * (_trailTo - _camelStart[i]),
-        _trailFrom,
-        _trailTo,
-      ),
-  ];
+  static double _slopeAt(double x, {required bool isBack}) =>
+      (_wayAt(x + 1, isBack: isBack) - _wayAt(x - 1, isBack: isBack)).dy / 2;
 
-  /// A camel counts as on the road from a few seconds before its feet reach
-  /// the edge, so the bus has time to slow down, until it is past the far
-  /// edge with its hind legs.
-  static const double _herdWarn = _camelSpeed * 3 + 10;
-  static const double _herdPast = 12;
+  /// How far a camel has walked at time [t], and where that brought it.
+  static double _walked(double t) => t * _camelSpeed;
+  static double _camelX(_Camel camel, double t) =>
+      _wayFrom + (camel.x - _wayFrom + _walked(t)) % (_wayTo - _wayFrom);
+
+  /// Where each file crosses the road: the place on its way and on the road.
+  static final Map<bool, ({double wayX, double roadS})> _crossings = {
+    for (final isBack in const [true, false])
+      isBack: _road.crossing(
+          _wayAt(_wayFrom, isBack: isBack), _wayAt(72, isBack: isBack))!,
+  };
+
+  /// A camel counts as on the road from a few seconds before it gets there, so
+  /// that the bus has time to stop or to be gone, until its tail is off it.
+  static const double _herdWarn = 64;
+  static const double _herdPast = 25;
 
   static bool _herdOnRoad(double t) {
-    final span = _trailTo - _trailFrom;
-    for (var i = 0; i < _camelSprites.length; i++) {
-      final c = _camelCrossings[i];
-      if (c == null) continue;
-      // Some camels cross just after they loop back to the start of the
-      // trail, so measure the distance around the loop: a camel about to
-      // reappear there is already "coming".
-      var d = (_camelAlong(i, t) - c.trailU) % span;
+    const span = _wayTo - _wayFrom;
+    for (final camel in _herd) {
+      // A camel about to start its way again is already coming, so this goes
+      // around the loop.
+      var d = (_camelX(camel, t) - _crossings[camel.isBack]!.wayX) % span;
       if (d > span / 2) d -= span;
       if (d > -_herdWarn && d < _herdPast) return true;
     }
     return false;
   }
 
-  List<Widget> _camels(double t) {
-    final placed = <({double y, Widget w})>[];
-    for (var i = 0; i < _camelSprites.length; i++) {
-      final sprite = _camelSprites[i];
-      final rect = sprite.rect;
-      final u = _camelAlong(i, t);
-      final shift = _trail * (u - _camelStart[i]);
-      final opacity = math.min(
-        ((u - _trailFrom) / _fade).clamp(0.0, 1.0),
-        ((_trailTo - u) / _fade).clamp(0.0, 1.0),
-      );
-      final topLeft = rect.topLeft + shift;
-      placed.add((
-        y: rect.bottom + shift.dy,
-        w: Positioned(
-          left: topLeft.dx,
-          top: topLeft.dy,
-          width: rect.width,
-          height: rect.height,
+  List<Widget> _file(double t, {required bool isBack}) {
+    final file = [
+      for (final (i, camel) in _herd.indexed)
+        if (camel.isBack == isBack) (i: i, camel: camel, x: _camelX(camel, t)),
+    ]..sort((a, b) => a.x.compareTo(b.x)); // the nearest one last
+    return [
+      for (final (:i, :camel, :x) in file)
+        Positioned.fromRect(
+          rect: HerdCamel.rectAt(_wayAt(x, isBack: isBack), width: camel.width),
           child: Opacity(
-            opacity: opacity,
+            opacity:
+                (math.min(x - _wayFrom, _wayTo - x) / _fade).clamp(0.0, 1.0),
             child: HerdCamel(
-              asset: sprite.asset,
+              asset: camel.asset,
               // Every camel starts at another point of its stride.
               strides: i * 0.37 +
-                  HerdCamel.stridesAfter(_camelWalked(i, t),
-                      width: rect.width, slope: _trailSlope),
-              slope: _trailSlope,
+                  HerdCamel.stridesAfter(_walked(t), width: camel.width),
+              slope: _slopeAt(x, isBack: isBack),
             ),
           ),
         ),
-      ));
-    }
-    placed.sort((a, b) => a.y.compareTo(b.y));
-    return [for (final p in placed) p.w];
+    ];
   }
 }
+
+/// The two houses next to the road, once more: the bus and the back file of the
+/// herd pass behind them.
+class _RoadsideHouses extends CustomClipper<Path> {
+  const _RoadsideHouses();
+
+  static const picture = Positioned.fill(
+    child: ClipPath(
+      clipper: _RoadsideHouses(),
+      child: Image(image: _scenePicture, fit: BoxFit.fill),
+    ),
+  );
+
+  @override
+  Path getClip(Size size) => Path()
+    ..addPolygon(const [
+      Offset(33.7, 307.8),
+      Offset(50.7, 317.6),
+      Offset(50.7, 330.2),
+      Offset(33.7, 340),
+      Offset(16.8, 330.2),
+      Offset(16.8, 317.6),
+    ], true)
+    ..addPolygon(const [
+      Offset(55.6, 302.2),
+      Offset(70.1, 310.6),
+      Offset(70.1, 317.6),
+      Offset(55.6, 326),
+      Offset(41, 317.6),
+      Offset(41, 310.6),
+    ], true);
+
+  @override
+  bool shouldReclip(_RoadsideHouses oldClipper) => false;
+}
+
+/// A camel of the herd: its picture, how wide it is, where on the way it
+/// starts, and in which of the two files it walks.
+typedef _Camel = ({String asset, double width, double x, bool isBack});
 
 class _Sprite {
   final String asset;
@@ -385,11 +391,9 @@ class _RoadPath {
   }
 
   /// First place the straight walk from [from] to [to] crosses the road.
-  /// [fromU] and [toU] are the walk's own coordinates at its two ends.
-  ({double trailU, double roadS})? crossing(
-      Offset from, Offset to, double fromU, double toU) {
+  ({double wayX, double roadS})? crossing(Offset from, Offset to) {
     final r = to - from;
-    ({double trailU, double roadS})? best;
+    ({double wayX, double roadS})? best;
     for (var i = 0; i + 1 < points.length; i++) {
       final a = points[i];
       final q = points[i + 1] - a;
@@ -400,10 +404,10 @@ class _RoadPath {
       final tr = (w.dx * r.dy - w.dy * r.dx) / den; // along this segment
       if (tw < 0 || tw > 1 || tr < 0 || tr > 1) continue;
       final hit = (
-        trailU: fromU + tw * (toU - fromU),
+        wayX: from.dx + tw * r.dx,
         roadS: _dist[i] + tr * (_dist[i + 1] - _dist[i]),
       );
-      if (best == null || hit.trailU < best.trailU) best = hit;
+      if (best == null || hit.wayX < best.wayX) best = hit;
     }
     return best;
   }
@@ -627,19 +631,25 @@ const List<Offset> _roadPath = [
 const _busSprite = _Sprite(
     'assets/images/auth_bus.png', Rect.fromLTRB(170.33, 82.33, 259.33, 159.00));
 
-const List<_Sprite> _camelSprites = [
-  _Sprite('assets/images/auth_camel_0.png',
-      Rect.fromLTRB(89.33, 318.67, 118.67, 356.00)),
-  _Sprite('assets/images/auth_camel_1.png',
-      Rect.fromLTRB(125.00, 330.67, 156.67, 371.00)),
-  _Sprite('assets/images/auth_camel_2.png',
-      Rect.fromLTRB(163.67, 346.67, 193.00, 384.00)),
-  _Sprite('assets/images/auth_camel_3.png',
-      Rect.fromLTRB(67.00, 349.67, 96.33, 387.00)),
-  _Sprite('assets/images/auth_camel_4.png',
-      Rect.fromLTRB(201.00, 359.67, 231.33, 398.33)),
-  _Sprite('assets/images/auth_camel_5.png',
-      Rect.fromLTRB(111.67, 375.00, 130.00, 398.33)),
-  _Sprite('assets/images/auth_camel_6.png',
-      Rect.fromLTRB(145.33, 373.33, 174.67, 410.67)),
+const _scenePicture = AssetImage('assets/images/auth_scene.png');
+
+const List<_Camel> _herd = [
+  (asset: 'assets/images/auth_camel_0.png', width: 29.33, x: 100, isBack: true),
+  (asset: 'assets/images/auth_camel_1.png', width: 31.67, x: 137, isBack: true),
+  (asset: 'assets/images/auth_camel_2.png', width: 29.33, x: 175, isBack: true),
+  (asset: 'assets/images/auth_camel_3.png', width: 29.33, x: 78, isBack: false),
+  (asset: 'assets/images/auth_camel_4.png', width: 30.33, x: 212, isBack: true),
+  // The calf.
+  (
+    asset: 'assets/images/auth_camel_5.png',
+    width: 18.33,
+    x: 119,
+    isBack: false
+  ),
+  (
+    asset: 'assets/images/auth_camel_6.png',
+    width: 29.33,
+    x: 156,
+    isBack: false
+  ),
 ];
