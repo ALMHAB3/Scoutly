@@ -30,6 +30,7 @@ class PackageTextField extends StatelessWidget {
     required this.icon,
     this.isRight,
     this.problem,
+    this.textDirection,
   });
 
   final TextEditingController controller;
@@ -38,11 +39,15 @@ class PackageTextField extends StatelessWidget {
   final bool Function(String text)? isRight;
   final String? problem;
 
+  /// Of what is typed; the one of the language when null.
+  final TextDirection? textDirection;
+
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: TextFormField(
           controller: controller,
+          textDirection: textDirection,
           decoration: InputDecoration(labelText: label, prefixIcon: Icon(icon)),
           validator: (value) {
             final text = (value ?? '').trim();

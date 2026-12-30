@@ -165,7 +165,8 @@ class _ReviewDetails extends StatelessWidget {
             '${l10n.visaDateOfBirth}: '
             '${visaDate(context, application.dateOfBirth)}',
             style: muted),
-        Text('${application.email} · ${application.phone}', style: muted),
+        Text('${application.email} · \u2066${application.phone}\u2069',
+            style: muted),
         const SizedBox(height: 10),
         Row(
           children: [

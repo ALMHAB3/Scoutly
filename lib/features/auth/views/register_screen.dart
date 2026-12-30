@@ -70,9 +70,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final country = _viewModel.country;
     return switch (field) {
       RegisterField.name => l10n.fullNameHint,
-      RegisterField.username => _viewModel.isUsernameTaken
-          ? l10n.usernameTaken
-          : l10n.usernameRules,
+      RegisterField.username =>
+        _viewModel.isUsernameTaken ? l10n.usernameTaken : l10n.usernameRules,
       RegisterField.email => l10n.authInvalidEmail,
       RegisterField.phone =>
         country.minNationalDigits == country.maxNationalDigits
@@ -101,7 +100,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 leading:
                     Text(option.flag, style: const TextStyle(fontSize: 24)),
                 title: Text(option.name),
-                trailing: Text('+${option.dialCode}'),
+                trailing: Text('+${option.dialCode}',
+                    textDirection: TextDirection.ltr),
                 onTap: () => Navigator.pop(context, option),
               );
             },
@@ -122,10 +122,57 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _viewModel.country = country;
   }
 
+  Widget _countryCode() {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      textDirection: TextDirection.ltr,
+      children: [
+        InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: _selectPhoneCountry,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              textDirection: TextDirection.ltr,
+              children: [
+                Text(_viewModel.country.flag,
+                    style: const TextStyle(fontSize: 18)),
+                const SizedBox(width: 4),
+                Text(
+                  '+${_viewModel.country.dialCode}',
+                  textDirection: TextDirection.ltr,
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: AppColors.authText,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const Icon(Icons.arrow_drop_down,
+                    size: 18, color: AppColors.authHint),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Container(width: 1, height: 26, color: AppColors.authLine),
+        const SizedBox(width: 8),
+      ],
+    );
+  }
+
   Widget _phoneNumberInput() {
+    // A phone number is read from left to right in Arabic too, so the code
+    // stays left of it: at the end of an Arabic field.
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    const icon = Padding(
+      padding: EdgeInsetsDirectional.only(start: 14, end: 8),
+      child: Icon(Icons.phone_outlined, size: 20, color: AppColors.authHint),
+    );
     return TextField(
       controller: _phoneCtrl,
       keyboardType: TextInputType.phone,
+      textDirection: TextDirection.ltr,
       textInputAction: TextInputAction.next,
       inputFormatters: [
         FilteringTextInputFormatter.digitsOnly,
@@ -140,44 +187,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
         errorText: _error(RegisterField.phone),
         errorStyle:
             GoogleFonts.poppins(fontSize: 12, color: AppColors.authError),
-        prefixIcon: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(width: 14),
-            const Icon(Icons.phone_outlined,
-                size: 20, color: AppColors.authHint),
-            const SizedBox(width: 8),
-            InkWell(
-              borderRadius: BorderRadius.circular(8),
-              onTap: _selectPhoneCountry,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(_viewModel.country.flag,
-                        style: const TextStyle(fontSize: 18)),
-                    const SizedBox(width: 4),
-                    Text(
-                      '+${_viewModel.country.dialCode}',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        color: AppColors.authText,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const Icon(Icons.arrow_drop_down,
-                        size: 18, color: AppColors.authHint),
-                  ],
-                ),
+        prefixIcon: isRtl
+            ? icon
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [icon, _countryCode()],
               ),
-            ),
-            const SizedBox(width: 8),
-            Container(width: 1, height: 26, color: AppColors.authLine),
-            const SizedBox(width: 8),
-          ],
-        ),
+        suffixIcon: isRtl
+            ? Padding(
+                padding: const EdgeInsets.only(left: 14),
+                child: _countryCode(),
+              )
+            : null,
         prefixIconConstraints: const BoxConstraints(minHeight: 52),
+        suffixIconConstraints: const BoxConstraints(minHeight: 52),
         filled: true,
         fillColor: AppColors.authFieldBackground,
         contentPadding: const EdgeInsets.symmetric(vertical: 16),
@@ -234,7 +257,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
             line2: AppLocalizations.of(context).registerTitleLine2,
           ),
           const SizedBox(height: 20),
-
           AuthInput(
             controller: _nameCtrl,
             hint: AppLocalizations.of(context).fullNameHint,
@@ -291,7 +313,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 () => setState(() => _obscureConfirm = !_obscureConfirm)),
           ),
           const SizedBox(height: 12),
-
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -360,7 +381,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
             ),
           const SizedBox(height: 18),
-
           AppButton.label(
               text: AppLocalizations.of(context).createAccountButton,
               loading: _viewModel.isBusy,
@@ -393,7 +413,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
             const SizedBox(height: 14),
           ],
-
           AuthFooterLink(
             text: AppLocalizations.of(context).alreadyHaveAccount,
             link: AppLocalizations.of(context).loginButton,
@@ -405,7 +424,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Widget _eye(bool obscured, VoidCallback onTap) => IconButton(
-    tooltip: obscured ? AppLocalizations.of(context).hidePassword : AppLocalizations.of(context).showPassword,
+        tooltip: obscured
+            ? AppLocalizations.of(context).hidePassword
+            : AppLocalizations.of(context).showPassword,
         splashRadius: 20,
         icon: Icon(
           obscured ? Icons.visibility_off_outlined : Icons.visibility_outlined,

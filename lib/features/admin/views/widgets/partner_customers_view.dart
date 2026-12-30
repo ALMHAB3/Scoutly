@@ -62,7 +62,8 @@ class PartnerCustomersView extends StatelessWidget {
                                   if (customer.email.isNotEmpty)
                                     Text(customer.email),
                                   if (customer.phone.isNotEmpty)
-                                    Text(customer.phone),
+                                    Text(customer.phone,
+                                        textDirection: TextDirection.ltr),
                                 ],
                               ),
                             ),
