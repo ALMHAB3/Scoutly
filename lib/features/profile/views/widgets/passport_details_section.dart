@@ -249,8 +249,6 @@ class _PassportDetailsSectionState extends State<PassportDetailsSection> {
             items: [
               DropdownMenuItem(value: 'M', child: Text(l10n.passportSexMale)),
               DropdownMenuItem(value: 'F', child: Text(l10n.passportSexFemale)),
-              DropdownMenuItem(
-                  value: 'X', child: Text(l10n.passportSexUnspecified)),
             ],
             onChanged: (value) {
               if (value != null) form.gender = value;

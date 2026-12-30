@@ -24,7 +24,6 @@ class FlightRouteHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final locale = Localizations.localeOf(context).toString();
     final routeDateText =
         DateFormat('dd MMM yyyy', locale).format(params.departureDate);
@@ -39,7 +38,7 @@ class FlightRouteHeader extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: isDark ? 0.12 : 0.2),
+            color: AppColors.primary.withValues(alpha: 0.2),
             blurRadius: 22,
             offset: const Offset(0, 9),
           ),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../global_widgets/app_snackbar.dart';
 import '../../../global_widgets/ui/ui.dart';
 import '../../../l10n/app_localizations.dart';
@@ -93,9 +92,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
     return LayoutBuilder(builder: (context, constraints) {
       final isWide = constraints.maxWidth >= 900;
       return Scaffold(
-        backgroundColor: Theme.of(context).brightness == Brightness.dark
-            ? AppColors.darkBackground
-            : context.uiPageBackground,
+        backgroundColor: context.uiPageBackground,
         bottomNavigationBar: isWide ? null : _mobileNavigation(l10n),
         body: SafeArea(
           child: Row(
@@ -165,15 +162,13 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
   }
 
   Widget _topBar(AppLocalizations l10n, bool isWide) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       height: 72,
       padding: EdgeInsets.symmetric(horizontal: isWide ? 32 : 18),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSurface : context.uiSurface,
+        color: context.uiSurface,
         border: Border(
-          bottom: BorderSide(
-              color: isDark ? AppColors.darkBorder : context.uiBorder),
+          bottom: BorderSide(color: context.uiBorder),
         ),
       ),
       child: Row(

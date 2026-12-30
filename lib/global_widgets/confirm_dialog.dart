@@ -43,8 +43,7 @@ class _AppConfirmDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surfaceColor = isDark ? AppColors.darkSurface : context.uiSurface;
+    final surfaceColor = context.uiSurface;
     final confirmColor = isDanger ? AppColors.accentRed : AppColors.primary;
 
     return Dialog(
@@ -89,12 +88,8 @@ class _AppConfirmDialog extends StatelessWidget {
                     onPressed: () => Navigator.pop(context, false),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(0, 48),
-                      foregroundColor: isDark
-                          ? AppColors.darkTextSecondary
-                          : context.uiMuted,
-                      side: BorderSide(
-                          color:
-                              isDark ? AppColors.darkBorder : context.uiBorder),
+                      foregroundColor: context.uiMuted,
+                      side: BorderSide(color: context.uiBorder),
                     ),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,

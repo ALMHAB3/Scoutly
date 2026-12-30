@@ -31,12 +31,8 @@ class HotelPhoto extends StatelessWidget {
           child: AppNetworkImage(
             url: url ?? hotel.imageUrl,
             fallbackIcon: Icons.hotel_rounded,
-            fallbackGradient: context.uiIsDark
-                ? const LinearGradient(colors: [
-                    AppColors.darkSurfaceSecondary,
-                    AppColors.darkSurface
-                  ])
-                : LinearGradient(colors: [context.uiField, context.uiTint]),
+            fallbackGradient:
+                LinearGradient(colors: [context.uiField, context.uiTint]),
           ),
         ),
       );

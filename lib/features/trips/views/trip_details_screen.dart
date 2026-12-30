@@ -8,6 +8,8 @@ import '../../../global_widgets/app_snackbar.dart';
 import '../../../global_widgets/boarding_pass_card.dart';
 import '../../../global_widgets/confirm_dialog.dart';
 import '../../../global_widgets/ticket_qr_screen.dart';
+import '../../flight_booking/views/flight_labels.dart';
+import '../../flight_booking/views/tickets_pdf.dart';
 import '../view_models/trip_details_view_model.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/trip_model.dart';
@@ -43,6 +45,34 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
     await Share.share(text);
   }
 
+  Future<void> _downloadTicket(String price) {
+    final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).languageCode;
+    final trip = _viewModel.trip, reference = trip.bookingRef!;
+    return downloadTickets(
+      context,
+      _viewModel,
+      reference: reference,
+      make: () => buildTicketsPdf(
+        flight: trip.toFlight(),
+        reference: reference,
+        seatClassLabel: seatClassLabel(trip.seatClass ?? '', l10n),
+        totalText: price,
+        tickets: [
+          TicketPdfEntry(
+            passengerName: _viewModel.bookedBy,
+            typeLabel: '',
+            seat: trip.selectedSeats.join(', '),
+            code: reference,
+          ),
+        ],
+        rtl: locale == 'ar',
+        locale: locale,
+        labels: TicketPdfLabels.of(l10n),
+      ),
+    );
+  }
+
   Future<void> _cancelTrip() async {
     final l10n = AppLocalizations.of(context);
     final ok = await showAppConfirmDialog(
@@ -72,7 +102,6 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
 
   Widget _page(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final locale = Localizations.localeOf(context).languageCode;
     final trip = _viewModel.trip;
     final bookedAmount = trip.bookingDisplayAmount ?? trip.price ?? 0;
@@ -111,71 +140,60 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
                     .fade(duration: 400.ms)
                     .slideY(begin: 0.1, end: 0),
                 const SizedBox(height: 24),
-                _DetailSection(
-                    title: l10n.tripsFlightInfo,
-                    isDark: isDark,
-                    children: [
-                      _DetailRow(l10n.flightNumber, trip.flightNumber,
-                          Icons.flight_rounded),
-                      _DetailRow(l10n.tripsAirline, trip.airline ?? '-',
-                          Icons.airlines_rounded),
-                      _DetailRow(l10n.seatClass, trip.seatClass ?? 'Economy',
-                          Icons.airline_seat_recline_normal_rounded),
-                      _DetailRow(
-                          l10n.tripsTripType,
-                          trip.isDirect ? l10n.direct : l10n.withStop,
-                          Icons.connecting_airports_rounded),
-                    ]).animate().fade(delay: 200.ms),
+                _DetailSection(title: l10n.tripsFlightInfo, children: [
+                  _DetailRow(l10n.flightNumber, trip.flightNumber,
+                      Icons.flight_rounded),
+                  _DetailRow(l10n.tripsAirline, trip.airline ?? '-',
+                      Icons.airlines_rounded),
+                  _DetailRow(l10n.seatClass, trip.seatClass ?? 'Economy',
+                      Icons.airline_seat_recline_normal_rounded),
+                  _DetailRow(
+                      l10n.tripsTripType,
+                      trip.isDirect ? l10n.direct : l10n.withStop,
+                      Icons.connecting_airports_rounded),
+                ]).animate().fade(delay: 200.ms),
                 const SizedBox(height: 16),
-                _DetailSection(
-                    title: l10n.tripsSchedule,
-                    isDark: isDark,
-                    children: [
-                      _DetailRow(
-                          l10n.departureDate,
-                          DateTimeUtils.formatDate(trip.departureDate,
-                              locale: locale),
-                          Icons.calendar_today_outlined),
-                      if (trip.returnDate != null)
-                        _DetailRow(
-                            l10n.returnDate,
-                            DateTimeUtils.formatDate(trip.returnDate!,
-                                locale: locale),
-                            Icons.calendar_today_outlined),
-                    ]).animate().fade(delay: 280.ms),
+                _DetailSection(title: l10n.tripsSchedule, children: [
+                  _DetailRow(
+                      l10n.departureDate,
+                      DateTimeUtils.formatDate(trip.departureDate,
+                          locale: locale),
+                      Icons.calendar_today_outlined),
+                  if (trip.returnDate != null)
+                    _DetailRow(
+                        l10n.returnDate,
+                        DateTimeUtils.formatDate(trip.returnDate!,
+                            locale: locale),
+                        Icons.calendar_today_outlined),
+                ]).animate().fade(delay: 280.ms),
                 if (trip.bookingRef != null ||
                     trip.selectedSeats.isNotEmpty ||
                     trip.extras.isNotEmpty) ...[
                   const SizedBox(height: 16),
-                  _DetailSection(
-                      title: l10n.tripsBookingDetails,
-                      isDark: isDark,
-                      children: [
-                        if (trip.bookingRef != null)
-                          _DetailRow(l10n.bookingRef, trip.bookingRef!,
-                              Icons.confirmation_num_rounded),
-                        if (trip.bookingDisplayAmount != null ||
-                            trip.price != null)
-                          _DetailRow(
-                            l10n.tripsTotalPrice,
-                            bookedPriceLabel,
-                            Icons.attach_money_rounded,
-                          ),
-                        if (trip.selectedSeats.isNotEmpty)
-                          _DetailRow(
-                              l10n.tripSeatsLabel,
-                              trip.selectedSeats.join(', '),
-                              Icons.airline_seat_recline_normal_rounded),
-                        if (trip.extras.isNotEmpty)
-                          _DetailRow(l10n.tripExtrasLabel,
-                              trip.extras.join(', '), Icons.luggage_rounded),
-                      ]).animate().fade(delay: 360.ms),
+                  _DetailSection(title: l10n.tripsBookingDetails, children: [
+                    if (trip.bookingRef != null)
+                      _DetailRow(l10n.bookingRef, trip.bookingRef!,
+                          Icons.confirmation_num_rounded),
+                    if (trip.bookingDisplayAmount != null || trip.price != null)
+                      _DetailRow(
+                        l10n.tripsTotalPrice,
+                        bookedPriceLabel,
+                        Icons.attach_money_rounded,
+                      ),
+                    if (trip.selectedSeats.isNotEmpty)
+                      _DetailRow(
+                          l10n.tripSeatsLabel,
+                          trip.selectedSeats.join(', '),
+                          Icons.airline_seat_recline_normal_rounded),
+                    if (trip.extras.isNotEmpty)
+                      _DetailRow(l10n.tripExtrasLabel, trip.extras.join(', '),
+                          Icons.luggage_rounded),
+                  ]).animate().fade(delay: 360.ms),
                 ],
                 if (trip.refundStatus != null) ...[
                   const SizedBox(height: 16),
                   _DetailSection(
                     title: l10n.flightRefundStatusTitle,
-                    isDark: isDark,
                     children: [
                       _DetailRow(
                           l10n.flightRefundPendingLabel,
@@ -220,6 +238,21 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
                     variant: AppButtonVariant.secondary,
                   ),
                 ).animate().fade(delay: 420.ms),
+                if (_viewModel.hasTicket) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: AppButton.icon(
+                      onPressed: _viewModel.isSaving
+                          ? null
+                          : () => _downloadTicket(bookedPriceLabel),
+                      loading: _viewModel.isSaving,
+                      icon: const Icon(Icons.download_rounded, size: 16),
+                      label: Text(l10n.tripDownloadTicket),
+                      variant: AppButtonVariant.secondary,
+                    ),
+                  ).animate().fade(delay: 430.ms),
+                ],
                 const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,
@@ -240,7 +273,7 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
                         side: BorderSide(color: context.uiDanger),
                       ),
                       icon: _viewModel.isCancelling
-                          ? SizedBox(
+                          ? const SizedBox(
                               width: 16,
                               height: 16,
                               child: ScoutlyLoadingIndicator())
@@ -271,9 +304,10 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
 class _DetailSection extends StatelessWidget {
   final String title;
   final List<Widget> children;
-  final bool isDark;
-  const _DetailSection(
-      {required this.title, required this.children, required this.isDark});
+  const _DetailSection({
+    required this.title,
+    required this.children,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -289,16 +323,11 @@ class _DetailSection extends StatelessWidget {
                 style:
                     const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
           ),
-          Divider(
-              height: 1,
-              color: isDark ? AppColors.darkBorder : context.uiBorder),
+          Divider(height: 1, color: context.uiBorder),
           ...children.map((c) => Column(children: [
                 c,
                 if (c != children.last)
-                  Divider(
-                      height: 1,
-                      color: isDark ? AppColors.darkBorder : context.uiBorder,
-                      indent: 52)
+                  Divider(height: 1, color: context.uiBorder, indent: 52)
               ])),
         ],
       ),

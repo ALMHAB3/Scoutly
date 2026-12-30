@@ -38,4 +38,16 @@ void main() {
     expect(find.text('35 min'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('My Trips does not offer the day planner', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: MyTripsScreen(
+          create: () => MyTripsViewModel(trips: FakeTripsRepository())),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('plan-trip-card')), findsNothing);
+  });
 }

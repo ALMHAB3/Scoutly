@@ -26,15 +26,14 @@ class DashboardSideNavigation<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: 248,
       padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSurface : context.uiSurface,
+        color: context.uiSurface,
         border: Border(
           right: BorderSide(
-            color: isDark ? AppColors.darkBorder : context.uiBorder,
+            color: context.uiBorder,
           ),
         ),
       ),
@@ -58,7 +57,7 @@ class DashboardSideNavigation<T> extends StatelessWidget {
             _navItem(context, section),
           ],
           const Spacer(),
-          Divider(color: isDark ? AppColors.darkBorder : context.uiBorder),
+          Divider(color: context.uiBorder),
           footer,
         ],
       ),

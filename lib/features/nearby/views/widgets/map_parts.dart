@@ -42,7 +42,6 @@ class MapLayerBar extends StatelessWidget {
       );
 
   Widget _chip(BuildContext context, MapLayer? layer) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isActive = shown == layer;
     final (icon, color) = mapLayerStyle(layer);
     return Material(
@@ -54,9 +53,7 @@ class MapLayerBar extends StatelessWidget {
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            color: isActive
-                ? color
-                : (isDark ? AppColors.darkSurface : AppColors.white),
+            color: isActive ? color : AppColors.white,
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
@@ -72,9 +69,7 @@ class MapLayerBar extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: isActive
-                      ? AppColors.white
-                      : (isDark ? AppColors.darkTextPrimary : context.uiInk),
+                  color: isActive ? AppColors.white : context.uiInk,
                 )),
           ]),
         ),

@@ -79,20 +79,15 @@ class CheckoutLabels {
   String get gender => l10n.passportGender;
   String get male => l10n.passportSexMale;
   String get female => l10n.passportSexFemale;
-  String get unspecified => l10n.passportSexUnspecified;
   String genderLabel(String value) => switch (value) {
         'M' => male,
         'F' => female,
-        'X' => unspecified,
         _ => '',
       };
   String get nationality => _ar ? 'الجنسية' : 'Nationality';
   String get passportNumber => _ar ? 'رقم جواز السفر' : 'Passport number';
   String get passportIssuingCountry => l10n.passportIssuingCountry;
   String get passportExpiry => _ar ? 'تاريخ انتهاء الجواز' : 'Passport expiry';
-  String get passportPrivacy => _ar
-      ? 'تُشفّر بيانات الجواز قبل حفظها مع تفاصيل الحجز.'
-      : 'Passport details are encrypted before they are stored with the booking.';
   String get reviewPay => _ar ? 'مراجعة ودفع' : 'Review & Pay';
   String get priceDetails => _ar ? 'تفاصيل السعر' : 'Price details';
   String get simulatedPayment =>
@@ -115,7 +110,7 @@ class CheckoutLabels {
       ? 'أوافق على شروط درجة $fare وسياسة النقل الجوي.'
       : 'I accept the $fare fare rules and conditions of carriage.';
   String securePayment(String currency) => _ar
-      ? 'دفع مشفّر تجريبياً · $currency'
+      ? 'دفع تجريبي آمن · $currency'
       : 'Secure simulated payment · charged in $currency';
   String get nameLabel => l10n.nameLabel;
 

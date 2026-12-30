@@ -30,10 +30,12 @@ class PassportProfile {
         hasImage = false;
 
   factory PassportProfile.fromJson(Map<String, dynamic> json) {
+    final gender = json['gender']?.toString() ?? '';
     return PassportProfile(
       fullName: json['full_name']?.toString() ?? '',
       dateOfBirth: json['date_of_birth']?.toString() ?? '',
-      gender: json['gender']?.toString() ?? '',
+      // An X of an earlier version has to be chosen again.
+      gender: const {'M', 'F'}.contains(gender) ? gender : '',
       nationality: json['nationality']?.toString() ?? '',
       passportNumber: json['passport_number']?.toString() ?? '',
       issuingCountry: json['passport_issuing_country']?.toString() ?? '',

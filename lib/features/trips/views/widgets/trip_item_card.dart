@@ -53,14 +53,12 @@ extension TripTabStyle on TripTab {
 
 class TripItemCard extends StatelessWidget {
   final TripItem item;
-  final bool isDark;
   final AppLocalizations l10n;
   final VoidCallback onTap;
 
   const TripItemCard({
     super.key,
     required this.item,
-    required this.isDark,
     required this.l10n,
     required this.onTap,
   });
@@ -195,10 +193,7 @@ class TripItemCard extends StatelessWidget {
                       ),
                     ]),
                     const SizedBox(height: 10),
-                    Divider(
-                        height: 1,
-                        color:
-                            isDark ? AppColors.darkBorder : context.uiBorder),
+                    Divider(height: 1, color: context.uiBorder),
                     const SizedBox(height: 10),
                     Row(children: [
                       if (item.reference != null && item.reference!.isNotEmpty)

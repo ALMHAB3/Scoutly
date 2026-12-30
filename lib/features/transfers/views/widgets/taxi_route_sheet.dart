@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
-import '../../../../core/constants/app_colors.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../view_models/taxi_route_view_model.dart';
@@ -289,8 +288,7 @@ class _InfoChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color:
-            context.uiIsDark ? AppColors.darkSurfaceSecondary : context.uiField,
+        color: context.uiField,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           onTap: onTap,
@@ -335,9 +333,7 @@ class _PassengersChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         decoration: BoxDecoration(
-          color: context.uiIsDark
-              ? AppColors.darkSurfaceSecondary
-              : context.uiField,
+          color: context.uiField,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Row(

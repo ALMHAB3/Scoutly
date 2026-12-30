@@ -8,7 +8,6 @@ import '../../../../l10n/app_localizations.dart';
 class ChatInputBar extends StatelessWidget {
   final TextEditingController controller;
   final FocusNode focusNode;
-  final bool isDark;
   final bool isLoading;
   final VoidCallback onSend;
   final VoidCallback onCancel;
@@ -17,7 +16,6 @@ class ChatInputBar extends StatelessWidget {
     super.key,
     required this.controller,
     required this.focusNode,
-    required this.isDark,
     required this.isLoading,
     required this.onSend,
     required this.onCancel,
@@ -28,10 +26,8 @@ class ChatInputBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSurface : context.uiSurface,
-        border: Border(
-            top: BorderSide(
-                color: isDark ? AppColors.darkBorder : context.uiBorder)),
+        color: context.uiSurface,
+        border: Border(top: BorderSide(color: context.uiBorder)),
       ),
       child: SafeArea(
         top: false,
@@ -40,11 +36,9 @@ class ChatInputBar extends StatelessWidget {
             Expanded(
               child: Container(
                 decoration: BoxDecoration(
-                  color:
-                      isDark ? AppColors.darkSurfaceSecondary : context.uiField,
+                  color: context.uiField,
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                      color: isDark ? AppColors.darkBorder : context.uiBorder),
+                  border: Border.all(color: context.uiBorder),
                 ),
                 child: TextField(
                   controller: controller,

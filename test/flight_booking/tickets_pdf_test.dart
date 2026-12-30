@@ -1,18 +1,21 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/core/constants/currency_rates.dart';
 import 'package:scoutly/models/flight_checkout_passenger.dart';
 import 'package:scoutly/features/flight_booking/views/tickets_pdf.dart';
+import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/flight_model.dart';
 
-FlightModel _flight() => FlightModel(
+FlightModel _flight({String city = 'Misrata'}) => FlightModel(
       id: '81',
       airline: 'Scoutly Air',
       airlineCode: 'ZT',
       flightNumber: 'ZT 482',
       originCode: 'MRA',
-      originCity: 'Misrata',
+      originCity: city,
       destinationCode: 'MJI',
       destinationCity: 'Tripoli',
       departureTime: DateTime(2027, 9, 5, 6, 14),
@@ -137,6 +140,45 @@ void main() {
     final out = Platform.environment['TICKETS_PDF_OUT'];
     if (out != null) File(out).writeAsBytesSync(bytes);
   });
+
+  for (final (locale, name, city) in const [
+    ('ar', 'عمر بن علي', 'مصراتة'),
+    ('en', 'Omar Benali', 'Misrata'),
+  ]) {
+    test('the total fits on the page: $locale', () async {
+      // What is drawn on the page; a part without room is left out of it.
+      Future<String> drawn(String total) async {
+        final bytes = await buildTicketsPdf(
+          flight: _flight(city: city),
+          reference: 'ZT1234',
+          seatClassLabel: 'اقتصادية',
+          totalText: total,
+          rtl: locale == 'ar',
+          locale: locale,
+          tickets: [
+            TicketPdfEntry(
+                passengerName: name,
+                typeLabel: name,
+                seat: '12A',
+                code: 'ZT1234-1'),
+          ],
+          labels: TicketPdfLabels.of(lookupAppLocalizations(Locale(locale)),
+              travelers: 1),
+        );
+        return RegExp(r'stream\r?\n(.*?)\r?\nendstream', dotAll: true)
+            .allMatches(latin1.decode(bytes))
+            .map((part) {
+          try {
+            return latin1.decode(zlib.decode(latin1.encode(part[1]!)));
+          } on FormatException {
+            return '';
+          }
+        }).firstWhere((part) => part.contains('BT'));
+      }
+
+      expect(await drawn('1'), isNot(await drawn('2')));
+    });
+  }
 
   test('LYD rate ignores invalid admin values', () {
     final before = LydRate.unitsPerUsd;

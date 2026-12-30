@@ -1,10 +1,11 @@
 import '../../../core/mvvm/view_model.dart';
 import '../../../core/services/api_result.dart';
 import '../../../models/trip_model.dart';
+import '../../flight_booking/view_models/ticket_saving.dart';
 import '../data/trips_repository.dart';
 
 /// One booked flight.
-class TripDetailsViewModel extends ViewModel {
+class TripDetailsViewModel extends ViewModel with TicketSaving {
   TripDetailsViewModel(this.trip,
       {TripsRepository trips = const TripsRepository()})
       : _trips = trips;
@@ -13,6 +14,15 @@ class TripDetailsViewModel extends ViewModel {
   final TripsRepository _trips;
 
   bool get canCancel => trip.status == 'upcoming';
+
+  /// A booked flight can be printed, a cancelled one is no longer valid.
+  bool get hasTicket =>
+      (trip.bookingRef ?? '').isNotEmpty &&
+      trip.arrivalDate != null &&
+      trip.status != 'cancelled';
+
+  /// The names of the travelers stay with the airline.
+  String get bookedBy => _trips.customerName?.trim() ?? '';
 
   bool get isCancelling => _cancelling;
   bool _cancelling = false;

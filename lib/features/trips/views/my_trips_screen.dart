@@ -7,7 +7,6 @@ import '../view_models/my_trips_view_model.dart';
 import 'trip_details_screen.dart';
 import 'widgets/booking_details_sheet.dart';
 import 'widgets/empty_trips.dart';
-import 'widgets/plan_trip_card.dart';
 import 'widgets/saved_plans_card.dart';
 import 'widgets/trip_item_card.dart';
 import 'itinerary_screen.dart';
@@ -58,7 +57,6 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       body: SafeArea(
@@ -114,15 +112,14 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
                 ],
               ),
             ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 0, 20, 12),
-              child: Column(children: [PlanTripCard(), SavedPlansCard()]),
-            ),
+            const SavedPlansCard(),
             // ── Tabs ───────────────────────────────────────────────────
             ListenableBuilder(
               listenable: _viewModel,
-              builder: (_, __) =>
-                  _TabBar(trips: _viewModel, l10n: l10n, isDark: isDark),
+              builder: (_, __) => _TabBar(
+                trips: _viewModel,
+                l10n: l10n,
+              ),
             ),
             ListenableBuilder(
               listenable: _viewModel,
@@ -165,7 +162,6 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
                         final item = items[i];
                         return TripItemCard(
                           item: item,
-                          isDark: isDark,
                           l10n: l10n,
                           onTap: () async {
                             final flight = item.flight;
@@ -202,9 +198,10 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
 class _TabBar extends StatelessWidget {
   final MyTripsViewModel trips;
   final AppLocalizations l10n;
-  final bool isDark;
-  const _TabBar(
-      {required this.trips, required this.l10n, required this.isDark});
+  const _TabBar({
+    required this.trips,
+    required this.l10n,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -213,7 +210,7 @@ class _TabBar extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSurfaceSecondary : context.uiField,
+        color: context.uiField,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -229,9 +226,7 @@ class _TabBar extends StatelessWidget {
                 alignment: Alignment.center,
                 padding: const EdgeInsets.symmetric(horizontal: 2),
                 decoration: BoxDecoration(
-                  color: isSelected
-                      ? (isDark ? AppColors.darkSurface : context.uiSurface)
-                      : AppColors.transparent,
+                  color: isSelected ? context.uiSurface : AppColors.transparent,
                   borderRadius: BorderRadius.circular(9),
                   boxShadow: isSelected
                       ? [

@@ -4,7 +4,6 @@ import '../../../core/mvvm/view_model_builder.dart';
 import '../../../core/utils/money_format.dart';
 import '../../../core/utils/price_format.dart';
 import '../../../global_widgets/app_shell.dart';
-import '../../../global_widgets/app_snackbar.dart';
 import '../../../global_widgets/ui/ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/package_booking.dart';
@@ -28,14 +27,17 @@ class PackageConfirmedScreen extends StatelessWidget {
       BuildContext context,
       PackageConfirmedViewModel viewModel,
       PackageFlightBooking flight,
-      String reference) async {
+      String reference) {
     final l10n = AppLocalizations.of(context);
     final labels = CheckoutLabels(l10n);
     final locale = Localizations.localeOf(context).languageCode;
     final item = flight.item;
     final price = formatPrice(context, item.price ?? 0);
-    final isSaved = await viewModel.saveTickets(() async {
-      final file = await buildTicketsPdf(
+    return downloadTickets(
+      context,
+      viewModel,
+      reference: reference,
+      make: () => buildTicketsPdf(
         flight: item.toFlight(),
         reference: reference,
         seatClassLabel:
@@ -51,12 +53,8 @@ class PackageConfirmedScreen extends StatelessWidget {
         rtl: locale == 'ar',
         locale: locale,
         labels: TicketPdfLabels.of(l10n, travelers: flight.travelers.length),
-      );
-      await shareTicketsPdf(file, reference);
-    });
-    if (!isSaved && context.mounted) {
-      AppSnackbar.error(context, labels.pdfFailed);
-    }
+      ),
+    );
   }
 
   @override

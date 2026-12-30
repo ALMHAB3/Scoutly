@@ -9,16 +9,17 @@ import 'package:scoutly/models/passport_profile.dart';
 import 'fakes.dart';
 
 void main() {
-  for (final (language, title) in const [
-    ('ar', 'بيانات جواز السفر'),
-    ('en', 'Passport details'),
+  for (final (language, title, gender, choices) in const [
+    ('ar', 'بيانات جواز السفر', 'الجنس كما في جواز السفر', ['ذكر', 'أنثى']),
+    ('en', 'Passport details', 'Sex on passport', ['Male', 'Female']),
   ]) {
-    testWidgets('passport form in $language names no encryption methods',
+    testWidgets('passport form in $language offers a man and a woman',
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(400, 1600));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final profile = FakeProfileRepository()
-        ..passportAnswer = const PassportProfile.empty();
+        ..passportAnswer = PassportProfile.fromJson(
+            const {'gender': 'X', 'passport_number': 'YA123456'});
       await tester.pumpWidget(MaterialApp(
         locale: Locale(language),
         supportedLocales: AppLocalizations.supportedLocales,
@@ -39,7 +40,16 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(title), findsOneWidget);
-      expect(find.textContaining(RegExp('RSA|AES')), findsNothing);
+      // The X of an earlier version has to be chosen again.
+      await tester.tap(find.text(gender));
+      await tester.pumpAndSettle();
+      expect(
+          tester
+              .widgetList<DropdownMenuItem<String>>(
+                  find.byType(DropdownMenuItem<String>))
+              .map((item) => (item.child as Text).data)
+              .toSet(),
+          choices.toSet());
     });
   }
 }

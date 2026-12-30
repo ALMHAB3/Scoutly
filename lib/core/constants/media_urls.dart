@@ -29,18 +29,16 @@ abstract class MediaUrls {
       _c('9/95', 'Benghazi_Cathedral_%282025%29.jpg');
 
   // ── معالم مصر وتونس وتركيا والأردن والإمارات ─────────────────────────────
-  static final gizaPyramids =
-      _c('9/96', 'Pyramids_of_the_Giza_Necropolis.jpg');
+  static final gizaPyramids = _c('9/96', 'Pyramids_of_the_Giza_Necropolis.jpg');
   static final abuSimbel =
       _c('b/b5', 'Ramsis%2C_Aswan_Governorate%2C_Egypt_-_panoramio.jpg');
-  static final siwaOasis = _c(
-      'a/af', '%D9%8A%D9%88%D9%85_%D8%AC%D8%AF%D9%8A%D8%AF.jpg');
+  static final siwaOasis =
+      _c('a/af', '%D9%8A%D9%88%D9%85_%D8%AC%D8%AF%D9%8A%D8%AF.jpg');
   static final whiteDesert = _c('4/4a',
       'Al_Farafrah%2C_New_Valley_Governorate%2C_Egypt_-_panoramio_%2821%29.jpg');
   static final khanElKhalili = _c('7/74',
       '%D8%AE%D8%A7%D9%86_%D8%A7%D9%84%D8%AE%D9%84%D9%8A%D9%84%D9%8A_1.jpg');
-  static final hagiaSophia =
-      _c('4/4a', 'Hagia_Sophia_%28228968325%29.jpeg');
+  static final hagiaSophia = _c('4/4a', 'Hagia_Sophia_%28228968325%29.jpeg');
   static final blueMosque =
       _c('0/03', 'Istanbul_%2834223582516%29_%28cropped%29.jpg');
   static final elJemAmphitheatre = _c('5/5d',
@@ -52,8 +50,7 @@ abstract class MediaUrls {
   // ── صور المدن (للغلاف في رحلاتي) ─────────────────────────────────────────
   static final cityTripoli = _c('8/8d', 'Tripoli_at_night.jpg');
   static final cityBenghazi = _c('1/15', 'Al_Daawa_alIslamiyah2.JPG');
-  static final cityMisrata =
-      _c('f/f1', 'Misurata_%28Libia%29_-_fontana.jpg');
+  static final cityMisrata = _c('f/f1', 'Misurata_%28Libia%29_-_fontana.jpg');
   static final cityCairo = _c('7/72',
       'Cairo_Opera_House%2C_Al_Hurriyah_Park_and_the_Nile_river_%2814797782354%29.jpg');
   static final cityTunis = _c('2/22',
@@ -91,14 +88,14 @@ abstract class MediaUrls {
   static final carEClass = _c('f/fd', 'Mercedes-Benz_W214_1X7A1841.jpg');
   static final carRangeRover = _c('1/17',
       '2022_Land_Rover_Range_Rover_SE_P440e_AWD_Automatic_3.0_Front.jpg');
-  static final carTesla3 = _c('a/ab',
-      'Tesla_Model_3_%282023%29_Autofr%C3%BChling_Ulm_IMG_9282.jpg');
-  static final carTeslaY = _c('e/e7',
-      'Tesla_Model_Y_Premium_%28Facelift%29_%E2%80%93_f_05052026.jpg');
+  static final carTesla3 =
+      _c('a/ab', 'Tesla_Model_3_%282023%29_Autofr%C3%BChling_Ulm_IMG_9282.jpg');
+  static final carTeslaY = _c(
+      'e/e7', 'Tesla_Model_Y_Premium_%28Facelift%29_%E2%80%93_f_05052026.jpg');
   static final carBmwI4 = _c('a/ad', 'BMW_i4_IMG_6695.jpg');
   static final carKiaEv6 = _c('d/d9', '2021_Kia_EV6_GT-Line_S.jpg');
-  static final carIoniq5 = _c('8/85',
-      'Hyundai_Ioniq_5_AWD_Techniq-Paket_%E2%80%93_f_31122024.jpg');
+  static final carIoniq5 =
+      _c('8/85', 'Hyundai_Ioniq_5_AWD_Techniq-Paket_%E2%80%93_f_31122024.jpg');
   static final carHiAce = _c('8/80', '2020_Toyota_HiAce_%28front%29.jpg');
   static final carVito = _c('5/54',
       'Mercedes-Benz_V_250_d_Exclusive_AMG_Line_Lang_%28V_447%29_%E2%80%93_Frontansicht%2C_29._Juni_2016%2C_D%C3%BCsseldorf.jpg');

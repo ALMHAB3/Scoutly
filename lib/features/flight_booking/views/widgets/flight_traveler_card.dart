@@ -293,7 +293,7 @@ class _FlightTravelerCardState extends State<FlightTravelerCard> {
           key: widget.keyOf(TravelerField.gender),
           initialValue: _details.gender.isEmpty ? null : _details.gender,
           items: [
-            for (final gender in const ['M', 'F', 'X'])
+            for (final gender in const ['M', 'F'])
               DropdownMenuItem(
                   value: gender, child: Text(labels.genderLabel(gender))),
           ],

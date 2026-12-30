@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../core/constants/app_colors.dart';
 import '../core/constants/country_codes.dart';
 import '../l10n/app_localizations.dart';
 import 'ui/ui.dart';
@@ -100,7 +99,6 @@ class _PhoneFieldState extends State<PhoneField> {
   }
 
   Widget _countryCode(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.only(left: 4),
       child: InkWell(
@@ -118,7 +116,7 @@ class _PhoneFieldState extends State<PhoneField> {
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 14,
-                  color: isDark ? AppColors.darkTextPrimary : context.uiInk,
+                  color: context.uiInk,
                 ),
               ),
               const SizedBox(width: 4),
@@ -127,7 +125,7 @@ class _PhoneFieldState extends State<PhoneField> {
                 margin: const EdgeInsets.only(left: 8),
                 height: 24,
                 width: 1,
-                color: isDark ? AppColors.darkBorder : context.uiBorder,
+                color: context.uiBorder,
               ),
             ],
           ),
@@ -161,7 +159,6 @@ class _CountryPickerSheetState extends State<_CountryPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final results = _filtered;
     return DraggableScrollableSheet(
       initialChildSize: 0.75,
@@ -187,8 +184,7 @@ class _CountryPickerSheetState extends State<_CountryPickerSheet> {
                 prefixIcon:
                     Icon(Icons.search_rounded, color: context.uiPrimary),
                 filled: true,
-                fillColor:
-                    isDark ? AppColors.darkSurfaceSecondary : context.uiField,
+                fillColor: context.uiField,
                 border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide.none),

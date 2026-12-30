@@ -30,8 +30,7 @@ class TaxiRideOffer extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final who = ride.driverName ?? ride.partnerName ?? ride.providerName;
-    final soft =
-        context.uiIsDark ? AppColors.darkSurfaceSecondary : context.uiField;
+    final soft = context.uiField;
     return AppCard(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),

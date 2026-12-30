@@ -173,7 +173,6 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
 
   Widget _route(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     String cityOf(FlightPlace place) =>
         place.city ?? airportCity(place.code, l10n);
     return AppCard(
@@ -199,7 +198,7 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
             height: 1,
             indent: 16,
             endIndent: 60,
-            color: isDark ? AppColors.darkBorder : context.uiBorder,
+            color: context.uiBorder,
           ),
           Stack(
             alignment: AlignmentDirectional.centerEnd,

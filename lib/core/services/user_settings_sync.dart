@@ -2,14 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../global_widgets/locale_controller.dart';
-import '../../global_widgets/theme_controller.dart';
 import '../api/session.dart';
 import '../data/user_settings_repository.dart';
 import 'currency_service.dart';
 
 /// Keeps a signed-in customer's app settings (notification toggles,
-/// language, currency, theme) in the database so they follow the account
-/// to other devices. The device copy in SharedPreferences stays as the
+/// language, currency) in the database so they follow the account to other
+/// devices. The device copy in SharedPreferences stays as the
 /// offline cache and is what the app reads at startup.
 class UserSettingsSync {
   static final UserSettingsSync instance = UserSettingsSync._();
@@ -33,7 +32,8 @@ class UserSettingsSync {
     if (!Session.instance.savesOnServer) return;
     final result = await _server.save(changes);
     if (result.isFailure) {
-      debugPrint('Settings were kept on this device only: ${result.errorMessage}');
+      debugPrint(
+          'Settings were kept on this device only: ${result.errorMessage}');
     }
   }
 
@@ -68,15 +68,6 @@ class UserSettingsSync {
           debugPrint('Ignoring unsupported saved currency $currency');
         }
       }
-      final theme = settings['theme'];
-      if (theme is String) {
-        final mode = switch (theme) {
-          'dark' => ThemeMode.dark,
-          'light' => ThemeMode.light,
-          _ => ThemeMode.system,
-        };
-        await ThemeController.instance.setTheme(mode);
-      }
     } finally {
       _applying = false;
     }
@@ -87,7 +78,6 @@ class UserSettingsSync {
     final values = <String, Object>{
       'locale': LocaleController.instance.locale.languageCode,
       'currency': CurrencyService.instance.selected.code,
-      'theme': themeName(ThemeController.instance.themeMode),
     };
     for (final key in notificationKeys) {
       final value = prefs.getBool(key);
@@ -95,10 +85,4 @@ class UserSettingsSync {
     }
     return values;
   }
-
-  static String themeName(ThemeMode mode) => switch (mode) {
-        ThemeMode.dark => 'dark',
-        ThemeMode.light => 'light',
-        ThemeMode.system => 'system',
-      };
 }

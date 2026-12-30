@@ -156,7 +156,7 @@ class TermsScreen extends StatelessWidget {
           ),
           (
             'حماية البيانات',
-            'نستخدم تشفيراً ومعايير أمان حديثة لحماية بياناتك أثناء النقل والتخزين.'
+            'نستخدم معايير أمان حديثة لحماية بياناتك أثناء النقل والتخزين.'
           ),
           (
             'حقوقك',
@@ -182,7 +182,7 @@ class TermsScreen extends StatelessWidget {
           ),
           (
             'Data Protection',
-            'We use encryption and modern security standards to protect your data in transit and at rest.'
+            'We use modern security standards to protect your data in transit and at rest.'
           ),
           (
             'Your Rights',

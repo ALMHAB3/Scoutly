@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/city_names.dart';
-import '../../../global_widgets/app_snackbar.dart';
 import '../../../global_widgets/ui/ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/flight_booking_model.dart';
@@ -59,13 +58,16 @@ class _FlightConfirmationScreenState extends State<FlightConfirmationScreen> {
       );
 
   /// Saves all tickets in one file, a page for each traveler.
-  Future<void> _save(String paid) async {
+  Future<void> _save(String paid) {
     final l10n = AppLocalizations.of(context);
     final labels = CheckoutLabels(l10n);
     final locale = Localizations.localeOf(context).languageCode;
     final draft = _viewModel.draft, reference = _viewModel.reference;
-    final saved = await _viewModel.saveTickets(() async {
-      final file = await buildTicketsPdf(
+    return downloadTickets(
+      context,
+      _viewModel,
+      reference: reference,
+      make: () => buildTicketsPdf(
         flight: draft.flight,
         reference: reference,
         seatClassLabel: seatClassLabel(draft.seatClass, l10n),
@@ -81,10 +83,8 @@ class _FlightConfirmationScreenState extends State<FlightConfirmationScreen> {
         rtl: locale == 'ar',
         locale: locale,
         labels: TicketPdfLabels.of(l10n, travelers: draft.travelers.length),
-      );
-      await shareTicketsPdf(file, reference);
-    });
-    if (!saved && mounted) AppSnackbar.error(context, labels.pdfFailed);
+      ),
+    );
   }
 
   void _backToHome() =>

@@ -65,7 +65,7 @@ class FlightTraveler {
     final found = {
       TravelerField.name: _nameProblem(traveler.name),
       TravelerField.dateOfBirth: _ageProblem(traveler.dateOfBirth, departure),
-      TravelerField.gender: const {'M', 'F', 'X'}.contains(traveler.gender)
+      TravelerField.gender: const {'M', 'F'}.contains(traveler.gender)
           ? null
           : TravelerProblem.missing,
       TravelerField.nationality: _nameProblem(traveler.nationality),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_colors.dart';
 import '../../../../core/mvvm/view_model_builder.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -28,7 +27,6 @@ class LegacyReviewDialog extends StatelessWidget {
   Widget _dialog(BuildContext context, LegacyReviewViewModel review) {
     final partner = review.partner;
     final l10n = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final attractionListings =
         partner.listings.where((listing) => listing.canMapToPlace);
     return Dialog(
@@ -84,9 +82,7 @@ class LegacyReviewDialog extends StatelessWidget {
                         ],
                         for (final listing in partner.listings)
                           Card(
-                            color: isDark
-                                ? AppColors.darkSurfaceSecondary
-                                : context.uiField,
+                            color: context.uiField,
                             child: Padding(
                               padding: const EdgeInsets.all(14),
                               child: Column(

@@ -160,9 +160,7 @@ class AppDockBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final navBg =
-        isDark ? app_colors.AppColors.darkSurface : app_colors.AppColors.white;
+    const navBg = app_colors.AppColors.white;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -181,8 +179,8 @@ class AppDockBar extends StatelessWidget {
                     borderRadius: BorderRadius.circular(22),
                     boxShadow: [
                       BoxShadow(
-                        color: app_colors.AppColors.black
-                            .withValues(alpha: isDark ? 0.3 : 0.1),
+                        color:
+                            app_colors.AppColors.black.withValues(alpha: 0.1),
                         blurRadius: 28,
                         offset: const Offset(0, 8),
                       ),
@@ -195,14 +193,12 @@ class AppDockBar extends StatelessWidget {
                         activeIcon: Icons.explore_rounded,
                         label: l10n.navHome,
                         index: 0,
-                        isDark: isDark,
                       ),
                       _dockItem(
                         icon: Icons.place_outlined,
                         activeIcon: Icons.place_rounded,
                         label: l10n.navNearby,
                         index: 1,
-                        isDark: isDark,
                       ),
                       const Expanded(child: SizedBox()),
                       _dockItem(
@@ -210,14 +206,12 @@ class AppDockBar extends StatelessWidget {
                         activeIcon: Icons.card_travel_rounded,
                         label: l10n.navTrips,
                         index: 3,
-                        isDark: isDark,
                       ),
                       _dockItem(
                         icon: Icons.person_outline_rounded,
                         activeIcon: Icons.person_rounded,
                         label: l10n.navProfile,
                         index: 4,
-                        isDark: isDark,
                       ),
                     ],
                   ),
@@ -252,9 +246,7 @@ class AppDockBar extends StatelessWidget {
                             : FontWeight.w500,
                         color: selectedIndex == 2
                             ? context.uiPrimary
-                            : isDark
-                                ? app_colors.AppColors.darkTextSecondary
-                                : context.uiMuted,
+                            : context.uiMuted,
                       ),
                     ),
                   ],
@@ -272,16 +264,11 @@ class AppDockBar extends StatelessWidget {
     required IconData activeIcon,
     required String label,
     required int index,
-    required bool isDark,
   }) {
     final isSelected = selectedIndex == index;
     final color = isSelected
-        ? (isDark
-            ? app_colors.AppColors.darkPrimary
-            : app_colors.AppColors.primary)
-        : isDark
-            ? app_colors.AppColors.darkTextSecondary
-            : app_colors.AppColors.textSecondary;
+        ? app_colors.AppColors.primary
+        : app_colors.AppColors.textSecondary;
     return Expanded(
       child: Semantics(
         button: true,

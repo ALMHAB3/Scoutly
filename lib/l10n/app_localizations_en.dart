@@ -476,9 +476,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passportSexFemale => 'Female';
 
   @override
-  String get passportSexUnspecified => 'Unspecified';
-
-  @override
   String get passportProfileInvalid =>
       'Check the passport name, birth date, sex, nationality, number, issuing country, and expiry date.';
 
@@ -489,7 +486,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passportProfilePhotoHint => 'JPEG, PNG, or WebP; up to 5 MB.';
 
   @override
-  String get passportPhotoStored => 'Passport photo is stored encrypted.';
+  String get passportPhotoStored => 'Passport photo is saved.';
 
   @override
   String get uploadPassportPhoto => 'Upload passport photo';
@@ -667,9 +664,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get travelDocuments => 'Travel Documents';
 
   @override
-  String get appearance => 'Appearance';
-
-  @override
   String get language => 'Language';
 
   @override
@@ -720,6 +714,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get yourTicket => 'Your Ticket';
+
+  @override
+  String get tripDownloadTicket => 'Download ticket (PDF)';
+
+  @override
+  String get pdfInDownloads => 'The PDF is in your phone\'s Downloads folder.';
 
   @override
   String get addToCalendar => 'Add to Calendar';
@@ -784,15 +784,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deleteAccountConfirmMessage =>
       'This will permanently delete your account and all your data. This action cannot be undone.';
-
-  @override
-  String get darkMode => 'Dark Mode';
-
-  @override
-  String get lightMode => 'Light Mode';
-
-  @override
-  String get systemDefault => 'System Default';
 
   @override
   String get arabic => 'العربية';

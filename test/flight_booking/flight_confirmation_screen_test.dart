@@ -8,6 +8,7 @@ import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/flight_booking_model.dart';
 import 'package:scoutly/models/flight_checkout_passenger.dart';
 
+import '../downloads.dart';
 import 'details_page.dart';
 import 'fakes.dart';
 
@@ -50,8 +51,14 @@ void main() {
     // Not the total of the server, which is in dollars.
     expect(find.textContaining('757.760'), findsOneWidget);
     expect(find.text('Extra baggage'), findsOneWidget);
-    expect(find.text('Save ticket (PDF)'), findsOneWidget);
     expect(bookings.calls.last, contains('Misrata'));
+
+    final phone = FakePhone();
+    await tester.tap(find.text('Save ticket (PDF)'));
+    await tester.pumpAndSettle();
+    expect(
+        phone.downloads, [(name: 'scoutly-tickets-ZT-1.pdf', start: '%PDF-')]);
+    expect(find.textContaining('Downloads folder'), findsOneWidget);
   });
 
   testWidgets('more travelers get a ticket each and one total', (tester) async {

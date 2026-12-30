@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_colors.dart';
 import '../../../../global_widgets/ui/ui.dart';
 
 /// Offers one ready search before a new one is typed.
 class SuggestionCard extends StatelessWidget {
-  final bool isDark;
   final IconData icon;
   final Color color;
   final String title;
@@ -15,7 +13,6 @@ class SuggestionCard extends StatelessWidget {
 
   const SuggestionCard({
     super.key,
-    required this.isDark,
     required this.icon,
     required this.color,
     required this.title,
@@ -57,9 +54,7 @@ class SuggestionCard extends StatelessWidget {
                       style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
-                          color: isDark
-                              ? AppColors.darkTextPrimary
-                              : context.uiInk),
+                          color: context.uiInk),
                     ),
                   ],
                 ),

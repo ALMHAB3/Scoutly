@@ -14,7 +14,6 @@ class ChatBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isUser = message.isUser;
 
     final bubble = Container(
@@ -24,8 +23,7 @@ class ChatBubble extends StatelessWidget {
           BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.72),
       decoration: BoxDecoration(
         gradient: isUser ? AppColors.primaryGradient : null,
-        color:
-            isUser ? null : (isDark ? AppColors.darkSurface : AppColors.white),
+        color: isUser ? null : AppColors.white,
         borderRadius: BorderRadius.only(
           topLeft: const Radius.circular(18),
           topRight: const Radius.circular(18),
@@ -44,9 +42,7 @@ class ChatBubble extends StatelessWidget {
       child: Text(
         message.text,
         style: TextStyle(
-          color: isUser
-              ? AppColors.white
-              : (isDark ? AppColors.darkTextPrimary : context.uiInk),
+          color: isUser ? AppColors.white : context.uiInk,
           fontSize: 14,
           height: 1.5,
         ),
@@ -98,11 +94,9 @@ class ChatTyping extends StatelessWidget {
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-            decoration: BoxDecoration(
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? AppColors.darkSurface
-                  : AppColors.white,
-              borderRadius: const BorderRadius.only(
+            decoration: const BoxDecoration(
+              color: AppColors.white,
+              borderRadius: BorderRadius.only(
                 topLeft: Radius.circular(18),
                 topRight: Radius.circular(18),
                 bottomRight: Radius.circular(18),

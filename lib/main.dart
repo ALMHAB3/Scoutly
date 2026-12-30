@@ -18,7 +18,6 @@ import 'features/price_alerts/data/price_alerts_store.dart';
 import 'global_widgets/app_shell.dart';
 import 'global_widgets/app_snackbar.dart';
 import 'global_widgets/locale_controller.dart';
-import 'global_widgets/theme_controller.dart';
 import 'l10n/app_localizations.dart';
 import 'routes/app_routes.dart';
 
@@ -51,7 +50,6 @@ Future<void> main() async {
 
 Future<void> _initializeServices() async {
   await Future.wait([
-    _initializeSafely('theme', ThemeController.instance.loadSavedTheme),
     _initializeSafely('locale', LocaleController.instance.loadSavedLocale),
     _initializeSafely('favorites', FavoritesStore.instance.load),
     _initializeSafely('notifications', NotificationsStore.instance.load),
@@ -80,10 +78,7 @@ class ScoutlyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([
-        ThemeController.instance,
-        LocaleController.instance,
-      ]),
+      listenable: LocaleController.instance,
       builder: (context, _) {
         // ToastificationWrapper holds the app's toast messages (AppSnackbar).
         return ToastificationWrapper(
@@ -94,10 +89,7 @@ class ScoutlyApp extends StatelessWidget {
             theme: AppTheme.lightTheme(
               isArabic: LocaleController.instance.locale.languageCode == 'ar',
             ),
-            darkTheme: AppTheme.darkTheme(
-              isArabic: LocaleController.instance.locale.languageCode == 'ar',
-            ),
-            themeMode: ThemeController.instance.themeMode,
+            themeMode: ThemeMode.light,
             initialRoute: AppRoutes.splash,
             onGenerateRoute: AppRoutes.onGenerateRoute,
             navigatorObservers: [DockRouteObserver.instance],

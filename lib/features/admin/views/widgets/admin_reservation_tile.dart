@@ -20,7 +20,6 @@ class AdminReservationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final date = reservation.reservationDate == null
         ? '—'
         : DateFormat.yMMMd(Localizations.localeOf(context).toString())
@@ -38,8 +37,7 @@ class AdminReservationTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: BoxDecoration(
         border: Border(
-          bottom: BorderSide(
-              color: isDark ? AppColors.darkBorder : context.uiBorder),
+          bottom: BorderSide(color: context.uiBorder),
         ),
       ),
       child: Row(

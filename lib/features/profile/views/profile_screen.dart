@@ -12,7 +12,6 @@ import '../../favorites/views/favorites_screen.dart';
 import '../../chatbot/views/chat_history_screen.dart';
 import 'edit_profile_screen.dart';
 import 'change_password_screen.dart';
-import 'appearance_screen.dart';
 import 'language_screen.dart';
 import 'currency_screen.dart';
 import 'notification_settings_screen.dart';
@@ -64,7 +63,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final l10n = AppLocalizations.of(context);
     final user = _viewModel.user;
     final dashboard = _viewModel.dashboard;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       body: SafeArea(
@@ -78,148 +76,139 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
               // ── Menu sections ─────────────────────────────────────────
               _MenuSection(
-                  title: l10n.profileSectionAccount,
-                  items: [
-                    _MenuItem(Icons.person_outline_rounded, l10n.personalData,
-                        AppColors.primary, _openPersonalData),
-                  ],
-                  isDark: isDark),
+                title: l10n.profileSectionAccount,
+                items: [
+                  _MenuItem(Icons.person_outline_rounded, l10n.personalData,
+                      AppColors.primary, _openPersonalData),
+                ],
+              ),
               const SizedBox(height: 16),
 
               _MenuSection(
-                  title: l10n.profileSectionTripsChats,
-                  items: [
-                    if (dashboard != null)
-                      _MenuItem(
-                          Icons.admin_panel_settings_outlined,
-                          dashboard == AccountDashboard.partner
-                              ? l10n.partnerDashboard
-                              : l10n.adminDashboard,
-                          AppColors.primary,
-                          () => Navigator.pushNamed(
-                              context,
-                              dashboard == AccountDashboard.partner
-                                  ? AppRoutes.partnerDashboard
-                                  : AppRoutes.adminDashboard)),
+                title: l10n.profileSectionTripsChats,
+                items: [
+                  if (dashboard != null)
                     _MenuItem(
-                        Icons.card_travel_rounded,
-                        l10n.myTrips,
+                        Icons.admin_panel_settings_outlined,
+                        dashboard == AccountDashboard.partner
+                            ? l10n.partnerDashboard
+                            : l10n.adminDashboard,
                         AppColors.primary,
-                        () => AppShellTabController.goToTab(3)),
-                    if (_viewModel.isCustomer) ...[
-                      _MenuItem(
-                          Icons.luggage_outlined,
-                          l10n.tripRequestsMine,
-                          AppColors.accentOrange,
-                          () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (_) =>
-                                      const MyTripRequestsScreen()))),
-                      _MenuItem(
-                          Icons.badge_outlined,
-                          l10n.passportTitle,
-                          AppColors.accentGreen,
-                          () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (_) => const PassportScreen()))),
-                    ],
-                    _MenuItem(
-                        Icons.bookmark_rounded,
-                        l10n.favorites,
-                        AppColors.accentPurple,
-                        () => Navigator.push(
+                        () => Navigator.pushNamed(
                             context,
-                            MaterialPageRoute(
-                                builder: (_) => const FavoritesScreen()))),
+                            dashboard == AccountDashboard.partner
+                                ? AppRoutes.partnerDashboard
+                                : AppRoutes.adminDashboard)),
+                  _MenuItem(
+                      Icons.card_travel_rounded,
+                      l10n.myTrips,
+                      AppColors.primary,
+                      () => AppShellTabController.goToTab(3)),
+                  if (_viewModel.isCustomer) ...[
                     _MenuItem(
-                        Icons.history_rounded,
-                        l10n.chatHistory,
-                        AppColors.accentTeal,
-                        () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const ChatHistoryScreen()))),
-                  ],
-                  isDark: isDark),
-              const SizedBox(height: 16),
-
-              _MenuSection(
-                  title: l10n.profileSectionPreferences,
-                  items: [
-                    _MenuItem(
-                        Icons.tune_rounded,
-                        l10n.travelPreferencesTitle,
-                        AppColors.primary,
-                        () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) =>
-                                    const TravelPreferencesScreen()))),
-                    _MenuItem(
-                        Icons.notifications_outlined,
-                        l10n.notificationSettingsTitle,
+                        Icons.luggage_outlined,
+                        l10n.tripRequestsMine,
                         AppColors.accentOrange,
                         () => Navigator.push(
                             context,
                             MaterialPageRoute(
-                                builder: (_) =>
-                                    const NotificationSettingsScreen()))),
+                                builder: (_) => const MyTripRequestsScreen()))),
                     _MenuItem(
-                        Icons.palette_outlined,
-                        l10n.appearance,
-                        AppColors.accentPurple,
-                        () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const AppearanceScreen()))),
-                    _MenuItem(
-                        Icons.language_outlined,
-                        l10n.language,
-                        AppColors.primary,
-                        () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const LanguageScreen()))),
-                    _MenuItem(
-                        Icons.attach_money_rounded,
-                        l10n.currencyTitle,
+                        Icons.badge_outlined,
+                        l10n.passportTitle,
                         AppColors.accentGreen,
                         () => Navigator.push(
                             context,
                             MaterialPageRoute(
-                                builder: (_) => const CurrencyScreen()))),
+                                builder: (_) => const PassportScreen()))),
                   ],
-                  isDark: isDark),
+                  _MenuItem(
+                      Icons.bookmark_rounded,
+                      l10n.favorites,
+                      AppColors.accentPurple,
+                      () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const FavoritesScreen()))),
+                  _MenuItem(
+                      Icons.history_rounded,
+                      l10n.chatHistory,
+                      AppColors.accentTeal,
+                      () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const ChatHistoryScreen()))),
+                ],
+              ),
               const SizedBox(height: 16),
 
               _MenuSection(
-                  title: l10n.profileSectionAccountSecurity,
-                  items: [
-                    _MenuItem(
-                        Icons.lock_outlined,
-                        l10n.changePasswordTitle,
-                        AppColors.accentOrange,
-                        () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const ChangePasswordScreen()))),
-                    _MenuItem(
-                        Icons.description_outlined,
-                        l10n.termsAndConditions,
-                        AppColors.accentTeal,
-                        () => Navigator.pushNamed(context, AppRoutes.terms)),
-                    _MenuItem(
-                        Icons.privacy_tip_outlined,
-                        l10n.privacyPolicy,
-                        AppColors.primary,
-                        () => Navigator.pushNamed(context, AppRoutes.privacy)),
-                    _MenuItem(Icons.logout_rounded, l10n.logout,
-                        AppColors.accentRed, _logout,
-                        isDestructive: true),
-                  ],
-                  isDark: isDark),
+                title: l10n.profileSectionPreferences,
+                items: [
+                  _MenuItem(
+                      Icons.tune_rounded,
+                      l10n.travelPreferencesTitle,
+                      AppColors.primary,
+                      () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) =>
+                                  const TravelPreferencesScreen()))),
+                  _MenuItem(
+                      Icons.notifications_outlined,
+                      l10n.notificationSettingsTitle,
+                      AppColors.accentOrange,
+                      () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) =>
+                                  const NotificationSettingsScreen()))),
+                  _MenuItem(
+                      Icons.language_outlined,
+                      l10n.language,
+                      AppColors.primary,
+                      () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const LanguageScreen()))),
+                  _MenuItem(
+                      Icons.attach_money_rounded,
+                      l10n.currencyTitle,
+                      AppColors.accentGreen,
+                      () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const CurrencyScreen()))),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              _MenuSection(
+                title: l10n.profileSectionAccountSecurity,
+                items: [
+                  _MenuItem(
+                      Icons.lock_outlined,
+                      l10n.changePasswordTitle,
+                      AppColors.accentOrange,
+                      () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const ChangePasswordScreen()))),
+                  _MenuItem(
+                      Icons.description_outlined,
+                      l10n.termsAndConditions,
+                      AppColors.accentTeal,
+                      () => Navigator.pushNamed(context, AppRoutes.terms)),
+                  _MenuItem(
+                      Icons.privacy_tip_outlined,
+                      l10n.privacyPolicy,
+                      AppColors.primary,
+                      () => Navigator.pushNamed(context, AppRoutes.privacy)),
+                  _MenuItem(Icons.logout_rounded, l10n.logout,
+                      AppColors.accentRed, _logout,
+                      isDestructive: true),
+                ],
+              ),
               const SizedBox(height: 16),
 
               // ── App version ───────────────────────────────────────────
@@ -350,9 +339,10 @@ class _ProfileAvatar extends StatelessWidget {
 class _MenuSection extends StatelessWidget {
   final String title;
   final List<_MenuItem> items;
-  final bool isDark;
-  const _MenuSection(
-      {required this.title, required this.items, required this.isDark});
+  const _MenuSection({
+    required this.title,
+    required this.items,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -377,10 +367,7 @@ class _MenuSection extends StatelessWidget {
                 children: [
                   _MenuTileWidget(item: e.value),
                   if (!isLast)
-                    Divider(
-                        height: 1,
-                        color: isDark ? AppColors.darkBorder : context.uiBorder,
-                        indent: 56),
+                    Divider(height: 1, color: context.uiBorder, indent: 56),
                 ],
               );
             }).toList(),

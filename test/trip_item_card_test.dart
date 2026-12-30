@@ -37,7 +37,6 @@ void main() {
                 price: 230.40,
                 flight: flight,
               ),
-              isDark: false,
               l10n: AppLocalizations.of(context),
               onTap: () {},
             ),

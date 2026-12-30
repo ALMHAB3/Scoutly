@@ -159,15 +159,13 @@ class _CatalogCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = AppLocalizations.of(context);
     return Card(
       margin: const EdgeInsets.only(bottom: 14),
-      color: isDark ? AppColors.darkSurface : context.uiSurface,
+      color: context.uiSurface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side:
-            BorderSide(color: isDark ? AppColors.darkBorder : context.uiBorder),
+        side: BorderSide(color: context.uiBorder),
       ),
       clipBehavior: Clip.antiAlias,
       child: Padding(

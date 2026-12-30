@@ -24,7 +24,6 @@ class NotificationsScreen extends StatelessWidget {
 
   Widget _page(BuildContext context, NotificationsViewModel notifications) {
     final l10n = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final NotificationsViewModel(:unread, :earlier) = notifications;
     final rows = [
       if (unread.isNotEmpty) _NotificationRow.section(l10n.notifNewSection),
@@ -62,9 +61,7 @@ class NotificationsScreen extends StatelessWidget {
                     child: Text(
                       row.sectionTitle!,
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            color: isDark
-                                ? AppColors.darkTextSecondary
-                                : context.uiMuted,
+                            color: context.uiMuted,
                             fontWeight: FontWeight.w700,
                           ),
                     ),
@@ -109,15 +106,12 @@ class _NotificationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final iconColor = context.uiAccent(_iconColor(notification.kind));
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: notification.isRead
-            ? (isDark ? AppColors.darkSurface : context.uiSurface)
-            : (isDark ? AppColors.darkSurfaceSecondary : context.uiTint),
+        color: notification.isRead ? context.uiSurface : context.uiTint,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -127,7 +121,7 @@ class _NotificationCard extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: isDark ? AppColors.darkBorder : context.uiBorder,
+                color: context.uiBorder,
               ),
             ),
             child: Row(
@@ -150,9 +144,7 @@ class _NotificationCard extends StatelessWidget {
                       Text(
                         notification.localizedTitle(locale.languageCode),
                         style: TextStyle(
-                          color: isDark
-                              ? AppColors.darkTextPrimary
-                              : context.uiInk,
+                          color: context.uiInk,
                           fontWeight: notification.isRead
                               ? FontWeight.w600
                               : FontWeight.w800,
@@ -164,9 +156,7 @@ class _NotificationCard extends StatelessWidget {
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: isDark
-                              ? AppColors.darkTextSecondary
-                              : context.uiMuted,
+                          color: context.uiMuted,
                           height: 1.35,
                         ),
                       ),
@@ -174,9 +164,7 @@ class _NotificationCard extends StatelessWidget {
                       Text(
                         _timeLabel(context, notification.createdAt, l10n),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: isDark
-                                  ? AppColors.darkTextSecondary
-                                  : context.uiMuted,
+                              color: context.uiMuted,
                             ),
                       ),
                     ],

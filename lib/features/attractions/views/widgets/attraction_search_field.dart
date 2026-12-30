@@ -29,15 +29,13 @@ class AttractionSearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = AppLocalizations.of(context);
     return Container(
       height: 48,
       decoration: BoxDecoration(
-          color: isDark ? AppColors.darkSurfaceSecondary : context.uiField,
+          color: context.uiField,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-              color: isDark ? AppColors.darkTextSecondary : context.uiMuted)),
+          border: Border.all(color: context.uiMuted)),
       child: Autocomplete<AttractionPlaceSuggestion>(
         textEditingController: controller,
         focusNode: focusNode,

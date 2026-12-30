@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:printing/printing.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/utils/pdf_saving.dart';
 import '../../../../global_widgets/app_snackbar.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -200,10 +200,12 @@ class _ApprovalDocumentPanel extends StatelessWidget {
     if (document.isPdf) {
       final name = (application.approvalDocumentName ?? '').trim();
       try {
-        await Printing.sharePdf(
-          bytes: document.bytes,
-          filename: name.isEmpty ? 'visa-approval.pdf' : name,
-        );
+        final isInDownloads = await savePdf(
+            document.bytes, name.isEmpty ? 'visa-approval.pdf' : name);
+        if (isInDownloads && context.mounted) {
+          AppSnackbar.success(
+              context, AppLocalizations.of(context).pdfInDownloads);
+        }
       } catch (_) {
         if (context.mounted) AppSnackbar.error(context, failed);
       }
@@ -229,6 +231,7 @@ class _ApprovalDocumentPanel extends StatelessWidget {
     final isAr =
         AppLocalizations.of(context).localeName.toLowerCase().startsWith('ar');
     final name = (application.approvalDocumentName ?? '').trim();
+    final isPdf = name.toLowerCase().endsWith('.pdf');
     final displayName = name.isNotEmpty
         ? name
         : (isAr ? 'وثيقة موافقة التأشيرة' : 'Visa approval document');
@@ -274,8 +277,12 @@ class _ApprovalDocumentPanel extends StatelessWidget {
             onPressed: visas.isOpening(application.id)
                 ? null
                 : () => _open(context, isAr),
-            icon: const Icon(Icons.open_in_new_rounded, size: 16),
-            label: Text(isAr ? 'عرض' : 'View'),
+            icon: Icon(
+                isPdf ? Icons.download_rounded : Icons.open_in_new_rounded,
+                size: 16),
+            label: Text(isPdf
+                ? (isAr ? 'تنزيل' : 'Download')
+                : (isAr ? 'عرض' : 'View')),
           ),
         ],
       ),

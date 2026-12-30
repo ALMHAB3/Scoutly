@@ -28,7 +28,6 @@ class SearchFlightsScreen extends StatelessWidget {
       BuildContext context, LastSearchViewModel<FlightDestination> search) {
     final l10n = AppLocalizations.of(context);
     final last = search.last;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final languageCode = Localizations.localeOf(context).languageCode;
     final package =
         ModalRoute.of(context)?.settings.arguments as TravelPackage?;
@@ -44,7 +43,6 @@ class SearchFlightsScreen extends StatelessWidget {
                 children: [
                   if (package != null)
                     SuggestionCard(
-                      isDark: isDark,
                       icon: Icons.card_travel_rounded,
                       color: AppColors.accentPurple,
                       title: l10n.tripsSuggestedFromPackage,
@@ -67,7 +65,6 @@ class SearchFlightsScreen extends StatelessWidget {
                     ).animate().fade().slideY(begin: 0.05, end: 0)
                   else if (last != null)
                     SuggestionCard(
-                      isDark: isDark,
                       icon: Icons.history_rounded,
                       color: AppColors.primary,
                       title: l10n.tripsRepeatLastSearch,

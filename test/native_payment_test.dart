@@ -185,81 +185,75 @@ void main() {
     expect(server.checkouts, hasLength(1));
   });
 
-  for (final brightness in Brightness.values) {
-    testWidgets('MyPay\'s own screens take a Sadad payment: $brightness',
-        (tester) async {
-      final requests = <http.Request>[];
-      var step = 'select_gateway';
-      final mypay = MockClient((request) async {
-        requests.add(request);
-        final body = request.body.isEmpty
-            ? const <String, dynamic>{}
-            : jsonDecode(request.body) as Map<String, dynamic>;
-        step = switch (body) {
-          {'payment_gateway': 'sadad'} => 'customer_mobile',
-          {'action': 'start'} => 'confirm_otp',
-          {'action': 'confirm'} => 'completed',
-          _ => step,
-        };
-        return http.Response(
-            jsonEncode({
-              'data': {
-                'session_id': 'sess_1',
-                'status': step == 'completed' ? 'paid' : 'open',
-                'next_step': step,
-                'amount': '160.01',
-                'currency': 'LYD',
-              }
-            }),
-            200);
-      });
-      MyPayCheckoutResult? result;
-      await http.runWithClient(() async {
-        await tester.pumpWidget(MaterialApp(
-          theme: brightness == Brightness.dark
-              ? AppTheme.darkTheme(isArabic: true)
-              : AppTheme.lightTheme(isArabic: true),
-          locale: const Locale('ar'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Builder(
-            builder: (context) => TextButton(
-              onPressed: () async => result = await NativePaymentScreen.present(
-                  context, PaymentSession.fromJson(_checkout)),
-              child: const Text('pay'),
-            ),
-          ),
-        ));
-        await tester.tap(find.text('pay'));
-        await tester.pumpAndSettle();
-        expect(find.text('160.01 LYD'), findsOneWidget);
-        await tester.enterText(find.byType(TextField).at(0), '0912345678');
-        await tester.enterText(find.byType(TextField).at(1), '1990');
-        await tester.tap(find.text('ادفع الآن'));
-        await tester.pump();
-        await tester.pump(const Duration(seconds: 1));
-        await tester.enterText(find.byType(TextField).first, '111111');
-        await tester.pump();
-        await tester.tap(find.byType(FilledButton).first);
-        await tester.pump();
-        await tester.pump(const Duration(seconds: 1));
-        await tester.pumpAndSettle();
-      }, () => mypay);
-      expect(result?.isSuccess, isTrue);
-      expect(requests.map((r) => r.url.toString()).toSet(), {
-        'https://mypay.ly/pay/sandbox/api/v1/checkout/sessions/sess_1',
-        'https://mypay.ly/pay/sandbox/api/v1/checkout/sessions/sess_1/gateway',
-        'https://mypay.ly/pay/sandbox/api/v1/checkout/sessions/sess_1/actions',
-      });
-      expect(
-          requests.every((r) => r.headers['X-MyPay-Session-Token'] == 'tok_1'),
-          isTrue);
-      // The package disposes its code field's controller twice. Only debug
-      // builds check that; anything else is a real failure.
-      expect(tester.takeException().toString(),
-          contains('TextEditingController was used after being disposed'));
+  testWidgets('MyPay\'s own screens take a Sadad payment', (tester) async {
+    final requests = <http.Request>[];
+    var step = 'select_gateway';
+    final mypay = MockClient((request) async {
+      requests.add(request);
+      final body = request.body.isEmpty
+          ? const <String, dynamic>{}
+          : jsonDecode(request.body) as Map<String, dynamic>;
+      step = switch (body) {
+        {'payment_gateway': 'sadad'} => 'customer_mobile',
+        {'action': 'start'} => 'confirm_otp',
+        {'action': 'confirm'} => 'completed',
+        _ => step,
+      };
+      return http.Response(
+          jsonEncode({
+            'data': {
+              'session_id': 'sess_1',
+              'status': step == 'completed' ? 'paid' : 'open',
+              'next_step': step,
+              'amount': '160.01',
+              'currency': 'LYD',
+            }
+          }),
+          200);
     });
-  }
+    MyPayCheckoutResult? result;
+    await http.runWithClient(() async {
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.lightTheme(isArabic: true),
+        locale: const Locale('ar'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => result = await NativePaymentScreen.present(
+                context, PaymentSession.fromJson(_checkout)),
+            child: const Text('pay'),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('pay'));
+      await tester.pumpAndSettle();
+      expect(find.text('160.01 LYD'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).at(0), '0912345678');
+      await tester.enterText(find.byType(TextField).at(1), '1990');
+      await tester.tap(find.text('ادفع الآن'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.enterText(find.byType(TextField).first, '111111');
+      await tester.pump();
+      await tester.tap(find.byType(FilledButton).first);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+    }, () => mypay);
+    expect(result?.isSuccess, isTrue);
+    expect(requests.map((r) => r.url.toString()).toSet(), {
+      'https://mypay.ly/pay/sandbox/api/v1/checkout/sessions/sess_1',
+      'https://mypay.ly/pay/sandbox/api/v1/checkout/sessions/sess_1/gateway',
+      'https://mypay.ly/pay/sandbox/api/v1/checkout/sessions/sess_1/actions',
+    });
+    expect(requests.every((r) => r.headers['X-MyPay-Session-Token'] == 'tok_1'),
+        isTrue);
+    // The package disposes its code field's controller twice. Only debug
+    // builds check that; anything else is a real failure.
+    expect(tester.takeException().toString(),
+        contains('TextEditingController was used after being disposed'));
+  });
 
   testWidgets('a cancelled payment can be started again', (tester) async {
     outcome = MyPaySessionStatus.cancelled;
