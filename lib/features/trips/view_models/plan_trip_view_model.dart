@@ -12,7 +12,9 @@ class PlanTripViewModel extends ViewModel {
     TripPlanRepository plans = const TripPlanRepository(),
     SavedPlansStore? saved,
   })  : _plans = plans,
-        _saved = saved ?? SavedPlansStore.instance;
+        _saved = saved ?? SavedPlansStore.instance {
+    follow(_saved);
+  }
 
   static const maxDays = 7;
 
@@ -53,9 +55,9 @@ class PlanTripViewModel extends ViewModel {
   ItineraryPlan? get itinerary => _itinerary;
   ItineraryPlan? _itinerary;
 
-  /// The plan on screen is kept on the device.
-  bool get isSaved => _isSaved;
-  bool _isSaved = false;
+  /// The plan on screen is kept on the device, and was not deleted since.
+  bool get isSaved => _saved.all.any((plan) => plan.id == _savedId);
+  String? _savedId;
 
   bool get isSaving => _saving;
   bool _saving = false;
@@ -72,7 +74,7 @@ class PlanTripViewModel extends ViewModel {
 
   void _show(Map<String, dynamic>? answer) {
     _answer = answer;
-    _isSaved = false;
+    _savedId = null;
     _itinerary = ItineraryPlan.tryParse(answer);
   }
 
@@ -95,20 +97,20 @@ class PlanTripViewModel extends ViewModel {
   /// Whether the plan is kept now.
   Future<bool> save() async {
     final plan = _itinerary;
-    if (plan == null || _isSaved || _saving) return _isSaved;
+    if (plan == null || isSaved || _saving) return isSaved;
     _saving = true;
     notifyListeners();
-    var kept = true;
+    String? id;
     try {
-      await _saved.save(plan);
+      id = await _saved.save(plan);
     } on Exception {
-      kept = false;
+      // Told by the answer.
     }
     _saving = false;
     // Another plan may be on screen by now.
-    if (identical(plan, _itinerary)) _isSaved = kept;
+    if (identical(plan, _itinerary)) _savedId = id;
     notifyListeners();
-    return kept;
+    return id != null;
   }
 
   /// Null when nothing was sent.

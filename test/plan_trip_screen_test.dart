@@ -171,6 +171,15 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('saved-plan-delete-confirm')));
     await tester.pumpAndSettle();
     expect(find.text('لا توجد خطط محفوظة'), findsOneWidget);
+
+    // Back at the plan, it can be kept again.
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('حفظ الخطة'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('plan-trip-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('تم حفظ الخطة'), findsWidgets);
+    await closeMessages(tester);
     expect(tester.takeException(), isNull);
   });
 
