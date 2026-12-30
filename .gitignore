@@ -11,6 +11,11 @@ android/.gradle/
 android/build/
 android/local.properties
 
+# The key that signs the Android app, and its password
+key.properties
+*.jks
+*.keystore
+
 # Flutter platform generated files
 windows/flutter/ephemeral/
 linux/flutter/ephemeral/
