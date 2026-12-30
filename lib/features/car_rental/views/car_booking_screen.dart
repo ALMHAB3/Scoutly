@@ -6,7 +6,7 @@ import '../../../core/utils/money_format.dart';
 import '../../../core/utils/price_format.dart';
 import '../../../global_widgets/app_snackbar.dart';
 import '../../../global_widgets/booking_checkout.dart';
-import '../../../global_widgets/payment_methods_card.dart';
+import '../../payment/views/widgets/payment_methods_card.dart';
 import '../../../global_widgets/ui/ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/car_model.dart';

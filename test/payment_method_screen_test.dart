@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scoutly/global_widgets/payment_method_screen.dart';
-import 'package:scoutly/global_widgets/payment_methods_card.dart';
+import 'package:scoutly/features/payment/view_models/payment_methods_view_model.dart';
+import 'package:scoutly/features/payment/views/payment_method_screen.dart';
+import 'package:scoutly/features/payment/views/widgets/payment_methods_card.dart';
 import 'package:scoutly/global_widgets/ui/ui.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/payment_method_option.dart';
+
+import 'payment/fakes.dart';
 
 Widget _app(Widget home, {Locale locale = const Locale('en')}) => MaterialApp(
       locale: locale,
@@ -154,7 +157,9 @@ void main() {
         cardTitle: 'Bank card',
         cardNote: 'Hosted page',
         secureNote: 'Secure',
-        loader: () async => const [],
+        create: () => PaymentMethodsViewModel(
+            payments: FakePaymentsRepository()..offered = const [])
+          ..load(),
       ),
     )));
     await tester.pumpAndSettle();
@@ -171,11 +176,15 @@ void main() {
         cardTitle: 'Bank card',
         cardNote: 'Hosted page',
         secureNote: 'Secure',
-        loader: () async => const [
-          PaymentMethodOption(id: 'card', group: PaymentMethodGroup.cards),
-          PaymentMethodOption(
-              id: 'masrafi_pay', group: PaymentMethodGroup.wallets),
-        ],
+        create: () => PaymentMethodsViewModel(
+            payments: FakePaymentsRepository()
+              ..offered = const [
+                PaymentMethodOption(
+                    id: 'card', group: PaymentMethodGroup.cards),
+                PaymentMethodOption(
+                    id: 'masrafi_pay', group: PaymentMethodGroup.wallets),
+              ])
+          ..load(),
       ),
     )));
     await tester.pumpAndSettle();

@@ -4,7 +4,7 @@ import '../core/booking/booking_desk.dart';
 import '../l10n/app_localizations.dart';
 import 'app_snackbar.dart';
 import 'booking_loading_overlay.dart';
-import 'payment_checkout_screen.dart';
+import '../features/payment/views/start_payment.dart';
 
 /// The payment page, as the view models ask for it. [header] and [summary]
 /// are shown above the choice of a payment method.
@@ -16,12 +16,12 @@ Checkout checkoutFrom(BuildContext context,
       required reference,
     }) async =>
         context.mounted
-            ? PaymentCheckoutScreen.start(
+            ? startPayment(
                 context,
-                amountUsd: charge.amount,
+                amount: charge.amount,
                 currencyCode: charge.currency,
                 description: description,
-                referenceId: reference,
+                reference: reference,
                 methodHeader: header,
                 methodSummary: summary,
               )
@@ -44,10 +44,9 @@ void showBookingProblem(BuildContext context, BookingResult result,
     BookingOutcome.booked => null,
     BookingOutcome.soldOut => soldOut ?? l10n.genericError,
     BookingOutcome.taken => taken ?? l10n.bookingScheduleConflict,
-    BookingOutcome.unpaid => PaymentCheckoutScreen.unpaidMessage(l10n),
-    BookingOutcome.failed => PaymentCheckoutScreen.bookingFailedMessage(
-        l10n, result.error,
-        attemptId: result.attemptId),
+    BookingOutcome.unpaid => unpaidMessage(l10n),
+    BookingOutcome.failed =>
+      bookingFailedMessage(l10n, result.error, attemptId: result.attemptId),
   };
   if (message != null) AppSnackbar.error(context, message);
 }

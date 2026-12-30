@@ -71,6 +71,14 @@ class PaymentSession {
     this.native,
   });
 
+  /// What the gateway's page says when it leaves for [url]: paid, not paid,
+  /// or null for any other address. The server sends the page there.
+  static bool? outcomeOf(String url) {
+    if (url.contains('/payments/success')) return true;
+    if (url.contains('/payments/cancel')) return false;
+    return null;
+  }
+
   factory PaymentSession.fromJson(Map<String, dynamic> json) {
     final checkoutUrl = stringFromDynamic(json['checkout_url']);
     final native = json['flow'] == 'native'

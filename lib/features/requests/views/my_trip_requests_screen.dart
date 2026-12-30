@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/mvvm/view_model_builder.dart';
 import '../../../global_widgets/app_snackbar.dart';
-import '../../../global_widgets/payment_checkout_screen.dart';
+import '../../payment/views/start_payment.dart';
 import '../../../global_widgets/ui/ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/customer_request.dart';
@@ -20,13 +20,13 @@ class MyTripRequestsScreen extends StatelessWidget {
     final result = await requests.pay(
       request,
       checkout: (amount, currency) async => context.mounted
-          ? PaymentCheckoutScreen.start(
+          ? startPayment(
               context,
-              amountUsd: amount,
+              amount: amount,
               currencyCode: currency,
               description: request
                   .displayTitle(Localizations.localeOf(context).languageCode),
-              referenceId: 'trip-request-${request.id}',
+              reference: 'trip-request-${request.id}',
               tripRequestId: request.id,
             )
           : null,
@@ -36,11 +36,11 @@ class MyTripRequestsScreen extends StatelessWidget {
       case PayOutcome.paid:
         AppSnackbar.success(context, l10n.tripRequestPaidBody);
       case PayOutcome.unpaid:
-        AppSnackbar.error(context, PaymentCheckoutScreen.unpaidMessage(l10n));
+        AppSnackbar.error(context, unpaidMessage(l10n));
       case PayOutcome.failed:
         AppSnackbar.error(
             context,
-            PaymentCheckoutScreen.bookingFailedMessage(l10n, result.error,
+            bookingFailedMessage(l10n, result.error,
                 attemptId: result.attemptId));
     }
   }

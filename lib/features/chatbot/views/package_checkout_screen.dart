@@ -6,7 +6,7 @@ import '../../../core/utils/price_format.dart';
 import '../../../core/utils/validators.dart';
 import '../../../global_widgets/app_snackbar.dart';
 import '../../../global_widgets/booking_checkout.dart';
-import '../../../global_widgets/payment_checkout_screen.dart';
+import '../../payment/views/start_payment.dart';
 import '../../../global_widgets/ui/ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/travel_package_proposal.dart';
@@ -111,17 +111,14 @@ class _PackageCheckoutScreenState extends State<PackageCheckoutScreen>
         PackagePaymentOutcome.priceRefused =>
           null,
         PackagePaymentOutcome.seatsMissing => l10n.packageSeatsMissing,
-        PackagePaymentOutcome.unpaid => PaymentCheckoutScreen.unpaidMessage(
-            l10n,
-            otherwise: l10n.packagePaymentNotCompleted),
-        PackagePaymentOutcome.unavailable =>
-          PaymentCheckoutScreen.bookingFailedMessage(
-              l10n, l10n.packageItemUnavailable,
-              attemptId: payment.attemptId),
-        PackagePaymentOutcome.failed =>
-          PaymentCheckoutScreen.bookingFailedMessage(
-              l10n, payment.error ?? l10n.packageFailed,
-              attemptId: payment.attemptId),
+        PackagePaymentOutcome.unpaid =>
+          unpaidMessage(l10n, otherwise: l10n.packagePaymentNotCompleted),
+        PackagePaymentOutcome.unavailable => bookingFailedMessage(
+            l10n, l10n.packageItemUnavailable,
+            attemptId: payment.attemptId),
+        PackagePaymentOutcome.failed => bookingFailedMessage(
+            l10n, payment.error ?? l10n.packageFailed,
+            attemptId: payment.attemptId),
       };
 
   Future<bool> _acceptPrice(double total) async {
