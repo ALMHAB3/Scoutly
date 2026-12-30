@@ -1,0 +1,66 @@
+# هيكلية التطبيق (MVVM)
+
+كل ميزة في تطبيق Flutter مجلد واحد داخل `lib/features/` بثلاث طبقات. القسم النموذجي هو `lib/features/requests/`.
+
+```
+lib/features/requests/
+  data/          TripRequestsRepository     يتصل بالخادم ويعيد النماذج
+  view_models/   MyTripRequestsViewModel    حالة الشاشة وقراراتها
+  views/         MyTripRequestsScreen       العرض فقط
+```
+
+الاتجاه واحد: `views` ← `view_models` ← `data` ← `ApiService`.
+
+## القواعد
+
+| الطبقة | تفعل | لا تفعل |
+|---|---|---|
+| `data` | تستدعي `ApiService` وتعيد `ApiResult` | لا تحفظ حالة شاشة |
+| `view_models` | تحفظ الحالة، وتتحقق من المدخلات، وتقرر الخطوة التالية | لا تعرف `BuildContext` ولا العناصر المرئية ولا الترجمة ولا `ApiService` |
+| `views` | تعرض الحالة، وتنقل الضغطات إلى ViewModel، وتختار النص المترجم | لا تتصل بالخادم ولا تفتح المستودعات |
+
+- يحرس `test/architecture_test.dart` هذه القواعد، ويفشل إذا خالفها قسم منقول أو قسم جديد.
+- يعيد ViewModel سبب المشكلة (`FieldProblem.missing` مثلًا)، وتحوّله الشاشة إلى نص. أما رسائل الخادم فتصل مترجمة من `ApiResult.errorMessage`.
+- تبقى `TextEditingController` و`GlobalKey<FormState>` في الشاشة. ويجوز `setState` لأمر مرئي بحت، مثل فتح قائمة أو إغلاقها.
+- إذا احتاجت خطوة إلى فتح شاشة (كصفحة الدفع)، تمررها الشاشة إلى ViewModel دالةً؛ انظر `MyTripRequestsViewModel.pay`.
+
+## الأساس المشترك
+
+في `lib/core/mvvm/`:
+
+- `ViewModel`: مبني على `ChangeNotifier`، ويتجاهل الردود التي تصل بعد إغلاق الشاشة.
+- `ListViewModel<T>`: قائمة تُقرأ من الخادم (تحميل، عناصر، خطأ، إعادة قراءة).
+- `ViewModelBuilder`: ينشئ ViewModel مع الشاشة ويغلقه معها.
+
+## إضافة ميزة جديدة
+
+1. اكتب اختبار ViewModel في `test/<الميزة>/` بمستودع بديل. انظر `test/requests/`.
+2. أضف المستودع في `data/`، ومرّره إلى ViewModel في المُنشئ بقيمة افتراضية:
+
+   ```dart
+   class TripNotesViewModel extends ListViewModel<TripNote> {
+     TripNotesViewModel({TripNotesRepository notes = const TripNotesRepository()})
+         : super(notes.mine);
+   }
+   ```
+
+3. اعرضه في `views/`:
+
+   ```dart
+   ViewModelBuilder(
+     create: () => TripNotesViewModel()..reload(),
+     builder: (context, notes) => ...,
+   )
+   ```
+
+إذا كان في الشاشة حقول كتابة، فاجعلها `StatefulWidget` تملك ViewModel وتغلقه في `dispose`؛ انظر `TripRequestScreen`.
+
+## مراحل النقل
+
+الأقسام التي لم تُنقل بعد مذكورة في `_waiting` داخل `test/architecture_test.dart`. عند نقل قسم، احذف اسمه من القائمة ولا تضف إليها أسماء جديدة.
+
+1. ✅ الأساس، وقسم الطلبات والدفع بعد الموافقة.
+2. التأشيرات ولوحة الأدمن.
+3. الرئيسية والرحلات والحساب.
+4. الطيران والفنادق والسيارات والتوصيل والمعالم والمحادثة.
+5. تقسيم `lib/core/services/api_service.dart` بين المستودعات، ونقل شاشة الدفع المشتركة `PaymentCheckoutScreen`، بعد حسم طلب الدمج 4 لأنه يعدّلهما.
