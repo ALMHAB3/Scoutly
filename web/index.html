@@ -88,38 +88,232 @@
     }
     #scoutly-boot-splash .boot-camel {
       position: relative;
-      width: 86px;
-      height: 86px;
+      flex: none;
+      width: 78px;
+      height: 78px;
     }
-    #scoutly-boot-splash .boot-camel-layer {
+    #scoutly-boot-splash .boot-camel div,
+    #scoutly-boot-splash .boot-camel svg,
+    #scoutly-boot-splash .boot-camel img {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
-      object-fit: contain;
       pointer-events: none;
     }
-    #scoutly-boot-splash .boot-leg {
-      animation: scoutly-leg-step 1050ms ease-in-out infinite;
+    #scoutly-boot-splash .boot-camel svg {
+      fill: #0E5A67;
+      overflow: visible;
     }
-    #scoutly-boot-splash .boot-leg-1 {
-      transform-origin: 18.6% 67.6%;
+    #scoutly-boot-splash .boot-body, #scoutly-boot-splash .boot-neck,
+    #scoutly-boot-splash .boot-thigh, #scoutly-boot-splash .boot-shin,
+    #scoutly-boot-splash .boot-foot {
+      animation: 1575ms linear infinite;
     }
-    #scoutly-boot-splash .boot-leg-2 {
-      transform-origin: 27.5% 67.6%;
-      animation-delay: -525ms;
+    #scoutly-boot-splash .boot-body { animation-name: scoutly-camel-body; }
+    #scoutly-boot-splash .boot-neck { animation-name: scoutly-camel-neck; }
+    #scoutly-boot-splash .boot-hind .boot-thigh { animation-name: scoutly-camel-hind-thigh; }
+    #scoutly-boot-splash .boot-hind .boot-shin { animation-name: scoutly-camel-hind-shin; }
+    #scoutly-boot-splash .boot-hind .boot-foot { animation-name: scoutly-camel-hind-foot; }
+    #scoutly-boot-splash .boot-front .boot-thigh { animation-name: scoutly-camel-front-thigh; }
+    #scoutly-boot-splash .boot-front .boot-shin { animation-name: scoutly-camel-front-shin; }
+    #scoutly-boot-splash .boot-front .boot-foot { animation-name: scoutly-camel-front-foot; }
+    /* The two sides take turns. */
+    #scoutly-boot-splash .boot-far * { animation-delay: -787.5ms; }
+    /* The walk of the camel, from WalkingRider. */
+    #scoutly-boot-splash .boot-camel { transform: translateX(8.40%); }
+    #scoutly-boot-splash .boot-camel .boot-front { left: 35.16%; }
+    #scoutly-boot-splash .boot-far { opacity: 0.55; }
+    #scoutly-boot-splash .boot-thigh { transform-origin: 23.44% 62.11%; }
+    #scoutly-boot-splash .boot-shin { transform-origin: 23.44% 78.43%; }
+    #scoutly-boot-splash .boot-foot { transform-origin: 23.44% 94.74%; }
+    #scoutly-boot-splash .boot-body { transform-origin: 41.02% 62.11%; }
+    #scoutly-boot-splash .boot-neck { transform-origin: 71.09% 48.24%; }
+    @keyframes scoutly-camel-hind-thigh {
+      0% { transform: translateY(0.57%) rotate(-13.83deg); }
+      5.00% { transform: translateY(0.78%) rotate(-2.96deg); }
+      10.00% { transform: translateY(0.68%) rotate(2.01deg); }
+      15.00% { transform: translateY(0.33%) rotate(4.52deg); }
+      20.00% { transform: translateY(-0.15%) rotate(5.32deg); }
+      25.00% { transform: translateY(-0.57%) rotate(5.27deg); }
+      30.00% { transform: translateY(-0.78%) rotate(6.06deg); }
+      35.00% { transform: translateY(-0.68%) rotate(9.81deg); }
+      40.00% { transform: translateY(-0.33%) rotate(15.47deg); }
+      45.00% { transform: translateY(0.15%) rotate(20.95deg); }
+      50.00% { transform: translateY(0.57%) rotate(25.07deg); }
+      55.00% { transform: translateY(0.78%) rotate(26.92deg); }
+      60.00% { transform: translateY(0.68%) rotate(24.95deg); }
+      65.00% { transform: translateY(0.33%) rotate(30.76deg); }
+      70.00% { transform: translateY(-0.15%) rotate(42.12deg); }
+      75.00% { transform: translateY(-0.57%) rotate(45.12deg); }
+      80.00% { transform: translateY(-0.78%) rotate(39.76deg); }
+      85.00% { transform: translateY(-0.68%) rotate(28.08deg); }
+      90.00% { transform: translateY(-0.33%) rotate(13.78deg); }
+      95.00% { transform: translateY(0.15%) rotate(-0.65deg); }
+      100.00% { transform: translateY(0.57%) rotate(-13.83deg); }
     }
-    #scoutly-boot-splash .boot-leg-3 {
-      transform-origin: 53.5% 67.6%;
-      animation-delay: -525ms;
+    @keyframes scoutly-camel-hind-shin {
+      0% { transform: rotate(-7.24deg); }
+      5.00% { transform: rotate(-23.79deg); }
+      10.00% { transform: rotate(-28.15deg); }
+      15.00% { transform: rotate(-27.33deg); }
+      20.00% { transform: rotate(-23.08deg); }
+      25.00% { transform: rotate(-17.25deg); }
+      30.00% { transform: rotate(-13.24deg); }
+      35.00% { transform: rotate(-15.16deg); }
+      40.00% { transform: rotate(-20.80deg); }
+      45.00% { transform: rotate(-25.95deg); }
+      50.00% { transform: rotate(-28.33deg); }
+      55.00% { transform: rotate(-26.32deg); }
+      60.00% { transform: rotate(-17.01deg); }
+      65.00% { transform: rotate(-24.41deg); }
+      70.00% { transform: rotate(-50.08deg); }
+      75.00% { transform: rotate(-67.61deg); }
+      80.00% { transform: rotate(-75.40deg); }
+      85.00% { transform: rotate(-72.01deg); }
+      90.00% { transform: rotate(-58.12deg); }
+      95.00% { transform: rotate(-35.66deg); }
+      100.00% { transform: rotate(-7.24deg); }
     }
-    #scoutly-boot-splash .boot-leg-4 {
-      transform-origin: 61.5% 67.6%;
+    @keyframes scoutly-camel-hind-foot {
+      0% { transform: rotate(21.07deg); }
+      5.00% { transform: rotate(26.76deg); }
+      10.00% { transform: rotate(26.14deg); }
+      15.00% { transform: rotate(22.81deg); }
+      20.00% { transform: rotate(17.76deg); }
+      25.00% { transform: rotate(11.99deg); }
+      30.00% { transform: rotate(7.18deg); }
+      35.00% { transform: rotate(5.35deg); }
+      40.00% { transform: rotate(5.33deg); }
+      45.00% { transform: rotate(5.00deg); }
+      50.00% { transform: rotate(3.26deg); }
+      55.00% { transform: rotate(-0.61deg); }
+      60.00% { transform: rotate(-7.94deg); }
+      65.00% { transform: rotate(5.30deg); }
+      70.00% { transform: rotate(32.96deg); }
+      75.00% { transform: rotate(52.32deg); }
+      80.00% { transform: rotate(62.69deg); }
+      85.00% { transform: rotate(63.18deg); }
+      90.00% { transform: rotate(54.33deg); }
+      95.00% { transform: rotate(39.04deg); }
+      100.00% { transform: rotate(21.07deg); }
     }
-    @keyframes scoutly-leg-step {
-      0%, 100% { transform: rotate(-15deg); }
-      50% { transform: rotate(15deg); }
+    @keyframes scoutly-camel-front-thigh {
+      0% { transform: translateY(-0.50%) rotate(-45.21deg); }
+      5.00% { transform: translateY(-0.05%) rotate(-40.51deg); }
+      10.00% { transform: translateY(0.42%) rotate(-27.45deg); }
+      15.00% { transform: translateY(0.73%) rotate(-25.83deg); }
+      20.00% { transform: translateY(0.76%) rotate(-26.78deg); }
+      25.00% { transform: translateY(0.50%) rotate(-24.40deg); }
+      30.00% { transform: translateY(0.05%) rotate(-19.93deg); }
+      35.00% { transform: translateY(-0.42%) rotate(-14.30deg); }
+      40.00% { transform: translateY(-0.73%) rotate(-8.83deg); }
+      45.00% { transform: translateY(-0.76%) rotate(-5.71deg); }
+      50.00% { transform: translateY(-0.50%) rotate(-5.28deg); }
+      55.00% { transform: translateY(-0.05%) rotate(-5.26deg); }
+      60.00% { transform: translateY(0.42%) rotate(-4.18deg); }
+      65.00% { transform: translateY(0.73%) rotate(-1.25deg); }
+      70.00% { transform: translateY(0.76%) rotate(4.38deg); }
+      75.00% { transform: translateY(0.50%) rotate(12.15deg); }
+      80.00% { transform: translateY(0.05%) rotate(-2.20deg); }
+      85.00% { transform: translateY(-0.42%) rotate(-16.70deg); }
+      90.00% { transform: translateY(-0.73%) rotate(-30.74deg); }
+      95.00% { transform: translateY(-0.76%) rotate(-41.44deg); }
+      100.00% { transform: translateY(-0.50%) rotate(-45.21deg); }
     }
+    @keyframes scoutly-camel-front-shin {
+      0% { transform: rotate(64.81deg); }
+      5.00% { transform: rotate(45.58deg); }
+      10.00% { transform: rotate(18.20deg); }
+      15.00% { transform: rotate(19.82deg); }
+      20.00% { transform: rotate(27.16deg); }
+      25.00% { transform: rotate(28.16deg); }
+      30.00% { transform: rotate(25.09deg); }
+      35.00% { transform: rotate(19.61deg); }
+      40.00% { transform: rotate(14.31deg); }
+      45.00% { transform: rotate(13.65deg); }
+      50.00% { transform: rotate(18.42deg); }
+      55.00% { transform: rotate(24.12deg); }
+      60.00% { transform: rotate(27.82deg); }
+      65.00% { transform: rotate(27.76deg); }
+      70.00% { transform: rotate(22.03deg); }
+      75.00% { transform: rotate(11.63deg); }
+      80.00% { transform: rotate(40.78deg); }
+      85.00% { transform: rotate(61.64deg); }
+      90.00% { transform: rotate(73.58deg); }
+      95.00% { transform: rotate(74.72deg); }
+      100.00% { transform: rotate(64.81deg); }
+    }
+    @keyframes scoutly-camel-front-foot {
+      0% { transform: rotate(-5.97deg); }
+      5.00% { transform: rotate(0.12deg); }
+      10.00% { transform: rotate(9.69deg); }
+      15.00% { transform: rotate(6.02deg); }
+      20.00% { transform: rotate(-0.38deg); }
+      25.00% { transform: rotate(-3.76deg); }
+      30.00% { transform: rotate(-5.16deg); }
+      35.00% { transform: rotate(-5.31deg); }
+      40.00% { transform: rotate(-5.48deg); }
+      45.00% { transform: rotate(-7.94deg); }
+      50.00% { transform: rotate(-13.13deg); }
+      55.00% { transform: rotate(-18.86deg); }
+      60.00% { transform: rotate(-23.64deg); }
+      65.00% { transform: rotate(-26.52deg); }
+      70.00% { transform: rotate(-26.41deg); }
+      75.00% { transform: rotate(-19.64deg); }
+      80.00% { transform: rotate(-17.91deg); }
+      85.00% { transform: rotate(-16.03deg); }
+      90.00% { transform: rotate(-13.90deg); }
+      95.00% { transform: rotate(-10.52deg); }
+      100.00% { transform: rotate(-5.97deg); }
+    }
+    @keyframes scoutly-camel-body {
+      0% { transform: translateY(0.04%) rotate(-1.74deg); }
+      5.00% { transform: translateY(0.36%) rotate(-1.34deg); }
+      10.00% { transform: translateY(0.55%) rotate(-0.43deg); }
+      15.00% { transform: translateY(0.53%) rotate(0.64deg); }
+      20.00% { transform: translateY(0.31%) rotate(1.47deg); }
+      25.00% { transform: translateY(-0.04%) rotate(1.74deg); }
+      30.00% { transform: translateY(-0.36%) rotate(1.34deg); }
+      35.00% { transform: translateY(-0.55%) rotate(0.43deg); }
+      40.00% { transform: translateY(-0.53%) rotate(-0.64deg); }
+      45.00% { transform: translateY(-0.31%) rotate(-1.47deg); }
+      50.00% { transform: translateY(0.04%) rotate(-1.74deg); }
+      55.00% { transform: translateY(0.36%) rotate(-1.34deg); }
+      60.00% { transform: translateY(0.55%) rotate(-0.43deg); }
+      65.00% { transform: translateY(0.53%) rotate(0.64deg); }
+      70.00% { transform: translateY(0.31%) rotate(1.47deg); }
+      75.00% { transform: translateY(-0.04%) rotate(1.74deg); }
+      80.00% { transform: translateY(-0.36%) rotate(1.34deg); }
+      85.00% { transform: translateY(-0.55%) rotate(0.43deg); }
+      90.00% { transform: translateY(-0.53%) rotate(-0.64deg); }
+      95.00% { transform: translateY(-0.31%) rotate(-1.47deg); }
+      100.00% { transform: translateY(0.04%) rotate(-1.74deg); }
+    }
+    @keyframes scoutly-camel-neck {
+      0% { transform: rotate(-2.86deg); }
+      5.00% { transform: rotate(-2.21deg); }
+      10.00% { transform: rotate(-0.71deg); }
+      15.00% { transform: rotate(1.05deg); }
+      20.00% { transform: rotate(2.42deg); }
+      25.00% { transform: rotate(2.86deg); }
+      30.00% { transform: rotate(2.21deg); }
+      35.00% { transform: rotate(0.71deg); }
+      40.00% { transform: rotate(-1.05deg); }
+      45.00% { transform: rotate(-2.42deg); }
+      50.00% { transform: rotate(-2.86deg); }
+      55.00% { transform: rotate(-2.21deg); }
+      60.00% { transform: rotate(-0.71deg); }
+      65.00% { transform: rotate(1.05deg); }
+      70.00% { transform: rotate(2.42deg); }
+      75.00% { transform: rotate(2.86deg); }
+      80.00% { transform: rotate(2.21deg); }
+      85.00% { transform: rotate(0.71deg); }
+      90.00% { transform: rotate(-1.05deg); }
+      95.00% { transform: rotate(-2.42deg); }
+      100.00% { transform: rotate(-2.86deg); }
+    }
+    /* End of the walk. */
     #scoutly-boot-splash .boot-dot {
       fill: #0E5A67;
       opacity: 0.24;
@@ -158,11 +352,45 @@
       <p class="boot-subtitle" dir="rtl">استكشف ليبيا</p>
         <div class="boot-loader" role="img" aria-label="جمل يمشي">
           <div class="boot-camel" aria-hidden="true">
-            <img class="boot-camel-layer" src="assets/assets/images/camel_rider_loader.png" alt="" />
-            <img class="boot-camel-layer boot-leg boot-leg-1" src="assets/assets/images/camel_rider_leg_1.png" alt="" />
-            <img class="boot-camel-layer boot-leg boot-leg-2" src="assets/assets/images/camel_rider_leg_2.png" alt="" />
-            <img class="boot-camel-layer boot-leg boot-leg-3" src="assets/assets/images/camel_rider_leg_3.png" alt="" />
-            <img class="boot-camel-layer boot-leg boot-leg-4" src="assets/assets/images/camel_rider_leg_4.png" alt="" />
+            <svg viewBox="0 0 512 512">
+              <defs>
+                <path id="boot-thigh" d="M132.84 403.57 A13.00 13.00 0 0 1 107.16 403.57 L94.32 322.05 A26.00 26.00 0 1 1 145.68 322.05 Z" />
+                <path id="boot-shin" d="M127.48 485.58 A7.50 7.50 0 0 1 112.52 485.58 L107.03 402.40 A13.00 13.00 0 1 1 132.97 402.40 Z" />
+                <path id="boot-foot" transform="translate(120.00 485.09)" d="M-7.5 -5 L7.5 -5 Q9 5 19 10 Q27 15 26 20 Q25 22 22 22 L-3 22 Q-10 21 -10 13 Z" />
+              </defs>
+            </svg>
+            <div class="boot-hind boot-far">
+              <div class="boot-thigh"><svg viewBox="0 0 512 512"><use href="#boot-thigh" /></svg>
+                <div class="boot-shin"><svg viewBox="0 0 512 512"><use href="#boot-shin" /></svg>
+                  <div class="boot-foot"><svg viewBox="0 0 512 512"><use href="#boot-foot" /></svg></div>
+                </div>
+              </div>
+            </div>
+            <div class="boot-front boot-far">
+              <div class="boot-thigh"><svg viewBox="0 0 512 512"><use href="#boot-thigh" /></svg>
+                <div class="boot-shin"><svg viewBox="0 0 512 512"><use href="#boot-shin" /></svg>
+                  <div class="boot-foot"><svg viewBox="0 0 512 512"><use href="#boot-foot" /></svg></div>
+                </div>
+              </div>
+            </div>
+            <div class="boot-hind">
+              <div class="boot-thigh"><svg viewBox="0 0 512 512"><use href="#boot-thigh" /></svg>
+                <div class="boot-shin"><svg viewBox="0 0 512 512"><use href="#boot-shin" /></svg>
+                  <div class="boot-foot"><svg viewBox="0 0 512 512"><use href="#boot-foot" /></svg></div>
+                </div>
+              </div>
+            </div>
+            <div class="boot-front">
+              <div class="boot-thigh"><svg viewBox="0 0 512 512"><use href="#boot-thigh" /></svg>
+                <div class="boot-shin"><svg viewBox="0 0 512 512"><use href="#boot-shin" /></svg>
+                  <div class="boot-foot"><svg viewBox="0 0 512 512"><use href="#boot-foot" /></svg></div>
+                </div>
+              </div>
+            </div>
+            <div class="boot-body">
+              <img src="assets/assets/images/camel_rider_body.png" alt="" />
+              <img class="boot-neck" src="assets/assets/images/camel_rider_neck.png" alt="" />
+            </div>
           </div>
          <div class="boot-dots" aria-hidden="true">
            <svg viewBox="0 0 48 10" width="48" height="10">

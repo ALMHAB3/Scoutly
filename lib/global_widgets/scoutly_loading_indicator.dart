@@ -4,9 +4,10 @@ import 'package:flutter/material.dart';
 
 import '../core/constants/app_colors.dart';
 import '../l10n/app_localizations.dart';
+import 'walking_rider.dart';
 
-/// Scoutly's compact loading animation: an articulated walking camel followed
-/// by five travelling dots. Its preferred size is intentionally spinner-sized;
+/// Scoutly's compact loading animation: a walking camel with its rider above
+/// five travelling dots. Its preferred size is intentionally spinner-sized;
 /// tighter parent constraints are respected for inline and button use.
 class ScoutlyLoadingIndicator extends StatefulWidget {
   const ScoutlyLoadingIndicator({
@@ -29,10 +30,19 @@ class ScoutlyLoadingIndicator extends StatefulWidget {
 
 class _ScoutlyLoadingIndicatorState extends State<ScoutlyLoadingIndicator>
     with SingleTickerProviderStateMixin {
+  /// The dots pass three times while the camel takes two strides.
+  static const _dotRounds = 3;
+  static const _strides = 2;
+
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1050),
+    duration: const Duration(milliseconds: 1050 * _dotRounds),
   )..repeat();
+
+  late final Animation<double> _stride =
+      _controller.drive(Tween(begin: 0, end: _strides.toDouble()));
+  late final Animation<double> _dots =
+      _controller.drive(Tween(begin: 0, end: _dotRounds.toDouble()));
 
   @override
   void dispose() {
@@ -44,43 +54,15 @@ class _ScoutlyLoadingIndicatorState extends State<ScoutlyLoadingIndicator>
   Widget build(BuildContext context) {
     final semanticLabel =
         widget.semanticLabel ?? AppLocalizations.of(context).loadingStatus;
+    // The rider, and not the whole camel, is right above the dots.
     final walkingCamel = Center(
       child: AspectRatio(
         aspectRatio: 1,
-        child: Stack(
-          key: const ValueKey('camel-artwork'),
-          fit: StackFit.expand,
-          children: [
-            Image.asset(
-              'assets/images/camel_rider_loader.png',
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.medium,
-            ),
-            _AnimatedCamelLeg(
-              animation: _controller,
-              asset: 'assets/images/camel_rider_leg_1.png',
-              pivot: const Alignment(-0.63, 0.35),
-              phaseOffset: 0,
-            ),
-            _AnimatedCamelLeg(
-              animation: _controller,
-              asset: 'assets/images/camel_rider_leg_2.png',
-              pivot: const Alignment(-0.45, 0.35),
-              phaseOffset: math.pi,
-            ),
-            _AnimatedCamelLeg(
-              animation: _controller,
-              asset: 'assets/images/camel_rider_leg_3.png',
-              pivot: const Alignment(0.07, 0.35),
-              phaseOffset: math.pi,
-            ),
-            _AnimatedCamelLeg(
-              animation: _controller,
-              asset: 'assets/images/camel_rider_leg_4.png',
-              pivot: const Alignment(0.23, 0.35),
-              phaseOffset: 0,
-            ),
-          ],
+        child: FractionalTranslation(
+          translation:
+              const Offset(0.5 - WalkingRider.riderX / WalkingRider.side, 0),
+          child: WalkingRider(
+              key: const ValueKey('camel-artwork'), stride: _stride),
         ),
       ),
     );
@@ -107,7 +89,7 @@ class _ScoutlyLoadingIndicatorState extends State<ScoutlyLoadingIndicator>
                 flex: 16,
                 child: CustomPaint(
                   painter: _LoadingDotsPainter(
-                    animation: _controller,
+                    animation: _dots,
                     color: widget.color,
                   ),
                   child: const SizedBox.expand(),
@@ -115,43 +97,6 @@ class _ScoutlyLoadingIndicatorState extends State<ScoutlyLoadingIndicator>
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _AnimatedCamelLeg extends StatelessWidget {
-  const _AnimatedCamelLeg({
-    required this.animation,
-    required this.asset,
-    required this.pivot,
-    required this.phaseOffset,
-  });
-
-  final Animation<double> animation;
-  final String asset;
-  final Alignment pivot;
-  final double phaseOffset;
-
-  @override
-  Widget build(BuildContext context) {
-    return Positioned.fill(
-      child: AnimatedBuilder(
-        animation: animation,
-        builder: (context, child) {
-          final phase = animation.value * math.pi * 2 + phaseOffset;
-          return Transform.rotate(
-            key: ValueKey(asset),
-            alignment: pivot,
-            angle: math.sin(phase) * 0.26,
-            child: child,
-          );
-        },
-        child: Image.asset(
-          asset,
-          fit: BoxFit.contain,
-          filterQuality: FilterQuality.medium,
         ),
       ),
     );

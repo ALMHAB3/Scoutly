@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/global_widgets/scoutly_loading_indicator.dart';
 import 'package:scoutly/global_widgets/scoutly_refresh_indicator.dart';
+import 'package:scoutly/global_widgets/walking_rider.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 
 void main() {
@@ -38,17 +39,38 @@ void main() {
 
     final artwork = find.byKey(const ValueKey('camel-artwork'));
     final originalPosition = tester.getTopLeft(artwork);
+    double strides() => tester.widget<WalkingRider>(artwork).stride.value;
+    expect(strides(), 0);
     await tester.pump(const Duration(milliseconds: 250));
     expect(tester.getTopLeft(artwork), originalPosition);
-    for (var leg = 1; leg <= 4; leg++) {
-      final transform = tester.widget<Transform>(
-        find.byKey(ValueKey('assets/images/camel_rider_leg_$leg.png')),
-      );
-      expect(transform.transform.storage[1].abs(), greaterThan(0.1));
-    }
+    expect(strides(), greaterThan(0.1));
 
     await tester.pump(const Duration(milliseconds: 250));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the rider sits right above the middle of the dots',
+      (tester) async {
+    for (final size in const [Size(72, 72), Size(20, 20), Size(160, 48)]) {
+      await tester.pumpWidget(MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Center(
+          child:
+              ScoutlyLoadingIndicator(width: size.width, height: size.height),
+        ),
+      ));
+      final artwork =
+          tester.getRect(find.byKey(const ValueKey('camel-artwork')));
+      final rider = artwork.left +
+          artwork.width * WalkingRider.riderX / WalkingRider.side;
+      // The dots are in the middle of the indicator.
+      final dots = tester.getRect(find.byType(ScoutlyLoadingIndicator));
+      expect(rider, closeTo(dots.center.dx, 0.01));
+      // The head of the camel, at 505 of 512, stays inside.
+      expect(artwork.left + artwork.width * 505 / WalkingRider.side,
+          lessThanOrEqualTo(dots.right));
+    }
   });
 
   testWidgets('pull-to-refresh uses the camel loader', (tester) async {
