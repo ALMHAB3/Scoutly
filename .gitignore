@@ -25,6 +25,8 @@ ios/Flutter/ephemeral/
 # IDE and OS files
 .vscode/*
 !.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/settings.json
 .idea/
 *.iml
 .DS_Store

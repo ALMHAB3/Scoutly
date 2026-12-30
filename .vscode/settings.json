@@ -1,0 +1,5 @@
+{
+  // The Java extension is for backend/ (Maven); Flutter builds android/ itself.
+  "java.import.gradle.enabled": false,
+  "java.configuration.updateBuildConfiguration": "automatic"
+}

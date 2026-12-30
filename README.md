@@ -85,16 +85,20 @@ Booking and flight confirmations are also written to `user_notifications` in the
 
 Travel offers must link to an active partner flight listing. Admins choose the existing flight in Catalog → Offers; the API derives its airline and base fare from that listing rather than accepting duplicate flight data. The customer then uses the normal fare, passenger, seat, and simulated-payment flow. Confirmation saves the flight trip and linked package booking in the existing `trips` and `bookings` tables in one transaction. Apply `20261107_offer_flight_link.sql` before using the new offer editor or package checkout.
 
+## Run in VS Code
+
+[docs/RUN_VSCODE.md](docs/RUN_VSCODE.md) (Arabic) goes through it from the tools to install to the Run and Debug menu, which starts both the server and the app.
+
 ## Run Flutter
 
 From this project root, run:
 
 ```powershell
 flutter pub get
-flutter run -d chrome --dart-define=SCOUTLY_API_URL=http://127.0.0.1:8080/api
+flutter run -d chrome --web-hostname=localhost --web-port=5500 --dart-define=SCOUTLY_API_URL=http://127.0.0.1:8080/api
 ```
 
-The copied app targets the Java API in `backend/`. Android emulators use `http://10.0.2.2:8080/api`; desktop and web builds use `http://127.0.0.1:8080/api`. VS Code's Run and Debug menu includes Chrome and Windows configurations pinned to the local API URL. For a physical phone, run Flutter with `--dart-define=SCOUTLY_API_URL=http://<computer-LAN-IP>:8080/api` and allow port 8080 through the computer's firewall.# scoutly
+The copied app targets the Java API in `backend/`. Android emulators use `http://10.0.2.2:8080/api`; desktop and web builds use `http://127.0.0.1:8080/api`. VS Code's Run and Debug menu has both, pinned to the local API URL. Chrome keeps to port 5500, because the server answers only the web addresses in `CORS_ALLOWED_ORIGINS`. For a physical phone, run Flutter with `--dart-define=SCOUTLY_API_URL=http://<computer-LAN-IP>:8080/api` and allow port 8080 through the computer's firewall.# scoutly
 
 ## Release the Android app
 
