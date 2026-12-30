@@ -18,7 +18,7 @@ void main() {
     final l10n = lookupAppLocalizations(LocaleController.instance.locale);
     for (final (message, problem) in [
       (l10n.usernameTaken, AuthProblem.usernameTaken),
-      (l10n.errorResetCodeInvalid, AuthProblem.invalidResetCode),
+      (l10n.errorCodeInvalid, AuthProblem.invalidCode),
       ('anything else', null),
     ]) {
       expect(auth.problemOf(ApiResult.failure(message)), problem);

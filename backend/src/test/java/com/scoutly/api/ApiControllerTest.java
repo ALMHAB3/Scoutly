@@ -36,13 +36,13 @@ import org.springframework.http.HttpStatus;
 class ApiControllerTest {
     private final JdbcTemplate jdbc = mock(JdbcTemplate.class);
     private final ProfilePhotoStorage photoStorage = mock(ProfilePhotoStorage.class);
-    private final PasswordResetService passwordResetService = mock(PasswordResetService.class);
+    private final EmailCodeService emailCodes = mock(EmailCodeService.class);
     private final OpenTripMapAttractionService openTripMapAttractionService =
             mock(OpenTripMapAttractionService.class);
     private final LandmarkCatalogService landmarkCatalogService =
             mock(LandmarkCatalogService.class);
     private final ApiController controller = new ApiController(
-            jdbc, "", photoStorage, passwordResetService, openTripMapAttractionService);
+            jdbc, "", photoStorage, emailCodes, openTripMapAttractionService);
 
     @BeforeEach
     void stubExistingBookingForeignKeyTargets() {
@@ -377,7 +377,7 @@ class ApiControllerTest {
         ResponseEntity<?> response = controller.forgotPassword(Map.of("email", " User@Example.com "));
 
         assertEquals(200, response.getStatusCode().value());
-        verify(passwordResetService).requestCode("User@Example.com");
+        verify(emailCodes).requestCode("User@Example.com");
         assertEquals(
                 "If an account exists for that email, a reset code has been sent.",
                 ((Map<?, ?>) response.getBody()).get("message"));
@@ -387,7 +387,7 @@ class ApiControllerTest {
     void forgotPasswordSurfacesMissingMailConfiguration() {
         doThrow(new ResponseStatusException(
                         HttpStatus.SERVICE_UNAVAILABLE, "Mail is not configured"))
-                .when(passwordResetService)
+                .when(emailCodes)
                 .requestCode("user@example.com");
 
         ResponseEntity<?> response =
@@ -399,7 +399,7 @@ class ApiControllerTest {
 
     @Test
     void verificationReturnsValidationErrorForInvalidCode() {
-        when(passwordResetService.verifyCode("user@example.com", "000000"))
+        when(emailCodes.verifyCode("user@example.com", "000000"))
                 .thenReturn(false);
 
         ResponseEntity<?> response = controller.verifyResetCode(Map.of(
@@ -411,7 +411,7 @@ class ApiControllerTest {
 
     @Test
     void oneClientsWrongResetGuessesAreLimitedWithoutBlockingOthers() {
-        when(passwordResetService.verifyCode(any(String.class), any(String.class)))
+        when(emailCodes.verifyCode(any(String.class), any(String.class)))
                 .thenReturn(false);
         for (int i = 0; i < ApiController.ResetGuessLimiter.MAX_FAILURES; i++) {
             assertEquals(422, controller.verifyResetCode(Map.of(
@@ -428,7 +428,7 @@ class ApiControllerTest {
 
     @Test
     void passwordResetRequiresMatchingValidCode() {
-        when(passwordResetService.resetPassword(
+        when(emailCodes.resetPassword(
                 "user@example.com", "123456", "new-password"))
                 .thenReturn(true);
 
@@ -439,7 +439,7 @@ class ApiControllerTest {
                 "password_confirmation", "new-password"), visitFrom("192.0.2.1"));
 
         assertEquals(200, response.getStatusCode().value());
-        verify(passwordResetService).resetPassword(
+        verify(emailCodes).resetPassword(
                 "user@example.com", "123456", "new-password");
     }
 
@@ -942,13 +942,107 @@ class ApiControllerTest {
         verifyNoInteractions(jdbc);
     }
 
+    private ResponseEntity<?> askForSignUpCode(String email, String address) {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr(address);
+        return controller.sendSignUpCode(Map.of("email", email), request);
+    }
+
+    @Test
+    void aSignUpCodeIsSentOnlyToAWellFormedNewAddress() {
+        assertEquals(422, askForSignUpCode("not-an-email", "192.0.2.1").getStatusCode().value());
+        verifyNoInteractions(emailCodes);
+
+        when(emailCodes.requestSignUpCode("new@example.com")).thenReturn(true);
+        assertEquals(200, askForSignUpCode(" new@example.com ", "192.0.2.1").getStatusCode().value());
+
+        when(emailCodes.requestSignUpCode("user@example.com")).thenReturn(false);
+        ResponseEntity<?> taken = askForSignUpCode("user@example.com", "192.0.2.1");
+        assertEquals(422, taken.getStatusCode().value());
+        assertEquals(Map.of("email", List.of("The email has already been taken.")),
+                ((Map<?, ?>) taken.getBody()).get("errors"));
+    }
+
+    @Test
+    void noSignUpCodeIsSentForAUserNameThatCannotBeUsed() {
+        when(emailCodes.requestSignUpCode(any())).thenReturn(true);
+        when(jdbc.queryForObject(contains("attname = 'username'"), eq(Boolean.class))).thenReturn(true);
+        when(jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE username = ?",
+                Integer.class, "ali_99")).thenReturn(1);
+        for (var refused : Map.of("1 bad", "USERNAME_INVALID", " Ali_99 ", "USERNAME_TAKEN").entrySet()) {
+            ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                    () -> controller.sendSignUpCode(
+                            Map.of("email", "new@example.com", "username", refused.getKey()),
+                            new MockHttpServletRequest()));
+            assertEquals(refused.getValue(), error.getReason());
+        }
+        verify(emailCodes, never()).requestSignUpCode(any());
+
+        assertEquals(200, controller.sendSignUpCode(
+                Map.of("email", "new@example.com", "username", "free_name"),
+                new MockHttpServletRequest()).getStatusCode().value());
+    }
+
+    @Test
+    void signUpCodesSayWhyTheyWereNotSent() {
+        when(emailCodes.requestSignUpCode(any())).thenThrow(new ResponseStatusException(
+                HttpStatus.SERVICE_UNAVAILABLE, "EMAIL_NOT_CONFIGURED"));
+
+        ResponseEntity<?> response = askForSignUpCode("new@example.com", "192.0.2.1");
+
+        assertEquals(503, response.getStatusCode().value());
+        assertEquals(Map.of("message", "EMAIL_NOT_CONFIGURED"), response.getBody());
+    }
+
+    @Test
+    void oneAddressCannotSendCodesToEveryone() {
+        when(emailCodes.requestSignUpCode(any())).thenReturn(true);
+        for (int i = 0; i < ApiController.SIGN_UP_CODES_PER_HOUR; i++) {
+            assertEquals(200, askForSignUpCode("a" + i + "@example.com", "192.0.2.9")
+                    .getStatusCode().value());
+        }
+        assertEquals(429, askForSignUpCode("last@example.com", "192.0.2.9").getStatusCode().value());
+        assertEquals(200, askForSignUpCode("last@example.com", "192.0.2.10").getStatusCode().value());
+    }
+
+    private ResponseEntity<?> signUp(String code, String address) {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr(address);
+        return controller.register("Test User", "new@example.com", "123456789",
+                "password123", "password123", code, null, null, request);
+    }
+
+    @Test
+    void noAccountIsOpenedWithoutTheCodeOfTheEmail() {
+        for (String code : new String[] {null, "", "000000"}) {
+            ResponseEntity<?> response = signUp(code, "192.0.2.20");
+            assertEquals(422, response.getStatusCode().value());
+            assertEquals(Map.of("code", List.of("The code is invalid or expired.")),
+                    ((Map<?, ?>) response.getBody()).get("errors"));
+        }
+        verify(jdbc, never()).update(
+                any(org.springframework.jdbc.core.PreparedStatementCreator.class),
+                any(org.springframework.jdbc.support.KeyHolder.class));
+    }
+
+    @Test
+    void wrongSignUpCodesAreLimitedPerAddress() {
+        for (int i = 0; i < ApiController.ResetGuessLimiter.MAX_FAILURES; i++) {
+            assertEquals(422, signUp("000000", "192.0.2.21").getStatusCode().value());
+        }
+        assertEquals(429, signUp("000000", "192.0.2.21").getStatusCode().value());
+        verify(emailCodes, times(ApiController.ResetGuessLimiter.MAX_FAILURES))
+                .useSignUpCode("new@example.com", "000000");
+    }
+
     @Test
     void duplicateRegistrationEmailReturnsLaravelValidationResponse() {
+        when(emailCodes.useSignUpCode(any(), eq("123456"))).thenReturn(true);
         when(jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE LOWER(email) = ?", Integer.class, "user@example.com"))
                 .thenReturn(1);
 
         ResponseEntity<?> response = controller.register(
-                "Test User", "user@example.com", "123456789", "password123", "password123", null, null,
+                "Test User", "user@example.com", "123456789", "password123", "password123", "123456", null, null,
                 new MockHttpServletRequest());
 
         assertEquals(422, response.getStatusCode().value());
@@ -962,7 +1056,7 @@ class ApiControllerTest {
     void registrationRefusesAnInvalidUserName() {
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
                 () -> controller.register(
-                        "Test User", "new@example.com", "123456789", "password123", "password123",
+                        "Test User", "new@example.com", "123456789", "password123", "password123", "123456",
                         "1 bad", null, new MockHttpServletRequest()));
 
         assertEquals("USERNAME_INVALID", error.getReason());
@@ -971,13 +1065,16 @@ class ApiControllerTest {
 
     @Test
     void registrationHonoursTheSharedDatabaseLimit() {
+        when(emailCodes.useSignUpCode(any(), eq("123456"))).thenReturn(true);
         SharedRateLimiter shared = org.mockito.Mockito.mock(SharedRateLimiter.class);
+        when(shared.allowed(any(), any(), any(), org.mockito.ArgumentMatchers.anyInt()))
+                .thenReturn(true);
         when(shared.tryAcquire(eq("register"), any(), any(), eq(5))).thenReturn(false);
         controller.setSharedRateLimiter(shared);
 
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
                 () -> controller.register(
-                        "Test User", "new@example.com", "123456789", "password123", "password123",
+                        "Test User", "new@example.com", "123456789", "password123", "password123", "123456",
                         null, null, new MockHttpServletRequest()));
 
         assertEquals(429, error.getStatusCode().value());
@@ -985,11 +1082,12 @@ class ApiControllerTest {
 
     @Test
     void registrationTreatsACaseVariantOfAnExistingEmailAsTaken() {
+        when(emailCodes.useSignUpCode(any(), eq("123456"))).thenReturn(true);
         when(jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE LOWER(email) = ?", Integer.class, "supplier@acme.example"))
                 .thenReturn(1);
 
         ResponseEntity<?> response = controller.register(
-                "Look Alike", "  Supplier@ACME.example ", "123456789", "password123", "password123", null, null,
+                "Look Alike", "  Supplier@ACME.example ", "123456789", "password123", "password123", "123456", null, null,
                 new MockHttpServletRequest());
 
         assertEquals(422, response.getStatusCode().value());

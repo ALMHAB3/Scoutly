@@ -1,12 +1,17 @@
-import 'package:image_picker/image_picker.dart';
+import 'dart:async';
+
 import 'package:scoutly/core/services/api_result.dart';
 import 'package:scoutly/features/auth/data/auth_repository.dart';
+import 'package:scoutly/models/sign_up_details.dart';
 
 /// Answers as told and remembers what it was asked.
 class FakeAuthRepository implements AuthRepository {
   ApiResult<void> answer = ApiResult.success();
   ApiResult<void>? socialAnswer = ApiResult.success();
   AuthProblem? problem;
+
+  /// Answers come only once this is completed.
+  Completer<void>? wait;
   final calls = <String>[];
 
   void fail([String message = 'refused', AuthProblem? because]) {
@@ -21,13 +26,12 @@ class FakeAuthRepository implements AuthRepository {
 
   Future<ApiResult<void>> _answer(String call) async {
     calls.add(call);
+    await wait?.future;
     return answer;
   }
 
   @override
   bool offersSocialSignIn = false;
-  @override
-  bool isDemoReset = false;
 
   @override
   Future<ApiResult<void>> signIn(
@@ -41,16 +45,15 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<ApiResult<void>> register({
-    required String name,
-    required String email,
-    required String phone,
-    required String password,
-    String? username,
-    XFile? photo,
-  }) =>
-      _answer('register $name $email $phone $password $username '
-          '${photo?.name}');
+  Future<ApiResult<void>> sendSignUpCode(String email, {String? username}) =>
+      _answer('sendSignUpCode $email $username');
+
+  @override
+  Future<ApiResult<void>> register(SignUpDetails details,
+          {required String code}) =>
+      _answer('register ${details.name} ${details.email} ${details.phone} '
+          '${details.password} ${details.username} ${details.photo?.name} '
+          '$code');
 
   @override
   Future<ApiResult<void>> sendResetCode(String email) =>

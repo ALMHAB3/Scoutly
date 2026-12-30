@@ -3,6 +3,7 @@ import '../core/api/session.dart';
 import '../features/splash/views/splash_screen.dart';
 import '../features/onboarding/views/onboarding_screen.dart';
 import '../features/auth/views/login_screen.dart';
+import '../features/auth/views/confirm_email_screen.dart';
 import '../features/auth/views/register_screen.dart';
 import '../features/auth/views/forgot_password_screen.dart';
 import '../features/auth/views/verify_screen.dart';
@@ -31,6 +32,7 @@ import '../features/admin/views/partner_dashboard_screen.dart';
 import '../features/visa/views/visa_screen.dart';
 import '../global_widgets/app_shell.dart';
 import '../models/travel_package_model.dart';
+import '../models/sign_up_details.dart';
 import '../models/trip_model.dart';
 
 abstract class AppRoutes {
@@ -38,6 +40,7 @@ abstract class AppRoutes {
   static const String onboarding = '/onboarding';
   static const String auth = '/auth';
   static const String register = '/register';
+  static const String confirmEmail = '/confirm-email';
   static const String forgotPassword = '/forgot-password';
   static const String verifyCode = '/verify-code';
   static const String home = '/home';
@@ -94,6 +97,12 @@ abstract class AppRoutes {
       case auth:
         return _fade(const LoginScreen(), settings);
       case register:
+        return _slide(const RegisterScreen(), settings);
+      case confirmEmail:
+        final details = settings.arguments;
+        if (details is SignUpDetails) {
+          return _slide(ConfirmEmailScreen(details: details), settings);
+        }
         return _slide(const RegisterScreen(), settings);
       case forgotPassword:
         return _slide(const ForgotPasswordScreen(), settings);

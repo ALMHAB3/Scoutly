@@ -58,6 +58,7 @@ import 'package:scoutly/models/hotel_search.dart';
 import 'package:scoutly/models/package_booking.dart';
 import 'package:scoutly/models/partner_dashboard_model.dart';
 import 'package:scoutly/models/passport_profile.dart';
+import 'package:scoutly/models/sign_up_details.dart';
 import 'package:scoutly/models/transfer_model.dart';
 import 'package:scoutly/models/travel_package_model.dart';
 import 'package:scoutly/models/travel_package_proposal.dart';
@@ -165,13 +166,17 @@ final _calls = <String, Future<Object?> Function()>{
   // Account
   'sign in': () =>
       const AuthRepository().signIn(email: 'a@example.com', password: 'secret'),
+  'sign-up code asked': () =>
+      const AuthRepository().sendSignUpCode('a@example.com', username: 'aya'),
   'register': () => const AuthRepository().register(
-      name: 'Aya',
-      email: 'a@example.com',
-      phone: '091',
-      password: 'secret',
-      username: 'aya',
-      photo: _photo),
+      SignUpDetails(
+          name: 'Aya',
+          email: 'a@example.com',
+          phone: '091',
+          password: 'secret',
+          username: 'aya',
+          photo: _photo),
+      code: '1234'),
   'reset code asked': () =>
       const AuthRepository().sendResetCode('a@example.com'),
   'reset code checked': () => const AuthRepository()

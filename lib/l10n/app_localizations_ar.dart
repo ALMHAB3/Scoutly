@@ -282,9 +282,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'وضع تجريبي: يُقبل أي بريد إلكتروني وأي كلمة مرور';
 
   @override
-  String get mockVerifyCodeHint => 'وضع تجريبي: استخدم الرمز 123456';
-
-  @override
   String get forgotPasswordTitle => 'نسيت كلمة المرور؟';
 
   @override
@@ -309,14 +306,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get resetPasswordTitle => 'إنشاء كلمة مرور جديدة';
-
-  @override
-  String get demoPasswordResetNotice =>
-      'للعرض التجريبي فقط: استخدم الرمز 123456. لن تتغير كلمة مرور أي حساب حقيقي.';
-
-  @override
-  String get demoPasswordResetComplete =>
-      'اكتمل العرض التجريبي. لم تتغير كلمة مرور أي حساب حقيقي.';
 
   @override
   String get showPassword => 'إظهار كلمة المرور';
@@ -3602,6 +3591,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get verificationCodeHint => 'أدخل رمز التحقق';
 
   @override
+  String get confirmEmailSubtitle =>
+      'أرسلنا إليك رمزًا من 6 أرقام، صالحًا لمدة 10 دقائق.';
+
+  @override
+  String get confirmAndCreateAccount => 'تأكيد وإنشاء الحساب';
+
+  @override
   String resetStepOf(int step, int total) {
     return 'الخطوة $step من $total';
   }
@@ -4521,8 +4517,11 @@ class AppLocalizationsAr extends AppLocalizations {
       'تسجيل الدخول عبر Google وApple غير متاح حالياً.';
 
   @override
-  String get errorResetCodeInvalid =>
-      'رمز الاستعادة غير صحيح أو منتهي الصلاحية.';
+  String get errorCodeInvalid => 'الرمز غير صحيح أو منتهي الصلاحية.';
+
+  @override
+  String get errorEmailNotSent =>
+      'تعذّر إرسال الرمز إلى بريدك الآن. يرجى المحاولة لاحقًا.';
 
   @override
   String get errorPhotoType => 'اختر صورة بصيغة JPEG أو PNG أو WebP.';

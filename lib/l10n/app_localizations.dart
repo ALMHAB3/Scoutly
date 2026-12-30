@@ -632,12 +632,6 @@ abstract class AppLocalizations {
   /// **'وضع تجريبي: يُقبل أي بريد إلكتروني وأي كلمة مرور'**
   String get demoLoginHint;
 
-  /// No description provided for @mockVerifyCodeHint.
-  ///
-  /// In ar, this message translates to:
-  /// **'وضع تجريبي: استخدم الرمز 123456'**
-  String get mockVerifyCodeHint;
-
   /// No description provided for @forgotPasswordTitle.
   ///
   /// In ar, this message translates to:
@@ -685,18 +679,6 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'إنشاء كلمة مرور جديدة'**
   String get resetPasswordTitle;
-
-  /// No description provided for @demoPasswordResetNotice.
-  ///
-  /// In ar, this message translates to:
-  /// **'للعرض التجريبي فقط: استخدم الرمز 123456. لن تتغير كلمة مرور أي حساب حقيقي.'**
-  String get demoPasswordResetNotice;
-
-  /// No description provided for @demoPasswordResetComplete.
-  ///
-  /// In ar, this message translates to:
-  /// **'اكتمل العرض التجريبي. لم تتغير كلمة مرور أي حساب حقيقي.'**
-  String get demoPasswordResetComplete;
 
   /// No description provided for @showPassword.
   ///
@@ -6748,6 +6730,18 @@ abstract class AppLocalizations {
   /// **'أدخل رمز التحقق'**
   String get verificationCodeHint;
 
+  /// No description provided for @confirmEmailSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرسلنا إليك رمزًا من 6 أرقام، صالحًا لمدة 10 دقائق.'**
+  String get confirmEmailSubtitle;
+
+  /// No description provided for @confirmAndCreateAccount.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد وإنشاء الحساب'**
+  String get confirmAndCreateAccount;
+
   /// No description provided for @resetStepOf.
   ///
   /// In ar, this message translates to:
@@ -8404,11 +8398,17 @@ abstract class AppLocalizations {
   /// **'تسجيل الدخول عبر Google وApple غير متاح حالياً.'**
   String get errorSocialSignInUnavailable;
 
-  /// No description provided for @errorResetCodeInvalid.
+  /// No description provided for @errorCodeInvalid.
   ///
   /// In ar, this message translates to:
-  /// **'رمز الاستعادة غير صحيح أو منتهي الصلاحية.'**
-  String get errorResetCodeInvalid;
+  /// **'الرمز غير صحيح أو منتهي الصلاحية.'**
+  String get errorCodeInvalid;
+
+  /// No description provided for @errorEmailNotSent.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر إرسال الرمز إلى بريدك الآن. يرجى المحاولة لاحقًا.'**
+  String get errorEmailNotSent;
 
   /// No description provided for @errorPhotoType.
   ///

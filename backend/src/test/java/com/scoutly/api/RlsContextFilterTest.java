@@ -68,11 +68,12 @@ class RlsContextFilterTest {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         PlatformTransactionManager manager = mock(PlatformTransactionManager.class);
         RlsContextFilter filter = new RlsContextFilter(jdbc, provider(manager));
-        MockHttpServletRequest request =
-                new MockHttpServletRequest("POST", "/api/auth/login");
-        MockHttpServletResponse response = new MockHttpServletResponse();
+        for (String path : new String[] {"/api/auth/login", "/api/auth/register/code"}) {
+            MockHttpServletRequest request = new MockHttpServletRequest("POST", path);
+            MockHttpServletResponse response = new MockHttpServletResponse();
 
-        filter.doFilter(request, response, (req, res) -> response.setStatus(200));
+            filter.doFilter(request, response, (req, res) -> response.setStatus(200));
+        }
 
         verifyNoInteractions(jdbc);
         verifyNoInteractions(manager);

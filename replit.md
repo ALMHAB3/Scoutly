@@ -86,8 +86,8 @@ its original bootstrap behavior.
 
 Core app startup does not require optional provider keys. AI chat requires
 `GEMINI_API_KEY` from Google AI Studio; map search uses `SERPAPI_KEY`; Google
-Places synchronization uses `GOOGLE_PLACES_API_KEY`. Email recovery requires the
-SMTP and password-reset settings documented in `backend/README.md`. Missing
+Places synchronization uses `GOOGLE_PLACES_API_KEY`. Signing up and password
+recovery require the SMTP and code settings documented in `backend/README.md`. Missing
 configuration must be reported explicitly, not replaced with invented credentials
 or simulated success.
 

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
+import 'package:scoutly/features/auth/views/confirm_email_screen.dart';
 import 'package:scoutly/features/auth/views/forgot_password_screen.dart';
 import 'package:scoutly/features/auth/views/login_screen.dart';
 import 'package:scoutly/features/auth/views/register_screen.dart';
 import 'package:scoutly/features/auth/views/verify_screen.dart';
+import 'package:scoutly/models/sign_up_details.dart';
 
 void main() {
   setUp(() {
@@ -66,23 +68,36 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(
-      const MaterialApp(
-        locale: Locale('en'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        
-        home: VerifyScreen(email: 'traveler@example.com'),
+    for (final (page, action) in [
+      (const VerifyScreen(email: 'traveler@example.com'), 'Verify Code'),
+      (
+        const ConfirmEmailScreen(
+          details: SignUpDetails(
+              name: 'Traveler',
+              email: 'traveler@example.com',
+              phone: '+218912345678',
+              password: 'long-enough'),
+        ),
+        'Confirm and Create Account'
       ),
-    );
-    await tester.pump(const Duration(milliseconds: 100));
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: page,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
 
-    expect(tester.takeException(), isNull);
-    await tester.ensureVisible(find.text('Verify Code'));
-    await tester.pump();
-    expect(find.text('Verify Code'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.ensureVisible(find.text(action));
+      await tester.pump();
+      expect(find.text(action), findsOneWidget);
 
-    await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
   });
 
   testWidgets('login sheet fits compact screens and clears the keyboard',
