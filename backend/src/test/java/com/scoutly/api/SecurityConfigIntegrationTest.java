@@ -31,7 +31,10 @@ import org.springframework.http.HttpStatus;
 
 @SpringBootTest(properties = {
         "app.cors.allowed-origins=https://app.scoutly.example",
-        "SCOUTLY_SECURITY_ALLOW_REPLIT_PREVIEW_EMBEDDING=false"
+        "SCOUTLY_SECURITY_ALLOW_REPLIT_PREVIEW_EMBEDDING=false",
+        // Loading landmarks in the background would call the mock below while a
+        // test is still telling it what to answer.
+        "scoutly.featured-landmarks.warm-up=false"
 })
 @AutoConfigureMockMvc
 class SecurityConfigIntegrationTest {
