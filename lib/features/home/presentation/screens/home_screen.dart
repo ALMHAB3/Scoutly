@@ -23,6 +23,7 @@ import '../../../../models/travel_package_model.dart';
 import '../../../../routes/app_routes.dart';
 import '../../../../models/announcement_model.dart';
 import '../../../trips/presentation/widgets/offer_price.dart';
+import '../../../trips/presentation/widgets/plan_trip_card.dart';
 import '../widgets/announcement_board.dart';
 import '../widgets/home_monuments_carousel.dart';
 import '../widgets/scoutly_fact_buddy.dart';
@@ -515,6 +516,12 @@ class _HomeScreenState extends State<HomeScreen> {
                         onOpenTarget: _openAnnouncementTarget,
                       ),
                     ],
+
+                    const SizedBox(height: 24),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16),
+                      child: PlanTripCard(),
+                    ),
 
                     const SizedBox(height: 24),
                     _HomeSectionHeader(
