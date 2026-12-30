@@ -9,6 +9,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../models/announcement_model.dart';
 import '../../../routes/app_routes.dart';
 import '../../transfers/views/transfers_screen.dart';
+import '../../trips/views/widgets/plan_trip_card.dart';
 import '../view_models/flight_card_view_model.dart';
 import '../view_models/home_view_model.dart';
 import '../view_models/offers_view_model.dart';
@@ -202,6 +203,11 @@ class _HomeScreenState extends State<HomeScreen> {
               onOpenTarget: _openAnnouncementTarget,
             ),
           ],
+          const SizedBox(height: 24),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: PlanTripCard(),
+          ),
           const SizedBox(height: 24),
           HomeSectionHeader(
             title: l10n.homeMonuments,

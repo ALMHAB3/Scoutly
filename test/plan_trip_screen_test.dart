@@ -193,7 +193,7 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('my-trips-plan')));
+    await tester.tap(find.byKey(const ValueKey('plan-trip-card')));
     await tester.pumpAndSettle();
     expect(find.byType(PlanTripScreen), findsOneWidget);
     expect(tester.takeException(), isNull);

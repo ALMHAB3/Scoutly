@@ -7,6 +7,7 @@ import '../view_models/my_trips_view_model.dart';
 import 'trip_details_screen.dart';
 import 'widgets/booking_details_sheet.dart';
 import 'widgets/empty_trips.dart';
+import 'widgets/plan_trip_card.dart';
 import 'widgets/trip_item_card.dart';
 import 'itinerary_screen.dart';
 import '../../requests/views/my_trip_requests_screen.dart';
@@ -112,34 +113,9 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-              child: AppCard(
-                key: const ValueKey('my-trips-plan'),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                onTap: () => Navigator.pushNamed(context, AppRoutes.planTrip),
-                child: Row(
-                  children: [
-                    Icon(Icons.edit_calendar_rounded, color: context.uiPrimary),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(l10n.planTripTitle,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w700)),
-                          Text(l10n.planTripSubtitle,
-                              style: TextStyle(
-                                  fontSize: 12, color: context.uiMuted)),
-                        ],
-                      ),
-                    ),
-                    Icon(Icons.chevron_right_rounded, color: context.uiMuted),
-                  ],
-                ),
-              ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: PlanTripCard(),
             ),
             // ── Tabs ───────────────────────────────────────────────────
             ListenableBuilder(

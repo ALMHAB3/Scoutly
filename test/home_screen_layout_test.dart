@@ -77,6 +77,35 @@ void main() {
     expect(find.text('MRA'), findsNothing);
   });
 
+  testWidgets('the trip planner opens from above the landmarks on Home',
+      (tester) async {
+    String? opened;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const HomeScreen(createFlightCard: _withoutLocation),
+        onGenerateRoute: (settings) {
+          opened = settings.name;
+          return MaterialPageRoute(builder: (_) => const SizedBox());
+        },
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    final l10n = AppLocalizations.of(tester.element(find.byType(HomeScreen)));
+    final card = find.text(l10n.planTripTitle);
+    await tester.ensureVisible(card);
+    await tester.pump();
+
+    expect(tester.getTopLeft(card).dy,
+        lessThan(tester.getTopLeft(find.text(l10n.homeMonuments)).dy));
+    expect(tester.getTopLeft(card).dy,
+        greaterThan(tester.getTopLeft(find.text(l10n.quickActionHotels)).dy));
+    await tester.tap(card);
+    await tester.pump();
+    expect(opened, AppRoutes.planTrip);
+  });
+
   testWidgets('opening home without location access shows no error message',
       (tester) async {
     await tester.pumpWidget(
@@ -161,7 +190,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     final l10n = AppLocalizations.of(tester.element(find.byType(HomeScreen)));
 
+    // The fact bubble floats over the page; close it so it covers no button.
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+
     await tester.ensureVisible(find.text(l10n.quickActionHotels));
+    await tester.pump();
     await tester.tap(find.text(l10n.quickActionHotels));
     await tester.pumpAndSettle();
     expect(lastRoute?.name, AppRoutes.hotelSearch);
@@ -170,6 +204,7 @@ void main() {
     await tester.tap(find.text('Return'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text(l10n.quickActionCars));
+    await tester.pump();
     await tester.tap(find.text(l10n.quickActionCars));
     await tester.pumpAndSettle();
     expect(lastRoute?.name, AppRoutes.carRental);
@@ -178,6 +213,7 @@ void main() {
     await tester.tap(find.text('Return'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text(l10n.quickActionTransfers));
+    await tester.pump();
     await tester.tap(find.text(l10n.quickActionTransfers));
     await tester.pumpAndSettle();
     expect(lastRoute?.name, AppRoutes.carRental,
