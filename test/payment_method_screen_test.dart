@@ -39,6 +39,15 @@ void main() {
     expect(PaymentMethodOption.fromJson({'id': 'sadad'})!.available, isTrue);
   });
 
+  test('Sadad belongs to Almadar, Edfaali to the bank of commerce', () {
+    final sadad = PaymentMethodOption.fromJson({'id': 'sadad'})!;
+    expect(sadad.detail(true), 'محفظة المدار');
+    expect(sadad.detail(false), 'Almadar mobile wallet');
+    final edfaali = PaymentMethodOption.fromJson({'id': 'edfaali'})!;
+    expect(edfaali.detail(true), 'مصرف التجارة والتنمية');
+    expect(edfaali.detail(false), 'Bank of Commerce & Development');
+  });
+
   testWidgets('every payment service shows its own logo', (tester) async {
     const ids = [
       'card',

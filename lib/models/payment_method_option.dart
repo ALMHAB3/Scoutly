@@ -54,10 +54,10 @@ class PaymentMethodOption {
       ('Libyan bank card', 'بطاقة مصرفية محلية'),
       ('Tadawul and local bank cards', 'تداول والبطاقات المحلية')
     ),
-    'sadad': (('Sadad', 'سداد'), ('Libyana mobile wallet', 'محفظة ليبيانا')),
+    'sadad': (('Sadad', 'سداد'), ('Almadar mobile wallet', 'محفظة المدار')),
     'edfaali': (
       ('Edfaali', 'ادفع لي'),
-      ('Almadar mobile wallet', 'محفظة المدار')
+      ('Bank of Commerce & Development', 'مصرف التجارة والتنمية')
     ),
     'yusr_pay': (
       ('Yusr Pay', 'يسر باي'),
