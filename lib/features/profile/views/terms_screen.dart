@@ -98,7 +98,7 @@ class TermsScreen extends StatelessWidget {
           ),
           (
             'التواصل',
-            'لأي استفسار حول هذه الشروط تواصل معنا عبر support@scoutly.app.'
+            'لأي استفسار حول هذه الشروط تواصل معنا عبر support@scoutly.ly.'
           ),
         ]
       : [
@@ -136,7 +136,7 @@ class TermsScreen extends StatelessWidget {
           ),
           (
             'Contact Us',
-            'For any questions about these terms, contact us at support@scoutly.app.'
+            'For any questions about these terms, contact us at support@scoutly.ly.'
           ),
         ];
 
@@ -160,7 +160,7 @@ class TermsScreen extends StatelessWidget {
           ),
           (
             'حقوقك',
-            'يمكنك طلب نسخة من بياناتك أو تصحيحها أو حذف حسابك نهائياً في أي وقت من إعدادات الملف الشخصي أو عبر support@scoutly.app.'
+            'يمكنك طلب نسخة من بياناتك أو تصحيحها أو حذف حسابك نهائياً في أي وقت من إعدادات الملف الشخصي أو عبر support@scoutly.ly.'
           ),
           (
             'ملفات الارتباط والتحليلات',
@@ -186,7 +186,7 @@ class TermsScreen extends StatelessWidget {
           ),
           (
             'Your Rights',
-            'You can request a copy of your data, correct it, or permanently delete your account at any time from profile settings or via support@scoutly.app.'
+            'You can request a copy of your data, correct it, or permanently delete your account at any time from profile settings or via support@scoutly.ly.'
           ),
           (
             'Cookies & Analytics',
