@@ -197,6 +197,7 @@ class _PackageCheckoutScreenState extends State<PackageCheckoutScreen>
           controller: _phone,
           label: l10n.visaPhone,
           icon: Icons.phone_outlined,
+          textDirection: TextDirection.ltr,
         ),
         if (_travelers.isNotEmpty) PackageHeading(l10n.packageFlightTravelers),
         for (final (i, traveler) in _travelers.indexed)

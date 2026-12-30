@@ -75,50 +75,63 @@ class _PhoneFieldState extends State<PhoneField> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    // A phone number is read from left to right in Arabic too, so the code
+    // stays left of it: at the end of an Arabic field.
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final code = Directionality(
+      textDirection: TextDirection.ltr,
+      child: _countryCode(context),
+    );
     return TextFormField(
       controller: _nationalCtrl,
       keyboardType: TextInputType.phone,
+      textDirection: TextDirection.ltr,
       textInputAction: widget.textInputAction,
       onFieldSubmitted: widget.onFieldSubmitted,
       validator: (_) => widget.validator?.call(widget.controller.text),
       decoration: InputDecoration(
         labelText: widget.label,
-        prefixIcon: Padding(
-          padding: const EdgeInsetsDirectional.only(start: 4),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(10),
-            onTap: _pickCountry,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(_country.flag, style: const TextStyle(fontSize: 18)),
-                  const SizedBox(width: 6),
-                  Text(
-                    _country.dialCode,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                      color: isDark ? AppColors.darkTextPrimary : context.uiInk,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Icon(Icons.expand_more_rounded,
-                      size: 18, color: context.uiMuted),
-                  Container(
-                    margin: const EdgeInsetsDirectional.only(start: 8),
-                    height: 24,
-                    width: 1,
-                    color: isDark ? AppColors.darkBorder : context.uiBorder,
-                  ),
-                ],
+        prefixIcon: isRtl ? null : code,
+        suffixIcon: isRtl ? code : null,
+        prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+        suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+      ),
+    );
+  }
+
+  Widget _countryCode(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: _pickCountry,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(_country.flag, style: const TextStyle(fontSize: 18)),
+              const SizedBox(width: 6),
+              Text(
+                _country.dialCode,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                  color: isDark ? AppColors.darkTextPrimary : context.uiInk,
+                ),
               ),
-            ),
+              const SizedBox(width: 4),
+              Icon(Icons.expand_more_rounded, size: 18, color: context.uiMuted),
+              Container(
+                margin: const EdgeInsets.only(left: 8),
+                height: 24,
+                width: 1,
+                color: isDark ? AppColors.darkBorder : context.uiBorder,
+              ),
+            ],
           ),
         ),
-        prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
       ),
     );
   }
@@ -198,6 +211,7 @@ class _CountryPickerSheetState extends State<_CountryPickerSheet> {
                             Text(c.flag, style: const TextStyle(fontSize: 22)),
                         title: Text(c.name),
                         trailing: Text(c.dialCode,
+                            textDirection: TextDirection.ltr,
                             style: TextStyle(
                                 fontWeight: FontWeight.w700,
                                 color: context.uiPrimary)),

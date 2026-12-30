@@ -367,8 +367,14 @@ class CheckoutTwoColumnValues extends StatelessWidget {
 class CheckoutValueLine extends StatelessWidget {
   final String label;
   final String value;
+
+  /// Of [value]; the one of the language when null.
+  final TextDirection? textDirection;
   const CheckoutValueLine(
-      {super.key, required this.label, required this.value});
+      {super.key,
+      required this.label,
+      required this.value,
+      this.textDirection});
   @override
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -377,6 +383,7 @@ class CheckoutValueLine extends StatelessWidget {
           const SizedBox(height: 3),
           Text(
             value.isEmpty ? '—' : value,
+            textDirection: textDirection,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(

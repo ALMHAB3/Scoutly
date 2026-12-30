@@ -188,7 +188,10 @@ class _FlightTravelerCardState extends State<FlightTravelerCard> {
             if (details.email.isNotEmpty || details.phone.isNotEmpty) ...[
               const Divider(height: 20),
               CheckoutValueLine(label: l10n.emailLabel, value: details.email),
-              CheckoutValueLine(label: l10n.phoneLabel, value: details.phone),
+              CheckoutValueLine(
+                  label: l10n.phoneLabel,
+                  value: details.phone,
+                  textDirection: TextDirection.ltr),
             ],
           ],
           Offstage(
@@ -274,6 +277,7 @@ class _FlightTravelerCardState extends State<FlightTravelerCard> {
                   label: l10n.phoneLabel,
                   icon: Icons.phone_outlined,
                   keyboardType: TextInputType.phone,
+                  textDirection: TextDirection.ltr,
                 ),
               ],
             ),
@@ -314,6 +318,7 @@ class _FlightTravelerCardState extends State<FlightTravelerCard> {
     TextInputType? keyboardType,
     TextCapitalization capitalization = TextCapitalization.none,
     List<TextInputFormatter>? formatters,
+    TextDirection? textDirection,
   }) =>
       Padding(
         padding: const EdgeInsets.only(bottom: 9),
@@ -322,6 +327,7 @@ class _FlightTravelerCardState extends State<FlightTravelerCard> {
           controller: _controllers[field],
           enabled: widget.enabled,
           keyboardType: keyboardType,
+          textDirection: textDirection,
           textCapitalization: capitalization,
           inputFormatters: formatters,
           onChanged: (text) => _change(field, text),
