@@ -73,6 +73,38 @@ void main() {
     expect(find.text('Waiting for the taxi company'), findsOneWidget);
   });
 
+  testWidgets('both ends of the ride are easy to tap on the map',
+      (tester) async {
+    await _show(
+        tester,
+        _ride({
+          'pickup_lat': 32.37,
+          'pickup_lng': 15.09,
+          'dropoff_lat': 32.88,
+          'dropoff_lng': 13.19,
+        }));
+    final sheet = find.text('Show on Google Maps');
+    for (final (pin, name) in [
+      ('ride-pickup', 'Misrata'),
+      ('ride-dropoff', 'Tripoli')
+    ]) {
+      // Next to the drawn pin, not on it.
+      await tester.tapAt(
+          tester.getCenter(find.byKey(ValueKey(pin))) + const Offset(0, -20));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(sheet, findsOneWidget);
+      expect(
+          find.descendant(
+              of: find.byType(BottomSheet), matching: find.text(name)),
+          findsOneWidget);
+      Navigator.of(tester.element(sheet)).pop();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(sheet, findsNothing);
+    }
+  });
+
   testWidgets('shows the driver, the plate and the contact buttons',
       (tester) async {
     await _show(

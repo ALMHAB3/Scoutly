@@ -7,6 +7,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../chatbot/views/widgets/itinerary_plan_card.dart';
 import '../../profile/views/widgets/preference_fields.dart';
 import '../view_models/plan_trip_view_model.dart';
+import 'saved_plans_screen.dart';
 
 /// Plans the days of a trip from a form, without the AI chat. The server
 /// makes the plan, so both give the same one.
@@ -73,6 +74,15 @@ class _PlanTripScreenState extends State<PlanTripScreen> {
     });
   }
 
+  Future<void> _save() async {
+    final l10n = AppLocalizations.of(context);
+    final kept = await _viewModel.save();
+    if (!mounted) return;
+    kept
+        ? AppSnackbar.success(context, l10n.planSaved)
+        : AppSnackbar.error(context, l10n.planSaveFailed);
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: _viewModel,
@@ -83,7 +93,17 @@ class _PlanTripScreenState extends State<PlanTripScreen> {
     final l10n = AppLocalizations.of(context);
     final planning = _viewModel.isPlanning;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.planTripTitle)),
+      appBar: AppBar(
+        title: Text(l10n.planTripTitle),
+        actions: [
+          IconButton(
+            key: const ValueKey('plan-trip-saved'),
+            tooltip: l10n.savedPlansTitle,
+            onPressed: () => SavedPlansScreen.open(context),
+            icon: const Icon(Icons.bookmarks_outlined),
+          ),
+        ],
+      ),
       body: _viewModel.isLoading
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
@@ -240,7 +260,17 @@ class _PlanTripScreenState extends State<PlanTripScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ItineraryPlanCard(plan: plan, showTiles: widget.showTiles),
-        _hint(l10n.planTripNotSaved),
+        AppButton.icon(
+          key: const ValueKey('plan-trip-save'),
+          onPressed: _viewModel.isSaved ? null : _save,
+          loading: _viewModel.isSaving,
+          icon: Icon(_viewModel.isSaved
+              ? Icons.bookmark_added_rounded
+              : Icons.bookmark_add_outlined),
+          label: Text(_viewModel.isSaved ? l10n.planSaved : l10n.savePlan),
+        ),
+        const SizedBox(height: 8),
+        _hint(l10n.planTripDeviceOnly),
       ],
     );
   }

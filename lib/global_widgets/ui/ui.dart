@@ -11,6 +11,7 @@
 /// * AppFeatureTile — icon + label tiles
 /// * AppRatingBadge, AppPill, AppIconLabel — small badges and lines
 /// * AppPlaceMap — small map with a pin
+/// * GoogleMapsButton, showMapPointSheet — a place in Google Maps
 /// * context.uiInk / uiMuted / uiSurface / uiBorder / uiPageBackground
 library;
 
@@ -24,6 +25,7 @@ export 'app_feature_tile.dart';
 export 'app_icon_button.dart';
 export 'app_place_map.dart';
 export 'app_section_title.dart';
+export 'google_maps_button.dart';
 export 'ui_colors.dart';
 export '../scoutly_loading_indicator.dart';
 export '../scoutly_refresh_indicator.dart';

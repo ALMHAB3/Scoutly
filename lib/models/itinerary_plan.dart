@@ -19,6 +19,9 @@ class ItineraryPlan {
     }
   }
 
+  /// The server's answer as it came, for keeping the plan.
+  Map<String, dynamic> toJson() => _json;
+
   String city(String language) => _name(_json, 'city', language);
 
   bool get travelTimesEstimated => _json['travel_source'] != 'osrm';

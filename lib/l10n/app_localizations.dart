@@ -8980,11 +8980,71 @@ abstract class AppLocalizations {
   /// **'تعذر إعداد خطة'**
   String get planTripEmpty;
 
-  /// No description provided for @planTripNotSaved.
+  /// No description provided for @savePlan.
   ///
   /// In ar, this message translates to:
-  /// **'هذه الخطة لا تُحفظ في رحلاتك'**
-  String get planTripNotSaved;
+  /// **'حفظ الخطة'**
+  String get savePlan;
+
+  /// No description provided for @planSaved.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم حفظ الخطة'**
+  String get planSaved;
+
+  /// No description provided for @planSaveFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر حفظ الخطة. حاول مرة أخرى.'**
+  String get planSaveFailed;
+
+  /// No description provided for @planTripDeviceOnly.
+  ///
+  /// In ar, this message translates to:
+  /// **'تُحفظ الخطط على هذا الجهاز فقط'**
+  String get planTripDeviceOnly;
+
+  /// No description provided for @savedPlansTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'خططي المحفوظة'**
+  String get savedPlansTitle;
+
+  /// No description provided for @savedPlansEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد خطط محفوظة'**
+  String get savedPlansEmpty;
+
+  /// No description provided for @savedPlansEmptyHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنشئ خطة ثم اضغط «حفظ الخطة» لتجدها هنا.'**
+  String get savedPlansEmptyHint;
+
+  /// No description provided for @savedPlanDeleteTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'حذف الخطة؟'**
+  String get savedPlanDeleteTitle;
+
+  /// No description provided for @savedPlanDeleteBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'ستُحذف الخطة من هذا الجهاز.'**
+  String get savedPlanDeleteBody;
+
+  /// No description provided for @showOnGoogleMaps.
+  ///
+  /// In ar, this message translates to:
+  /// **'اعرض على Google Maps'**
+  String get showOnGoogleMaps;
+
+  /// No description provided for @planNavigateDay.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابدأ مسار اليوم في Google Maps'**
+  String get planNavigateDay;
 
   /// No description provided for @planTripTodayOver.
   ///

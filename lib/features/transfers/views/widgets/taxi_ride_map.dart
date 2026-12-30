@@ -73,28 +73,26 @@ class TaxiRideMap extends StatelessWidget {
         ),
         MarkerLayer(
           markers: [
-            Marker(
+            _pin(
+              context,
+              key: const ValueKey('ride-pickup'),
               point: pickup,
-              width: 24,
-              height: 24,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.white, width: 4),
-                ),
+              name: ride.pickupLocation,
+              decoration: BoxDecoration(
+                color: AppColors.primary,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.white, width: 4),
               ),
             ),
-            Marker(
+            _pin(
+              context,
+              key: const ValueKey('ride-dropoff'),
               point: dropoff,
-              width: 24,
-              height: 24,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: context.uiInk,
-                  borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: AppColors.white, width: 4),
-                ),
+              name: ride.dropoffLocation,
+              decoration: BoxDecoration(
+                color: context.uiInk,
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(color: AppColors.white, width: 4),
               ),
             ),
           ],
@@ -102,4 +100,30 @@ class TaxiRideMap extends StatelessWidget {
       ],
     );
   }
+
+  /// One end of the ride, drawn small but easy to tap.
+  Marker _pin(
+    BuildContext context, {
+    required Key key,
+    required LatLng point,
+    required String name,
+    required BoxDecoration decoration,
+  }) =>
+      Marker(
+        point: point,
+        width: 48,
+        height: 48,
+        child: GestureDetector(
+          key: key,
+          behavior: HitTestBehavior.opaque,
+          onTap: () => showMapPointSheet(
+            context,
+            name: name,
+            place: (latitude: point.latitude, longitude: point.longitude),
+          ),
+          child: Center(
+            child: Container(width: 24, height: 24, decoration: decoration),
+          ),
+        ),
+      );
 }

@@ -160,6 +160,12 @@ class _CarPickupPointPickerState extends State<CarPickupPointPicker> {
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),
+              if (pin != null) ...[
+                GoogleMapsButton(
+                  place: (latitude: pin.latitude, longitude: pin.longitude),
+                ),
+                const SizedBox(height: 8),
+              ],
               AppButton.icon(
                 key: const ValueKey('pickup-use-location'),
                 onPressed: _locating ? null : _useCurrentLocation,

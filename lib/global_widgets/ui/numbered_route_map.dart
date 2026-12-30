@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../core/constants/app_colors.dart';
+import 'google_maps_button.dart';
 import 'road_route_layer.dart';
 import 'ui_colors.dart';
 
@@ -49,7 +50,8 @@ class RouteNumberDot extends StatelessWidget {
       );
 }
 
-/// Numbered places joined by the road route between them, in order.
+/// Numbered places joined by the road route between them, in order. A tap on
+/// a place offers to show it in Google Maps.
 class NumberedRouteMap extends StatelessWidget {
   final List<RoutePoint> points;
   final bool showTiles;
@@ -99,39 +101,51 @@ class NumberedRouteMap extends StatelessWidget {
               Marker(
                 point: point.position,
                 width: 150,
-                height: 30,
+                height: 48,
                 // The dot (26 px, at the left of the 150 px row) must be
                 // centered on the point: shift the row so its first 13 px sit
                 // left of the point. The row is always left-to-right (label
                 // after the dot) so this holds in Arabic too.
                 alignment: const Alignment(1 - 26 / 150, 0),
-                child: Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Row(
-                    children: [
-                      RouteNumberDot(point.number),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: context.uiSurface.withValues(alpha: 0.92),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            point.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: context.uiInk,
+                child: GestureDetector(
+                  key: ValueKey('route-point-${point.number ?? 'start'}'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => showMapPointSheet(
+                    context,
+                    name: point.name,
+                    place: (
+                      latitude: point.position.latitude,
+                      longitude: point.position.longitude,
+                    ),
+                  ),
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Row(
+                      children: [
+                        RouteNumberDot(point.number),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: context.uiSurface.withValues(alpha: 0.92),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              point.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: context.uiInk,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

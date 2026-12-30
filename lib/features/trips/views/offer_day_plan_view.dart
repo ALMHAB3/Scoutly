@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/utils/google_maps_links.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../global_widgets/app_network_image.dart';
-import '../../../global_widgets/app_snackbar.dart';
 import '../../../global_widgets/ui/ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/offer_stop.dart';
@@ -524,25 +523,13 @@ class _OfferRouteScreenState extends State<OfferRouteScreen> {
   Future<void> _navigate(List<OfferStop> stops) async {
     final points = [
       for (final s in stops)
-        if (s.hasLocation) '${s.latitude},${s.longitude}',
+        if (s.hasLocation) (latitude: s.latitude!, longitude: s.longitude!),
     ];
     if (points.isEmpty) return;
-    final uri = Uri.https('www.google.com', '/maps/dir/', {
-      'api': '1',
-      'destination': points.last,
-      if (points.length > 1) 'origin': points.first,
-      if (points.length > 2)
-        'waypoints': points.sublist(1, points.length - 1).join('|'),
-      'travelmode': 'driving',
-    });
-    final opened =
-        await launchUrl(uri, mode: LaunchMode.externalApplication).catchError(
-      (_) => false,
-    );
-    if (!opened && mounted) {
-      AppSnackbar.error(
-          context, AppLocalizations.of(context).offerNavigationFailed);
-    }
+    final link = points.length == 1
+        ? googleMapsRoute(points)
+        : googleMapsRoute(points.sublist(1), from: points.first);
+    await openGoogleMaps(context, link!);
   }
 
   @override

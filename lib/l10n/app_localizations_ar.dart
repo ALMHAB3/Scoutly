@@ -4839,7 +4839,37 @@ class AppLocalizationsAr extends AppLocalizations {
   String get planTripEmpty => 'تعذر إعداد خطة';
 
   @override
-  String get planTripNotSaved => 'هذه الخطة لا تُحفظ في رحلاتك';
+  String get savePlan => 'حفظ الخطة';
+
+  @override
+  String get planSaved => 'تم حفظ الخطة';
+
+  @override
+  String get planSaveFailed => 'تعذر حفظ الخطة. حاول مرة أخرى.';
+
+  @override
+  String get planTripDeviceOnly => 'تُحفظ الخطط على هذا الجهاز فقط';
+
+  @override
+  String get savedPlansTitle => 'خططي المحفوظة';
+
+  @override
+  String get savedPlansEmpty => 'لا توجد خطط محفوظة';
+
+  @override
+  String get savedPlansEmptyHint => 'أنشئ خطة ثم اضغط «حفظ الخطة» لتجدها هنا.';
+
+  @override
+  String get savedPlanDeleteTitle => 'حذف الخطة؟';
+
+  @override
+  String get savedPlanDeleteBody => 'ستُحذف الخطة من هذا الجهاز.';
+
+  @override
+  String get showOnGoogleMaps => 'اعرض على Google Maps';
+
+  @override
+  String get planNavigateDay => 'ابدأ مسار اليوم في Google Maps';
 
   @override
   String get planTripTodayOver =>
