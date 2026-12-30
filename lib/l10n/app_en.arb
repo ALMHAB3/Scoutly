@@ -142,7 +142,6 @@
   "saveChanges": "Save Changes",
   "profileUpdatedSuccess": "Profile updated successfully",
   "passportDetails": "Passport details",
-  "passportEncryptedNotice": "Passport data is encrypted with RSA and AES-GCM before storage.",
   "passportNumberInvalid": "Enter 5–20 letters or numbers as shown on your passport.",
   "passportFullName": "Full name as shown on passport",
   "passportDateOfBirth": "Date of birth",

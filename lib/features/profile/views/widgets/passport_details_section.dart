@@ -217,11 +217,6 @@ class _PassportDetailsSectionState extends State<PassportDetailsSection> {
                 .titleMedium
                 ?.copyWith(fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 8),
-          Text(
-            l10n.passportEncryptedNotice,
-            style: TextStyle(color: context.uiMuted, height: 1.45),
-          ),
           if (form.isLoading) ...[
             const SizedBox(height: 20),
             const LinearProgressIndicator(),
