@@ -79,6 +79,35 @@ void main() {
     }
   });
 
+  test(
+      'on a way that goes down the feet follow it, and the legs bend as before',
+      () {
+    const slope = 0.5;
+    const down = CamelGait(
+      hindHip: Offset(118, 318),
+      frontHip: Offset(300, 318),
+      hindGround: 480,
+      frontGround: 480,
+      reach: 50,
+      lift: 34,
+      bob: 4,
+      slope: slope,
+    );
+    for (final leg in CamelLeg.values) {
+      for (final t in stride()) {
+        final level = gait.leg(leg, t), pose = down.leg(leg, t);
+        Offset onWay(Offset p) =>
+            Offset(p.dx, p.dy + slope * (p.dx - hipX(leg)));
+        expect(pose.hip, level.hip);
+        expect((pose.knee - onWay(level.knee)).distance, closeTo(0, 1e-9));
+        expect((pose.foot - onWay(level.foot)).distance, closeTo(0, 1e-9));
+      }
+    }
+    // The way is longer than it looks from the side.
+    expect(down.strideLength,
+        closeTo(gait.strideLength * math.sqrt(1 + slope * slope), 1e-9));
+  });
+
   test('the walk repeats without a jump', () {
     for (final t in stride()) {
       expect((gait.body(t).offset - gait.body(t + 1).offset).distance,

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../../../core/motion/device_tilt.dart';
+import '../../../../global_widgets/herd_camel.dart';
 
 /// Isometric Tripoli scene on the auth screens, with the bus driving along
 /// the road and the camel herd walking along its trail.
@@ -13,7 +14,8 @@ import '../../../../core/motion/device_tilt.dart';
 /// each camel are separate images placed on top, in the scene's own
 /// 390 x 440 coordinate space, so they line up with the road and the trail.
 /// Tilting the phone leans the whole scene slightly (accelerometer).
-/// With reduced motion turned on, everything stays where the artwork has it.
+/// With reduced motion turned on, everything stays where the artwork has it,
+/// the camels in the middle of a step.
 class AuthHeroScene extends StatefulWidget {
   final Alignment alignment;
 
@@ -221,6 +223,7 @@ class _AuthHeroSceneState extends State<AuthHeroScene>
     const d = Offset(181, 94);
     return d / d.distance;
   }();
+  static final double _trailSlope = _trail.dy / _trail.dx;
   static const double _camelSpeed = 5.5;
   static const double _trailBefore = 130; // walk in from the left edge
   static const double _trailAfter = 80; // and out past the herd
@@ -234,13 +237,16 @@ class _AuthHeroSceneState extends State<AuthHeroScene>
   static final double _trailFrom = _camelStart.reduce(math.min) - _trailBefore;
   static final double _trailTo = _camelStart.reduce(math.max) + _trailAfter;
 
+  /// How far camel [i] has walked at time [t]. Camel 5 is the calf: it walks
+  /// a little faster to keep up.
+  static double _camelWalked(int i, double t) =>
+      t * _camelSpeed * (i == 5 ? 1.15 : 1.0);
+
   /// Position of camel [i] along the trail at time [t].
   static double _camelAlong(int i, double t) {
     final span = _trailTo - _trailFrom;
-    // Camel 5 is the calf: it trots a little faster to keep up.
-    final speed = _camelSpeed * (i == 5 ? 1.15 : 1.0);
-    return _trailFrom +
-        ((_camelStart[i] - _trailFrom + t * speed) % span + span) % span;
+    final along = _camelStart[i] - _trailFrom + _camelWalked(i, t);
+    return _trailFrom + (along % span + span) % span;
   }
 
   /// Where each camel's walk crosses the road: its position along the trail
@@ -289,9 +295,7 @@ class _AuthHeroSceneState extends State<AuthHeroScene>
         ((u - _trailFrom) / _fade).clamp(0.0, 1.0),
         ((_trailTo - u) / _fade).clamp(0.0, 1.0),
       );
-      // Gentle sway of a walking camel.
-      final bob = t == 0 ? 0.0 : -0.7 * math.sin(t * 5.2 + i * 1.7).abs();
-      final topLeft = rect.topLeft + shift + Offset(0, bob);
+      final topLeft = rect.topLeft + shift;
       placed.add((
         y: rect.bottom + shift.dy,
         w: Positioned(
@@ -301,10 +305,13 @@ class _AuthHeroSceneState extends State<AuthHeroScene>
           height: rect.height,
           child: Opacity(
             opacity: opacity,
-            child: Image(
-              image: AssetImage(sprite.asset),
-              fit: BoxFit.fill,
-              filterQuality: FilterQuality.medium,
+            child: HerdCamel(
+              asset: sprite.asset,
+              // Every camel starts at another point of its stride.
+              strides: i * 0.37 +
+                  HerdCamel.stridesAfter(_camelWalked(i, t),
+                      width: rect.width, slope: _trailSlope),
+              slope: _trailSlope,
             ),
           ),
         ),

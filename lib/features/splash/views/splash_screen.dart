@@ -8,10 +8,10 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/motion/device_tilt.dart';
 import '../../../core/utils/auth_fonts.dart'
     as GoogleFonts; // ignore: library_prefixes
+import '../../../global_widgets/herd_camel.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../routes/app_routes.dart';
 import '../view_models/splash_view_model.dart';
-import 'widgets/herd_camel.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
