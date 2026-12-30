@@ -82,6 +82,7 @@ class _SplashScreenState extends State<SplashScreen>
       if (const {
         AppRoutes.auth,
         AppRoutes.register,
+        AppRoutes.confirmEmail,
         AppRoutes.forgotPassword,
         AppRoutes.verifyCode,
       }.contains(requestedRoute)) {

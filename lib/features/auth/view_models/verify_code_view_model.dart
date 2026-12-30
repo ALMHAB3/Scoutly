@@ -1,85 +1,55 @@
-import 'dart:async';
-
-import '../../../core/mvvm/view_model.dart';
 import '../../../core/services/api_result.dart';
 import '../../../core/utils/validators.dart';
 import '../data/auth_repository.dart';
+import 'email_code_view_model.dart';
 
 enum ResetStep { code, password, done }
 
-/// [refused] comes with the server's reason in [VerifyCodeViewModel.error].
-enum ResetProblem { incompleteCode, shortPassword, differentPasswords, refused }
+enum PasswordProblem { tooShort, different }
 
 /// Takes the code that was sent to [email], then the new password.
-class VerifyCodeViewModel extends ViewModel {
-  VerifyCodeViewModel(this.email,
+class VerifyCodeViewModel extends EmailCodeViewModel {
+  VerifyCodeViewModel(String email,
       {AuthRepository auth = const AuthRepository()})
-      : _auth = auth {
-    // A code was sent just before this screen opened.
-    _waitToResend();
-  }
+      : super(email, auth);
 
-  static const codeLength = 6;
-
-  /// The server ignores a new request within a minute of the last one.
-  static const _resendSeconds = 60;
-
-  final String email;
-  final AuthRepository _auth;
-  Timer? _timer;
   String _code = '';
 
   ResetStep get step => _step;
   ResetStep _step = ResetStep.code;
 
-  ResetProblem? get problem => _problem;
-  ResetProblem? _problem;
+  /// What is wrong with the new password; it was not sent.
+  PasswordProblem? get passwordProblem => _passwordProblem;
+  PasswordProblem? _passwordProblem;
 
-  String? get error => _error;
-  String? _error;
-
-  bool get isBusy => _busy;
-  bool _busy = false;
-
-  /// Zero when a new code can be requested.
-  int get secondsToResend => _secondsToResend;
-  int _secondsToResend = 0;
-
-  bool get isDemo => _auth.isDemoReset;
-
-  /// The customer is changing what was wrong.
+  @override
   void corrected() {
-    _problem = null;
-    _error = null;
-    notifyListeners();
+    _passwordProblem = null;
+    super.corrected();
   }
 
   Future<void> verify(String code) async {
-    if (_busy) return;
-    if (code.length != codeLength) return _stop(ResetProblem.incompleteCode);
+    final result = await submit(
+        code, () => auth.verifyResetCode(email: email, code: code));
+    if (result == null || result.isFailure) return;
     _code = code;
-    final result =
-        await _send(() => _auth.verifyResetCode(email: email, code: code));
-    if (result.isSuccess) _step = ResetStep.password;
+    _step = ResetStep.password;
     notifyListeners();
   }
 
   /// True once the password was changed.
   Future<bool> changePassword(String password, String confirmation) async {
-    if (_busy) return false;
+    if (isBusy) return false;
     if (password.length < Validators.minPasswordLength) {
-      _stop(ResetProblem.shortPassword);
-      return false;
+      return _refuse(PasswordProblem.tooShort);
     }
-    if (password != confirmation) {
-      _stop(ResetProblem.differentPasswords);
-      return false;
-    }
-    final result = await _send(() =>
-        _auth.resetPassword(email: email, code: _code, newPassword: password));
+    if (password != confirmation) return _refuse(PasswordProblem.different);
+    final result = await send(() =>
+        auth.resetPassword(email: email, code: _code, newPassword: password));
+    if (result == null) return false;
     if (result.isSuccess) {
       _step = ResetStep.done;
-    } else if (_auth.problemOf(result) == AuthProblem.invalidResetCode) {
+    } else if (auth.problemOf(result) == AuthProblem.invalidCode) {
       // The code ran out while the password was being chosen, so the customer
       // needs the step where a new one can be requested.
       _step = ResetStep.code;
@@ -88,50 +58,13 @@ class VerifyCodeViewModel extends ViewModel {
     return result.isSuccess;
   }
 
-  /// True once a new code is on its way.
-  Future<bool> resend() async {
-    if (_busy || _secondsToResend > 0) return false;
-    final result = await _send(() => _auth.sendResetCode(email));
-    if (result.isSuccess) _waitToResend();
+  bool _refuse(PasswordProblem problem) {
+    corrected();
+    _passwordProblem = problem;
     notifyListeners();
-    return result.isSuccess;
-  }
-
-  void _stop(ResetProblem problem) {
-    _problem = problem;
-    _error = null;
-    notifyListeners();
-  }
-
-  Future<ApiResult<void>> _send(
-      Future<ApiResult<void>> Function() request) async {
-    _problem = null;
-    _error = null;
-    _busy = true;
-    notifyListeners();
-    final result = await request();
-    _busy = false;
-    if (result.isFailure) {
-      _problem = ResetProblem.refused;
-      _error = result.errorMessage;
-    }
-    return result;
-  }
-
-  void _waitToResend() {
-    _timer?.cancel();
-    if (isDisposed) return;
-    _secondsToResend = _resendSeconds;
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      _secondsToResend--;
-      if (_secondsToResend == 0) timer.cancel();
-      notifyListeners();
-    });
+    return false;
   }
 
   @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
+  Future<ApiResult<void>> requestCode() => auth.sendResetCode(email);
 }

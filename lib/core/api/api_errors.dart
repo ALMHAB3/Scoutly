@@ -57,7 +57,9 @@ Future<String> requestErrorText(Object error) async {
           error.response?.statusCode == 422) &&
       l10n.localeName.startsWith('ar')) {
     final path = error.requestOptions.path;
-    if (path.endsWith('/auth/register') || path.endsWith('/auth/login')) {
+    if (path.endsWith('/auth/register') ||
+        path.endsWith('/auth/register/code') ||
+        path.endsWith('/auth/login')) {
       return _arabicAuthValidationError(message);
     }
   }
@@ -154,7 +156,9 @@ String? serverErrorText(String message, AppLocalizations l10n) =>
       'Unauthenticated' => l10n.errorSessionExpired,
       'BOOKING_SCHEDULE_CONFLICT' => l10n.bookingScheduleConflict,
       'FLIGHT_SCHEDULE_CONFLICT' => l10n.flightScheduleConflict,
-      'The code is invalid or expired.' => l10n.errorResetCodeInvalid,
+      'The code is invalid or expired.' => l10n.errorCodeInvalid,
+      'Enter a valid email address.' => l10n.authInvalidEmail,
+      'EMAIL_NOT_CONFIGURED' || 'EMAIL_NOT_SENT' => l10n.errorEmailNotSent,
       'ANNOUNCEMENTS_NOT_INSTALLED' => l10n.announcementNotInstalled,
       'ANNOUNCEMENT_IMAGE_TOO_LARGE' => l10n.announcementImageTooLarge,
       'ANNOUNCEMENT_IMAGE_TYPE' => l10n.errorPhotoType,

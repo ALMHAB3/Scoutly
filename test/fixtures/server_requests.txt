@@ -278,8 +278,14 @@ answer: success null
 server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
 no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
 
+# sign-up code asked
+POST /auth/register/code {"email":"a@example.com","username":"aya"}
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
 # register
-POST /auth/register form {name: Aya, email: a@example.com, phone: 091, password: secret, password_confirmation: secret, username: aya, photo: profile.png image/png 3} renewable
+POST /auth/register form {name: Aya, email: a@example.com, phone: 091, password: secret, password_confirmation: secret, code: 1234, username: aya, photo: profile.png image/png 3} renewable
 GET /favorites
 GET /notifications {limit: 50}
 GET /price-alerts

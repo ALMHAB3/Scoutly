@@ -29,7 +29,7 @@ class PartnerBookingPriceTest {
             jdbc,
             "",
             mock(ProfilePhotoStorage.class),
-                mock(PasswordResetService.class),
+                mock(EmailCodeService.class),
                 mock(OpenTripMapAttractionService.class));
 
     @Test

@@ -4,12 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:scoutly/core/services/api_result.dart';
 import 'package:scoutly/features/auth/data/auth_repository.dart';
+import 'package:scoutly/features/auth/view_models/confirm_email_view_model.dart';
 import 'package:scoutly/features/auth/view_models/forgot_password_view_model.dart';
 import 'package:scoutly/features/auth/view_models/login_view_model.dart';
 import 'package:scoutly/features/auth/view_models/register_view_model.dart';
 import 'package:scoutly/features/auth/view_models/sign_out_view_model.dart';
 import 'package:scoutly/features/auth/view_models/verify_code_view_model.dart';
 import 'package:scoutly/models/country_phone_option.dart';
+import 'package:scoutly/models/sign_up_details.dart';
 
 import 'fakes.dart';
 
@@ -63,7 +65,7 @@ void main() {
   });
 
   group('signing up', () {
-    Future<ApiResult<void>?> register(
+    Future<ApiResult<void>?> submit(
       RegisterViewModel form, {
       String name = ' Ali ',
       String username = ' Ali_99 ',
@@ -71,27 +73,30 @@ void main() {
       String phone = '912345678',
       String password = 'long-enough',
       String? confirmation,
+      Future<bool> Function(SignUpDetails details)? enterCode,
     }) =>
-        form.register(
+        form.submit(
           name: name,
           username: username,
           email: email,
           phone: phone,
           password: password,
           confirmation: confirmation ?? password,
+          enterCode: enterCode ?? (_) async => false,
         );
 
     test('nothing is sent until every field is right', () async {
       final form = RegisterViewModel(auth: auth);
       expect(form.problems, isEmpty);
       expect(
-          await register(form,
+          await submit(form,
               name: 'a',
               username: '1x',
               email: 'x',
               phone: '12',
               password: 'short',
-              confirmation: 'other'),
+              confirmation: 'other',
+              enterCode: (_) async => fail('no code was sent')),
           isNull);
       expect(form.problems, RegisterField.values.toSet());
       form.corrected(RegisterField.name);
@@ -105,35 +110,124 @@ void main() {
 
     test('the terms must be accepted, the user name may be left out', () async {
       final form = RegisterViewModel(auth: auth);
-      expect(await register(form, username: ''), isNull);
+      expect(await submit(form, username: ''), isNull);
       expect(form.problems, {RegisterField.terms});
       form
         ..agreed = true
         ..photo = XFile('me.png', name: 'me.png');
-      expect((await register(form, username: ''))?.isSuccess, isTrue);
-      expect(auth.calls, [
-        'register Ali ali@example.com +218912345678 long-enough null me.png'
-      ]);
+      SignUpDetails? sent;
+      final result =
+          await submit(form, username: '', enterCode: (details) async {
+        sent = details;
+        return false;
+      });
+      expect(result?.isSuccess, isTrue);
+      expect(auth.calls, ['sendSignUpCode ali@example.com null']);
+      expect((sent!.name, sent!.email, sent!.phone, sent!.password),
+          ('Ali', 'ali@example.com', '+218912345678', 'long-enough'));
+      expect((sent!.username, sent!.photo?.name), (null, 'me.png'));
     });
 
     test('the user name is sent in small letters', () async {
       final form = RegisterViewModel(auth: auth)..agreed = true;
-      await register(form);
-      expect(auth.calls.single, contains(' ali_99 '));
+      await submit(form, enterCode: (details) async {
+        expect(details.username, 'ali_99');
+        return false;
+      });
+      expect(auth.calls, ['sendSignUpCode ali@example.com ali_99']);
+    });
+
+    test('the page of the code opens once, and only when one was sent',
+        () async {
+      final form = RegisterViewModel(auth: auth)..agreed = true;
+      auth.fail('taken email');
+      expect(
+          (await submit(form, enterCode: (_) async => fail('no code was sent')))
+              ?.errorMessage,
+          'taken email');
+      expect(form.problems, isEmpty);
+      expect(form.isBusy, isFalse);
+
+      auth
+        ..succeed()
+        ..calls.clear();
+      final page = Completer<bool>();
+      final sent = submit(form, enterCode: (_) => page.future);
+      await pumpEventQueue();
+      expect(form.isBusy, isTrue, reason: 'the page is still open');
+      expect(await submit(form), isNull);
+      page.complete(false);
+      await sent;
+      expect(form.isBusy, isFalse);
+      expect(auth.calls, hasLength(1));
     });
 
     test('a user name that is taken is marked on its field', () async {
-      auth.fail('taken', AuthProblem.usernameTaken);
       final form = RegisterViewModel(auth: auth)..agreed = true;
-      expect((await register(form))?.errorMessage, 'taken');
+      auth.fail('taken', AuthProblem.usernameTaken);
+      expect((await submit(form))?.errorMessage, 'taken');
       expect(form.problems, {RegisterField.username});
       expect(form.isUsernameTaken, isTrue);
       form.corrected(RegisterField.username);
       expect(form.isUsernameTaken, isFalse);
 
-      auth.fail('offline');
-      await register(form);
-      expect(form.problems, isEmpty);
+      // Someone else took it while the code was on its way.
+      auth.succeed();
+      await submit(form, enterCode: (_) async => true);
+      expect(form.problems, {RegisterField.username});
+      expect(form.isUsernameTaken, isTrue);
+    });
+  });
+
+  group('the sign-up code', () {
+    const details = SignUpDetails(
+        name: 'Ali',
+        email: 'ali@example.com',
+        phone: '+218912345678',
+        password: 'long-enough');
+
+    testWidgets('the account is opened with the code', (tester) async {
+      final confirm = ConfirmEmailViewModel(details, auth: auth);
+      expect(await confirm.confirm('123'), isNull);
+      expect(confirm.isCodeIncomplete, isTrue);
+      expect(auth.calls, isEmpty);
+
+      auth.fail('wrong code', AuthProblem.invalidCode);
+      expect((await confirm.confirm('482913'))?.isFailure, isTrue);
+      expect((confirm.isCodeIncomplete, confirm.error), (false, 'wrong code'));
+      expect(confirm.isUsernameTaken, isFalse);
+      confirm.corrected();
+      expect(confirm.error, isNull);
+
+      auth
+        ..succeed()
+        ..calls.clear();
+      expect((await confirm.confirm('482913'))?.isSuccess, isTrue);
+      expect(auth.calls, [
+        'register Ali ali@example.com +218912345678 long-enough null null 482913'
+      ]);
+      confirm.dispose();
+    });
+
+    testWidgets('it tells when the user name was taken meanwhile',
+        (tester) async {
+      auth.fail('taken', AuthProblem.usernameTaken);
+      final confirm = ConfirmEmailViewModel(details, auth: auth);
+      await confirm.confirm('482913');
+      expect(confirm.isUsernameTaken, isTrue);
+      confirm.dispose();
+    });
+
+    testWidgets('a new one can be requested after a minute', (tester) async {
+      final confirm = ConfirmEmailViewModel(details, auth: auth);
+      expect(await confirm.resend(), isFalse);
+      for (var second = 0; second < 60; second++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(await confirm.resend(), isTrue);
+      expect(auth.calls, ['sendSignUpCode ali@example.com null']);
+      expect(confirm.secondsToResend, 60);
+      confirm.dispose();
     });
   });
 
@@ -186,15 +280,15 @@ void main() {
     testWidgets('a right code leads to the new password', (tester) async {
       final reset = open();
       await reset.verify('123');
-      expect(reset.problem, ResetProblem.incompleteCode);
+      expect(reset.isCodeIncomplete, isTrue);
       expect(auth.calls, isEmpty);
 
       auth.fail('wrong code');
       await reset.verify('123456');
-      expect((reset.step, reset.problem, reset.error),
-          (ResetStep.code, ResetProblem.refused, 'wrong code'));
+      expect((reset.step, reset.isCodeIncomplete, reset.error),
+          (ResetStep.code, false, 'wrong code'));
       reset.corrected();
-      expect((reset.problem, reset.error), (null, null));
+      expect(reset.error, isNull);
 
       auth.succeed();
       await reset.verify('123456');
@@ -208,9 +302,9 @@ void main() {
       await reset.verify('123456');
       auth.calls.clear();
       expect(await reset.changePassword('short', 'short'), isFalse);
-      expect(reset.problem, ResetProblem.shortPassword);
+      expect(reset.passwordProblem, PasswordProblem.tooShort);
       expect(await reset.changePassword('long-enough', 'other'), isFalse);
-      expect(reset.problem, ResetProblem.differentPasswords);
+      expect(reset.passwordProblem, PasswordProblem.different);
       expect(auth.calls, isEmpty);
       expect(await reset.changePassword('long-enough', 'long-enough'), isTrue);
       expect(reset.step, ResetStep.done);
@@ -225,7 +319,7 @@ void main() {
       auth.fail('offline');
       await reset.changePassword('long-enough', 'long-enough');
       expect((reset.step, reset.error), (ResetStep.password, 'offline'));
-      auth.fail('expired', AuthProblem.invalidResetCode);
+      auth.fail('expired', AuthProblem.invalidCode);
       await reset.changePassword('long-enough', 'long-enough');
       expect((reset.step, reset.error), (ResetStep.code, 'expired'));
       reset.dispose();

@@ -8,11 +8,10 @@ import '../../../core/utils/auth_fonts.dart'
 import '../../../core/utils/validators.dart';
 import '../../../routes/app_routes.dart';
 import '../view_models/verify_code_view_model.dart';
-import 'widgets/reset_code_field.dart';
+import 'widgets/email_code_form.dart';
 import 'widgets/auth_shared.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../global_widgets/ui/ui.dart';
-import '../../../global_widgets/app_snackbar.dart';
 
 class VerifyScreen extends StatefulWidget {
   const VerifyScreen({
@@ -65,17 +64,6 @@ class _VerifyScreenState extends State<VerifyScreen> {
     }
   }
 
-  /// What is wrong with the code or the new password, or null.
-  String? get _error {
-    final l10n = AppLocalizations.of(context);
-    return switch (_viewModel.problem) {
-      ResetProblem.incompleteCode => l10n.enterSixDigitCode,
-      ResetProblem.shortPassword => l10n.passwordMinLength,
-      ResetProblem.refused => _viewModel.error,
-      ResetProblem.differentPasswords || null => null,
-    };
-  }
-
   void _goToLogin() {
     if (!mounted) return;
     _redirectTimer?.cancel();
@@ -83,13 +71,6 @@ class _VerifyScreenState extends State<VerifyScreen> {
       AppRoutes.auth,
       (route) => false,
     );
-  }
-
-  Future<void> _resendCode() async {
-    if (!await _viewModel.resend() || !mounted) return;
-    _codeCtrl.clear();
-    AppSnackbar.success(
-        context, AppLocalizations.of(context).resetCodeSentAgain);
   }
 
   @override
@@ -130,102 +111,16 @@ class _VerifyScreenState extends State<VerifyScreen> {
       key: const ValueKey('verify'),
       children: [
         const ResetSteps(step: 2),
-        AuthTitle(
-          line1: l10n.verifyTitleLine1,
-          line2: l10n.verifyTitleLine2,
-          subtitle: l10n.resetCodeSubtitle,
-        ),
-        const SizedBox(height: 12),
-        _emailPill(l10n),
-        if (_viewModel.isDemo) ...[
-          const SizedBox(height: 12),
-          _note(l10n.demoPasswordResetNotice),
-        ],
-        const SizedBox(height: 20),
-        ResetCodeField(
+        EmailCodeForm(
+          viewModel: _viewModel,
           controller: _codeCtrl,
-          label: l10n.verificationCodeHint,
-          errorText: _error,
-          enabled: !_viewModel.isBusy,
-          onChanged: (_) => _viewModel.corrected(),
-          onCompleted: _verify,
+          subtitle: l10n.resetCodeSubtitle,
+          action: l10n.verifyCodeButton,
+          onSubmit: _verify,
         ),
-        const SizedBox(height: 20),
-        AppButton.label(
-          text: l10n.verifyCodeButton,
-          loading: _viewModel.isBusy,
-          onPressed: _viewModel.isBusy ? null : _verify,
-        ),
-        const SizedBox(height: 8),
-        if (_viewModel.secondsToResend > 0)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            child: Text(
-              l10n.resendInSeconds(_viewModel.secondsToResend),
-              style:
-                  GoogleFonts.poppins(fontSize: 12, color: AppColors.authHint),
-            ),
-          )
-        else
-          AuthFooterLink(
-            text: l10n.didntReceiveCode,
-            link: l10n.resendCodeLink,
-            onTap: _resendCode,
-          ),
-        _note(l10n.resetCodeSpamHint),
       ],
     );
   }
-
-  Widget _note(String text) => Text(
-        text,
-        textAlign: TextAlign.center,
-        style: GoogleFonts.poppins(
-            fontSize: 12, color: AppColors.authHint, height: 1.5),
-      );
-
-  /// The address the code went to, with a way back to correct it.
-  Widget _emailPill(AppLocalizations l10n) => Material(
-        color: AppColors.authNavy.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(24),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(24),
-          onTap: () => Navigator.of(context).maybePop(),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: Text(
-                      widget.email,
-                      textDirection: TextDirection.ltr,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.poppins(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.authText,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    l10n.resetChangeEmail,
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.authNavy,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
 
   Widget _buildResetForm() {
     final l10n = AppLocalizations.of(context);
@@ -248,7 +143,9 @@ class _VerifyScreenState extends State<VerifyScreen> {
           obscure: _obscurePassword,
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.newPassword],
-          errorText: _error,
+          errorText: _viewModel.passwordProblem == PasswordProblem.tooShort
+              ? l10n.passwordMinLength
+              : _viewModel.error,
           onChanged: changed,
           suffix: _eye(
             _obscurePassword,
@@ -264,7 +161,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
           obscure: _obscureConfirm,
           textInputAction: TextInputAction.done,
           autofillHints: const [AutofillHints.newPassword],
-          errorText: _viewModel.problem == ResetProblem.differentPasswords
+          errorText: _viewModel.passwordProblem == PasswordProblem.different
               ? l10n.passwordsDontMatch
               : null,
           onChanged: changed,
@@ -323,9 +220,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
             line2: AppLocalizations.of(context).passwordResetTitleLine2),
         const SizedBox(height: 10),
         Text(
-          _viewModel.isDemo
-              ? AppLocalizations.of(context).demoPasswordResetComplete
-              : AppLocalizations.of(context).passwordUpdatedSuccess,
+          AppLocalizations.of(context).passwordUpdatedSuccess,
           textAlign: TextAlign.center,
           style: GoogleFonts.poppins(
             fontSize: 12.5,

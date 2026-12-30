@@ -45,7 +45,7 @@ class SecurityConfigIntegrationTest {
     private ProfilePhotoStorage profilePhotoStorage;
 
     @MockBean
-    private PasswordResetService passwordResetService;
+    private EmailCodeService emailCodes;
 
     @MockBean
     private OpenTripMapAttractionService openTripMapAttractionService;
@@ -103,6 +103,15 @@ class SecurityConfigIntegrationTest {
     void attractionMapIsPublicLikeTheAttractionSearch() throws Exception {
         mockMvc.perform(get("/api/attractions/map").param("zoom", "5"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aVisitorCanAskForASignUpCode() throws Exception {
+        when(emailCodes.requestSignUpCode("new@example.com")).thenReturn(true);
+
+        mockMvc.perform(post("/api/auth/register/code")
+                        .contentType("application/json").content("{\"email\":\"new@example.com\"}"))
+                .andExpect(status().isOk());
     }
 
     @Test

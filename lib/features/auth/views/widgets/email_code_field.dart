@@ -2,16 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../view_models/verify_code_view_model.dart';
+import '../../view_models/email_code_view_model.dart';
 import '../../../../core/utils/auth_fonts.dart'
     as GoogleFonts; // ignore: library_prefixes
 
-/// The 6-digit reset code, drawn as one box per digit.
+/// The 6-digit code from an email, drawn as one box per digit.
 ///
 /// A single text field lies over the boxes, so pasting, the keyboard's
 /// one-time-code suggestion and screen readers work as in any other field.
-class ResetCodeField extends StatefulWidget {
-  static const length = VerifyCodeViewModel.codeLength;
+class EmailCodeField extends StatefulWidget {
+  static const length = EmailCodeViewModel.codeLength;
 
   final TextEditingController controller;
   final String label;
@@ -22,7 +22,7 @@ class ResetCodeField extends StatefulWidget {
   /// Called when the last digit is entered.
   final VoidCallback? onCompleted;
 
-  const ResetCodeField({
+  const EmailCodeField({
     super.key,
     required this.controller,
     required this.label,
@@ -33,10 +33,10 @@ class ResetCodeField extends StatefulWidget {
   });
 
   @override
-  State<ResetCodeField> createState() => _ResetCodeFieldState();
+  State<EmailCodeField> createState() => _EmailCodeFieldState();
 }
 
-class _ResetCodeFieldState extends State<ResetCodeField> {
+class _EmailCodeFieldState extends State<EmailCodeField> {
   final _focus = FocusNode();
 
   @override
@@ -64,7 +64,7 @@ class _ResetCodeFieldState extends State<ResetCodeField> {
                     listenable: Listenable.merge([widget.controller, _focus]),
                     builder: (_, __) => Row(
                       children: [
-                        for (var i = 0; i < ResetCodeField.length; i++) ...[
+                        for (var i = 0; i < EmailCodeField.length; i++) ...[
                           if (i > 0) const SizedBox(width: 8),
                           Expanded(child: _box(i, error != null)),
                         ],
@@ -87,7 +87,7 @@ class _ResetCodeFieldState extends State<ResetCodeField> {
                     autofillHints: const [AutofillHints.oneTimeCode],
                     inputFormatters: [
                       const LatinDigitsFormatter(),
-                      LengthLimitingTextInputFormatter(ResetCodeField.length),
+                      LengthLimitingTextInputFormatter(EmailCodeField.length),
                     ],
                     style: const TextStyle(color: AppColors.transparent),
                     decoration: const InputDecoration(
@@ -99,7 +99,7 @@ class _ResetCodeFieldState extends State<ResetCodeField> {
                     ),
                     onChanged: (value) {
                       widget.onChanged?.call(value);
-                      if (value.length == ResetCodeField.length) {
+                      if (value.length == EmailCodeField.length) {
                         widget.onCompleted?.call();
                       }
                     },
@@ -130,7 +130,7 @@ class _ResetCodeFieldState extends State<ResetCodeField> {
     final code = widget.controller.text;
     final filled = index < code.length;
     final current = _focus.hasFocus &&
-        index == code.length.clamp(0, ResetCodeField.length - 1);
+        index == code.length.clamp(0, EmailCodeField.length - 1);
     final border = hasError
         ? AppColors.authError
         : current

@@ -98,7 +98,7 @@ The automated tests use a fake MyPay server (`MyPayClientTest`, and
 |---|---|
 | `GEMINI_API_KEY` | Scoutly AI chat and travel packages. |
 | `GOOGLE_PLACES_API_KEY`, `GEOAPIFY_API_KEY`, `OPENTRIPMAP_API_KEY` | Attractions, ratings, hotel destination and airport search. |
-| `MAIL_ENABLED=true`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM` | Password-reset emails. |
-| `PASSWORD_RESET_HMAC_SECRET` | Signs password-reset codes. |
+| `MAIL_ENABLED=true`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM` | Sign-up and password-reset codes; without them nobody can sign up (`backend/README.md`). |
+| `PASSWORD_RESET_HMAC_SECRET` | Signs those codes. |
 | `CORS_ALLOWED_ORIGINS` | The web app's exact origin. |
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | The production database. |

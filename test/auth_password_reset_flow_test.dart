@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,11 +14,14 @@ import 'package:scoutly/routes/app_routes.dart';
 import 'auth/fakes.dart';
 
 void main() {
-  test('demo reset mode is limited to Replit preview hosts', () {
-    expect(AuthRepository.isDemoHost('project.spock.replit.dev'), isTrue);
-    expect(AuthRepository.isDemoHost('localhost'), isTrue);
-    expect(AuthRepository.isDemoHost('project.replit.app'), isFalse);
-    expect(AuthRepository.isDemoHost('replit.dev.example.com'), isFalse);
+  test('no code is built into the app', () {
+    for (final folder in ['lib/features/auth', 'lib/l10n']) {
+      for (final file in Directory(folder).listSync(recursive: true)) {
+        if (file is! File) continue;
+        expect(file.readAsStringSync(), isNot(contains('123456')),
+            reason: file.path);
+      }
+    }
   });
 
   testWidgets(
@@ -92,8 +97,7 @@ void main() {
     expect(auth.calls, ['verifyResetCode traveler@example.com 123456']);
 
     // A code that expired meanwhile leads back to where one is requested.
-    auth.fail(
-        'The reset code is invalid or expired.', AuthProblem.invalidResetCode);
+    auth.fail('The reset code is invalid or expired.', AuthProblem.invalidCode);
     await tester.enterText(find.byType(TextField).at(1), 'travel-pass-42');
     await _submitPassword(tester);
     expect(find.text('Step 2 of 3'), findsOneWidget);
