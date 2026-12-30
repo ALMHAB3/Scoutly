@@ -59,6 +59,10 @@ For an existing database, first run the read-only schema/policy inspection query
 33. `backend/src/main/resources/migrations/20261230_offer_requests_to_admin.sql` — copies the requests of step 29 to the administrator's trip requests, once. Requires step 23. Only needed when customers already sent such requests; nothing is deleted.
 34. `backend/src/main/resources/migrations/20261231_trip_request_payments.sql` — lets customers pay for a trip request after its approval. Requires step 23 and `20261210_mypay_payments.sql`. Without it the button is not shown and the administrator arranges the payment.
 
+To see what is missing, paste `backend/scripts/production_preflight.sql` into SQL Editor: it changes nothing and names the file for every row that says `MISSING`.
+
+`backend/src/main/resources/migrations/20261124_offer_itinerary.sql` — the day plan of an offer — has no step number and is in neither shortcut below: apply it after step 12. Without it an offer cannot be saved with a day plan.
+
 Shortcut: `backend/scripts/supabase_sync_to_project.sql` contains steps 1–15 (and the payment migrations) plus a guarded cleanup, in this order, and is safe to rerun. Paste it into SQL Editor after taking a backup; its last result must show `OK` on every row.
 
 Shortcut for steps 23–34: `backend/scripts/supabase_steps_23_to_34.sql` applies them together or not at all, stops with the names of the earlier steps it needs when they are missing, and is safe to rerun. Take a backup first; its last result must show `OK` on every row.

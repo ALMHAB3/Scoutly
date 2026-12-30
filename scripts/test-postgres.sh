@@ -270,6 +270,22 @@ for run in 1 2; do
     exit 1
   fi
 done
+# The read-only check for Supabase SQL Editor knows every migration, finds all of
+# them here, and still answers on a database that stopped before step 23.
+for file in backend/src/main/resources/migrations/2*.sql; do
+  grep -Fq "$(basename "$file")" backend/scripts/production_preflight.sql \
+    || { echo "production_preflight.sql does not check $(basename "$file")" >&2; exit 1; }
+done
+for database in scoutly_test scoutly_steps; do
+  psql -X -At -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d "$database" \
+    -c "$(cat backend/scripts/production_preflight.sql)" > "$cluster/preflight-$database.log"
+done
+if grep '|MISSING|' "$cluster/preflight-scoutly_test.log" >&2 \
+    || ! grep -Fq '|OK|20261231_trip_request_payments.sql' "$cluster/preflight-scoutly_test.log" \
+    || ! grep -Fq '|MISSING|20261228_admin_requests.sql' "$cluster/preflight-scoutly_steps.log"; then
+  echo "production_preflight.sql gave a wrong answer" >&2
+  exit 1
+fi
 # The same file on the database that stopped before step 23, where a customer
 # sent a request with the former form: it is copied to the administrator once.
 steps=(psql -X -At -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_steps)
