@@ -142,7 +142,6 @@
   "saveChanges": "حفظ التغييرات",
   "profileUpdatedSuccess": "تم تحديث ملفك الشخصي بنجاح",
   "passportDetails": "بيانات جواز السفر",
-  "passportEncryptedNotice": "تُشفّر بيانات الجواز باستخدام RSA وAES-GCM قبل حفظها.",
   "passportNumberInvalid": "أدخل 5 إلى 20 حرفًا أو رقمًا كما يظهر في جواز السفر.",
   "passportFullName": "الاسم الكامل كما في جواز السفر",
   "passportDateOfBirth": "تاريخ الميلاد",

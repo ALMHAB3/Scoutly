@@ -441,10 +441,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get passportDetails => 'بيانات جواز السفر';
 
   @override
-  String get passportEncryptedNotice =>
-      'تُشفّر بيانات الجواز باستخدام RSA وAES-GCM قبل حفظها.';
-
-  @override
   String get passportNumberInvalid =>
       'أدخل 5 إلى 20 حرفًا أو رقمًا كما يظهر في جواز السفر.';
 

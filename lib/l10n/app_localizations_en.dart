@@ -444,10 +444,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passportDetails => 'Passport details';
 
   @override
-  String get passportEncryptedNotice =>
-      'Passport data is encrypted with RSA and AES-GCM before storage.';
-
-  @override
   String get passportNumberInvalid =>
       'Enter 5–20 letters or numbers as shown on your passport.';
 

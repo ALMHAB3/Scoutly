@@ -938,12 +938,6 @@ abstract class AppLocalizations {
   /// **'بيانات جواز السفر'**
   String get passportDetails;
 
-  /// No description provided for @passportEncryptedNotice.
-  ///
-  /// In ar, this message translates to:
-  /// **'تُشفّر بيانات الجواز باستخدام RSA وAES-GCM قبل حفظها.'**
-  String get passportEncryptedNotice;
-
   /// No description provided for @passportNumberInvalid.
   ///
   /// In ar, this message translates to:
