@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scoutly/core/services/api_service.dart';
+import 'package:scoutly/core/booking/booking_changes.dart';
 import 'package:scoutly/features/trips/data/trips_repository.dart';
 import 'package:scoutly/features/trips/view_models/my_trips_view_model.dart';
 import 'package:scoutly/models/booking_model.dart';
@@ -140,16 +140,13 @@ void main() {
     expect(page.visibleItems, isEmpty);
   });
 
-  test('every kind of booking tells the page that something changed', () {
+  test('a booking tells the page that something changed', () {
     var changes = 0;
     void count() => changes++;
     final listened = const TripsRepository().changes..addListener(count);
-    ApiService.flightTripsRevision.value++;
-    ApiService.bookingsRevision.value++;
-    ApiService.transfersRevision.value++;
+    BookingChanges.instance.report();
     listened.removeListener(count);
-    expect(changes, 3);
-    ApiService.transfersRevision.value++;
-    expect(changes, 3);
+    BookingChanges.instance.report();
+    expect(changes, 1);
   });
 }

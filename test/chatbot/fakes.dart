@@ -13,10 +13,8 @@ ApiResult<ChatReply> reply(
   String text, {
   Map<String, dynamic>? package,
   Map<String, dynamic>? plan,
-  Map<String, dynamic>? itinerary,
 }) =>
-    ApiResult.success(
-        (text: text, package: package, plan: plan, itinerary: itinerary));
+    ApiResult.success((text: text, package: package, plan: plan));
 
 class FakeChatRepository implements ChatRepository {
   final calls = <String>[];

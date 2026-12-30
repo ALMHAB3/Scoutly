@@ -10,7 +10,11 @@ const _waiting = <String>{};
 const _withoutScreens = {'aircraft'};
 
 /// Data that other features show: no screen of their own.
-const _dataOnly = {'price_alerts'};
+const _dataOnly = {'payment', 'price_alerts'};
+
+/// Where the server may be called: the repositories, and what they share.
+final _callsServer =
+    RegExp(r'^lib/(core/(api|booking|data)|features/[^/]+/data)/');
 
 void main() {
   final all = Directory('lib/features')
@@ -23,6 +27,16 @@ void main() {
   test('the lists name features that exist', () {
     expect(all, containsAll({..._waiting, ..._withoutScreens, ..._dataOnly}));
     expect(moved, contains('requests'));
+  });
+
+  test('only repositories call the server', () {
+    for (final file in _files('lib')) {
+      if (_callsServer.hasMatch(file.path)) continue;
+      final code = file.readAsStringSync();
+      for (final forbidden in ['ApiClient', 'package:dio/']) {
+        expect(code, isNot(contains(forbidden)), reason: file.path);
+      }
+    }
   });
 
   for (final feature in moved) {
@@ -39,10 +53,10 @@ void main() {
         expect(parts, containsAll(needed));
       });
 
-      test('views neither call the server nor open repositories', () {
+      test('views neither ask for the session nor open repositories', () {
         for (final file in _files('lib/features/$feature/views')) {
           final code = file.readAsStringSync();
-          expect(code, isNot(contains('ApiService')), reason: file.path);
+          expect(code, isNot(contains('Session.instance')), reason: file.path);
           expect(code, isNot(matches(RegExp(r'''import '[^']*/data/'''))),
               reason: file.path);
         }
@@ -57,7 +71,7 @@ void main() {
             'package:flutter/cupertino.dart',
             'package:dio/',
             'BuildContext',
-            'ApiService',
+            'Session.instance',
             'app_localizations.dart',
             '/views/',
           ]) {

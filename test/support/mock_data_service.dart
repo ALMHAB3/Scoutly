@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
-import '../core/constants/app_colors.dart';
-import '../core/constants/media_urls.dart';
-import 'travel_package_model.dart';
-import 'flight_model.dart';
-import 'hotel_model.dart';
-import 'car_model.dart';
-import 'attraction_model.dart';
-import 'transfer_model.dart';
-import 'trip_model.dart';
+import 'package:scoutly/core/constants/app_colors.dart';
+import 'package:scoutly/core/constants/media_urls.dart';
+import 'package:scoutly/models/travel_package_model.dart';
+import 'package:scoutly/models/flight_model.dart';
+import 'package:scoutly/models/hotel_model.dart';
+import 'package:scoutly/models/car_model.dart';
+import 'package:scoutly/models/attraction_model.dart';
+import 'package:scoutly/models/transfer_model.dart';
+import 'package:scoutly/models/trip_model.dart';
 
-/// مصدر البيانات الوهمية المركزي — يحاكي تماماً هيكل Laravel API.
-/// عند جاهزية الـ Backend، استبدل هذه الدوال بـ ApiService calls.
+/// Sample data in the shape of the server's answers.
 abstract class MockDataService {
   static const double hotelFallbackLatitude = 32.8872;
   static const double hotelFallbackLongitude = 13.1913;

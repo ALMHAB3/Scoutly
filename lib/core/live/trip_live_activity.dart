@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:live_activities/live_activities.dart';
 
 import '../../models/trip_model.dart';
-import '../services/api_service.dart';
 import '../../global_widgets/locale_controller.dart';
 
 /// Shows the traveller's next flight on the iPhone Lock Screen and in the
@@ -33,12 +32,12 @@ class TripLiveActivity {
   static final LiveActivities _plugin = LiveActivities();
   static bool? _ready;
 
-  static bool get _supportedPlatform =>
+  static bool get isSupported =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
   static Future<bool> _init() async {
     if (_ready != null) return _ready!;
-    if (!_supportedPlatform) return _ready = false;
+    if (!isSupported) return _ready = false;
     try {
       await _plugin.init(appGroupId: appGroupId);
       return _ready = await _plugin.areActivitiesEnabled();
@@ -46,13 +45,6 @@ class TripLiveActivity {
       debugPrint('Live Activities unavailable: $error');
       return _ready = false;
     }
-  }
-
-  /// Loads the user's flights and brings the Live Activity up to date.
-  static Future<void> refreshFromServer() async {
-    if (!_supportedPlatform) return;
-    final result = await ApiService.instance.getMyFlightTrips();
-    if (result.isSuccess && result.data != null) await sync(result.data!);
   }
 
   /// Shows the next flight in [trips] that is due, and ends any others.

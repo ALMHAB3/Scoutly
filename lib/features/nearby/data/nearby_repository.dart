@@ -1,7 +1,8 @@
 import 'package:geolocator/geolocator.dart';
 
+import '../../../core/api/api_client.dart';
+import '../../../core/api/latest_request.dart';
 import '../../../core/services/api_result.dart';
-import '../../../core/services/api_service.dart';
 import '../../../core/services/current_location_service.dart';
 import '../../../models/attraction_map_viewport.dart';
 import '../../../models/map_search_result.dart';
@@ -14,7 +15,7 @@ class NearbyRepository {
 
   final CurrentLocationService _location;
 
-  static ApiService get _api => ApiService.instance;
+  static final _landmarks = LatestRequest();
 
   /// What the map service is asked for in each category.
   static const _queries = {
@@ -33,26 +34,44 @@ class NearbyRepository {
     required double longitude,
     required String language,
   }) =>
-      _api.searchGoogleMaps(
-        query: _queries[category]!,
-        latitude: latitude,
-        longitude: longitude,
-        category: category,
-        language: language,
+      ApiClient.instance.list(
+        '/maps/search',
+        'results',
+        MapSearchResult.fromJson,
+        query: {
+          'query': _queries[category]!,
+          'lat': latitude,
+          'lng': longitude,
+          'category': category,
+          'language': language.toLowerCase().startsWith('ar') ? 'ar' : 'en',
+          'limit': 10,
+        },
       );
 
   /// Fails without a connection, or when a newer area was asked for.
   Future<AttractionMapViewport> landmarksIn(MapArea area,
           {required String language}) =>
-      _api.searchAttractionMap(
-        south: area.south,
-        west: area.west,
-        north: area.north,
-        east: area.east,
-        zoom: area.zoom,
-        language: language,
-      );
+      _landmarks.run((stop) async {
+        final answer = await ApiClient.instance.http.get(
+          '/attractions/map',
+          queryParameters: {
+            'south': area.south,
+            'west': area.west,
+            'north': area.north,
+            'east': area.east,
+            'zoom': area.zoom.round(),
+            'min_rate': 0,
+            if (language.isNotEmpty) 'lang': language,
+          },
+          cancelToken: stop,
+        );
+        final data = answer.data;
+        if (data is! Map || data['attractions'] is! List) {
+          throw const FormatException('Unexpected landmark map answer');
+        }
+        return AttractionMapViewport.fromJson(Map<String, dynamic>.from(data));
+      });
 
   /// The answer on its way is not needed any more.
-  void cancelLandmarks() => _api.cancelAttractionMapRequest();
+  void cancelLandmarks() => _landmarks.cancel();
 }

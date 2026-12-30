@@ -4,7 +4,8 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:scoutly/core/services/api_service.dart';
+import 'package:scoutly/core/api/api_client.dart';
+import 'package:scoutly/features/auth/data/auth_repository.dart';
 
 class _ErrorAdapter implements HttpClientAdapter {
   _ErrorAdapter(this.response);
@@ -36,14 +37,14 @@ void main() {
   });
 
   test('registration shows the server email conflict in Arabic', () async {
-    ApiService.instance.httpClientAdapterForTesting = _ErrorAdapter({
+    ApiClient.instance.httpClientAdapterForTesting = _ErrorAdapter({
       'message': 'The given data was invalid.',
       'errors': {
         'email': ['The email has already been taken.'],
       },
     });
 
-    final result = await ApiService.instance.register(
+    final result = await const AuthRepository().register(
       name: 'New User',
       email: 'existing@example.com',
       phone: '+218900000000',
@@ -58,14 +59,14 @@ void main() {
   });
 
   test('login shows wrong credentials clearly in Arabic', () async {
-    ApiService.instance.httpClientAdapterForTesting = _ErrorAdapter({
+    ApiClient.instance.httpClientAdapterForTesting = _ErrorAdapter({
       'message': 'The given data was invalid.',
       'errors': {
         'email': ['The provided credentials are incorrect.'],
       },
     });
 
-    final result = await ApiService.instance.login(
+    final result = await const AuthRepository().signIn(
       email: 'existing@example.com',
       password: 'WrongPassword123',
     );

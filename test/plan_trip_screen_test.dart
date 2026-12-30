@@ -6,7 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scoutly/core/services/api_service.dart';
+import 'package:scoutly/core/api/api_client.dart';
 import 'package:scoutly/features/chatbot/views/widgets/itinerary_plan_card.dart';
 import 'package:scoutly/features/trips/view_models/my_trips_view_model.dart';
 import 'package:scoutly/features/trips/views/my_trips_screen.dart';
@@ -59,9 +59,8 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
-    ApiService.instance.init();
     server = _Server();
-    ApiService.instance.httpClientAdapterForTesting = server;
+    ApiClient.instance.httpClientAdapterForTesting = server;
   });
 
   Future<void> open(WidgetTester tester, {String language = 'ar'}) async {

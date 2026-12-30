@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:scoutly/core/services/api_service.dart';
+import 'package:scoutly/core/api/api_client.dart';
 import 'package:scoutly/features/admin/view_models/announcement_view_models.dart';
 import 'package:scoutly/features/admin/views/admin_announcements_tab.dart';
 import 'package:scoutly/features/home/views/widgets/announcement_board.dart';
@@ -52,9 +52,9 @@ void main() {
   });
 
   test('uploaded pictures get a full link, others keep theirs', () {
-    expect(ApiService.absoluteUrl('https://example.com/a.jpg'),
+    expect(ApiClient.absoluteUrl('https://example.com/a.jpg'),
         'https://example.com/a.jpg');
-    expect(ApiService.absoluteUrl(_Server.image),
+    expect(ApiClient.absoluteUrl(_Server.image),
         allOf(startsWith('http'), endsWith(_Server.image)));
   });
 
@@ -141,7 +141,7 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({'auth_token': 'admin'});
     SharedPreferences.setMockInitialValues({});
     final server = _Server();
-    ApiService.instance.httpClientAdapterForTesting = server;
+    ApiClient.instance.httpClientAdapterForTesting = server;
     await tester.pumpWidget(_app(AdminAnnouncementsTab(
       createEditor: ({item = const Announcement()}) =>
           AnnouncementEditorViewModel(

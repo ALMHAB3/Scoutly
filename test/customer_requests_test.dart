@@ -5,7 +5,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scoutly/core/services/api_service.dart';
+import 'package:scoutly/core/api/api_client.dart';
+import 'package:scoutly/core/api/session.dart';
 import 'package:scoutly/features/requests/views/admin_requests_screen.dart';
 import 'package:scoutly/features/requests/views/passport_form_screen.dart';
 import 'package:scoutly/features/requests/views/passport_screen.dart';
@@ -29,10 +30,10 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({'auth_token': 'a'});
     SharedPreferences.setMockInitialValues({});
     server = _Server();
-    ApiService.instance.currentUser =
+    Session.instance.user =
         const UserModel(id: 1, name: 'سالم', email: 'a@example.com', phone: '');
-    addTearDown(() => ApiService.instance.currentUser = null);
-    ApiService.instance.httpClientAdapterForTesting = server;
+    addTearDown(() => Session.instance.user = null);
+    ApiClient.instance.httpClientAdapterForTesting = server;
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('ar'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,

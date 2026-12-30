@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:scoutly/core/services/api_service.dart';
 import 'package:scoutly/features/home/data/home_repository.dart';
 import 'package:scoutly/features/home/view_models/flight_card_view_model.dart';
 import 'package:scoutly/features/home/views/home_screen.dart';
@@ -19,7 +18,6 @@ FlightCardViewModel _inTripoli() =>
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   SharedPreferences.setMockInitialValues({});
-  ApiService.instance.init();
 
   testWidgets('home destinations swap and the offers section is scrollable',
       (tester) async {

@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:scoutly/core/services/api_service.dart';
+import 'package:scoutly/core/api/api_client.dart';
 import 'package:scoutly/core/services/current_location_service.dart';
 import 'package:scoutly/features/car_rental/data/cars_repository.dart';
 import 'package:scoutly/features/car_rental/view_models/cars_view_model.dart';
@@ -97,7 +97,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
     server = _Inventory();
-    ApiService.instance.httpClientAdapterForTesting = server;
+    ApiClient.instance.httpClientAdapterForTesting = server;
   });
 
   Future<void> open(WidgetTester tester,

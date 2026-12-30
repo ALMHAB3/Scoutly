@@ -93,6 +93,8 @@ void main() {
     expect(find.byKey(const ValueKey('taxi-call')), findsOneWidget);
     expect(find.byKey(const ValueKey('taxi-message')), findsOneWidget);
     expect(find.byKey(const ValueKey('taxi-ride-map')), findsOneWidget);
+    // The road of the ride is asked for.
+    await tester.pump(Duration.zero);
   });
 
   test('finds the ride id in a partner reservation id', () {

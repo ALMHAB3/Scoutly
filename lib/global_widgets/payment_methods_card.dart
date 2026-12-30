@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/constants/app_colors.dart';
-import '../core/services/api_service.dart';
+import '../features/payment/data/payments_repository.dart';
 import '../l10n/app_localizations.dart';
 import '../models/payment_method_option.dart';
 import 'ui/ui.dart';
@@ -33,7 +33,7 @@ class PaymentMethodsCard extends StatefulWidget {
 
 class _PaymentMethodsCardState extends State<PaymentMethodsCard> {
   late final Future<List<PaymentMethodOption>> _methods =
-      (widget.loader ?? ApiService.instance.getPaymentMethods)();
+      (widget.loader ?? const PaymentsRepository().methods)();
 
   @override
   Widget build(BuildContext context) {

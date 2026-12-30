@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/constants/app_colors.dart';
-import '../core/services/api_service.dart';
+import '../core/data/reviews_repository.dart';
 import '../l10n/app_localizations.dart';
 import 'app_snackbar.dart';
 import 'ui/ui.dart';
@@ -59,7 +59,7 @@ class _ReviewFormSheetState extends State<ReviewFormSheet> {
 
   Future<void> _submit() async {
     setState(() => _isSubmitting = true);
-    final result = await ApiService.instance.submitReview(
+    final result = await const ReviewsRepository().send(
       itemId: widget.itemId,
       itemType: widget.itemType,
       rating: _rating.toDouble(),

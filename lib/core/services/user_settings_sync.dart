@@ -3,7 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../global_widgets/locale_controller.dart';
 import '../../global_widgets/theme_controller.dart';
-import 'api_service.dart';
+import '../api/session.dart';
+import '../data/user_settings_repository.dart';
 import 'currency_service.dart';
 
 /// Keeps a signed-in customer's app settings (notification toggles,
@@ -13,6 +14,8 @@ import 'currency_service.dart';
 class UserSettingsSync {
   static final UserSettingsSync instance = UserSettingsSync._();
   UserSettingsSync._();
+
+  static const _server = UserSettingsRepository();
 
   static const notificationKeys = [
     'notif_trip',
@@ -27,9 +30,8 @@ class UserSettingsSync {
   /// setting is already saved on the device.
   Future<void> push(Map<String, Object> changes) async {
     if (_applying || changes.isEmpty) return;
-    final api = ApiService.instance;
-    if (!api.canSyncSavedData) return;
-    final result = await api.saveUserSettings(changes);
+    if (!Session.instance.savesOnServer) return;
+    final result = await _server.save(changes);
     if (result.isFailure) {
       debugPrint('Settings were kept on this device only: ${result.errorMessage}');
     }
@@ -39,9 +41,8 @@ class UserSettingsSync {
   /// The first time an account syncs and has nothing stored yet, the
   /// current device settings are uploaded instead.
   Future<void> pullAndApply() async {
-    final api = ApiService.instance;
-    if (!api.canSyncSavedData) return;
-    final result = await api.getUserSettings();
+    if (!Session.instance.savesOnServer) return;
+    final result = await _server.read();
     if (!result.isSuccess || result.data == null) return;
     final settings = result.data!;
     if (settings.isEmpty) {

@@ -5,7 +5,9 @@ import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:scoutly/core/services/api_service.dart';
+import 'package:scoutly/core/api/api_client.dart';
+import 'package:scoutly/core/api/api_errors.dart';
+import 'package:scoutly/features/transfers/data/transfers_repository.dart';
 import 'package:scoutly/global_widgets/locale_controller.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/transfer_model.dart';
@@ -40,8 +42,8 @@ final _transfer = TransferModel(
   providerName: 'Taxi',
 );
 
-Future<String?> _transferError() async => (await ApiService.instance
-        .createTransferBooking(_transfer, passengers: 9, referenceId: 'r1'))
+Future<String?> _transferError() async => (await const TransfersRepository()
+        .book(_transfer, passengers: 9, reference: 'r1'))
     .errorMessage;
 
 void main() {
@@ -52,7 +54,7 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     server = _FixedReply();
-    ApiService.instance.httpClientAdapterForTesting = server;
+    ApiClient.instance.httpClientAdapterForTesting = server;
   });
 
   tearDown(() => LocaleController.instance.setLocale(const Locale('ar')));

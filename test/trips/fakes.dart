@@ -104,6 +104,9 @@ class FakeTripsRepository implements TripsRepository {
       _answer('transfers', storedTransfers);
 
   @override
+  Future<void> refreshLockScreen() async {}
+
+  @override
   Future<void> showOnLockScreen(List<TripModel> flights) async =>
       onLockScreen.add(flights);
 

@@ -120,8 +120,6 @@ class ChatViewModel extends ViewModel {
       text: text,
       isUser: false,
       timestamp: before?.timestamp ?? DateTime.now(),
-      isItinerary: reply?.itinerary != null,
-      itineraryData: reply?.itinerary,
       packageData: reply?.package,
       planData: reply?.plan,
     );
@@ -180,7 +178,8 @@ class ChatViewModel extends ViewModel {
       ..addAll(messages);
   }
 
-  /// Keeps the day plan of [message].
+  /// Keeps the day plan of [message], which is from an older version of the
+  /// app: the plans of today are in `planData`.
   Future<void> saveItinerary(ChatMessage message) async {
     final index = _messages.indexOf(message);
     if (index < 0 || message.itineraryData == null) {

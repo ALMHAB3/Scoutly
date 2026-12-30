@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart' show rootBundle;
 
+import '../../../core/api/api_client.dart';
 import '../../../core/services/api_result.dart';
-import '../../../core/services/api_service.dart';
 import '../../../models/attraction_model.dart';
 import '../../../models/flight_model.dart';
 import '../../../models/travel_package_model.dart';
@@ -13,28 +13,30 @@ import '../../../models/travel_package_model.dart';
 class AdminCatalogRepository {
   const AdminCatalogRepository();
 
-  ApiService get _api => ApiService.instance;
+  static ApiClient get _api => ApiClient.instance;
 
-  Future<ApiResult<List<TravelPackage>>> offers() => _api.getAdminOffers();
+  Future<ApiResult<List<TravelPackage>>> offers() =>
+      _api.list('/admin/offers', 'offers', TravelPackage.fromJson);
 
   Future<ApiResult<void>> saveOffer(TravelPackage offer, {String? id}) =>
-      _api.saveAdminOffer(offer, id: id);
+      _api.save('/admin/offers', offer.toJson(), id: id);
 
-  Future<ApiResult<void>> deleteOffer(String id) => _api.deleteAdminOffer(id);
+  Future<ApiResult<void>> deleteOffer(String id) =>
+      _api.send((http) => http.delete('/admin/offers/$id'));
 
   /// Flights of the airline partners, to link to an offer.
   Future<ApiResult<List<FlightModel>>> flights() =>
-      _api.getAdminFlightListings();
+      _api.list('/admin/flight-listings', 'flights', FlightModel.fromJson);
 
   Future<ApiResult<List<AttractionModel>>> monuments() =>
-      _api.getAdminMonuments();
+      _api.list('/admin/monuments', 'monuments', AttractionModel.fromJson);
 
   Future<ApiResult<void>> saveMonument(AttractionModel monument,
           {String? id}) =>
-      _api.saveAdminMonument(monument, id: id);
+      _api.save('/admin/monuments', monument.toJson(), id: id);
 
   Future<ApiResult<void>> deleteMonument(String id) =>
-      _api.deleteAdminMonument(id);
+      _api.send((http) => http.delete('/admin/monuments/$id'));
 
   /// Suggested programs for Libyan cities. The hotel price is a round starting
   /// figure, not a quote: the admin reviews it, and picks the flight, in the

@@ -5,7 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scoutly/core/services/api_service.dart';
+import 'package:scoutly/core/api/api_client.dart';
 import 'package:scoutly/features/admin/data/admin_catalog_repository.dart';
 import 'package:scoutly/features/admin/views/admin_catalog_tabs.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
@@ -60,7 +60,7 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({'auth_token': 'admin'});
     SharedPreferences.setMockInitialValues({});
     final server = _Server();
-    ApiService.instance.httpClientAdapterForTesting = server;
+    ApiClient.instance.httpClientAdapterForTesting = server;
     await tester.pumpWidget(const MaterialApp(
       locale: Locale('ar'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,

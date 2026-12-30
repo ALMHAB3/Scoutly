@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/core/services/api_result.dart';
-import 'package:scoutly/core/services/api_service.dart';
+import 'package:scoutly/core/api/session.dart';
 import 'package:scoutly/features/auth/data/auth_repository.dart';
 import 'package:scoutly/features/favorites/data/favorites_store.dart';
 import 'package:scoutly/features/notifications/data/notifications_store.dart';
@@ -28,7 +28,7 @@ void main() {
 
   test("the account's data does not stay for the next one", () async {
     SharedPreferences.setMockInitialValues({});
-    ApiService.instance.currentUser = null;
+    Session.instance.user = null;
     await FavoritesStore.instance.toggle(const FavoritePlace(
         id: '1', title: 'x', subtitle: '', type: 'attraction'));
     await NotificationsStore.instance
