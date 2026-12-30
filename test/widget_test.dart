@@ -11,7 +11,6 @@ import 'package:scoutly/features/favorites/data/favorites_store.dart';
 import 'package:scoutly/models/flight_model.dart';
 import 'package:scoutly/models/hotel_model.dart';
 import 'package:scoutly/models/map_search_result.dart';
-import 'package:scoutly/models/mock_data_service.dart';
 import 'package:scoutly/models/payment_session.dart';
 import 'package:scoutly/models/trip_model.dart';
 import 'package:scoutly/models/travel_package_model.dart';
@@ -21,6 +20,8 @@ import 'package:scoutly/global_widgets/payment_checkout_screen.dart';
 import 'package:scoutly/global_widgets/confirm_dialog.dart';
 import 'package:scoutly/global_widgets/scoutly_loading_indicator.dart';
 import 'package:scoutly/models/favorite_place.dart';
+
+import 'support/mock_data_service.dart';
 
 void main() {
   testWidgets('mock payment loader stays centered while payment completes',

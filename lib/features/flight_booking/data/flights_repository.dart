@@ -1,7 +1,10 @@
+import 'package:dio/dio.dart' show Options;
 import 'package:flutter/foundation.dart';
 
-import '../../../core/services/api_service.dart';
+import '../../../core/api/api_client.dart';
+import '../../../core/data/airports_repository.dart';
 import '../../../core/services/current_location_service.dart';
+import '../../../core/utils/iso_day.dart';
 import '../../../models/flight_model.dart';
 import '../../../models/flight_search.dart';
 import '../../price_alerts/data/price_alerts_store.dart';
@@ -19,31 +22,59 @@ class FlightsRepository {
 
   final CurrentLocationService _location;
 
-  static ApiService get _api => ApiService.instance;
-
   Future<FlightAnswer> search(FlightSearchParams params) async {
-    var warnings = const <String>[];
-    final flights = await _api.searchFlights(
-      originCode: params.originCode,
-      destinationCode: params.destinationCode,
-      originCity: params.originCity,
-      destinationCity: params.destinationCity,
-      departureDate: params.departureDate,
-      returnDate: params.returnDate,
-      isRoundTrip: params.isRoundTrip,
-      adults: params.passengers,
-      seatClass: params.seatClass,
-      flexibleDepartureMonths: params.flexibleDepartureMonths,
-      flexibleTripDurationDays: params.flexibleTripDurationDays,
-      flexibleWeekendsOnly: params.flexibleWeekendsOnly,
-      onWarnings: (found) => warnings = found,
+    final months = {
+      for (final month in params.flexibleDepartureMonths)
+        isoDay(month).substring(0, 7),
+    }.toList()
+      ..sort();
+    final answer = await ApiClient.instance.http.get(
+      params.isFlexible ? '/flights/search/flexible' : '/flights/search',
+      queryParameters: {
+        'origin': params.originCode,
+        'destination': params.destinationCode,
+        'trip_type': params.isRoundTrip ? 'round_trip' : 'one_way',
+        'adults': params.passengers,
+        'seat_class': params.seatClass,
+        if (params.isFlexible) ...{
+          'months': months.join(','),
+          'trip_duration_days': params.flexibleTripDurationDays,
+          'weekends_only': params.flexibleWeekendsOnly,
+        } else ...{
+          'departure_date': isoDay(params.departureDate),
+          if (params.returnDate != null)
+            'return_date': isoDay(params.returnDate!),
+        },
+      },
+      // The server asks for every day of the months.
+      options: params.isFlexible
+          ? Options(receiveTimeout: const Duration(seconds: 150))
+          : null,
     );
-    return (flights: flights, isPartial: warnings.isNotEmpty);
+    return (
+      flights: rowsOf(answer.data, 'flights')
+          .where(_canBeShown)
+          .map(FlightModel.fromJson)
+          .toList(),
+      isPartial: warningsOf(answer.data).isNotEmpty,
+    );
+  }
+
+  static bool _canBeShown(Map<String, dynamic> flight) {
+    String text(String key) => '${flight[key] ?? ''}'.trim();
+    final price = double.tryParse(text('economy_price'));
+    return text('origin_code').isNotEmpty &&
+        text('destination_code').isNotEmpty &&
+        DateTime.tryParse(text('departure_time')) != null &&
+        DateTime.tryParse(text('arrival_time')) != null &&
+        price != null &&
+        price.isFinite &&
+        price >= 0;
   }
 
   /// Airports by code, name or city; the usual ones for an empty [query].
-  Future<List<AirportOption>> airports(String query) =>
-      _api.searchAirports(query);
+  Future<List<AirportOption>> airports(String query) async =>
+      (await const AirportsRepository().find(query)).airports;
 
   /// The airport closest to the phone. Null when the phone does not tell
   /// where it is, or when no airport is known around it.

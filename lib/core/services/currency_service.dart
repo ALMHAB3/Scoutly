@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../constants/currency_rates.dart';
-import 'api_service.dart';
+import '../data/exchange_rates_repository.dart';
 import 'user_settings_sync.dart';
 import '../utils/money_format.dart';
 
@@ -57,7 +57,7 @@ class CurrencyService extends ChangeNotifier {
   /// provider rates so it is available even when those are not.
   Future<void> refreshLydRate() async {
     try {
-      final rate = await ApiService.instance.lydRate();
+      final rate = await const ExchangeRatesRepository().dinarsPerDollar();
       LydRate.set(rate);
       _rates = {..._rates, 'LYD': LydRate.unitsPerUsd};
       notifyListeners();
@@ -69,7 +69,7 @@ class CurrencyService extends ChangeNotifier {
   Future<void> _loadRates() async {
     await refreshLydRate();
     try {
-      final latest = await ApiService.instance.exchangeRates();
+      final latest = await const ExchangeRatesRepository().all();
       final liveRates = Map<String, double>.of(_fallbackRates);
       for (final entry in latest.rates.entries) {
         if (entry.key != 'LYD') {

@@ -3,7 +3,8 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../../features/notifications/data/notifications_store.dart';
 import '../../models/notification_item.dart';
-import 'api_service.dart';
+import '../api/session.dart';
+import '../data/push_tokens_repository.dart';
 
 /// استقبال الإشعارات (Push Notifications) عن طريق Firebase Cloud Messaging.
 /// FCM handles device notifications only; account data remains in the
@@ -62,14 +63,14 @@ class PushNotificationService {
 
   Future<void> _syncToken(String token) async {
     _fcmToken = token;
-    if (ApiService.instance.currentUser == null) return;
-    await ApiService.instance.registerFcmToken(token);
+    if (Session.instance.user == null) return;
+    await const PushTokensRepository().add(token);
   }
 
   Future<void> detachTokenFromCurrentUser() async {
     final token = _fcmToken;
-    if (token != null && ApiService.instance.currentUser != null) {
-      await ApiService.instance.unregisterFcmToken(token);
+    if (token != null && Session.instance.user != null) {
+      await const PushTokensRepository().remove(token);
     }
   }
 

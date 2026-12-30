@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scoutly/core/services/api_service.dart';
+import 'package:scoutly/core/api/session.dart';
 import 'package:scoutly/core/utils/validators.dart';
 import 'package:scoutly/features/profile/views/profile_screen.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
@@ -8,15 +8,15 @@ import 'package:scoutly/models/user_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  final original = ApiService.instance.currentUser;
-  tearDown(() => ApiService.instance.currentUser = original);
+  final original = Session.instance.user;
+  tearDown(() => Session.instance.user = original);
 
   Future<void> open(WidgetTester tester, String? username) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(400, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    ApiService.instance.currentUser = UserModel(
+    Session.instance.user = UserModel(
       id: 7,
       name: 'علي سالم',
       email: 'ali@example.com',

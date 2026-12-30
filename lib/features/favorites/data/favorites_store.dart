@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../../core/services/api_service.dart';
+import '../../../core/api/api_client.dart';
+import '../../../core/api/session.dart';
+import '../../../core/services/api_result.dart';
 import '../../../core/utils/json_values.dart';
 import '../../../models/favorite_place.dart';
 
@@ -13,8 +15,7 @@ class FavoritesStore extends ChangeNotifier {
   final List<FavoritePlace> _favorites = [];
 
   /// Each account on the device has a list of its own.
-  String get _key =>
-      'favorites_v2_${ApiService.instance.currentUser?.email ?? 'guest'}';
+  String get _key => 'favorites_v2_${Session.instance.user?.email ?? 'guest'}';
 
   List<FavoritePlace> get all => List.unmodifiable(_favorites);
 
@@ -51,9 +52,8 @@ class FavoritesStore extends ChangeNotifier {
 
   Future<void> _syncFromServer(
       SharedPreferences prefs, String keyAtLoad) async {
-    final api = ApiService.instance;
-    if (!api.canSyncSavedData) return;
-    final result = await api.getFavorites();
+    if (!Session.instance.savesOnServer) return;
+    final result = await _fetch();
     if (!result.isSuccess || result.data == null || _key != keyAtLoad) return;
     final server = <FavoritePlace>[];
     for (final row in result.data!) {
@@ -65,7 +65,7 @@ class FavoritesStore extends ChangeNotifier {
     }
     for (final id in [...?prefs.getStringList(_unsentRemovalsKey)]) {
       server.removeWhere((f) => f.id == id);
-      final removed = await api.removeFavorite(id);
+      final removed = await _delete(id);
       if (_key != keyAtLoad) return;
       if (removed.isSuccess) {
         await _remember(_unsentRemovalsKey, id, unsent: false);
@@ -78,7 +78,7 @@ class FavoritesStore extends ChangeNotifier {
         .where((f) =>
             !serverIds.contains(f.id) && (firstUpload || unsent.contains(f.id)))
         .toList()) {
-      final saved = await api.saveFavorite(local.toJson());
+      final saved = await _send(local);
       if (_key != keyAtLoad) return;
       server.add(local);
       await _remember(_unsentKey, local.id, unsent: saved.isFailure);
@@ -107,11 +107,8 @@ class FavoritesStore extends ChangeNotifier {
     }
     notifyListeners();
     await _persist();
-    final api = ApiService.instance;
-    if (!api.canSyncSavedData) return;
-    final result = removing
-        ? await api.removeFavorite(place.id)
-        : await api.saveFavorite(place.toJson());
+    if (!Session.instance.savesOnServer) return;
+    final result = removing ? await _delete(place.id) : await _send(place);
     await _remember(_unsentRemovalsKey, place.id,
         unsent: removing && result.isFailure);
     await _remember(_unsentKey, place.id,
@@ -126,9 +123,8 @@ class FavoritesStore extends ChangeNotifier {
     _favorites.removeWhere((f) => f.id == id);
     notifyListeners();
     await _persist();
-    final api = ApiService.instance;
-    if (!api.canSyncSavedData) return;
-    final result = await api.removeFavorite(id);
+    if (!Session.instance.savesOnServer) return;
+    final result = await _delete(id);
     await _remember(_unsentRemovalsKey, id, unsent: result.isFailure);
     await _remember(_unsentKey, id, unsent: false);
     if (result.isFailure) {
@@ -136,6 +132,17 @@ class FavoritesStore extends ChangeNotifier {
           'Favorite removal was kept on this device only: ${result.errorMessage}');
     }
   }
+
+  static const _path = '/favorites';
+
+  static Future<ApiResult<List<Map<String, dynamic>>>> _fetch() =>
+      ApiClient.instance.list(_path, 'favorites', (row) => row);
+
+  static Future<ApiResult<void>> _send(FavoritePlace place) =>
+      ApiClient.instance.save(_path, place.toJson());
+
+  static Future<ApiResult<void>> _delete(String id) => ApiClient.instance
+      .send((http) => http.delete(_path, queryParameters: {'id': id}));
 
   Future<void> _persist() async {
     final prefs = await SharedPreferences.getInstance();

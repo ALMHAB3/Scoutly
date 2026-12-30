@@ -1,6 +1,6 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scoutly/core/services/api_service.dart';
+import 'package:scoutly/core/api/session.dart';
 import 'package:scoutly/core/services/secure_local_store.dart';
 import 'package:scoutly/features/chatbot/data/chat_history_store.dart';
 import 'package:scoutly/models/chat.dart';
@@ -23,7 +23,7 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
-    ApiService.instance.currentUser = null;
+    Session.instance.user = null;
   });
 
   Future<List<String>> ids() async =>
@@ -55,15 +55,15 @@ void main() {
 
   test('the talks of an account are its own', () async {
     await store.save(_session('1'));
-    ApiService.instance.currentUser = UserModel.fromJson(
+    Session.instance.user = UserModel.fromJson(
         const {'id': 1, 'name': 'A', 'email': 'a@example.com'});
-    addTearDown(() => ApiService.instance.currentUser = null);
+    addTearDown(() => Session.instance.user = null);
     expect(await ids(), isEmpty);
   });
 
   test('a talk that cannot be read does not hide the others', () async {
     await store.save(_session('1'));
-    final key = ApiService.chatHistoryKey(null);
+    final key = Session.chatHistoryKey(null);
     final kept = await SecureLocalStore.instance.readList(key);
     await SecureLocalStore.instance.writeList(key, ['{broken', ...kept]);
     expect(await ids(), ['1']);

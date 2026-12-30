@@ -1,9 +1,12 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../core/api/api_client.dart';
+import '../../../core/api/session.dart';
+import '../../../core/services/api_result.dart';
 import '../../../core/services/currency_service.dart';
+import '../../../core/utils/iso_day.dart';
 import '../../../core/utils/json_values.dart';
-import '../../../core/services/api_service.dart';
 import '../../notifications/data/notifications_store.dart';
 import '../../../global_widgets/locale_controller.dart';
 import '../../../models/flight_model.dart';
@@ -19,8 +22,7 @@ class PriceAlertsStore extends ChangeNotifier {
   final List<PriceAlert> _alerts = [];
   List<PriceAlert> get all => List.unmodifiable(_alerts);
 
-  String get _key =>
-      'price_alerts_${ApiService.instance.currentUser?.email ?? 'guest'}';
+  String get _key => 'price_alerts_${Session.instance.user?.email ?? 'guest'}';
 
   bool _sameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
@@ -49,11 +51,11 @@ class PriceAlertsStore extends ChangeNotifier {
 
   Future<void> _syncFromServer(
       SharedPreferences prefs, String keyAtLoad) async {
-    final api = ApiService.instance;
-    if (!api.canSyncSavedData) return;
-    final result = await api.getPriceAlerts();
+    if (!Session.instance.savesOnServer) return;
+    final result = await ApiClient.instance
+        .list(_path, 'price_alerts', PriceAlert.fromJson);
     if (!result.isSuccess || result.data == null || _key != keyAtLoad) return;
-    final server = result.data!.map(PriceAlert.fromJson).toList();
+    final server = result.data!;
     if (prefs.getBool(_uploadedKey) != true) {
       var allUploaded = true;
       for (final local in _alerts) {
@@ -62,14 +64,9 @@ class PriceAlertsStore extends ChangeNotifier {
             a.destinationCode == local.destinationCode &&
             _sameDay(a.departureDate, local.departureDate));
         if (exists) continue;
-        final saved = await api.savePriceAlert(
-          originCode: local.originCode,
-          destinationCode: local.destinationCode,
-          departureDate: local.departureDate,
-          referencePriceUsd: local.referencePriceUsd,
-        );
+        final saved = await _saveOnServer(local);
         if (saved.isSuccess && saved.data != null) {
-          server.add(PriceAlert.fromJson(saved.data!));
+          server.add(saved.data!);
         } else {
           // Stays on the device and is sent again on the next load.
           server.add(local);
@@ -109,16 +106,10 @@ class PriceAlertsStore extends ChangeNotifier {
       referencePriceUsd: priceUsd,
       createdAt: DateTime.now(),
     );
-    final api = ApiService.instance;
-    if (api.canSyncSavedData) {
-      final saved = await api.savePriceAlert(
-        originCode: originCode,
-        destinationCode: destinationCode,
-        departureDate: departureDate,
-        referencePriceUsd: priceUsd,
-      );
+    if (Session.instance.savesOnServer) {
+      final saved = await _saveOnServer(alert);
       if (saved.isSuccess && saved.data != null) {
-        alert = PriceAlert.fromJson(saved.data!);
+        alert = saved.data!;
       } else {
         _logLocalOnly('creation', saved.errorMessage);
         final prefs = await SharedPreferences.getInstance();
@@ -154,10 +145,24 @@ class PriceAlertsStore extends ChangeNotifier {
     await _removeOnServer(id);
   }
 
+  static const _path = '/price-alerts';
+
+  static Future<ApiResult<PriceAlert>> _saveOnServer(PriceAlert alert) =>
+      ApiClient.instance.request((http) async {
+        final answer = await http.post(_path, data: {
+          'origin_code': alert.originCode,
+          'destination_code': alert.destinationCode,
+          'departure_date': isoDay(alert.departureDate),
+          'reference_price_usd': alert.referencePriceUsd,
+        });
+        return PriceAlert.fromJson(Map<String, dynamic>.from(
+            (answer.data as Map)['price_alert'] as Map));
+      });
+
   Future<void> _removeOnServer(String id) async {
-    final api = ApiService.instance;
-    if (!api.canSyncSavedData) return;
-    final result = await api.removePriceAlert(id);
+    if (!Session.instance.savesOnServer) return;
+    final result = await ApiClient.instance
+        .send((http) => http.delete('$_path/${Uri.encodeComponent(id)}'));
     if (result.isFailure) _logLocalOnly('removal', result.errorMessage);
   }
 
@@ -190,9 +195,10 @@ class PriceAlertsStore extends ChangeNotifier {
         );
         _alerts[idx] = alert.copyWith(referencePriceUsd: priceUsd);
         changed = true;
-        final api = ApiService.instance;
-        if (api.canSyncSavedData) {
-          final result = await api.updatePriceAlertPrice(alert.id, priceUsd);
+        if (Session.instance.savesOnServer) {
+          final result = await ApiClient.instance.send((http) => http.patch(
+              '$_path/${Uri.encodeComponent(alert.id)}',
+              data: {'reference_price_usd': priceUsd}));
           if (result.isFailure)
             _logLocalOnly('price update', result.errorMessage);
         }

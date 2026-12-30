@@ -1,4 +1,4 @@
-import '../../../core/services/api_service.dart';
+import '../../../core/data/partner_inventory_repository.dart';
 import '../../../core/services/current_location_service.dart';
 import '../../../core/utils/geo_distance.dart';
 import '../../../models/car_model.dart';
@@ -38,9 +38,13 @@ class CarsRepository {
     );
   }
 
-  /// The cars of the city of [place], nearest first.
-  Future<List<CarModel>> near(CarPlace place) async =>
-      carsOfCity(await ApiService.instance.searchCars(city: place.city), place);
+  /// The cars of the city of [place] that can be rented, nearest first.
+  Future<List<CarModel>> near(CarPlace place) async {
+    final rows =
+        await const PartnerInventoryRepository().of('car', city: place.city);
+    final cars = rows.map(CarModel.fromJson);
+    return carsOfCity(cars.where((car) => car.availableVehicles > 0), place);
+  }
 }
 
 /// Only cars listed in the city of [place] (never other cities), with their

@@ -6,8 +6,8 @@ import '../features/home/views/home_screen.dart';
 import '../features/chatbot/views/chatbot_screen.dart';
 import '../features/nearby/views/nearby_screen.dart';
 import '../features/profile/views/profile_screen.dart';
+import '../features/trips/data/trips_repository.dart';
 import '../features/trips/views/my_trips_screen.dart';
-import '../core/live/trip_live_activity.dart';
 import '../core/tour/app_tour.dart';
 import '../l10n/app_localizations.dart';
 import 'offline_banner.dart';
@@ -60,7 +60,7 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
     _animController.forward();
     AppTour.register();
     // Show the next flight on the Lock Screen / Dynamic Island (iOS only).
-    unawaited(TripLiveActivity.refreshFromServer());
+    unawaited(const TripsRepository().refreshLockScreen());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _selectedIndex == 0) AppTour.startIfNew();
     });

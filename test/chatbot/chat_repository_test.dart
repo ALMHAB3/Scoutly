@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator_platform_interface/geolocator_platform_interface.dart';
-import 'package:scoutly/core/services/api_service.dart';
+import 'package:scoutly/core/api/api_client.dart';
 import 'package:scoutly/features/chatbot/data/chat_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -69,9 +69,8 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    ApiService.instance.init();
     server = _Chat();
-    ApiService.instance.httpClientAdapterForTesting = server;
+    ApiClient.instance.httpClientAdapterForTesting = server;
     GeolocatorPlatform.instance = position = _Position();
     chat = ChatRepository();
   });
@@ -98,7 +97,6 @@ void main() {
     expect(reply!.text, 'Ghadames is lovely.');
     expect(reply.package, isNull);
     expect(reply.plan, isNull);
-    expect(reply.itinerary, isNull);
   });
 
   test('a package and a day plan come with the answer', () async {
@@ -109,12 +107,12 @@ void main() {
     expect(reply.plan, {'type': 'itinerary'});
   });
 
-  test('a plan written in the text of an answer is not taken for data',
-      () async {
-    server.events = 'event: token\ndata: {"text":"Day 1 | Old Town\\n- X"}\n\n'
-        'event: done\ndata: {}\n\n';
-    final (reply, _, _) = await ask('Give me an itinerary for Misrata');
-    expect(reply!.itinerary, isNull);
+  test('an answer that stops before its end is a failure', () async {
+    server.events = 'event: token\ndata: {"text":"Gha"}\n\n';
+    final (reply, error, parts) = await ask('Ghadames');
+    expect(reply, isNull);
+    expect(error, isNotNull);
+    expect(parts, ['Gha']);
   });
 
   test('a failure is told', () async {

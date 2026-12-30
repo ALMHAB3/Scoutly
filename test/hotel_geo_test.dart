@@ -2,7 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/core/utils/hotel_geo.dart';
 import 'package:scoutly/core/utils/geo_distance.dart';
 import 'package:scoutly/models/hotel_model.dart';
-import 'package:scoutly/models/mock_data_service.dart';
+
+import 'support/mock_data_service.dart';
 
 void main() {
   test('Haversine distance returns meters for nearby Tripoli coordinates', () {

@@ -4,7 +4,8 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:scoutly/core/services/api_service.dart';
+import 'package:scoutly/core/api/api_client.dart';
+import 'package:scoutly/core/api/session.dart';
 import 'package:scoutly/core/services/user_settings_sync.dart';
 import 'package:scoutly/features/favorites/data/favorites_store.dart';
 import 'package:scoutly/features/price_alerts/data/price_alerts_store.dart';
@@ -85,13 +86,13 @@ void main() {
 
   setUp(() {
     server = _FakeServer();
-    ApiService.instance.httpClientAdapterForTesting = server;
-    ApiService.instance.currentUser = const UserModel(
+    ApiClient.instance.httpClientAdapterForTesting = server;
+    Session.instance.user = const UserModel(
         id: 7, name: 'Sync user', email: 'sync@example.com', phone: '');
   });
 
   tearDown(() {
-    ApiService.instance.currentUser = null;
+    Session.instance.user = null;
     FavoritesStore.instance.clear();
     PriceAlertsStore.instance.clear();
   });
@@ -182,7 +183,7 @@ void main() {
   });
 
   test('guests never call the saved-data endpoints', () async {
-    ApiService.instance.currentUser = null;
+    Session.instance.user = null;
     SharedPreferences.setMockInitialValues({});
     await FavoritesStore.instance.load();
     await FavoritesStore.instance.toggle(const FavoritePlace(

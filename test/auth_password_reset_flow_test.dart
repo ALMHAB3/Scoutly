@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scoutly/core/services/api_service.dart';
 import 'package:scoutly/features/auth/data/auth_repository.dart';
 import 'package:scoutly/features/auth/view_models/forgot_password_view_model.dart';
 import 'package:scoutly/features/auth/view_models/verify_code_view_model.dart';
@@ -14,12 +13,10 @@ import 'auth/fakes.dart';
 
 void main() {
   test('demo reset mode is limited to Replit preview hosts', () {
-    expect(
-        ApiService.isDemoPasswordResetHost('project.spock.replit.dev'), isTrue);
-    expect(ApiService.isDemoPasswordResetHost('localhost'), isTrue);
-    expect(ApiService.isDemoPasswordResetHost('project.replit.app'), isFalse);
-    expect(
-        ApiService.isDemoPasswordResetHost('replit.dev.example.com'), isFalse);
+    expect(AuthRepository.isDemoHost('project.spock.replit.dev'), isTrue);
+    expect(AuthRepository.isDemoHost('localhost'), isTrue);
+    expect(AuthRepository.isDemoHost('project.replit.app'), isFalse);
+    expect(AuthRepository.isDemoHost('replit.dev.example.com'), isFalse);
   });
 
   testWidgets(

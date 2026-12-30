@@ -1,23 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scoutly/core/services/api_service.dart';
+import 'package:scoutly/core/api/session.dart';
 import 'package:scoutly/models/user_model.dart';
 import 'package:scoutly/routes/app_routes.dart';
 
 void main() {
-  final api = ApiService.instance;
+  final session = Session.instance;
   UserModel? originalUser;
 
   setUp(() {
-    originalUser = api.currentUser;
+    originalUser = session.user;
   });
 
   tearDown(() {
-    api.currentUser = originalUser;
+    session.user = originalUser;
   });
 
   test('admins are kept inside the admin dashboard routes', () {
-    api.currentUser = const UserModel(
+    session.user = const UserModel(
       id: 1,
       name: 'Admin',
       email: 'admin@example.com',
@@ -36,7 +36,7 @@ void main() {
   });
 
   test('partners are kept inside the partner dashboard routes', () {
-    api.currentUser = const UserModel(
+    session.user = const UserModel(
       id: 2,
       name: 'Partner',
       email: 'partner@example.com',
@@ -56,7 +56,7 @@ void main() {
   });
 
   test('customer navigation is unchanged', () {
-    api.currentUser = const UserModel(
+    session.user = const UserModel(
       id: 3,
       name: 'Customer',
       email: 'customer@example.com',
@@ -70,7 +70,7 @@ void main() {
   });
 
   test('customers opening either privileged dashboard return to home', () {
-    api.currentUser = const UserModel(
+    session.user = const UserModel(
       id: 3,
       name: 'Customer',
       email: 'customer@example.com',
@@ -89,7 +89,7 @@ void main() {
   });
 
   test('signed-out dashboard requests return to login', () {
-    api.currentUser = null;
+    session.user = null;
 
     final adminRoute = AppRoutes.onGenerateRoute(
       const RouteSettings(name: AppRoutes.adminDashboard),
@@ -103,7 +103,7 @@ void main() {
   });
 
   test('detail routes with missing or invalid arguments return home', () {
-    api.currentUser = const UserModel(
+    session.user = const UserModel(
       id: 3,
       name: 'Customer',
       email: 'customer@example.com',

@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-import '../../../core/services/api_service.dart';
+import '../../../core/api/session.dart';
 import '../../../core/services/secure_local_store.dart';
 import '../../../models/chat.dart';
 
@@ -16,7 +16,7 @@ class ChatHistoryStore {
 
   /// Each account has its own talks.
   static String get _key =>
-      ApiService.chatHistoryKey(ApiService.instance.currentUser?.email);
+      Session.chatHistoryKey(Session.instance.user?.email);
 
   /// The newest talk first.
   Future<List<ChatSession>> sessions() => _read(_key);

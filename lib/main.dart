@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:toastification/toastification.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'core/api/session.dart';
 import 'core/constants/app_fonts.dart';
 import 'core/constants/app_theme.dart';
-import 'core/services/api_service.dart';
 import 'core/services/currency_service.dart';
 import 'core/utils/price_format.dart';
 import 'core/services/connectivity_service.dart';
@@ -27,10 +27,9 @@ final navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  ApiService.instance.init();
 
   // عند أي رد 401 من الخادم: امسح الجلسة وأعد التوجيه لشاشة الدخول فوراً.
-  ApiService.instance.onSessionExpired = () {
+  Session.instance.onExpired = () {
     AuthRepository.forgetAccount();
     final context = navigatorKey.currentContext;
     if (context != null) {

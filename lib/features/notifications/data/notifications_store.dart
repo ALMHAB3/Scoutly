@@ -1,7 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../../core/services/api_service.dart';
+import '../../../core/api/api_client.dart';
+import '../../../core/api/session.dart';
 import '../../../models/notification_item.dart';
 import '../../../models/travel_package_model.dart';
 import '../../../models/trip_model.dart';
@@ -12,6 +13,8 @@ class NotificationsStore extends ChangeNotifier {
   static final NotificationsStore instance = NotificationsStore._();
   NotificationsStore._();
 
+  static ApiClient get _api => ApiClient.instance;
+
   static const int _maxStored = 30;
   final List<NotificationItem> _items = [];
 
@@ -20,8 +23,7 @@ class NotificationsStore extends ChangeNotifier {
   int get unreadCount =>
       _items.where((notification) => !notification.isRead).length;
 
-  String get _key =>
-      'notifications_${ApiService.instance.currentUser?.email ?? 'guest'}';
+  String get _key => 'notifications_${Session.instance.user?.email ?? 'guest'}';
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -42,8 +44,10 @@ class NotificationsStore extends ChangeNotifier {
     notifyListeners();
 
     // The server inbox belongs to customers; admins and partners have none.
-    if (!ApiService.instance.canSyncSavedData) return;
-    final result = await ApiService.instance.getNotifications();
+    if (!Session.instance.savesOnServer) return;
+    final result = await _api.list(
+        '/notifications', 'notifications', (row) => row,
+        query: {'limit': 50});
     if (!result.isSuccess || result.data == null || _key != keyAtLoad) return;
     final localItems =
         _items.where((notification) => notification.serverId == null).toList();
@@ -161,8 +165,8 @@ class NotificationsStore extends ChangeNotifier {
     if (index < 0 || _items[index].isRead) return;
     final notification = _items[index];
     if (notification.serverId != null) {
-      final result = await ApiService.instance
-          .markNotificationRead(notification.serverId!);
+      final result = await _api.send(
+          (http) => http.put('/notifications/${notification.serverId}/read'));
       if (!result.isSuccess) return;
     }
     // The list can change while the server answers.
@@ -178,9 +182,10 @@ class NotificationsStore extends ChangeNotifier {
     final unreadServerItems =
         _items.where((item) => !item.isRead && item.serverId != null);
     var serverMarked = unreadServerItems.isEmpty;
-    if (!serverMarked && ApiService.instance.currentUser != null) {
+    if (!serverMarked && Session.instance.user != null) {
       serverMarked =
-          (await ApiService.instance.markAllNotificationsRead()).isSuccess;
+          (await _api.send((http) => http.put('/notifications/read-all')))
+              .isSuccess;
     }
     for (var i = 0; i < _items.length; i++) {
       if (_items[i].serverId == null || serverMarked) {

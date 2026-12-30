@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scoutly/core/services/api_service.dart';
+import 'package:scoutly/core/api/api_client.dart';
 import 'package:scoutly/features/home/data/home_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -35,7 +35,7 @@ void main() {
     setUp(() {
       SharedPreferences.setMockInitialValues({});
       FlutterSecureStorage.setMockInitialValues({});
-      ApiService.instance.httpClientAdapterForTesting = server = _Server();
+      ApiClient.instance.httpClientAdapterForTesting = server = _Server();
     });
 
     test("are the partners' and the administrator's", () async {
@@ -47,7 +47,7 @@ void main() {
     });
 
     test('that cannot be read are a failure, not an error', () async {
-      server.partnerItems = ['not an offer'];
+      server.partnerItems = 'not a list';
       final result = await const HomeRepository().offers();
       expect(result.isFailure, isTrue);
       expect(result.errorMessage, isNotEmpty);
@@ -56,7 +56,7 @@ void main() {
 }
 
 class _Server implements HttpClientAdapter {
-  List<Object> partnerItems = [];
+  Object partnerItems = [];
 
   @override
   Future<ResponseBody> fetch(RequestOptions options,

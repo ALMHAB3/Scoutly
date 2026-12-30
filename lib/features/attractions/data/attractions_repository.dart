@@ -1,9 +1,13 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../core/services/api_service.dart';
+import '../../../core/api/api_client.dart';
+import '../../../core/api/latest_request.dart';
+import '../../../core/data/landmarks_repository.dart';
 import '../../../core/services/current_location_service.dart';
+import '../../../core/utils/iso_day.dart';
 import '../../../models/attraction_model.dart';
 import '../../../models/attraction_place_suggestion.dart';
 import '../../../models/attraction_search_page.dart';
@@ -18,7 +22,12 @@ class AttractionsRepository {
 
   final CurrentLocationService _location;
 
-  static ApiService get _api => ApiService.instance;
+  static final _search = LatestRequest();
+  static final _suggestions = LatestRequest();
+
+  /// The suggestions of the last minutes, by language, text and position.
+  static final _known =
+      <String, ({DateTime until, List<AttractionPlaceSuggestion> places})>{};
 
   static const _cityKey = 'attraction_last_city';
   static const _countryKey = 'attraction_last_country';
@@ -31,40 +40,125 @@ class AttractionsRepository {
   /// Throws [AttractionCityNotFoundException] for a place nobody knows.
   Future<AttractionSearchPage> search(AttractionSearch search,
           {String? category, required int offset, required int limit}) =>
-      _api.searchAttractionPage(
-        city: search.city,
-        category: category,
-        country: search.country,
-        language: search.language,
-        latitude: search.latitude,
-        longitude: search.longitude,
-        south: search.south,
-        west: search.west,
-        north: search.north,
-        east: search.east,
-        placeId: search.placeId,
-        query: search.query,
-        limit: limit,
-        offset: offset,
-      );
+      _search.run((stop) async {
+        bool given(String? text) => text != null && text.isNotEmpty;
+        final answer = await ApiClient.instance.http.get(
+          '/attractions/search',
+          queryParameters: {
+            'city': search.city,
+            if (category != null && category != 'all') 'category': category,
+            if (given(search.country)) 'country': search.country,
+            if (given(search.language)) 'lang': search.language,
+            if (search.latitude != null) 'lat': search.latitude,
+            if (search.longitude != null) 'lon': search.longitude,
+            if (search.south != null) 'bbox_south': search.south,
+            if (search.west != null) 'bbox_west': search.west,
+            if (search.north != null) 'bbox_north': search.north,
+            if (search.east != null) 'bbox_east': search.east,
+            if (given(search.placeId)) 'place_id': search.placeId,
+            if (given(search.query)) 'query': search.query,
+            'limit': limit,
+            'offset': offset,
+          },
+          cancelToken: stop,
+        );
+        final data = answer.data;
+        if (data is Map && data['city_found'] == false) {
+          throw const AttractionCityNotFoundException();
+        }
+        return landmarkPageOf(data);
+      });
 
   /// Places that match the typed text, the closest to the given point first.
   Future<List<AttractionPlaceSuggestion>> suggestions(String query,
-          {required String language, double? latitude, double? longitude}) =>
-      _api.searchAttractionSuggestions(query,
-          language: language, latitude: latitude, longitude: longitude);
+      {required String language, double? latitude, double? longitude}) async {
+    final text = query.trim();
+    if (text.length < 2) return const [];
+    final key = '$language:${_simplified(text)}:'
+        '${latitude?.toStringAsFixed(2) ?? ''}:'
+        '${longitude?.toStringAsFixed(2) ?? ''}';
+    final known = _known[key];
+    if (known != null && DateTime.now().isBefore(known.until)) {
+      return known.places;
+    }
+    return _suggestions.run((stop) async {
+      final answer = await ApiClient.instance.http.get(
+        '/attractions/suggestions',
+        queryParameters: {
+          'query': text,
+          if (language.isNotEmpty) 'lang': language,
+          if (latitude != null) 'lat': latitude,
+          if (longitude != null) 'lon': longitude,
+        },
+        cancelToken: stop,
+      );
+      final data = answer.data;
+      if (data is! Map || data['suggestions'] is! List) return const [];
+      final places = rowsOf(data, 'suggestions')
+          .map(AttractionPlaceSuggestion.fromJson)
+          .where((place) => place.label.isNotEmpty)
+          .toList(growable: false);
+      _known[key] = (
+        until: DateTime.now().add(const Duration(minutes: 5)),
+        places: places,
+      );
+      if (_known.length > 200) _known.remove(_known.keys.first);
+      return places;
+    });
+  }
+
+  /// Without the differences that people type interchangeably.
+  static String _simplified(String text) => text
+      .toLowerCase()
+      .replaceAll(RegExp(r'[\u064b-\u065f\u0670\u0640]'), '')
+      .replaceAll('أ', 'ا')
+      .replaceAll('إ', 'ا')
+      .replaceAll('آ', 'ا')
+      .replaceAll('ة', 'ه')
+      .replaceAll('ى', 'ي')
+      .replaceAll(RegExp(r'\s+'), ' ');
 
   /// Landmarks from all Libyan cities, mixed anew each time.
   Future<List<AttractionModel>> featured() =>
-      _api.featuredAttractions(limit: 40);
+      const LandmarksRepository().featured(limit: 40);
 
   /// Where the customer is; fails when the phone does not tell.
   Future<CurrentPlace> currentPlace() => _location.getCurrentPlace();
 
   /// The answers on their way are not needed any more.
-  void cancel() => _api.cancelAttractionRequests();
+  void cancel() {
+    _search.cancel();
+    _suggestions.cancel();
+  }
 
-  Future<void> recordVisit(String id) => _api.recordAttractionVisit(id);
+  /// Counts one visit of the place for each phone and day, without a name.
+  Future<void> recordVisit(String id) async {
+    await ApiClient.instance.http.post(
+      '/attractions/${Uri.encodeComponent(id)}/visits',
+      data: {'visitor_id': await _visitorOfToday()},
+    );
+  }
+
+  static Future<String> _visitorOfToday() async {
+    const dateKey = 'attraction_visitor_token_date';
+    const tokenKey = 'attraction_visitor_token';
+    final saved = await SharedPreferences.getInstance();
+    final today = isoDay(DateTime.now().toUtc());
+    if (saved.getString(dateKey) == today) {
+      final token = saved.getString(tokenKey);
+      if (token != null && RegExp(r'^[a-f0-9]{32}$').hasMatch(token)) {
+        return token;
+      }
+    }
+    final random = Random.secure();
+    final token = [
+      for (var i = 0; i < 16; i++)
+        random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ].join();
+    await saved.setString(dateKey, today);
+    await saved.setString(tokenKey, token);
+    return token;
+  }
 
   /// The place the customer searched for last time, if any.
   Future<AttractionSearch?> lastSearch({required String language}) async {

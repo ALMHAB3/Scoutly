@@ -182,12 +182,22 @@ void main() {
     expect(history.saved.single.title, '${'x' * 42}...');
   });
 
-  test('saves a day plan of the offline demo once', () async {
-    chat.onAsk = (_, __) async => reply('Day 1', itinerary: {
-          'destination': 'Tripoli',
-          'days': <Object>[],
-        });
-    await model.send('Plan');
+  test('saves a day plan of an older talk once', () async {
+    model.open(ChatSession(
+      id: '5',
+      title: 'Plan',
+      savedAt: DateTime(2026),
+      messages: [
+        ChatMessage(text: 'Plan', isUser: true, timestamp: DateTime(2026)),
+        ChatMessage(
+          text: 'Day 1',
+          isUser: false,
+          timestamp: DateTime(2026),
+          isItinerary: true,
+          itineraryData: const {'destination': 'Tripoli', 'days': <Object>[]},
+        ),
+      ],
+    ));
     expect(model.messages.last.isItinerary, isTrue);
     expect(model.messages.last.isSavedItinerary, isFalse);
 

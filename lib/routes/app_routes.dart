@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../core/services/api_service.dart';
+import '../core/api/session.dart';
 import '../features/splash/views/splash_screen.dart';
 import '../features/onboarding/views/onboarding_screen.dart';
 import '../features/auth/views/login_screen.dart';
@@ -65,7 +65,7 @@ abstract class AppRoutes {
   static const String planTrip = '/plan-trip';
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
-    final user = ApiService.instance.currentUser;
+    final user = Session.instance.user;
     final isDashboardRoute =
         settings.name == adminDashboard || settings.name == partnerDashboard;
     if (isDashboardRoute) {

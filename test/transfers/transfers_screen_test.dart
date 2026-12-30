@@ -32,6 +32,8 @@ void main() {
       ),
     ));
     await tester.pump(const Duration(milliseconds: 600));
+    // The road is asked for once the stops are on the map.
+    await tester.pump(Duration.zero);
   }
 
   Future<void> wait(WidgetTester tester, [int seconds = 1]) async {
@@ -68,6 +70,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(field(tester, 'taxi-pickup'), 'Tripoli');
     expect(field(tester, 'taxi-destination'), 'Misrata');
+    await wait(tester);
   });
 
   testWidgets('without a pickup it starts where the customer is',
