@@ -1,7 +1,8 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import '../../features/notifications/logic/notifications_store.dart';
+import '../../features/notifications/data/notifications_store.dart';
+import '../../models/notification_item.dart';
 import 'api_service.dart';
 
 /// استقبال الإشعارات (Push Notifications) عن طريق Firebase Cloud Messaging.

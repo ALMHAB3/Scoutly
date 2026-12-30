@@ -6,7 +6,7 @@ import '../../../../global_widgets/app_snackbar.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/announcement_model.dart';
-import '../../../home/presentation/widgets/announcement_board.dart';
+import '../../../home/views/widgets/announcement_board.dart';
 import '../../view_models/announcement_view_models.dart';
 
 /// Opens the editor; true once the announcement was saved.

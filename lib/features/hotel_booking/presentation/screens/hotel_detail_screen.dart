@@ -11,12 +11,13 @@ import '../../../../global_widgets/review_form_sheet.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/hotel_model.dart';
 import '../../../../models/review_model.dart';
-import '../../../favorites/logic/favorites_controller.dart';
+import '../../../favorites/data/favorites_store.dart';
 import '../../logic/hotel_controller.dart';
 import '../hotel_labels.dart';
 import '../widgets/hotel_widgets.dart';
 import 'hotel_booking_screen.dart';
 import '../../../../global_widgets/ui/ui.dart';
+import '../../../../models/favorite_place.dart';
 
 /// Hotel details: photos, favorite, price per night, amenities, about, room
 /// rates, reviews, location and Book Now (same design as the car details).
@@ -70,7 +71,7 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
   String _favoriteId(HotelModel hotel) => 'hotel:${hotel.id}';
 
   Future<void> _toggleFavorite(HotelModel hotel, HotelLabels labels) async {
-    final favorites = FavoritesController.instance;
+    final favorites = FavoritesStore.instance;
     final wasFavorite = favorites.isFavorite(_favoriteId(hotel));
     await favorites.toggle(FavoritePlace(
       id: _favoriteId(hotel),
@@ -152,9 +153,9 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                         ),
                         const Spacer(),
                         ListenableBuilder(
-                          listenable: FavoritesController.instance,
+                          listenable: FavoritesStore.instance,
                           builder: (context, _) {
-                            final saved = FavoritesController.instance
+                            final saved = FavoritesStore.instance
                                 .isFavorite(_favoriteId(hotel));
                             return AppIconButton(
                               icon: saved

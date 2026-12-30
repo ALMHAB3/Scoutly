@@ -13,7 +13,7 @@ import '../../../../global_widgets/payment_methods_card.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/booking_model.dart';
 import '../../../../models/car_model.dart';
-import '../../../notifications/logic/notifications_store.dart';
+import '../../../notifications/data/notifications_store.dart';
 import '../../logic/car_controller.dart';
 import '../car_labels.dart';
 import '../widgets/car_widgets.dart';

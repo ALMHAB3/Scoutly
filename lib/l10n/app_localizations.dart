@@ -8476,24 +8476,6 @@ abstract class AppLocalizations {
   /// **'هذه السيارة لا تتسع لهذا العدد من الركاب. قلّل عدد الركاب أو اختر سيارة أخرى.'**
   String get errorTransferTooManyPassengers;
 
-  /// No description provided for @tripsLoadFlightsFailed.
-  ///
-  /// In ar, this message translates to:
-  /// **'تعذر تحميل رحلات الطيران'**
-  String get tripsLoadFlightsFailed;
-
-  /// No description provided for @tripsLoadBookingsFailed.
-  ///
-  /// In ar, this message translates to:
-  /// **'تعذر تحميل الحجوزات'**
-  String get tripsLoadBookingsFailed;
-
-  /// No description provided for @tripsLoadTransfersFailed.
-  ///
-  /// In ar, this message translates to:
-  /// **'تعذر تحميل حجوزات النقل'**
-  String get tripsLoadTransfersFailed;
-
   /// No description provided for @nearbyLoadFailed.
   ///
   /// In ar, this message translates to:

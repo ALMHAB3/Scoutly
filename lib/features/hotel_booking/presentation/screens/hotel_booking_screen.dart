@@ -14,7 +14,7 @@ import '../../../../global_widgets/payment_methods_card.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/booking_model.dart';
 import '../../../../models/hotel_model.dart';
-import '../../../notifications/logic/notifications_store.dart';
+import '../../../notifications/data/notifications_store.dart';
 import '../../logic/hotel_controller.dart';
 import '../hotel_labels.dart';
 import '../widgets/hotel_widgets.dart';

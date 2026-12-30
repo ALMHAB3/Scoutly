@@ -6,13 +6,13 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/api_service.dart';
-import '../../../../features/favorites/logic/favorites_controller.dart';
+import '../../../favorites/data/favorites_store.dart';
 import '../../../../global_widgets/app_network_image.dart';
 import '../../../../global_widgets/app_shell.dart';
 import '../../../../global_widgets/app_snackbar.dart';
 import '../../../../global_widgets/booking_load_error.dart';
 import '../../../../global_widgets/payment_checkout_screen.dart';
-import '../../../../features/notifications/logic/notifications_store.dart';
+import '../../../notifications/data/notifications_store.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/attraction_model.dart';
 import '../../../../models/map_search_result.dart';
@@ -21,6 +21,7 @@ import '../../../../models/booking_model.dart';
 import '../../../../routes/app_routes.dart';
 import '../attraction_category.dart';
 import '../../../../global_widgets/ui/ui.dart';
+import '../../../../models/favorite_place.dart';
 
 class AttractionDetailScreen extends StatefulWidget {
   const AttractionDetailScreen({super.key});
@@ -241,9 +242,9 @@ class _AttractionDetailScreenState extends State<AttractionDetailScreen> {
             ),
             actions: [
               ListenableBuilder(
-                listenable: FavoritesController.instance,
+                listenable: FavoritesStore.instance,
                 builder: (_, __) {
-                  final isFav = FavoritesController.instance.isFavorite(a.id);
+                  final isFav = FavoritesStore.instance.isFavorite(a.id);
                   return _OverlayIconButton(
                     tooltip:
                         isFav ? l10n.removeFromFavorites : l10n.addToFavorites,
@@ -251,7 +252,7 @@ class _AttractionDetailScreenState extends State<AttractionDetailScreen> {
                         ? Icons.bookmark_rounded
                         : Icons.bookmark_border_rounded,
                     onPressed: () =>
-                        FavoritesController.instance.toggle(FavoritePlace(
+                        FavoritesStore.instance.toggle(FavoritePlace(
                       id: a.id,
                       title: a.displayName(
                           Localizations.localeOf(context).languageCode),

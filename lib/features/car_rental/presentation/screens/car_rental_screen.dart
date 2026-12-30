@@ -8,7 +8,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../models/car_model.dart';
 import '../../../../models/flight_model.dart';
 import '../../../../routes/app_routes.dart';
-import '../../../notifications/presentation/screens/notifications_screen.dart';
+import '../../../notifications/views/notifications_screen.dart';
 import '../../logic/car_controller.dart';
 import '../../logic/car_text_search.dart';
 import '../car_labels.dart';

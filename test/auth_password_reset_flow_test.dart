@@ -2,11 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/core/services/api_service.dart';
-import 'package:scoutly/features/auth/logic/auth_controller.dart';
-import 'package:scoutly/features/auth/presentation/screens/forgot_password_screen.dart';
-import 'package:scoutly/features/auth/presentation/screens/verify_screen.dart';
+import 'package:scoutly/features/auth/data/auth_repository.dart';
+import 'package:scoutly/features/auth/view_models/forgot_password_view_model.dart';
+import 'package:scoutly/features/auth/view_models/verify_code_view_model.dart';
+import 'package:scoutly/features/auth/views/forgot_password_screen.dart';
+import 'package:scoutly/features/auth/views/verify_screen.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/routes/app_routes.dart';
+
+import 'auth/fakes.dart';
 
 void main() {
   test('demo reset mode is limited to Replit preview hosts', () {
@@ -22,8 +26,7 @@ void main() {
       'sending a reset code opens reset page and successful reset returns to login',
       (tester) async {
     _setViewport(tester);
-    final auth = _FakeAuthController();
-    addTearDown(auth.dispose);
+    final auth = FakeAuthRepository();
     await tester.pumpWidget(_app(auth));
     await tester.pump(const Duration(milliseconds: 100));
 
@@ -33,7 +36,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(auth.sentEmail, 'traveler@example.com');
+    expect(auth.calls, ['sendResetCode traveler@example.com']);
     expect(find.byType(VerifyScreen), findsOneWidget);
     expect(find.text('traveler@example.com'), findsOneWidget);
 
@@ -48,9 +51,8 @@ void main() {
     await tester.enterText(find.byType(TextField).at(1), 'travel-pass-42');
     await _submitPassword(tester);
 
-    expect(auth.resetEmail, 'traveler@example.com');
-    expect(auth.resetCode, '123456');
-    expect(auth.resetPasswordValue, 'travel-pass-42');
+    expect(auth.calls.last,
+        'resetPassword traveler@example.com 123456 travel-pass-42');
     expect(
       find.text('Your password has been updated successfully.'),
       findsOneWidget,
@@ -71,15 +73,14 @@ void main() {
     await _settle(tester);
     expect(find.text('Enter the 6-digit verification code'), findsOneWidget);
 
-    auth
-      ..verifySuccess = false
-      ..errorMessage = 'The reset code is invalid or expired.';
+    auth.fail('The reset code is invalid or expired.');
     await tester.enterText(find.byType(TextField).first, '999999');
     await _settle(tester);
     expect(find.text('The reset code is invalid or expired.'), findsOneWidget);
     expect(find.text('Step 2 of 3'), findsOneWidget);
 
-    auth.verifySuccess = true;
+    auth.succeed();
+    auth.calls.clear();
     await tester.enterText(find.byType(TextField).first, '123456');
     await _settle(tester);
 
@@ -91,10 +92,11 @@ void main() {
     await tester.enterText(find.byType(TextField).at(1), 'another-pass-42');
     await _submitPassword(tester);
     expect(find.text("Passwords don't match"), findsOneWidget);
-    expect(auth.resetCode, isNull);
+    expect(auth.calls, ['verifyResetCode traveler@example.com 123456']);
 
     // A code that expired meanwhile leads back to where one is requested.
-    auth.resetSuccess = false;
+    auth.fail(
+        'The reset code is invalid or expired.', AuthProblem.invalidResetCode);
     await tester.enterText(find.byType(TextField).at(1), 'travel-pass-42');
     await _submitPassword(tester);
     expect(find.text('Step 2 of 3'), findsOneWidget);
@@ -104,7 +106,7 @@ void main() {
 
   testWidgets('a new code can be requested after a minute', (tester) async {
     final auth = await _openCodeStep(tester);
-    auth.sentEmail = null;
+    auth.calls.clear();
     expect(find.textContaining('Resend code'), findsNothing);
 
     for (var second = 0; second < 60; second++) {
@@ -114,7 +116,7 @@ void main() {
     await tester.ensureVisible(resend);
     await tester.tap(resend);
     await tester.pump();
-    expect(auth.sentEmail, 'traveler@example.com');
+    expect(auth.calls, ['sendResetCode traveler@example.com']);
     expect(find.textContaining('Resend in'), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 10));
@@ -124,10 +126,8 @@ void main() {
   testWidgets('reset request failure stays on forgot-password screen',
       (tester) async {
     _setViewport(tester);
-    final auth = _FakeAuthController()
-      ..sendSuccess = false
-      ..errorMessage = 'Password recovery email is not configured.';
-    addTearDown(auth.dispose);
+    final auth = FakeAuthRepository()
+      ..fail('Password recovery email is not configured.');
     await tester.pumpWidget(_app(auth));
     await tester.pump(const Duration(milliseconds: 100));
 
@@ -156,10 +156,9 @@ Future<void> _submitPassword(WidgetTester tester) async {
   await _settle(tester);
 }
 
-Future<_FakeAuthController> _openCodeStep(WidgetTester tester) async {
+Future<FakeAuthRepository> _openCodeStep(WidgetTester tester) async {
   _setViewport(tester);
-  final auth = _FakeAuthController();
-  addTearDown(auth.dispose);
+  final auth = FakeAuthRepository();
   await tester.pumpWidget(_app(auth));
   await tester.pump(const Duration(milliseconds: 100));
   await tester.enterText(find.byType(TextField).first, 'traveler@example.com');
@@ -168,9 +167,10 @@ Future<_FakeAuthController> _openCodeStep(WidgetTester tester) async {
   return auth;
 }
 
-Widget _app(_FakeAuthController auth) {
+Widget _app(FakeAuthRepository auth) {
   return MaterialApp(
-    home: ForgotPasswordScreen(authController: auth),
+    home:
+        ForgotPasswordScreen(create: () => ForgotPasswordViewModel(auth: auth)),
     localizationsDelegates: const [
       AppLocalizations.delegate,
       GlobalMaterialLocalizations.delegate,
@@ -187,7 +187,7 @@ Widget _app(_FakeAuthController auth) {
             transitionDuration: Duration.zero,
             pageBuilder: (_, __, ___) => VerifyScreen(
               email: settings.arguments! as String,
-              authController: auth,
+              create: (email) => VerifyCodeViewModel(email, auth: auth),
             ),
           );
         case AppRoutes.auth:
@@ -209,40 +209,4 @@ void _setViewport(WidgetTester tester) {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
-}
-
-class _FakeAuthController extends AuthController {
-  bool sendSuccess = true;
-  bool verifySuccess = true;
-  bool resetSuccess = true;
-  String? sentEmail;
-  String? resetEmail;
-  String? resetCode;
-  String? resetPasswordValue;
-
-  @override
-  Future<bool> sendResetCode({required String email}) async {
-    sentEmail = email;
-    return sendSuccess;
-  }
-
-  @override
-  Future<bool> verifyResetCode({
-    required String email,
-    required String code,
-  }) async {
-    return verifySuccess;
-  }
-
-  @override
-  Future<bool> resetPassword({
-    required String email,
-    required String code,
-    required String newPassword,
-  }) async {
-    resetEmail = email;
-    resetCode = code;
-    if (resetSuccess) resetPasswordValue = newPassword;
-    return resetSuccess;
-  }
 }

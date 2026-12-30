@@ -4561,15 +4561,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'هذه السيارة لا تتسع لهذا العدد من الركاب. قلّل عدد الركاب أو اختر سيارة أخرى.';
 
   @override
-  String get tripsLoadFlightsFailed => 'تعذر تحميل رحلات الطيران';
-
-  @override
-  String get tripsLoadBookingsFailed => 'تعذر تحميل الحجوزات';
-
-  @override
-  String get tripsLoadTransfersFailed => 'تعذر تحميل حجوزات النقل';
-
-  @override
   String get nearbyLoadFailed => 'تعذر تحميل الأماكن القريبة.';
 
   @override

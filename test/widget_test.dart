@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:scoutly/features/home/presentation/screens/packages_list_screen.dart';
-import 'package:scoutly/features/home/presentation/widgets/travel_offer_card.dart';
-import 'package:scoutly/features/profile/logic/profile_controller.dart';
-import 'package:scoutly/features/trips/logic/trips_controller.dart';
+import 'package:scoutly/features/home/view_models/offers_view_model.dart';
+import 'package:scoutly/features/home/views/packages_list_screen.dart';
+import 'package:scoutly/features/home/views/widgets/travel_offer_card.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/core/constants/app_colors.dart';
 import 'package:scoutly/models/booking_model.dart';
-import 'package:scoutly/features/favorites/logic/favorites_controller.dart';
+import 'package:scoutly/features/favorites/data/favorites_store.dart';
 import 'package:scoutly/models/flight_model.dart';
 import 'package:scoutly/models/hotel_model.dart';
 import 'package:scoutly/models/map_search_result.dart';
@@ -21,6 +20,7 @@ import 'package:scoutly/models/transfer_model.dart';
 import 'package:scoutly/global_widgets/payment_checkout_screen.dart';
 import 'package:scoutly/global_widgets/confirm_dialog.dart';
 import 'package:scoutly/global_widgets/scoutly_loading_indicator.dart';
+import 'package:scoutly/models/favorite_place.dart';
 
 void main() {
   testWidgets('mock payment loader stays centered while payment completes',
@@ -186,7 +186,7 @@ void main() {
 
     test('persists a saved place and removes it after reload', () async {
       SharedPreferences.setMockInitialValues({});
-      final controller = FavoritesController.instance;
+      final controller = FavoritesStore.instance;
       await controller.load();
       const result = MapSearchResult(
         title: 'Cafe Example',
@@ -257,47 +257,6 @@ void main() {
       expect(restored.refundMethod, 'original_payment_method');
       expect(restored.passengerCount, 3);
     });
-  });
-
-  test(
-      'profile trip count includes flights only and excludes cancelled flights',
-      () {
-    final flights = [
-      TripModel(
-        id: 1,
-        originCode: 'MJI',
-        originCity: 'Tripoli',
-        destinationCode: 'CAI',
-        destinationCity: 'Cairo',
-        departureDate: DateTime.utc(2026, 10, 17, 7),
-        flightNumber: 'ZT100',
-        isDirect: true,
-      ),
-      TripModel(
-        id: 2,
-        originCode: 'MJI',
-        originCity: 'Tripoli',
-        destinationCode: 'TUN',
-        destinationCity: 'Tunis',
-        departureDate: DateTime.utc(2026, 10, 18, 7),
-        flightNumber: 'ZT200',
-        isDirect: true,
-        status: 'cancelled',
-      ),
-      TripModel(
-        id: 3,
-        originCode: 'MJI',
-        originCity: 'Tripoli',
-        destinationCode: 'BEN',
-        destinationCity: 'Benghazi',
-        departureDate: DateTime.utc(2026, 10, 19, 7),
-        flightNumber: 'ZT300',
-        isDirect: true,
-        status: 'completed',
-      ),
-    ];
-
-    expect(ProfileController.countNonCancelledFlights(flights), 2);
   });
 
   group('TravelPackage offers API contract', () {
@@ -511,80 +470,6 @@ void main() {
       expect(flights.first.departureTime.day, 10);
       expect(
           flights.any((flight) => flight.airline == 'Libyan Airlines'), isTrue);
-    });
-  });
-
-  group('My Trips status grouping', () {
-    test('attraction and package bookings appear in the tours category', () {
-      expect(
-        TripsController.kindForBooking(BookingType.attraction),
-        TripKind.tour,
-      );
-      expect(
-        TripsController.kindForBooking(BookingType.package),
-        TripKind.tour,
-      );
-      expect(
-        TripsController.kindForBooking(BookingType.car),
-        TripKind.car,
-      );
-    });
-
-    test('reviews are available only for completed trips', () {
-      TripItem itemWithStatus(TripTab status) => TripItem(
-            kind: TripKind.hotel,
-            title: 'Example Hotel',
-            subtitle: 'Tripoli',
-            start: DateTime(2026, 10, 1),
-            end: DateTime(2026, 10, 3),
-            status: status,
-          );
-
-      expect(itemWithStatus(TripTab.completed).canReview, isTrue);
-      expect(itemWithStatus(TripTab.upcoming).canReview, isFalse);
-      expect(itemWithStatus(TripTab.active).canReview, isFalse);
-      expect(itemWithStatus(TripTab.cancelled).canReview, isFalse);
-    });
-
-    test('derives upcoming, active, completed, and cancelled states', () {
-      final now = DateTime.utc(2026, 10, 9, 12);
-
-      expect(
-        TripsController.resolveStatus(
-          'upcoming',
-          now.add(const Duration(days: 1)),
-          now.add(const Duration(days: 2)),
-          now,
-        ),
-        TripTab.upcoming,
-      );
-      expect(
-        TripsController.resolveStatus(
-          'upcoming',
-          now.subtract(const Duration(hours: 1)),
-          now.add(const Duration(hours: 1)),
-          now,
-        ),
-        TripTab.active,
-      );
-      expect(
-        TripsController.resolveStatus(
-          'upcoming',
-          now.subtract(const Duration(days: 2)),
-          now.subtract(const Duration(days: 1)),
-          now,
-        ),
-        TripTab.completed,
-      );
-      expect(
-        TripsController.resolveStatus(
-          'cancelled',
-          now.add(const Duration(days: 1)),
-          now.add(const Duration(days: 2)),
-          now,
-        ),
-        TripTab.cancelled,
-      );
     });
   });
 }

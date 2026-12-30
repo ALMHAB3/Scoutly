@@ -11,7 +11,7 @@ English follows the app's language. Needs iOS 16.1 or later.
 | Part | File |
 |---|---|
 | Deciding which flight to show, starting, updating and ending it | `lib/core/live/trip_live_activity.dart` |
-| Called when the app opens and when the trips list loads | `lib/global_widgets/app_shell.dart`, `lib/features/trips/logic/trips_controller.dart` |
+| Called when the app opens and when the trips list loads | `lib/global_widgets/app_shell.dart`, `lib/features/trips/data/trips_repository.dart` |
 | SwiftUI design (Lock Screen, Dynamic Island compact/expanded/minimal) | `ios/ScoutlyTripWidget/ScoutlyTripLiveActivity.swift` |
 | Widget extension entry point and `Info.plist` | `ios/ScoutlyTripWidget/` |
 | App Group entitlements for the app and the extension | `ios/Runner/Runner.entitlements`, `ios/ScoutlyTripWidget/ScoutlyTripWidget.entitlements` |

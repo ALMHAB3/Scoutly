@@ -6,8 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:scoutly/core/services/api_service.dart';
 import 'package:scoutly/core/services/user_settings_sync.dart';
-import 'package:scoutly/features/favorites/logic/favorites_controller.dart';
-import 'package:scoutly/features/price_alerts/logic/price_alerts_store.dart';
+import 'package:scoutly/features/favorites/data/favorites_store.dart';
+import 'package:scoutly/features/price_alerts/data/price_alerts_store.dart';
+import 'package:scoutly/models/favorite_place.dart';
 import 'package:scoutly/models/user_model.dart';
 
 /// Minimal in-memory stand-in for the saved-data endpoints.
@@ -91,7 +92,7 @@ void main() {
 
   tearDown(() {
     ApiService.instance.currentUser = null;
-    FavoritesController.instance.clear();
+    FavoritesStore.instance.clear();
     PriceAlertsStore.instance.clear();
   });
 
@@ -108,28 +109,28 @@ void main() {
       'type': 'attraction',
     });
 
-    await FavoritesController.instance.load();
+    await FavoritesStore.instance.load();
 
-    final ids = FavoritesController.instance.all.map((f) => f.id).toSet();
+    final ids = FavoritesStore.instance.all.map((f) => f.id).toSet();
     expect(ids, {'hotel:1', 'attraction:2'});
     expect(server.favorites.map((f) => f['id']), contains('hotel:1'));
 
     // Removed on another device: the next load follows the server.
     server.favorites.removeWhere((f) => f['id'] == 'hotel:1');
-    await FavoritesController.instance.load();
-    expect(FavoritesController.instance.all.map((f) => f.id), ['attraction:2']);
+    await FavoritesStore.instance.load();
+    expect(FavoritesStore.instance.all.map((f) => f.id), ['attraction:2']);
   });
 
   test('toggling a favorite saves and deletes it on the server', () async {
     SharedPreferences.setMockInitialValues({});
-    await FavoritesController.instance.load();
+    await FavoritesStore.instance.load();
     const place = FavoritePlace(
         id: 'cafe:9', title: 'Cafe', subtitle: 'Old city', type: 'cafe');
 
-    await FavoritesController.instance.toggle(place);
+    await FavoritesStore.instance.toggle(place);
     expect(server.favorites.single['id'], 'cafe:9');
 
-    await FavoritesController.instance.toggle(place);
+    await FavoritesStore.instance.toggle(place);
     expect(server.favorites, isEmpty);
   });
 
@@ -139,7 +140,7 @@ void main() {
     });
     server.favorites.add(
         {'id': 'hotel:1', 'title': 'Hotel', 'subtitle': '', 'type': 'hotel'});
-    final store = FavoritesController.instance;
+    final store = FavoritesStore.instance;
     await store.load();
     const cafe = FavoritePlace(
         id: 'cafe:9', title: 'Cafe', subtitle: 'Old city', type: 'cafe');
@@ -183,8 +184,8 @@ void main() {
   test('guests never call the saved-data endpoints', () async {
     ApiService.instance.currentUser = null;
     SharedPreferences.setMockInitialValues({});
-    await FavoritesController.instance.load();
-    await FavoritesController.instance.toggle(const FavoritePlace(
+    await FavoritesStore.instance.load();
+    await FavoritesStore.instance.toggle(const FavoritePlace(
         id: 'x', title: 'X', subtitle: '', type: 'hotel'));
     await UserSettingsSync.instance.push({'locale': 'ar'});
     expect(server.calls, isEmpty);

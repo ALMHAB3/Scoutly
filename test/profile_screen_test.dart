@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/core/constants/app_theme.dart';
-import 'package:scoutly/features/profile/presentation/screens/profile_screen.dart';
+import 'package:scoutly/features/profile/views/profile_screen.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 
 void main() {

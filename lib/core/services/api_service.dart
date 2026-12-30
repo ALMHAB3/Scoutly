@@ -1535,10 +1535,10 @@ class ApiService {
         return MockDataService.packages();
       });
     }
-    final partnerPackages = (await _loadPartnerInventory('package'))
-        .map(TravelPackage.fromJson)
-        .toList();
     return _request(() async {
+      final partnerPackages = (await _loadPartnerInventory('package'))
+          .map(TravelPackage.fromJson)
+          .toList();
       final res = await _dio.get('/offers');
       final offers = (res.data['offers'] as List)
           .map((o) => TravelPackage.fromJson(o as Map<String, dynamic>))

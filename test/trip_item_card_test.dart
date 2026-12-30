@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scoutly/features/trips/logic/trips_controller.dart';
-import 'package:scoutly/features/trips/presentation/screens/trip_item_card.dart';
+import 'package:scoutly/features/trips/view_models/trip_item.dart';
+import 'package:scoutly/features/trips/views/widgets/trip_item_card.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/trip_model.dart';
 

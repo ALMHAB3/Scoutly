@@ -6,13 +6,14 @@ import '../../../../global_widgets/app_snackbar.dart';
 import '../../../../global_widgets/booking_load_error.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/car_model.dart';
-import '../../../favorites/logic/favorites_controller.dart';
+import '../../../favorites/data/favorites_store.dart';
 import '../../logic/car_controller.dart';
 import '../car_labels.dart';
 import '../widgets/car_widgets.dart';
 import 'car_booking_screen.dart';
 import 'car_rental_screen.dart' show CarDailyPrice;
 import '../../../../global_widgets/ui/ui.dart';
+import '../../../../models/favorite_place.dart';
 
 /// Car details: photo, price per day, features, about and specs, Book Now.
 class CarDetailScreen extends StatefulWidget {
@@ -34,7 +35,7 @@ class _CarDetailScreenState extends State<CarDetailScreen> {
   String _favoriteId(CarModel car) => 'car:${car.id}';
 
   Future<void> _toggleFavorite(CarModel car, CarLabels labels) async {
-    final favorites = FavoritesController.instance;
+    final favorites = FavoritesStore.instance;
     final wasFavorite = favorites.isFavorite(_favoriteId(car));
     await favorites.toggle(FavoritePlace(
       id: _favoriteId(car),
@@ -95,9 +96,9 @@ class _CarDetailScreenState extends State<CarDetailScreen> {
                         ),
                         const Spacer(),
                         ListenableBuilder(
-                          listenable: FavoritesController.instance,
+                          listenable: FavoritesStore.instance,
                           builder: (context, _) {
-                            final saved = FavoritesController.instance
+                            final saved = FavoritesStore.instance
                                 .isFavorite(_favoriteId(car));
                             return AppIconButton(
                               icon: saved

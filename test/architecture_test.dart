@@ -5,13 +5,15 @@ import 'package:flutter_test/flutter_test.dart';
 /// Features that still wait to be moved to MVVM (docs/MVVM.md). Remove a name
 /// when its feature is moved; never add one.
 const _waiting = {
-  'attractions', 'auth', 'car_rental', 'chatbot', 'favorites', //
-  'flight_booking', 'home', 'hotel_booking', 'nearby', 'notifications',
-  'onboarding', 'price_alerts', 'profile', 'splash', 'transfers', 'trips',
+  'attractions', 'car_rental', 'chatbot', 'flight_booking', //
+  'hotel_booking', 'nearby', 'transfers',
 };
 
 /// Drawings and their data: no screens and no state.
 const _withoutScreens = {'aircraft'};
+
+/// Data that other features show: no screen of their own.
+const _dataOnly = {'price_alerts'};
 
 void main() {
   final all = Directory('lib/features')
@@ -22,11 +24,13 @@ void main() {
   final moved = all.difference(_waiting).difference(_withoutScreens);
 
   test('the lists name features that exist', () {
-    expect(all, containsAll({..._waiting, ..._withoutScreens}));
+    expect(all, containsAll({..._waiting, ..._withoutScreens, ..._dataOnly}));
     expect(moved, contains('requests'));
   });
 
   for (final feature in moved) {
+    final needed =
+        _dataOnly.contains(feature) ? {'data'} : {'view_models', 'views'};
     group(feature, () {
       test('has only the folders of MVVM', () {
         final root = 'lib/features/$feature/';
@@ -35,7 +39,7 @@ void main() {
             file.path.substring(root.length).split('/').first,
         };
         expect(parts.difference({'data', 'view_models', 'views'}), isEmpty);
-        expect(parts, containsAll({'view_models', 'views'}));
+        expect(parts, containsAll(needed));
       });
 
       test('views neither call the server nor open repositories', () {
@@ -68,7 +72,7 @@ void main() {
   }
 }
 
-Iterable<File> _files(String path) => Directory(path)
-    .listSync(recursive: true)
-    .whereType<File>()
-    .where((file) => file.path.endsWith('.dart'));
+Iterable<File> _files(String path) => [
+      if (Directory(path).existsSync())
+        ...Directory(path).listSync(recursive: true),
+    ].whereType<File>().where((file) => file.path.endsWith('.dart'));
