@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/constants/passport_countries.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/customer_request.dart';
 import 'request_widgets.dart';
@@ -26,7 +27,11 @@ class PassportRequestCard extends StatelessWidget {
               .where((text) => text.isNotEmpty)
               .join(' · ')
         ),
-        (l10n.visaNationality, request.nationality),
+        (
+          l10n.visaNationality,
+          nationalityLabel(request.nationality,
+              isArabic: l10n.localeName.startsWith('ar'))
+        ),
         (l10n.visaPassportNumber, request.passportNumber),
         (l10n.visaDateOfBirth, requestDate(context, request.dateOfBirth)),
         (

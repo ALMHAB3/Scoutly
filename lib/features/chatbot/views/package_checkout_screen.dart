@@ -215,11 +215,9 @@ class _PackageCheckoutScreenState extends State<PackageCheckoutScreen>
             label: l10n.visaFullName,
             icon: Icons.person_outline,
           ),
-          PackageTextField(
+          PackageNationalityField(
             key: const ValueKey('package-visa-nationality'),
             controller: _visaNationality,
-            label: l10n.visaNationality,
-            icon: Icons.flag_outlined,
           ),
         ],
         const SizedBox(height: 8),

@@ -8,7 +8,7 @@ import '../../../global_widgets/app_snackbar.dart';
 import '../../../global_widgets/ui/ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../view_models/visa_form_view_model.dart';
-import 'widgets/country_search_picker.dart';
+import '../../../global_widgets/country_picker.dart';
 
 /// Libya visa application form. Pops with the created application.
 class VisaApplyScreen extends StatefulWidget {
@@ -190,7 +190,7 @@ class _VisaApplyScreenState extends State<VisaApplyScreen>
               field.value == null ? null : residenceCountryByIso(field.value!);
           return InkWell(
             onTap: () async {
-              final iso = await showVisaCountryPicker(
+              final iso = await showCountryPicker(
                 context,
                 selectedIso: field.value,
                 title: l10n.visaResidence,
@@ -290,7 +290,7 @@ class _VisaApplyScreenState extends State<VisaApplyScreen>
               field.value == null ? null : visaCountryByIso(field.value!);
           return InkWell(
             onTap: () async {
-              final iso = await showVisaCountryPicker(
+              final iso = await showCountryPicker(
                 context,
                 selectedIso: field.value,
                 title: l10n.visaNationality,

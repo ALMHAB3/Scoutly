@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/constants/passport_countries.dart';
+import '../../../../global_widgets/nationality_field.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/flight_checkout_passenger.dart';
@@ -169,7 +171,8 @@ class _FlightTravelerCardState extends State<FlightTravelerCard> {
               firstLabel: labels.dateOfBirth,
               firstValue: details.dateOfBirth,
               secondLabel: labels.nationality,
-              secondValue: details.nationality,
+              secondValue: nationalityLabel(details.nationality,
+                  isArabic: l10n.localeName.startsWith('ar')),
             ),
             const SizedBox(height: 12),
             CheckoutTwoColumnValues(
@@ -233,12 +236,7 @@ class _FlightTravelerCardState extends State<FlightTravelerCard> {
                   },
                 ),
                 _genderField(labels),
-                _field(
-                  TravelerField.nationality,
-                  label: labels.nationality,
-                  icon: Icons.public_rounded,
-                  capitalization: TextCapitalization.words,
-                ),
+                _nationalityField(labels),
                 _field(
                   TravelerField.passport,
                   label: labels.passportNumber,
@@ -307,6 +305,22 @@ class _FlightTravelerCardState extends State<FlightTravelerCard> {
             context,
             labels.gender,
             Icons.person_pin_outlined,
+          ).copyWith(errorMaxLines: 2),
+        ),
+      );
+
+  Widget _nationalityField(CheckoutLabels labels) => Padding(
+        padding: const EdgeInsets.only(bottom: 9),
+        child: NationalityField(
+          key: widget.keyOf(TravelerField.nationality),
+          controller: _controllers[TravelerField.nationality]!,
+          enabled: widget.enabled,
+          onChanged: (text) => _change(TravelerField.nationality, text),
+          validator: (_) => _validate(TravelerField.nationality),
+          decoration: checkoutInputDecoration(
+            context,
+            labels.nationality,
+            Icons.public_rounded,
           ).copyWith(errorMaxLines: 2),
         ),
       );

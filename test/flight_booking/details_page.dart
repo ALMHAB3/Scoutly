@@ -6,10 +6,12 @@ import 'package:scoutly/core/services/currency_service.dart';
 import 'package:scoutly/core/utils/price_format.dart';
 import 'package:scoutly/features/flight_booking/view_models/flight_details_view_model.dart';
 import 'package:scoutly/features/flight_booking/views/flight_details_screen.dart';
+import 'package:scoutly/global_widgets/nationality_field.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/flight_model.dart';
 import 'package:scoutly/models/flight_seat_map.dart';
 
+import '../nationality.dart';
 import 'fakes.dart';
 
 /// Sets the user's profile currency (Profile → Preferences → Currency).
@@ -86,7 +88,7 @@ Future<void> fillTraveler(
   await _type(tester, 'Full name as shown on passport', index, name);
   await _pickDefaultDate(tester, 'Date of birth', index);
   await _selectDefaultGender(tester, index);
-  await _type(tester, 'Nationality', index, 'Libyan');
+  await chooseNationality(tester, find.byType(NationalityField).at(index));
   await _type(tester, 'Passport number', index, 'P${1234567 + index}');
   await _type(tester, 'Issuing country code (for example, LY)', index, 'LY');
   await _pickDefaultDate(tester, 'Passport expiry', index);

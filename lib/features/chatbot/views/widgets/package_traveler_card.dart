@@ -54,11 +54,9 @@ class PackageTravelerCard extends StatelessWidget {
             label: l10n.visaFullName,
             icon: Icons.person_outline,
           ),
-          PackageTextField(
+          PackageNationalityField(
             key: key('nationality'),
             controller: text.nationality,
-            label: l10n.visaNationality,
-            icon: Icons.flag_outlined,
           ),
           PackageTextField(
             key: key('passport'),

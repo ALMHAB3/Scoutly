@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/visa_countries.dart';
+import '../core/constants/visa_countries.dart';
 
 /// Opens a searchable country picker and returns the chosen ISO code.
 /// The list narrows as the applicant types, matching the Arabic name, the
 /// English name or the ISO code, so both scripts filter the same list.
-Future<String?> showVisaCountryPicker(
+Future<String?> showCountryPicker(
   BuildContext context, {
   String? selectedIso,
   required String title,
@@ -17,7 +17,7 @@ Future<String?> showVisaCountryPicker(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (ctx) => _VisaCountryPickerSheet(
+    builder: (ctx) => _CountryPickerSheet(
       selectedIso: selectedIso,
       title: title,
       searchHint: searchHint,
@@ -27,8 +27,8 @@ Future<String?> showVisaCountryPicker(
   );
 }
 
-class _VisaCountryPickerSheet extends StatefulWidget {
-  const _VisaCountryPickerSheet({
+class _CountryPickerSheet extends StatefulWidget {
+  const _CountryPickerSheet({
     required this.selectedIso,
     required this.title,
     required this.searchHint,
@@ -43,11 +43,10 @@ class _VisaCountryPickerSheet extends StatefulWidget {
   final List<VisaCountry> countries;
 
   @override
-  State<_VisaCountryPickerSheet> createState() =>
-      _VisaCountryPickerSheetState();
+  State<_CountryPickerSheet> createState() => _CountryPickerSheetState();
 }
 
-class _VisaCountryPickerSheetState extends State<_VisaCountryPickerSheet> {
+class _CountryPickerSheetState extends State<_CountryPickerSheet> {
   final TextEditingController _controller = TextEditingController();
   String _query = '';
 
@@ -58,16 +57,20 @@ class _VisaCountryPickerSheetState extends State<_VisaCountryPickerSheet> {
   }
 
   List<VisaCountry> get _results {
-    final raw = _query.trim();
-    if (raw.isEmpty) return widget.countries;
-    final lower = raw.toLowerCase();
+    final typed = _plain(_query.trim());
+    if (typed.isEmpty) return widget.countries;
     return widget.countries
         .where((c) =>
-            c.ar.contains(raw) ||
-            c.en.toLowerCase().contains(lower) ||
-            c.iso.toLowerCase().contains(lower))
+            [c.ar, c.en, c.iso].any((name) => _plain(name).contains(typed)))
         .toList();
   }
+
+  /// Letters that are often typed for one another are the same.
+  static String _plain(String text) => text
+      .toLowerCase()
+      .replaceAll(RegExp('[أإآ]'), 'ا')
+      .replaceAll('ة', 'ه')
+      .replaceAll('ى', 'ي');
 
   @override
   Widget build(BuildContext context) {
@@ -86,7 +89,7 @@ class _VisaCountryPickerSheetState extends State<_VisaCountryPickerSheet> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: TextField(
-              key: const ValueKey('visa-nationality-search'),
+              key: const ValueKey('country-search'),
               controller: _controller,
               autofocus: true,
               textInputAction: TextInputAction.search,
@@ -109,7 +112,7 @@ class _VisaCountryPickerSheetState extends State<_VisaCountryPickerSheet> {
                       final c = results[index];
                       final selected = c.iso == widget.selectedIso;
                       return ListTile(
-                        key: ValueKey('visa-country-${c.iso}'),
+                        key: ValueKey('country-${c.iso}'),
                         title: Text('${c.ar} (${c.en})'),
                         trailing: selected ? const Icon(Icons.check) : null,
                         onTap: () => Navigator.of(context).pop(c.iso),
