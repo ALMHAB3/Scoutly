@@ -1,0 +1,5 @@
+# Copy to android/key.properties (never committed) and fill in.
+# Write the path with / also on Windows, and a \ in the password twice.
+storeFile=C:/Users/you/scoutly-upload.jks
+storePassword=
+keyAlias=upload

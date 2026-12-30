@@ -92,6 +92,10 @@ flutter run -d chrome --dart-define=SCOUTLY_API_URL=http://127.0.0.1:8080/api
 
 The copied app targets the Java API in `backend/`. Android emulators use `http://10.0.2.2:8080/api`; desktop and web builds use `http://127.0.0.1:8080/api`. VS Code's Run and Debug menu includes Chrome and Windows configurations pinned to the local API URL. For a physical phone, run Flutter with `--dart-define=SCOUTLY_API_URL=http://<computer-LAN-IP>:8080/api` and allow port 8080 through the computer's firewall.# scoutly
 
+## Release the Android app
+
+See [docs/ANDROID_RELEASE.md](docs/ANDROID_RELEASE.md) for the signing key and the store bundle.
+
 ## Admin dashboard
 
 The Flutter app includes a responsive, Arabic/English admin dashboard with live customer, reservation, and booked-value summaries. Admin endpoints verify the account role on every request; customer accounts remain the default.
