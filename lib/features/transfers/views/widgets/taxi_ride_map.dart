@@ -77,11 +77,22 @@ class TaxiRideMap extends StatelessWidget {
               point: pickup,
               width: 24,
               height: 24,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.white, width: 4),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => showMapPointSheet(
+                  context,
+                  name: ride.pickupLocation,
+                  place: (
+                    latitude: pickup.latitude,
+                    longitude: pickup.longitude
+                  ),
+                ),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.white, width: 4),
+                  ),
                 ),
               ),
             ),
@@ -89,11 +100,22 @@ class TaxiRideMap extends StatelessWidget {
               point: dropoff,
               width: 24,
               height: 24,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: context.uiInk,
-                  borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: AppColors.white, width: 4),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => showMapPointSheet(
+                  context,
+                  name: ride.dropoffLocation,
+                  place: (
+                    latitude: dropoff.latitude,
+                    longitude: dropoff.longitude
+                  ),
+                ),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: context.uiInk,
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: AppColors.white, width: 4),
+                  ),
                 ),
               ),
             ),

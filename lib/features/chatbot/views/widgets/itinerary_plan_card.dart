@@ -3,6 +3,7 @@ import 'package:intl/intl.dart' show DateFormat;
 import 'package:latlong2/latlong.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/utils/google_maps_links.dart';
 import '../../../../global_widgets/ui/numbered_route_map.dart';
 import '../../../../global_widgets/ui/road_route_layer.dart';
 import '../../../../global_widgets/ui/ui.dart';
@@ -174,6 +175,26 @@ class _DayBoxState extends State<_DayBox> {
           icon: Icon(_mapShown ? Icons.map_outlined : Icons.route_rounded,
               color: AppColors.white, size: 18),
           label: Text(_mapShown ? l10n.planHideMap : l10n.planShowMap,
+              style: const TextStyle(color: AppColors.white)),
+          style: OutlinedButton.styleFrom(
+            side: BorderSide(color: AppColors.white.withValues(alpha: 0.5)),
+            minimumSize: const Size(double.infinity, 48),
+          ),
+        ),
+        const SizedBox(height: 8),
+        AppButton.icon(
+          key: ValueKey('plan-navigate-${day.number}'),
+          onPressed: () => openGoogleMaps(
+            context,
+            googleMapsRoute([
+              for (final stop in day.stops)
+                (latitude: stop.latitude, longitude: stop.longitude),
+            ])!,
+          ),
+          variant: AppButtonVariant.secondary,
+          icon: const Icon(Icons.navigation_rounded,
+              color: AppColors.white, size: 18),
+          label: Text(l10n.planNavigateDay,
               style: const TextStyle(color: AppColors.white)),
           style: OutlinedButton.styleFrom(
             side: BorderSide(color: AppColors.white.withValues(alpha: 0.5)),

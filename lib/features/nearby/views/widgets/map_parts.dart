@@ -238,6 +238,11 @@ class MapPlaceSheet extends StatelessWidget {
                 child: Text(phone, style: TextStyle(color: context.uiMuted)),
               ),
             ],
+            const SizedBox(height: 16),
+            GoogleMapsButton(place: (
+              latitude: place.point.latitude,
+              longitude: place.point.longitude,
+            )),
             const SizedBox(height: 12),
             Align(
               alignment: AlignmentDirectional.centerEnd,

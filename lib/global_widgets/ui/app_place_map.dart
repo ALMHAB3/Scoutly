@@ -3,9 +3,11 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'app_card.dart';
+import 'google_maps_button.dart';
 import 'ui_colors.dart';
 
-/// Small map card with a pin and the place's address underneath.
+/// Small map card with a pin, and the place's address and the way to
+/// Google Maps underneath.
 class AppPlaceMap extends StatelessWidget {
   final double latitude;
   final double longitude;
@@ -82,6 +84,12 @@ class AppPlaceMap extends StatelessWidget {
                 ],
               ),
             ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+                12, address.trim().isEmpty ? 12 : 0, 12, 12),
+            child: GoogleMapsButton(
+                place: (latitude: latitude, longitude: longitude)),
+          ),
         ],
       ),
     );

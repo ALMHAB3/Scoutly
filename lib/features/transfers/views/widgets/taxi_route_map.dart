@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../global_widgets/ui/road_route_layer.dart';
 import '../../../../global_widgets/ui/ui.dart';
+import '../../../../l10n/app_localizations.dart';
 
 /// The map behind the steps, with both stops and the road between them.
 class TaxiRouteMap extends StatelessWidget {
@@ -61,7 +62,15 @@ class TaxiRouteMap extends StatelessWidget {
                 point: from,
                 width: 26,
                 height: 26,
-                child: const _PickupDot(),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => showMapPointSheet(
+                    context,
+                    name: AppLocalizations.of(context).taxiPickup,
+                    place: (latitude: from.latitude, longitude: from.longitude),
+                  ),
+                  child: const _PickupDot(),
+                ),
               ),
             if (to != null)
               Marker(
@@ -69,10 +78,18 @@ class TaxiRouteMap extends StatelessWidget {
                 width: 46,
                 height: 46,
                 alignment: Alignment.topCenter,
-                child: Icon(
-                  Icons.location_on_rounded,
-                  size: 46,
-                  color: context.uiDanger,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => showMapPointSheet(
+                    context,
+                    name: AppLocalizations.of(context).taxiDestination,
+                    place: (latitude: to.latitude, longitude: to.longitude),
+                  ),
+                  child: Icon(
+                    Icons.location_on_rounded,
+                    size: 46,
+                    color: context.uiDanger,
+                  ),
                 ),
               ),
           ],
