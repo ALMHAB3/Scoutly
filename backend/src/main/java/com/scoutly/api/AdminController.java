@@ -671,8 +671,13 @@ public class AdminController {
                 WHERE o.is_active = TRUE
                 ORDER BY o.is_featured DESC, o.sort_order ASC, o.title ASC
                 """.formatted(linkedFlightColumn, flightJoin));
+        List<String> announced = OfferAnnouncements.announced(jdbc);
         return Map.of(
-                "offers", rows.stream().map(AdminController::offerPayload).toList(),
+                "offers", rows.stream().map(row -> {
+                    Map<String, Object> offer = offerPayload(row);
+                    offer.put("announced", announced.contains(text(row.get("id"))));
+                    return offer;
+                }).toList(),
                 "flight_link_schema_ready", flightLinkSchemaReady);
     }
 
@@ -699,7 +704,7 @@ public class AdminController {
     public ResponseEntity<Map<String, Object>> createOffer(
             @RequestBody Map<String, Object> body,
             HttpServletRequest request) {
-        requireAdminId(request);
+        long adminId = requireAdminId(request);
         Map<String, Object> offer = validateOffer(body);
         ResponseEntity<Map<String, Object>> itineraryConflict =
                 itineraryMigrationConflict(offer);
@@ -778,6 +783,10 @@ public class AdminController {
                     offer.get("is_active"));
         }
         saveOfferMetadata(id, offer, false);
+        // Apps without the switch do not send it.
+        if (body.get("announced") instanceof Boolean shown) {
+            OfferAnnouncements.save(jdbc, id, shown, offer, adminId);
+        }
         offer.put("id", id);
         return ResponseEntity.ok(Map.of("offer", offer));
     }
@@ -788,7 +797,7 @@ public class AdminController {
             @PathVariable String id,
             @RequestBody Map<String, Object> body,
             HttpServletRequest request) {
-        requireAdminId(request);
+        long adminId = requireAdminId(request);
         Map<String, Object> offer = validateOffer(body);
         ResponseEntity<Map<String, Object>> itineraryConflict =
                 itineraryMigrationConflict(offer);
@@ -878,6 +887,10 @@ public class AdminController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Offer not found");
         }
         saveOfferMetadata(id, offer, true);
+        // Apps without the switch do not send it.
+        if (body.get("announced") instanceof Boolean shown) {
+            OfferAnnouncements.save(jdbc, id, shown, offer, adminId);
+        }
         offer.put("id", id);
         return ResponseEntity.ok(Map.of("offer", offer));
     }
@@ -1159,9 +1172,6 @@ public class AdminController {
         payload.put("itinerary", parseItinerary(row.get("itinerary")));
         Map<String, Object> flight = flightListingPayload(row);
         String badge = text(row.get("badge")).trim();
-        boolean estimated = flight == null
-                && (badge.toLowerCase(java.util.Locale.ROOT).contains("estimated")
-                        || badge.contains("تقديري"));
         if (flight != null) {
             payload.put("flight", flight);
             BigDecimal flightPrice = row.get("linked_flight_price") == null
@@ -1176,14 +1186,6 @@ public class AdminController {
             payload.put("flight_price_per_person", flightPrice);
             payload.put("price_per_person", total);
             payload.put("total_price_per_person", total);
-        } else if (estimated) {
-            BigDecimal total = row.get("price_per_person") == null
-                    ? BigDecimal.ZERO
-                    : decimal(row.get("price_per_person"), "estimate total");
-            payload.put("flight", null);
-            payload.put("flight_price_per_person", BigDecimal.ZERO);
-            payload.put("price_per_person", total);
-            payload.put("total_price_per_person", total);
         } else {
             payload.put("flight", null);
             BigDecimal flightPrice = row.get("flight_price_per_person") == null
@@ -1196,6 +1198,10 @@ public class AdminController {
                             .multiply(BigDecimal.valueOf(
                                     row.get("duration_nights") instanceof Number n
                                             ? n.intValue() : 0)));
+            // One price for the whole offer, not split into flight and hotel.
+            if (total.signum() == 0 && row.get("price_per_person") != null) {
+                total = decimal(row.get("price_per_person"), "offer price");
+            }
             payload.put("total_price_per_person", total);
         }
         boolean featured = Boolean.TRUE.equals(row.get("is_featured"))

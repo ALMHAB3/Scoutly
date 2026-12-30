@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../core/services/api_service.dart';
+import '../../core/data/road_routes_repository.dart';
 
 typedef RoadRouteLoader = Future<List<(double, double)>?> Function(
     List<(double, double)> points);
@@ -64,7 +64,7 @@ class _RoadRouteLayerState extends State<RoadRouteLayer> {
   Future<void> _load() async {
     final request = ++_request;
     if (widget.points.length < 2) return;
-    final loader = widget.loader ?? ApiService.instance.drivingRoute;
+    final loader = widget.loader ?? const RoadRoutesRepository().between;
     final route = await loader([
       for (final p in widget.points) (p.latitude, p.longitude),
     ]);

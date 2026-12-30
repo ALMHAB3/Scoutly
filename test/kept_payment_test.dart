@@ -4,7 +4,9 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scoutly/core/services/api_service.dart';
+import 'package:scoutly/core/api/api_client.dart';
+import 'package:scoutly/core/api/session.dart';
+import 'package:scoutly/core/booking/booking_repository.dart';
 import 'package:scoutly/core/services/kept_payments.dart';
 import 'package:scoutly/global_widgets/payment_checkout_screen.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
@@ -64,8 +66,8 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     kept.clear();
     server = _Server();
-    ApiService.instance.currentUser = null;
-    ApiService.instance.httpClientAdapterForTesting = server;
+    Session.instance.user = null;
+    ApiClient.instance.httpClientAdapterForTesting = server;
   });
   tearDown(kept.clear);
 
@@ -134,7 +136,7 @@ void main() {
       status: 'upcoming',
     );
     Future<bool> book() async =>
-        (await ApiService.instance.createBooking(booking, paymentAttemptId: 31))
+        (await const BookingRepository().create(booking, paymentAttemptId: 31))
             .isSuccess;
     kept.paid(key, 31);
     expect(await book(), isFalse);

@@ -7,10 +7,13 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/core/services/api_result.dart';
-import 'package:scoutly/features/flight_booking/logic/flight_controller.dart';
-import 'package:scoutly/features/flight_booking/presentation/screens/flight_trip_details_screen.dart';
+import 'package:scoutly/models/flight_search.dart';
+import 'package:scoutly/features/flight_booking/view_models/flight_details_view_model.dart';
+import 'package:scoutly/features/flight_booking/views/flight_details_screen.dart';
 import 'package:scoutly/models/flight_model.dart';
 import 'package:scoutly/models/flight_seat_map.dart';
+
+import 'flight_booking/fakes.dart';
 
 void main() {
   if (!const bool.fromEnvironment('CAPTURE_FLIGHT_SEATS')) return;
@@ -37,16 +40,9 @@ void main() {
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: ThemeData(fontFamily: 'SeatPreview', useMaterial3: true),
-          home: FlightTripDetailsScreen(
-            controller: FlightController(searchFlights: (_) async => [])
-              ..searchParams = FlightSearchParams(
-                originCode: 'MRA',
-                originCity: 'Misrata',
-                destinationCode: 'MJI',
-                destinationCity: 'Tripoli',
-                departureDate: DateTime(2035, 9, 5),
-              )
-              ..selectedFlight = FlightModel(
+          home: FlightDetailsScreen(
+            choice: (
+              flight: FlightModel(
                 id: '1',
                 airline: 'Test airline',
                 airlineCode: 'TEST',
@@ -64,38 +60,48 @@ void main() {
                 seatsAvailable: 20,
                 aircraftName: 'ATR 72',
               ),
-            seatMapLoader: (_) async => ApiResult.success(const FlightSeatMap(
-              rowCount: 6,
-              seatLetters: ['A', 'B', 'C', 'D'],
-              extraLegroomRows: {1, 4},
-              occupiedSeats: {'3A', '4B', '2C', '6C'},
-              fares: [
-                FlightSeatFare(
-                    id: 'economy',
-                    label: 'Economy',
-                    price: 138,
-                    availableSeats: 20,
-                    sharedInventory: true),
-                FlightSeatFare(
-                    id: 'business',
-                    label: 'Business',
-                    price: 331,
-                    availableSeats: 20,
-                    sharedInventory: true),
-              ],
-              cabins: [
-                FlightSeatCabin(
-                    id: '1',
-                    name: 'Cabin 1',
-                    rows: [1, 2, 3, 4, 5, 6],
-                    totalSeats: 24,
-                    availableSeats: 20),
-              ],
-              extraLegroomFee: 15,
-              taxRate: .12,
-              bookingFee: 12,
-              extras: {},
-            )),
+              search: FlightSearchParams(
+                originCode: 'MRA',
+                originCity: 'Misrata',
+                destinationCode: 'MJI',
+                destinationCity: 'Tripoli',
+                departureDate: DateTime(2035, 9, 5),
+              ),
+            ),
+            create: (choice) => FlightDetailsViewModel(choice,
+                bookings: FakeFlightBookingRepository()
+                  ..onSeats = () async => ApiResult.success(const FlightSeatMap(
+                        rowCount: 6,
+                        seatLetters: ['A', 'B', 'C', 'D'],
+                        extraLegroomRows: {1, 4},
+                        occupiedSeats: {'3A', '4B', '2C', '6C'},
+                        fares: [
+                          FlightSeatFare(
+                              id: 'economy',
+                              label: 'Economy',
+                              price: 138,
+                              availableSeats: 20,
+                              sharedInventory: true),
+                          FlightSeatFare(
+                              id: 'business',
+                              label: 'Business',
+                              price: 331,
+                              availableSeats: 20,
+                              sharedInventory: true),
+                        ],
+                        cabins: [
+                          FlightSeatCabin(
+                              id: '1',
+                              name: 'Cabin 1',
+                              rows: [1, 2, 3, 4, 5, 6],
+                              totalSeats: 24,
+                              availableSeats: 20),
+                        ],
+                        extraLegroomFee: 15,
+                        taxRate: .12,
+                        bookingFee: 12,
+                        extras: {},
+                      ))),
           ),
         ),
       ));

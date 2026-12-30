@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scoutly/features/home/presentation/widgets/scoutly_fact_buddy.dart';
-import 'package:scoutly/features/home/presentation/widgets/scoutly_facts.dart';
+import 'package:scoutly/features/home/views/widgets/scoutly_fact_buddy.dart';
+import 'package:scoutly/features/home/views/widgets/scoutly_facts.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 
 Widget _host({Key? buddyKey}) => MaterialApp(
@@ -45,7 +45,8 @@ void main() {
     expect(find.text('Did you know · Cyrene'), findsOneWidget);
   });
 
-  testWidgets('auto-hide collapses to the arrow tab and fresh mount shows bot again',
+  testWidgets(
+      'auto-hide collapses to the arrow tab and fresh mount shows bot again',
       (tester) async {
     await tester.pumpWidget(_host(buddyKey: const ValueKey('session-1')));
     expect(find.text('Did you know · Leptis Magna'), findsOneWidget);

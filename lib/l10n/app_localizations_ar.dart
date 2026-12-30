@@ -188,7 +188,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get searchHint => 'ابحث عن وجهات...';
 
   @override
-  String get filterBy => 'فلترة حسب';
+  String get filterBy => 'تصفية حسب';
 
   @override
   String get sortBy => 'ترتيب حسب';
@@ -206,7 +206,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noResults => 'لا نتائج';
 
   @override
-  String get tryDifferentSearch => 'جرب بحثاً مختلفاً أو عدّل الفلاتر';
+  String get tryDifferentSearch => 'جرّب بحثاً مختلفاً أو عدّل عوامل التصفية';
 
   @override
   String get emailLabel => 'البريد الإلكتروني';
@@ -221,7 +221,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get phoneLabel => 'رقم الهاتف';
 
   @override
-  String get phoneCountrySearchHint => 'ابحث عن دولة أو كود';
+  String get phoneCountrySearchHint => 'ابحث عن دولة أو رمزها';
 
   @override
   String get confirmPasswordLabel => 'تأكيد كلمة المرور';
@@ -278,10 +278,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mustAcceptTerms => 'يجب قبول الشروط والأحكام للمتابعة';
 
   @override
-  String get demoLoginHint => 'وضع تجريبي: أي إيميل وباسورد هيشتغلوا';
+  String get demoLoginHint =>
+      'وضع تجريبي: يُقبل أي بريد إلكتروني وأي كلمة مرور';
 
   @override
-  String get mockVerifyCodeHint => 'وضع تجريبي: استخدم الكود 123456';
+  String get mockVerifyCodeHint => 'وضع تجريبي: استخدم الرمز 123456';
 
   @override
   String get forgotPasswordTitle => 'نسيت كلمة المرور؟';
@@ -333,7 +334,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get bookingLoadError => 'تعذّر تحميل تفاصيل الحجز';
 
   @override
-  String get bookingLoadErrorSubtitle => 'من فضلك ارجع وحاول تاني';
+  String get bookingLoadErrorSubtitle => 'يرجى الرجوع والمحاولة مرة أخرى';
 
   @override
   String get goBack => 'رجوع';
@@ -586,7 +587,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get notifPromoTitle => 'عرض خاص';
 
   @override
-  String get notifPromoBody => 'خصم 20% على تأجير السيارات نهاية الأسبوع ده';
+  String get notifPromoBody =>
+      'خصم 20% على تأجير السيارات في نهاية هذا الأسبوع';
 
   @override
   String get notifTripCancelledTitle => 'تم إلغاء الرحلة';
@@ -621,12 +623,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String notifTimeAgoHours(Object hours) {
-    return 'من $hours ساعة';
+    return 'منذ $hours ساعة';
   }
 
   @override
   String notifTimeAgoDays(Object days) {
-    return 'من $days يوم';
+    return 'منذ $days يوم';
   }
 
   @override
@@ -691,7 +693,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get paymentTitle => 'الدفع';
 
   @override
-  String get mockPaymentNotice => 'وضع تجريبي: حاكي نتيجة الدفع تحت';
+  String get mockPaymentNotice =>
+      'وضع تجريبي: اختر أدناه نتيجة الدفع التي تريد محاكاتها';
 
   @override
   String get simulateSuccessfulPayment => 'محاكاة دفع ناجح';
@@ -706,10 +709,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get orContinueWith => 'أو تابع باستخدام';
 
   @override
-  String get continueWithGoogle => 'جوجل';
+  String get continueWithGoogle => 'Google';
 
   @override
-  String get continueWithApple => 'آبل';
+  String get continueWithApple => 'Apple';
 
   @override
   String get writeAReview => 'اكتب تقييمك';
@@ -734,26 +737,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String get yourTicket => 'تذكرتك';
 
   @override
-  String get addToCalendar => 'إضافة للتقويم';
+  String get addToCalendar => 'إضافة إلى التقويم';
 
   @override
-  String get addedToCalendarSuccess => 'تمت الإضافة لتقويمك';
+  String get addedToCalendarSuccess => 'تمت الإضافة إلى تقويمك';
 
   @override
-  String get addedToCalendarFailed => 'تعذّرت الإضافة للتقويم';
+  String get addedToCalendarFailed => 'تعذّرت الإضافة إلى التقويم';
 
   @override
   String tripShareText(
       Object date, Object destination, Object flightNumber, Object origin) {
-    return 'رحلتي: $origin → $destination في $date (رحلة $flightNumber). محجوزة عن طريق Scoutly!';
+    return 'رحلتي: $origin → $destination في $date (رحلة $flightNumber). محجوزة عبر Scoutly!';
   }
 
   @override
   String get itineraryTitle => 'مخطط الرحلة';
 
   @override
-  String get itineraryEmpty =>
-      'مفيش حاجة مجدولة لسه — احجز رحلة عشان تشوفها هنا';
+  String get itineraryEmpty => 'لا يوجد شيء مجدول بعد. احجز رحلة لتظهر هنا.';
 
   @override
   String get visaFree => 'بدون تأشيرة';
@@ -778,7 +780,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get destinationInfoPartial => 'بعض معلومات الوجهة غير متاحة.';
 
   @override
-  String get offlineBannerText => 'انت غير متصل — بنعرضلك آخر بيانات محفوظة';
+  String get offlineBannerText =>
+      'أنت غير متصل بالإنترنت. نعرض لك آخر البيانات المحفوظة.';
 
   @override
   String get security => 'الأمان وكلمة المرور';
@@ -993,7 +996,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noNearbyPlaces => 'لا توجد أماكن';
 
   @override
-  String get noNearbyPlacesSubtitle => 'جرب توسيع نطاق البحث أو غيّر الفلتر';
+  String get noNearbyPlacesSubtitle =>
+      'جرّب توسيع نطاق البحث أو تغيير عوامل التصفية';
 
   @override
   String get locationPermissionTitle => 'الوصول إلى الموقع';
@@ -1213,7 +1217,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get allCategories => 'الكل';
 
   @override
-  String get compact => 'كومباكت';
+  String get compact => 'صغيرة';
 
   @override
   String get suv => 'دفع رباعي';
@@ -1222,10 +1226,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get luxury => 'فاخرة';
 
   @override
-  String get van => 'فان';
+  String get van => 'حافلة صغيرة';
 
   @override
-  String get automatic => 'أوتوماتيك';
+  String get automatic => 'آلي';
 
   @override
   String get manual => 'يدوي';
@@ -1305,10 +1309,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sedan => 'سيدان';
 
   @override
-  String get minivan => 'ميني فان';
+  String get minivan => 'سيارة عائلية';
 
   @override
-  String get bus => 'باص';
+  String get bus => 'حافلة';
 
   @override
   String get luxuryCar => 'فاخرة';
@@ -1407,7 +1411,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get carTransmissionAutoShort => 'أوتو';
+  String get carTransmissionAutoShort => 'آلي';
 
   @override
   String get carTransmissionManualShort => 'يدوي';
@@ -1964,7 +1968,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String hotelStaySummary(Object guests, Object nights, Object rooms) {
-    return '$nights ليال · $rooms غرفة · $guests ضيوف';
+    return '$nights ليالٍ · $rooms غرفة · $guests ضيوف';
   }
 
   @override
@@ -2014,7 +2018,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String hotelResultsTitle(Object city, Object nights) {
-    return 'فنادق $city · $nights ليال';
+    return 'فنادق $city · $nights ليالٍ';
   }
 
   @override
@@ -2055,7 +2059,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String hotelNightsSuffix(Object nights) {
-    return '($nights ليال)';
+    return '($nights ليالٍ)';
   }
 
   @override
@@ -2107,7 +2111,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String hotelNightsValue(Object nights) {
-    return '$nights ليال';
+    return '$nights ليالٍ';
   }
 
   @override
@@ -2215,12 +2219,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String codeInvalidWithAttempts(Object count) {
-    return 'الكود اللي دخلته غلط. متبقّي $count محاولات';
+    return 'الرمز الذي أدخلته غير صحيح. عدد المحاولات المتبقية: $count';
   }
 
   @override
   String get tooManyAttempts =>
-      'تجاوزت عدد المحاولات المسموح بها. من فضلك اطلب كود جديد.';
+      'تجاوزت عدد المحاولات المسموح بها. يرجى طلب رمز جديد.';
 
   @override
   String get tripsSuggestedFromPackage => 'مقترح من باقتك';
@@ -2239,10 +2243,10 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get tripsGoToFlightSearch => 'انتقال لصفحة البحث';
+  String get tripsGoToFlightSearch => 'الانتقال إلى صفحة البحث';
 
   @override
-  String get tripsGoToHotelSearch => 'انتقال لصفحة الفنادق';
+  String get tripsGoToHotelSearch => 'الانتقال إلى صفحة الفنادق';
 
   @override
   String get tripsPricePerPerson => 'السعر للشخص';
@@ -2264,122 +2268,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get packageTotalPrice => 'الإجمالي للشخص';
-
-  @override
-  String get bookThisOffer => 'احجز العرض';
-
-  @override
-  String get offerEstimatedShort => 'تقديري · يتطلب طلبًا';
-
-  @override
-  String get offerPlanningSummary => 'دليل 7 أيام · تقدير الفندق والوجبات';
-
-  @override
-  String get offerEstimatedTotalShort => 'الإجمالي التقديري';
-
-  @override
-  String get offerEstimatedTotalPerPerson => 'الإجمالي التقديري للفرد';
-
-  @override
-  String get offerEstimateNotice =>
-      'هذا برنامج تقديري للتخطيط وليس حجزًا. تحقق قبل السفر من الفندق والمطعم والدليل ورسوم الدخول وإمكانية الوصول والسلامة محليًا. لا يشمل الطيران أو النقل بين المدن.';
-
-  @override
-  String get offerPlanningOnlyFooter =>
-      'السعر تقديري. أرسل طلبًا ليتحقق الفريق من التوفر والسعر النهائي.';
-
-  @override
-  String get requestOfferBooking => 'اطلب حجزًا';
-
-  @override
-  String get requestBookingFormTitle => 'طلب البرنامج السياحي';
-
-  @override
-  String get requestBookingNotice =>
-      'هذا البرنامج تقديري. سيتحقق الفريق من التوفر والسعر النهائي قبل التأكيد.';
-
-  @override
-  String get requestBookingDate => 'موعد السفر المفضل';
-
-  @override
-  String get requestBookingTravelers => 'عدد المسافرين';
-
-  @override
-  String get requestBookingTravelersHint => 'اكتب عددًا من 1 إلى 10';
-
-  @override
-  String get requestBookingTravelersInvalid => 'اكتب عددًا صحيحًا من 1 إلى 10.';
-
-  @override
-  String get requestBookingNotes => 'ملاحظات للفريق (اختياري)';
-
-  @override
-  String get requestBookingSend => 'إرسال الطلب';
-
-  @override
-  String get requestBookingSent => 'أُرسل طلبك إلى الفريق.';
-
-  @override
-  String get requestBookingNoCharge =>
-      'هذا ليس حجزًا مؤكدًا، ولن يتم تحصيل أي مبلغ الآن.';
-
-  @override
-  String get myOfferRequests => 'طلبات العروض';
-
-  @override
-  String get noOfferRequests => 'لم ترسل أي طلبات للعروض بعد.';
-
-  @override
-  String get offerRequestPending => 'بانتظار مراجعة الإدارة';
-
-  @override
-  String get offerRequestAvailabilityConfirmed => 'أكدت الإدارة التوفر والسعر';
-
-  @override
-  String get offerRequestFollowup =>
-      'تم التحقق من التوفر والسعر فقط. لا يوجد حجز حتى إتمامه مع الفريق.';
-
-  @override
-  String get offerRequestUnavailable => 'البرنامج غير متاح في الموعد المطلوب';
-
-  @override
-  String get offerRequestReference => 'رقم الطلب';
-
-  @override
-  String get offerRequestCustomer => 'العميل';
-
-  @override
-  String get offerRequestAdminNote => 'رسالة من الفريق';
-
-  @override
-  String get offerRequestEstimatedPrice => 'السعر التقديري للفرد';
-
-  @override
-  String get offerRequestConfirmedPrice => 'السعر الذي أكدته الإدارة للفرد';
-
-  @override
-  String offerRequestTravelersCount(int count) {
-    return '$count مسافرين';
-  }
-
-  @override
-  String get adminOfferRequests => 'طلبات حجز العروض';
-
-  @override
-  String get adminOfferRequestInstructions =>
-      'تحقق من التوفر والسعر لدى المورّدين قبل التأكيد. لن ينشئ هذا حجزًا ولن يحصّل أي مبلغ.';
-
-  @override
-  String get adminConfirmAvailability => 'تأكيد التوفر';
-
-  @override
-  String get adminMarkUnavailable => 'تعليم العرض كغير متاح';
-
-  @override
-  String get adminFinalPriceUsd => 'السعر النهائي المؤكد للفرد (دولار)';
-
-  @override
-  String get adminInvalidConfirmedPrice => 'أدخل سعرًا صحيحًا أكبر من صفر.';
 
   @override
   String get adminReviewNote => 'ملاحظة للعميل (اختياري)';
@@ -2430,7 +2318,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get bookingCancelledSuccess => 'تم إلغاء الحجز.';
 
   @override
-  String get cancelTripConfirmTitle => 'تلغي الرحلة دي؟';
+  String get cancelTripConfirmTitle => 'هل تريد إلغاء هذه الرحلة؟';
 
   @override
   String get cancelTripConfirmMessage =>
@@ -3070,7 +2958,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adminBestTime => 'أفضل وقت للزيارة';
 
   @override
-  String get adminNights => 'ليالي';
+  String get adminNights => 'ليالٍ';
 
   @override
   String get adminCalculatedOfferTotal => 'الإجمالي المحسوب للشخص';
@@ -3390,7 +3278,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get partnerAmenityAdd => 'إضافة مرفق';
 
   @override
-  String get partnerBrand => 'ماركة المركبة';
+  String get partnerBrand => 'العلامة التجارية للمركبة';
 
   @override
   String get partnerModel => 'طراز المركبة';
@@ -3608,7 +3496,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get rememberedIt => 'تذكرتها؟';
 
   @override
-  String get backToLoginLower => 'العودة لتسجيل الدخول';
+  String get backToLoginLower => 'العودة إلى تسجيل الدخول';
 
   @override
   String get authPasswordHint => 'أدخل كلمة المرور';
@@ -3774,7 +3662,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get backToLoginButton => 'العودة لتسجيل الدخول';
 
   @override
-  String get photoTooLarge => 'اختر صورة أصغر من 5 ميجابايت.';
+  String get photoTooLarge => 'اختر صورة أصغر من 5 ميغابايت.';
 
   @override
   String get photoUnreadable => 'تعذّرت قراءة هذه الصورة. جرّب صورة أخرى.';
@@ -4255,7 +4143,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get offerRouteNote =>
-      'المحطات بترتيب أوقات الخطة، وأوقات التنقل تقديرية.';
+      'المحطات بترتيب أوقات الخطة، وقد تختلف أوقات التنقل.';
 
   @override
   String get offerStartNavigation => 'ابدأ الملاحة';
@@ -4263,11 +4151,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get offerNoMapStops =>
       'محطات هذا اليوم لم يُحدد موقعها على الخريطة بعد.';
-
-  @override
-  String offerBookFor(String price) {
-    return 'احجز العرض · $price';
-  }
 
   @override
   String get offerNavigationFailed => 'تعذّر فتح تطبيق الخرائط.';
@@ -4468,6 +4351,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get packageChange => 'تعديل';
+
+  @override
+  String get packageChangeRequest => 'أريد تعديل هذه الباقة';
+
+  @override
+  String get packageRefreshRequest =>
+      'انتهت صلاحية الأسعار، يرجى تحديث الباقة بالأسعار الحالية';
 
   @override
   String get packageExpired =>
@@ -4676,15 +4566,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get errorTransferTooManyPassengers =>
       'هذه السيارة لا تتسع لهذا العدد من الركاب. قلّل عدد الركاب أو اختر سيارة أخرى.';
-
-  @override
-  String get tripsLoadFlightsFailed => 'تعذر تحميل رحلات الطيران';
-
-  @override
-  String get tripsLoadBookingsFailed => 'تعذر تحميل الحجوزات';
-
-  @override
-  String get tripsLoadTransfersFailed => 'تعذر تحميل حجوزات النقل';
 
   @override
   String get nearbyLoadFailed => 'تعذر تحميل الأماكن القريبة.';
@@ -5045,20 +4926,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String get passportPhotoNone => 'لم يُرفق صورة للجواز.';
 
   @override
-  String get tripRequestButton => 'اطلب الرحلة بدون دفع';
+  String get tripRequestButton => 'اطلب العرض';
 
   @override
-  String get tripRequestTitle => 'طلب رحلة';
+  String get tripRequestTitle => 'طلب العرض';
 
   @override
   String get tripRequestNoPassport =>
-      'لا تحتاج إلى جواز سفر ولا تدفع شيئًا الآن. تراجع الإدارة طلبك ثم يصلك إشعار بالقرار.';
+      'اختر التاريخ وعدد الأشخاص ثم أرسل طلبك. لا تحتاج إلى جواز سفر الآن، ويصلك إشعار بقرار الإدارة.';
 
   @override
   String get tripRequestStart => 'تاريخ السفر';
 
   @override
-  String get tripRequestTravelers => 'عدد المسافرين';
+  String get tripRequestTravelers => 'عدد الأشخاص';
 
   @override
   String get tripRequestPhoneInvalid => 'اكتب رقم هاتف صحيحًا للتواصل معك.';
@@ -5070,14 +4951,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tripRequestNoteLabel => 'ملاحظة';
 
   @override
-  String get tripRequestTotal => 'السعر المتوقع';
+  String get tripRequestTotal => 'الإجمالي المتوقع';
 
   @override
   String get tripRequestSent => 'تم إرسال طلبك';
 
   @override
   String get tripRequestSentBody =>
-      'ستصلك إشعارات عند الموافقة أو الرفض، ويمكنك متابعة الطلب من حسابك.';
+      'يصلك إشعار عند الموافقة أو الرفض. بعد الموافقة ادفع من «طلبات رحلاتي».';
 
   @override
   String get tripRequestAlreadyPending =>
@@ -5090,8 +4971,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tripRequestsEmptyTitle => 'لا توجد طلبات بعد';
 
   @override
-  String get tripRequestsEmptyBody =>
-      'افتح أي عرض واضغط «اطلب الرحلة بدون دفع».';
+  String get tripRequestsEmptyBody => 'افتح أي عرض واضغط «اطلب العرض».';
 
   @override
   String get adminRequestsTitle => 'طلبات المستخدمين';
@@ -5129,8 +5009,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adminOfferPriceRequired => 'اكتب سعر الفندق أو اختر رحلة طيران.';
 
   @override
-  String get adminFlightOptional =>
-      'اختيارية. بدونها لا يُحجز العرض مباشرة، بل يطلبه المستخدم وتوافق عليه.';
+  String get adminFlightOptional => 'اختيارية. يُضاف سعرها إلى إجمالي العرض.';
 
   @override
   String get offerWithoutFlight => 'بدون رحلة طيران';
@@ -5153,4 +5032,37 @@ class AppLocalizationsAr extends AppLocalizations {
   String offerPriceBefore(String price) {
     return 'السعر قبل التخفيض $price';
   }
+
+  @override
+  String get offerWithoutTransport =>
+      'السعر لا يشمل الطيران أو النقل بين المدن. تؤكد لك الإدارة التوفر عند مراجعة طلبك.';
+
+  @override
+  String get adminOfferShowOnBoard => 'إظهار العرض في لوحة الإعلانات';
+
+  @override
+  String get adminOfferShowOnBoardHint =>
+      'يظهر إعلان له في الصفحة الرئيسية، والضغط عليه يفتح العرض.';
+
+  @override
+  String get adminOfferOnBoard => 'في لوحة الإعلانات';
+
+  @override
+  String get adminOfferAnnouncement => 'تعديل إعلانه';
+
+  @override
+  String get tripRequestPayLater => 'الدفع بعد الموافقة على الطلب';
+
+  @override
+  String get tripRequestPayNow => 'ادفع الآن';
+
+  @override
+  String get tripRequestPaid => 'مدفوع';
+
+  @override
+  String get tripRequestPaidBody => 'تم استلام دفعتك.';
+
+  @override
+  String get tripRequestNotPayable =>
+      'لا يمكن دفع هذا الطلب الآن. حدّث القائمة لمعرفة حالته.';
 }

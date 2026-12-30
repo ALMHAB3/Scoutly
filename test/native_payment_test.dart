@@ -7,8 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:libyan_payments_for_mypay/libyan_payments_for_mypay.dart';
+import 'package:scoutly/core/api/api_client.dart';
+import 'package:scoutly/core/api/session.dart';
 import 'package:scoutly/core/constants/app_theme.dart';
-import 'package:scoutly/core/services/api_service.dart';
 import 'package:scoutly/core/services/kept_payments.dart';
 import 'package:scoutly/global_widgets/payment_checkout_screen.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
@@ -76,8 +77,8 @@ void main() {
     server = _Server();
     presented = [];
     outcome = MyPaySessionStatus.paid;
-    ApiService.instance.currentUser = null;
-    ApiService.instance.httpClientAdapterForTesting = server;
+    Session.instance.user = null;
+    ApiClient.instance.httpClientAdapterForTesting = server;
     NativePaymentScreen.presenter = (context, session) async {
       presented.add(session);
       return MyPayCheckoutResult(status: outcome);

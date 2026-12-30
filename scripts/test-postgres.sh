@@ -210,6 +210,8 @@ psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_te
 # column already exists, and verify applying it repeatedly is safe.
 psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
   -c 'ALTER TABLE public.users DROP COLUMN username' > "$cluster/usernames-before.log"
+# A database that stopped before step 23, for the Supabase file further down.
+createdb -h 127.0.0.1 -p "$port" -U scoutly_test -T scoutly_test scoutly_steps
 for run in 1 2; do
   psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
     -f backend/src/main/resources/migrations/20261224_usernames.sql \
@@ -241,24 +243,60 @@ for run in 1 2; do
   psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
     -f backend/src/main/resources/migrations/20261229_visa_document_encryption.sql \
     > "$cluster/visa-document-encryption-migration-$run.log"
+  psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
+    -f backend/src/main/resources/migrations/20261230_offer_requests_to_admin.sql \
+    > "$cluster/offer-requests-to-admin-migration-$run.log"
+  psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
+    -f backend/src/main/resources/migrations/20261231_trip_request_payments.sql \
+    > "$cluster/trip-request-payments-migration-$run.log"
 done
 # The file for Supabase SQL Editor holds the same migrations, unchanged and in
 # order, and is sent the way the editor sends it: as one request.
 python3 - <<'PY'
 import re
-bundle = open("backend/scripts/supabase_steps_23_to_32.sql").read()
+bundle = open("backend/scripts/supabase_steps_23_to_34.sql").read()
 sections = re.split(r"-- -+\n-- Step \d+: (\S+)\n-- -+\n", bundle.split("\nCOMMIT;\n")[0])
-assert len(sections) == 21, "Expected 10 migrations in supabase_steps_23_to_32.sql"
+assert len(sections) == 25, "Expected 12 migrations in supabase_steps_23_to_34.sql"
 for name, copied in zip(sections[1::2], sections[2::2]):
     original = open("backend/src/main/resources/migrations/" + name).read()
     original = re.sub(r"^(BEGIN|COMMIT);\n", "", original, flags=re.M)
-    assert copied.strip() == original.strip(), name + " differs in supabase_steps_23_to_32.sql"
+    assert copied.strip() == original.strip(), name + " differs in supabase_steps_23_to_34.sql"
 PY
 for run in 1 2; do
   psql -X -At -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_test \
-    -c "$(cat backend/scripts/supabase_steps_23_to_32.sql)" > "$cluster/steps-23-to-32-$run.log"
-  if [[ "$(grep -c '|OK|' "$cluster/steps-23-to-32-$run.log")" -ne 18 ]]; then
-    cat "$cluster/steps-23-to-32-$run.log" >&2
+    -c "$(cat backend/scripts/supabase_steps_23_to_34.sql)" > "$cluster/steps-23-to-34-$run.log"
+  if [[ "$(grep -c '|OK|' "$cluster/steps-23-to-34-$run.log")" -ne 20 ]]; then
+    cat "$cluster/steps-23-to-34-$run.log" >&2
+    exit 1
+  fi
+done
+# The same file on the database that stopped before step 23, where a customer
+# sent a request with the former form: it is copied to the administrator once.
+steps=(psql -X -At -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$port" -U scoutly_test -d scoutly_steps)
+for name in 20261224_usernames 20261226_announcements 20261227_uploaded_images \
+    20261227_offer_booking_requests; do
+  "${steps[@]}" -f "backend/src/main/resources/migrations/$name.sql" > "$cluster/steps-$name.log"
+done
+"${steps[@]}" > "$cluster/steps-old-request.log" <<'SQL'
+WITH customer AS (
+    INSERT INTO users (name, email, password)
+    VALUES ('Old request', 'old-request@scoutly.test', 'unused') RETURNING id
+), offer AS (
+    INSERT INTO offers (id, title, location, country, destination_code, description, image_url,
+        price_per_person, flight_price_per_person, hotel_price_per_night, duration_nights, highlights)
+    VALUES ('old-offer', 'Old offer', 'Tunis', 'Tunisia', 'TUN', '', '', 900, 300, 200, 3, '[]')
+    RETURNING id
+)
+INSERT INTO offer_booking_requests (reference, user_id, offer_id, offer_title,
+    estimated_price_usd, preferred_travel_date, travelers)
+SELECT 'OR-0000ABCD', customer.id, offer.id, 'Old offer', 900, CURRENT_DATE + 30, 2
+FROM customer, offer;
+SQL
+for run in 1 2; do
+  "${steps[@]}" -c "$(cat backend/scripts/supabase_steps_23_to_34.sql)" > "$cluster/steps-new-$run.log"
+  if [[ "$(grep -c '|OK|' "$cluster/steps-new-$run.log")" -ne 20 \
+      || "$("${steps[@]}" -c "SELECT count(*) FROM trip_requests WHERE status = 'pending' AND paid_at IS NULL")" != 1 ]]; then
+    cat "$cluster/steps-new-$run.log" >&2
     exit 1
   fi
 done
@@ -268,8 +306,8 @@ DECLARE
     table_name TEXT;
     role_name TEXT;
 BEGIN
-    IF (SELECT COUNT(*) FROM public.schema_migrations) <> 33 THEN
-        RAISE EXCEPTION 'Expected all 33 SQL migrations to be tracked';
+    IF (SELECT COUNT(*) FROM public.schema_migrations) <> 35 THEN
+        RAISE EXCEPTION 'Expected all 35 SQL migrations to be tracked';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_attribute
                    WHERE attrelid = to_regclass('public.announcements')

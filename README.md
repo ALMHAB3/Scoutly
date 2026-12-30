@@ -52,14 +52,16 @@ For an existing database, first run the read-only schema/policy inspection query
 26. `backend/src/main/resources/migrations/20261212_visa_ministry_workflow.sql` — sending a visa application to the Ministry and attaching its approval document. Requires step 13. **Apply steps 25–28 before deploying the backend that uses them**: without them the visa screens report which migrations are required.
 27. `backend/src/main/resources/migrations/20261215_visa_types.sql` — visa types, the referral reference and stays of up to a year. Requires step 13.
 28. `backend/src/main/resources/migrations/20261215_visa_residence.sql` — the applicant's country of residence. Requires step 13.
-29. `backend/src/main/resources/migrations/20261227_offer_booking_requests.sql` — requests for estimated travel programs, which the administrator answers with a confirmed price. **Apply before showing estimated offers**: without it their request button fails.
+29. `backend/src/main/resources/migrations/20261227_offer_booking_requests.sql` — the table of the former request form for travel programs. The app no longer writes to it; step 33 moves its requests.
 30. `backend/src/main/resources/migrations/20261228_user_passport_profiles.sql` — the encrypted passport a customer keeps in the profile and uses to fill in bookings. Without steps 30 and 31 it answers `PASSPORT_STORAGE_UNAVAILABLE`.
 31. `backend/src/main/resources/migrations/20261229_passport_profile_keys.sql` — lets those passports move to a new key. Requires step 30.
 32. `backend/src/main/resources/migrations/20261229_visa_document_encryption.sql` — keeps the Ministry's approval documents encrypted in the database. Requires step 26. **Apply before deploying the backend that uses it**, like steps 25–28.
+33. `backend/src/main/resources/migrations/20261230_offer_requests_to_admin.sql` — copies the requests of step 29 to the administrator's trip requests, once. Requires step 23. Only needed when customers already sent such requests; nothing is deleted.
+34. `backend/src/main/resources/migrations/20261231_trip_request_payments.sql` — lets customers pay for a trip request after its approval. Requires step 23 and `20261210_mypay_payments.sql`. Without it the button is not shown and the administrator arranges the payment.
 
 Shortcut: `backend/scripts/supabase_sync_to_project.sql` contains steps 1–15 (and the payment migrations) plus a guarded cleanup, in this order, and is safe to rerun. Paste it into SQL Editor after taking a backup; its last result must show `OK` on every row.
 
-Shortcut for steps 23–32: `backend/scripts/supabase_steps_23_to_32.sql` applies them together or not at all, stops with the names of the earlier steps it needs when they are missing, and is safe to rerun. Take a backup first; its last result must show `OK` on every row.
+Shortcut for steps 23–34: `backend/scripts/supabase_steps_23_to_34.sql` applies them together or not at all, stops with the names of the earlier steps it needs when they are missing, and is safe to rerun. Take a backup first; its last result must show `OK` on every row.
 
 The feature migrations are transactional and safe to rerun after a successful commit. Do not mark an older migration as applied merely because a similarly named table exists; verify its columns, policies, grants, and helper functions first. The backend does not run production migrations automatically. After applying, confirm `zentrip_api_runtime` is `NOLOGIN` and `NOBYPASSRLS`, the database login can `SET ROLE zentrip_api_runtime`, and the visit tables deny direct `anon`/`authenticated` access while runtime API calls still work. If `SUPABASE_DB_USER` is not `postgres`, verify it can assume the runtime role.
 

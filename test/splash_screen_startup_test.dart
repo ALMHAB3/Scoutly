@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:scoutly/features/onboarding/presentation/screens/onboarding_screen.dart';
-import 'package:scoutly/features/splash/presentation/screen/splash_screen.dart';
+import 'package:scoutly/features/onboarding/views/onboarding_screen.dart';
+import 'package:scoutly/features/onboarding/data/onboarding_repository.dart';
+import 'package:scoutly/features/splash/views/splash_screen.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({
-      OnboardingScreen.seenKey: true,
+      OnboardingRepository.seenKey: true,
     });
   });
 

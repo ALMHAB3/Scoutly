@@ -1,0 +1,839 @@
+# admin offers
+GET /admin/offers
+answer: success [TravelPackage{"id":"7","title":"Desert","title_ar":"","location":"Ghadames","city_ar":"","country":"Libya","country_ar":"","destination_code":"","description":"","description_ar":"","image_url":"","price_per_person":300.0,"original_price_per_person":null,"flight_price_per_person":0.0,"hotel_price_per_night":0.0,"duration_nights":3,"rating":0.0,"review_count":0,"highlights":[],"highlights_ar":[],"is_featured":false,"badge":"","category":"city","partner_listing_id":null,"flight_listing_id":null,"itinerary":[]}]
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# admin offer added
+POST /admin/offers {"id":"7","title":"Desert","title_ar":"","location":"Ghadames","city_ar":"","country":"Libya","country_ar":"","destination_code":"","description":"","description_ar":"","image_url":"","price_per_person":300.0,"original_price_per_person":null,"flight_price_per_person":0.0,"hotel_price_per_night":0.0,"duration_nights":3,"rating":0.0,"review_count":0,"highlights":[],"highlights_ar":[],"is_featured":false,"badge":"","category":"city","partner_listing_id":null,"flight_listing_id":null,"itinerary":[]}
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# admin offer changed
+PUT /admin/offers/7 {"id":"7","title":"Desert","title_ar":"","location":"Ghadames","city_ar":"","country":"Libya","country_ar":"","destination_code":"","description":"","description_ar":"","image_url":"","price_per_person":300.0,"original_price_per_person":null,"flight_price_per_person":0.0,"hotel_price_per_night":0.0,"duration_nights":3,"rating":0.0,"review_count":0,"highlights":[],"highlights_ar":[],"is_featured":false,"badge":"","category":"city","partner_listing_id":null,"flight_listing_id":null,"itinerary":[]}
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# admin offer deleted
+DELETE /admin/offers/7
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# admin flights to link
+GET /admin/flight-listings
+answer: success [FlightModel]
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# admin monuments
+GET /admin/monuments
+answer: success [AttractionModel{"id":"3","title":"Leptis Magna","location":"Khoms, Libya","category_tag":"","category":"historical","rating":0.0,"review_count":0,"description":"","working_hours":"","best_time_to_visit":"","entry_fee":null,"image_url":"","tags":[]}]
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# admin monument added
+POST /admin/monuments {"id":"3","title":"Leptis Magna","location":"Khoms, Libya","category_tag":"","category":"historical","rating":0.0,"review_count":0,"description":"","working_hours":"","best_time_to_visit":"","entry_fee":null,"image_url":"","tags":[]}
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# admin monument changed
+PUT /admin/monuments/3 {"id":"3","title":"Leptis Magna","location":"Khoms, Libya","category_tag":"","category":"historical","rating":0.0,"review_count":0,"description":"","working_hours":"","best_time_to_visit":"","entry_fee":null,"image_url":"","tags":[]}
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# admin monument deleted
+DELETE /admin/monuments/3
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# admin overview
+GET /admin/dashboard
+answer: success AdminDashboardData
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# admin pending requests
+GET /admin/requests/pending
+answer: success 3
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success 0
+
+# admin popularity
+GET /admin/attractions/popularity
+answer: success AdminAttractionPopularity
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success AdminAttractionPopularity
+
+# admin reservations
+GET /admin/reservations
+answer: success [AdminReservation]
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# admin customers
+GET /admin/customers
+answer: success [AdminCustomer]
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# admin partners
+GET /admin/partners
+answer: success [AdminPartner]
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# admin old attraction partners
+GET /admin/partners/legacy-attractions
+answer: success [LegacyAttractionPartner]
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# admin partner added
+POST /admin/partners {"name":"Sahara","email":"s@example.com","service_type":"car"}
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# admin partner disabled
+DELETE /admin/partners/4
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# admin partner activated
+POST /admin/partners/4/activate
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# admin partner retired
+POST /admin/partners/4/attraction-review {"approved":true,"listings":[{"listing_id":1,"action":"omit"}]}
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# admin announcements
+GET /admin/announcements
+answer: success [Announcement{"title":"Eid","title_ar":"","body":"","body_ar":"","image_url":"","target":"none","link_url":"https://example.com","offer_id":"","starts_on":null,"ends_on":null,"is_active":true,"sort_order":0}]
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# admin announcement added
+POST /admin/announcements {"title":"Eid","title_ar":"","body":"","body_ar":"","image_url":"","target":"none","link_url":"https://example.com","offer_id":"","starts_on":null,"ends_on":null,"is_active":true,"sort_order":0}
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# admin announcement changed
+PUT /admin/announcements/9 {"title":"Eid","title_ar":"","body":"","body_ar":"","image_url":"","target":"none","link_url":"https://example.com","offer_id":"","starts_on":null,"ends_on":null,"is_active":true,"sort_order":0}
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# admin announcement deleted
+DELETE /admin/announcements/9
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# admin announcement picture
+POST /admin/announcement-images form {image: profile.png image/png 3}
+answer: success /api/images/1
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# admin dinar rate
+PUT /admin/settings/lyd-rate {"rate":5.25}
+answer: success 5.25
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# partner overview
+GET /partner/dashboard
+answer: success PartnerDashboardData
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success PartnerDashboardData
+
+# partner listings
+GET /partner/listings
+answer: success [PartnerListing{"type":"car","title":"Kia","city":"Tripoli","country":"","description":"","image_url":"","price":30.0,"active":false,"attributes":{}}]
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# partner reservations
+GET /partner/reservations
+answer: success [PartnerReservation]
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# partner customers
+GET /partner/customers
+answer: success [AdminCustomer]
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# partner listing added
+POST /partner/listings {"type":"car","title":"Kia","city":"Tripoli","country":"","description":"","image_url":"","price":30.0,"active":false,"attributes":{}}
+answer: success PartnerListing{"type":"car","title":"Kia","city":"Tripoli","country":"","description":"","image_url":"","price":30.0,"active":false,"attributes":{}}
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# partner listing changed
+PUT /partner/listings/12 {"type":"car","title":"Kia","city":"Tripoli","country":"","description":"","image_url":"","price":30.0,"active":false,"attributes":{}}
+answer: success PartnerListing{"type":"car","title":"Kia","city":"Tripoli","country":"","description":"","image_url":"","price":30.0,"active":false,"attributes":{}}
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# partner listing hidden
+PUT /partner/listings/12 {"type":"car","title":"Kia","city":"Tripoli","country":"","description":"","image_url":"","price":30.0,"active":false,"attributes":{}}
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# partner hotel photo
+POST /partner/hotel-images form {image: room.jpg image/jpeg 3}
+answer: success http://10.0.2.2:8080/api/images/1
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# partner car photo
+POST /partner/car-images form {image: car.png image/png 3}
+answer: success http://10.0.2.2:8080/api/images/1
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# partner airports
+GET /airports/search {query: tip}
+answer: [AirportOption]
+server error: throws DioException
+no data: []
+
+# partner driver
+GET /partner/transfers/5/driver
+answer: success {"driver_name":"Ali"}
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# partner driver assigned
+PUT /partner/transfers/5/driver {"driver_name":"Ali","driver_phone":"091","driver_photo_url":"","vehicle_plate":"5-12","vehicle_color":"white"}
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# landmarks of a city
+GET /attractions/search {city: Tripoli, lang: ar, limit: 40, offset: 0}
+answer: AttractionSearchPage
+server error: throws DioException
+no data: throws FormatException
+
+# landmarks around a place
+GET /attractions/search {city: Khoms, category: museum, country: LY, lang: en, lat: 32.6, lon: 14.3, bbox_south: 1.0, bbox_west: 2.0, bbox_north: 3.0, bbox_east: 4.0, place_id: p1, query: Leptis, limit: 20, offset: 40}
+answer: AttractionSearchPage
+server error: throws DioException
+no data: throws FormatException
+
+# landmark suggestions
+GET /attractions/suggestions {query: Lep, lang: en, lat: 32.5, lon: 14.2}
+answer: [AttractionPlaceSuggestion]
+server error: [AttractionPlaceSuggestion]
+no data: [AttractionPlaceSuggestion]
+
+# landmarks of all cities
+GET /attractions/featured {limit: 40}
+answer: [AttractionModel{"id":"3","title":"Leptis Magna","location":"Khoms, Libya","category_tag":"","category":"historical","rating":0.0,"review_count":0,"description":"","working_hours":"","best_time_to_visit":"","entry_fee":null,"image_url":"","tags":[]}]
+server error: throws DioException
+no data: throws FormatException
+
+# landmark visited
+POST /attractions/a%2F1/visits {"visitor_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+answer: null
+server error: throws DioException
+no data: null
+
+# places nearby
+GET /maps/search {query: restaurants, lat: 32.1, lng: 20.2, category: restaurant, language: ar, limit: 10}
+answer: success [MapSearchResult]
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# landmarks on the map
+GET /attractions/map {south: 1.0, west: 2.0, north: 3.0, east: 4.0, zoom: 13, min_rate: 0, lang: ar}
+answer: AttractionMapViewport
+server error: throws DioException
+no data: throws FormatException
+
+# sign in
+POST /auth/login {"email":"a@example.com","password":"secret"} renewable
+GET /favorites
+GET /notifications {limit: 50}
+GET /price-alerts
+GET /settings
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# register
+POST /auth/register form {name: Aya, email: a@example.com, phone: 091, password: secret, password_confirmation: secret, username: aya, photo: profile.png image/png 3} renewable
+GET /favorites
+GET /notifications {limit: 50}
+GET /price-alerts
+GET /settings
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# reset code asked
+POST /auth/forgot-password {"email":"a@example.com"}
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# reset code checked
+POST /auth/verify-code {"email":"a@example.com","code":"1234"}
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# password reset
+POST /auth/reset-password {"email":"a@example.com","code":"1234","password":"new","password_confirmation":"new"}
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# sign out
+POST /auth/logout
+answer: null
+server error: null
+no data: null
+
+# session restored
+GET /auth/me
+answer: true
+server error: true
+no data: true
+
+# profile changed
+POST /profile form {name: Aya, phone: 092, _method: PUT, username: aya, photo: profile.png image/png 3}
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# password changed
+PUT /profile/password {"current_password":"a","password":"b","password_confirmation":"b"}
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# passport
+GET /profile/passport
+answer: success PassportProfile
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success PassportProfile
+
+# passport photo
+GET /profile/passport/image
+answer: success 3 bytes
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success 2 bytes
+
+# passport saved
+PUT /profile/passport form {full_name: Aya Salem, date_of_birth: 1990-01-02, gender: F, nationality: Libyan, passport_number: AB123, passport_issuing_country: LY, passport_expiry: 2030-01-01, passport_image: passport.png image/png 3}
+answer: success PassportProfile
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success PassportProfile
+
+# passport deleted
+DELETE /profile/passport
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# travel preferences
+GET /preferences/travel
+answer: success TravelPreferences{"budget_level":"balanced","travel_pace":"balanced","trip_duration_days":7,"travelers":1,"interests":["food"],"preferred_destination":""}
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success TravelPreferences{"budget_level":"balanced","travel_pace":"balanced","trip_duration_days":7,"travelers":1,"interests":[],"preferred_destination":""}
+
+# travel preferences saved
+PUT /preferences/travel {"budget_level":"balanced","travel_pace":"balanced","trip_duration_days":7,"travelers":1,"interests":["history"],"preferred_destination":""}
+answer: success TravelPreferences{"budget_level":"balanced","travel_pace":"balanced","trip_duration_days":7,"travelers":1,"interests":["food"],"preferred_destination":""}
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success TravelPreferences{"budget_level":"balanced","travel_pace":"balanced","trip_duration_days":7,"travelers":1,"interests":[],"preferred_destination":""}
+
+# favorites
+GET /favorites
+answer: null
+server error: null
+no data: null
+
+# favorite added and removed
+POST /favorites {"id":"f1","title":"Grand","subtitle":"","type":"hotel","image_url":null,"latitude":null,"longitude":null}
+DELETE /favorites {id: f1}
+answer: 0
+server error: 0
+no data: 0
+
+# price alerts
+GET /price-alerts
+answer: null
+server error: null
+no data: null
+
+# price alert added and removed
+POST /price-alerts {"origin_code":"MJI","destination_code":"TUN","departure_date":"2027-03-04","reference_price_usd":120.0}
+DELETE /price-alerts/55
+answer: 0
+server error: 0
+no data: 0
+
+# notifications
+GET /notifications {limit: 50}
+answer: 2
+server error: 0
+no data: 0
+
+# notification read, then all
+GET /notifications {limit: 50}
+PUT /notifications/2/read
+PUT /notifications/read-all
+answer: 0
+server error: null
+no data: null
+
+# passport requests
+GET /passport-requests
+answer: success [PassportRequest]
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# passport request sent
+POST /passport-requests form {full_name: Aya, nationality: Libyan, passport_number: AB123, date_of_birth: 1990-01-02, passport_expiry: 2030-01-01, photo: profile.png image/png 3}
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# admin passport requests
+GET /admin/passport-requests
+answer: success [PassportRequest]
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# admin passport request photo
+GET /admin/passport-requests/6/photo
+answer: success 3 bytes
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success 2 bytes
+
+# admin passport request approved
+POST /admin/passport-requests/6/approve
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# admin passport request refused
+POST /admin/passport-requests/6/reject {"note":"blurred"}
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# trip requests
+GET /trip-requests
+answer: success [TripRequest]
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# trip request sent
+POST /trip-requests {"offer_id":"7","start_date":"2027-05-06","travelers":3,"phone":"091","note":"window"}
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# trip request paid
+POST /trip-requests/8/pay {"payment_attempt_id":31}
+uses the payment
+answer: success true
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success false
+
+# trip request checked
+POST /trip-requests/8/pay {}
+answer: success true
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success false
+
+# admin trip requests
+GET /admin/trip-requests
+answer: success [TripRequest]
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# admin trip request approved
+POST /admin/trip-requests/8/approve
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# admin trip request refused
+POST /admin/trip-requests/8/reject {"note":""}
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# visas
+GET /visa/applications
+answer: success [VisaApplication]
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# visa asked for
+POST /visa/applications {"full_name":"Aya","nationality":"Tunisian","residence":null,"date_of_birth":"1990-01-02","passport_number":"AB123","passport_expiry":"2030-01-01","email":"a@example.com","phone":"091","arrival_date":"2027-02-03","stay_days":10,"purpose":null,"visa_type":null,"referral_reference":null}
+answer: success VisaApplication
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# visa document
+GET /visa/applications/2/document
+answer: success 3 bytes
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success 2 bytes
+
+# admin visas
+GET /admin/visa-applications
+answer: success [VisaApplication]
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# admin visa sent to the ministry
+POST /admin/visa-applications/2/submit-ministry {"ministry_reference":"M-1"}
+answer: success VisaApplication
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# admin visa approved
+POST /admin/visa-applications/2/approve
+answer: success VisaApplication
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# admin visa approved with a document
+POST /admin/visa-applications/2/approve form {visa_number: V9, document: visa.pdf application/pdf 3}
+answer: success VisaApplication
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# admin visa refused
+POST /admin/visa-applications/2/reject {"note":"incomplete"}
+answer: success VisaApplication
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# flight search
+GET /flights/search {origin: MJI, destination: TUN, trip_type: one_way, adults: 2, seat_class: economy, departure_date: 2027-03-04}
+answer: [FlightModel] partial=true
+server error: throws DioException
+no data: throws FormatException
+
+# flight search both ways
+GET /flights/search {origin: MJI, destination: TUN, trip_type: round_trip, adults: 2, seat_class: economy, departure_date: 2027-03-04, return_date: 2027-03-14}
+answer: [FlightModel] partial=true
+server error: throws DioException
+no data: throws FormatException
+
+# flight search in any month
+GET /flights/search/flexible {origin: MJI, destination: TUN, trip_type: one_way, adults: 2, seat_class: economy, months: 2027-04,2027-05, trip_duration_days: 7, weekends_only: false} waits 150 s
+answer: [FlightModel] partial=true
+server error: throws DioException
+no data: throws FormatException
+
+# airports
+GET /airports/search {query: tip}
+answer: [AirportOption]
+server error: throws DioException
+no data: []
+
+# home airports
+GET /airports/search {query: }
+answer: 1
+server error: throws DioException
+no data: 0
+
+# seats of a flight
+GET /flights/fl1/seats
+answer: success FlightSeatMap
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# flight time free
+GET /trips/availability {departure_date: 2027-03-04T09:00:00.000Z, arrival_date: 2027-03-04T10:00:00.000Z, return_date: 2027-03-14T09:00:00.000Z}
+answer: success true
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success false
+
+# flight seats held
+POST /flights/fl1/seats/reserve {"seats":["1A","1B"]}
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# flight seats released
+DELETE /flights/fl1/seats/reserve
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# flight passport
+GET /profile/passport
+answer: success PassportProfile
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success PassportProfile
+
+# flight booked
+POST /bookings/confirm {"flight_id":"77","seats":["1A"],"seat_class":"economy","extras":["bag"],"booking_currency":"EUR","booking_display_amount":140.0,"payment_attempt_id":31,"return_date":"2027-03-14T09:00:00.000Z"}
+uses the payment
+answer: success FlightBookingConfirmation
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# hotel search
+GET /hotels/search {city: Tripoli, check_in: 2027-01-02, check_out: 2027-01-05, rooms: 1, guests: 2, currency: LYD}
+answer: (h1, h2) [one provider is silent] failed=false
+server error: throws DioException
+no data: throws FormatException
+
+# hotel search around a place
+GET /hotels/search {city: Tripoli, destination_code: TIP, country_code: LY, place_id: p1, lat: 32.8, lon: 13.1, check_in: 2027-01-02, check_out: 2027-01-05, rooms: 2, guests: 3, currency: LYD, price_min: 20.0, price_max: 90.0}
+answer: (h1, h2) [one provider is silent] failed=false
+server error: throws DioException
+no data: throws FormatException
+
+# hotels nearby
+GET /hotels/nearby {lat: 32.88, lon: 13.19, lng: 13.19, radius: 50000.0}
+answer: [HotelModel]
+server error: throws DioException
+no data: throws FormatException
+
+# hotel places
+GET /hotels/destinations/suggest {q: tri, language: ar}
+answer: [HotelDestinationSuggestion]
+server error: throws DioException
+no data: throws FormatException
+
+# hotel reviews
+GET /reviews {item_id: h1}
+answer: success [ReviewModel{"id":"1","item_id":"h1","item_type":"","user_name":"Aya","rating":4.0,"comment":"","created_at":"NOW"}]
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# cars
+GET /inventory/car {city: Tripoli}
+answer: [CarModel]
+server error: throws DioException
+no data: throws FormatException
+
+# rides
+GET /inventory/transfer {city: Tripoli}
+answer: [TransferModel]
+server error: []
+no data: throws FormatException
+
+# ride time free
+GET /transfers/availability {pickup_time: 2027-01-02T12:00:00.000Z, duration_minutes: 45}
+answer: success true
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success false
+
+# ride booked
+POST /transfers {"provider_name":"Rides","vehicle_type":"sedan","pickup_location":"Tripoli","dropoff_location":"Misrata","pickup_time":"2027-01-02T12:00:00.000Z","duration_minutes":45,"price":20.0,"passengers":2,"reference_id":"ZT-T-1","status":"confirmed","partner_listing_id":5,"pickup_lat":32.1,"pickup_lng":13.1,"dropoff_lat":32.3,"dropoff_lng":15.0,"payment_attempt_id":31}
+uses the payment
+answer: success TransferModel
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# booking time free
+GET /bookings/availability {type: hotel, title: Grand, start_date: 2027-01-02T00:00:00.000Z, end_date: 2027-01-05T00:00:00.000Z}
+answer: success true
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success false
+
+# booking made
+POST /bookings {"id":"b/1","type":"hotel","title":"Grand","subtitle":"Tripoli","date":"2027-01-02T00:00:00.000Z","end_date":"2027-01-05T00:00:00.000Z","price":300.0,"ref_code":"ZT-H-1","status":"upcoming","image_url":null,"partner_listing_id":null,"rooms":1,"payment_attempt_id":31}
+uses the payment
+answer: success BookingModel{"id":"b/1","type":"hotel","title":"Grand","subtitle":"Tripoli","date":"2027-01-02T00:00:00.000Z","end_date":"2027-01-05T00:00:00.000Z","price":300.0,"ref_code":"ZT-H-1","status":"upcoming","image_url":null,"partner_listing_id":null,"rooms":1}
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# my flights
+GET /trips
+answer: success [TripModel{"id":21,"origin_code":"MJI","origin_city":"Tripoli","destination_code":"TUN","destination_city":"Tunis","departure_date":"2027-03-04T09:00:00.000Z","arrival_date":null,"return_date":null,"flight_number":"8U100","airline":null,"airline_logo_url":null,"is_direct":true,"seat_class":"Economy","price":120.0,"booking_ref":null,"status":"upcoming","refund_status":null,"refund_method":null,"partner_listing_id":null,"passenger_count":1,"source":"partner","price_currency":"USD","booking_display_amount":null,"booking_currency":"USD","is_simulated":false,"selected_seats":[],"extras":[]}]
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# my bookings
+GET /bookings
+answer: success [BookingModel{"id":"b/1","type":"hotel","title":"Grand","subtitle":"Tripoli","date":"2027-01-02T00:00:00.000Z","end_date":"2027-01-05T00:00:00.000Z","price":300.0,"ref_code":"ZT-H-1","status":"upcoming","image_url":null,"partner_listing_id":null,"rooms":1}]
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# my rides
+GET /transfers
+answer: success [TransferModel]
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# flight cancelled
+DELETE /trips/21
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# booking cancelled
+DELETE /bookings/b%2F1
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# day plan
+POST /itineraries/plan {"city":"Ghadames","days":3,"interests":["food"],"budget":"balanced","pace":"balanced","start_date":"2027-02-03"}
+answer: success {"id":"3","name":"Leptis Magna","city":"Khoms","country":"Libya","category":"historical","latitude":32.6,"longitude":14.3,"rate":5.25,"saved":true,"available":true,"paid":true,"attempted":true,"attempt_id":31,"live":true,"session_id":"s1","checkout_url":"https://pay.example.com","token":"token","user":{"id":1,"name":"Aya","email":"a@example.com","phone":"091","role":"customer"},"methods":[{"id":"moamalat","group":"cards"},{"id":"not known"}],"offers":[{"id":"7","title":"Desert","location":"Ghadames","country":"Libya","price_per_person":300,"duration_nights":3}],"packages":[{"id":"7","title":"Desert","location":"Ghadames","country":"Libya","price_per_person":300,"duration_nights":3}],"flights":[{"id":"fl1","airline":"Afriqiyah","flight_number":"8U100","origin_code":"MJI","origin_city":"Tripoli","destination_code":"TUN","destination_city":"Tunis","departure_time":"2027-03-04T09:00:00Z","arrival_time":"2027-03-04T10:00:00Z","economy_price":120,"partner_listing_id":77}],"warnings":["one provider is silent"," "],"monuments":[{"id":"3","name":"Leptis Magna","city":"Khoms","country":"Libya","category":"historical","latitude":32.6,"longitude":14.3}],"attractions":[{"id":"3","name":"Leptis Magna","city":"Khoms","country":"Libya","category":"historical","latitude":32.6,"longitude":14.3}],"total_count":1,"suggestions":[{"label":"Leptis Magna","city":"Khoms","country":"Libya","type":"landmark","id":"s1","name":"Tripoli","display_name":"Tripoli, Libya","country_code":"LY","latitude":32.6,"longitude":14.3}],"reservations":[{"id":1,"title":"Grand","customer_name":"Aya","status":"upcoming"}],"customers":[{"id":1,"name":"Aya","email":"a@example.com","phone":"091","role":"customer"}],"partners":[{"id":4,"name":"Sahara","service_type":"car","status":"active"}],"announcements":[{"id":"9","title":"Eid","target":"link","link_url":"https://example.com"}],"image_url":"/api/images/1","listings":[{"id":12,"type":"car","title":"Kia","city":"Tripoli","price":30}],"listing":{"id":12,"type":"car","title":"Kia","city":"Tripoli","price":30},"driver":{"driver_name":"Ali"},"airports":[{"code":"MJI","name":"Mitiga","city":"Tripoli","country":"Libya","iso_country":"LY","latitude":32.9,"longitude":13.3}],"results":[{"place_id":"g1","name":"Cafe","latitude":32.1,"longitude":20.2}],"favorites":[{"id":"f1","type":"hotel","title":"Grand","added_at":"2026-01-01T00:00:00.000Z"}],"price_alerts":[],"price_alert":{"id":"55","origin_code":"MJI","destination_code":"TUN","departure_date":"2027-03-04","reference_price_usd":120,"created_at":"NOW"},"notifications":[{"id":1,"title":"Booked","body":"Grand","kind":"booking"},{"id":2,"title":"Reminder","body":"Trip","kind":"reminder"}],"settings":{"currency":"USD"},"preferences":{"budget_level":"balanced","interests":["food"]},"requests":[{"id":6,"full_name":"Aya","offer_title":"Desert","status":"pending","travelers":2,"start_date":"2027-05-06","created_at":"NOW"}],"applications":[{"id":2,"full_name":"Aya","nationality":"Tunisian","status":"pending","date_of_birth":"1990-01-02","passport_expiry":"2030-01-01","arrival_date":"2027-02-03","stay_days":10,"created_at":"NOW"}],"application":{"id":2,"full_name":"Aya","nationality":"Tunisian","status":"pending","date_of_birth":"1990-01-02","passport_expiry":"2030-01-01","arrival_date":"2027-02-03","stay_days":10,"created_at":"NOW"},"trips":[{"id":21,"origin_code":"MJI","origin_city":"Tripoli","destination_code":"TUN","destination_city":"Tunis","departure_date":"2027-03-04T09:00:00Z","flight_number":"8U100","price":120}],"trip":{"id":21,"origin_code":"MJI","origin_city":"Tripoli","destination_code":"TUN","destination_city":"Tunis","departure_date":"2027-03-04T09:00:00Z","flight_number":"8U100","price":120},"bookings":[{"id":"b/1","type":"hotel","title":"Grand","subtitle":"Tripoli","date":"2027-01-02T00:00:00Z","end_date":"2027-01-05T00:00:00Z","price":300,"ref_code":"ZT-H-1","seats":["1A"],"extras":[],"reference":"R1","total_price":140}],"booking":{"id":"b/1","type":"hotel","title":"Grand","subtitle":"Tripoli","date":"2027-01-02T00:00:00Z","end_date":"2027-01-05T00:00:00Z","price":300,"ref_code":"ZT-H-1","seats":["1A"],"extras":[],"reference":"R1","total_price":140},"transfers":[{"id":"t1","vehicle_type":"sedan","vehicle_name":"Car","max_passengers":4,"price":20,"pickup_location":"Tripoli","dropoff_location":"Misrata","pickup_time":"2027-01-02T12:00:00Z","duration_minutes":45,"provider_name":"Rides","partner_listing_id":5,"pickup_lat":32.1,"pickup_lng":13.1,"dropoff_lat":32.3,"dropoff_lng":15.0}],"transfer":{"id":"t1","vehicle_type":"sedan","vehicle_name":"Car","max_passengers":4,"price":20,"pickup_location":"Tripoli","dropoff_location":"Misrata","pickup_time":"2027-01-02T12:00:00Z","duration_minutes":45,"provider_name":"Rides","partner_listing_id":5,"pickup_lat":32.1,"pickup_lng":13.1,"dropoff_lat":32.3,"dropoff_lng":15.0},"items":[{"id":"t1","vehicle_type":"sedan","vehicle_name":"Car","max_passengers":4,"price":20,"pickup_location":"Tripoli","dropoff_location":"Misrata","pickup_time":"2027-01-02T12:00:00Z","duration_minutes":45,"provider_name":"Rides","partner_listing_id":5,"pickup_lat":32.1,"pickup_lng":13.1,"dropoff_lat":32.3,"dropoff_lng":15.0,"title":"Kia Rio","city":"Tripoli","available_vehicles":2},{"id":"sold-out","title":"Kia","city":"Tripoli","available_vehicles":0}],"hotels":[{"id":"h1","name":"Grand","latitude":32.88,"longitude":13.19},{"id":"h1","name":"The same hotel again"},{"id":"h2","name":"Far","latitude":20.0,"longitude":13.19}],"status":"ok","reviews":[{"id":"1","item_id":"h1","user_name":"Aya","rating":4}],"review":{"id":"1","item_id":"h1","user_name":"Aya","rating":4},"occupied_seats":["2B"],"source":"osrm","points":[[32.1,13.2],[32.2,13.3]]}
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success {}
+
+# day plan preferences
+GET /preferences/travel
+answer: success TravelPreferences{"budget_level":"balanced","travel_pace":"balanced","trip_duration_days":7,"travelers":1,"interests":["food"],"preferred_destination":""}
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success TravelPreferences{"budget_level":"balanced","travel_pace":"balanced","trip_duration_days":7,"travelers":1,"interests":[],"preferred_destination":""}
+
+# offers
+GET /inventory/package
+GET /offers
+answer: success [TravelPackage{"id":"t1","title":"Kia Rio","title_ar":"","location":"","city_ar":"","country":"","country_ar":"","destination_code":"","description":"","description_ar":"","image_url":"","price_per_person":0.0,"original_price_per_person":null,"flight_price_per_person":0.0,"hotel_price_per_night":0.0,"duration_nights":0,"rating":0.0,"review_count":0,"highlights":[],"highlights_ar":[],"is_featured":false,"badge":"","category":"city","partner_listing_id":5,"flight_listing_id":null,"itinerary":[]}, TravelPackage{"id":"sold-out","title":"Kia","title_ar":"","location":"","city_ar":"","country":"","country_ar":"","destination_code":"","description":"","description_ar":"","image_url":"","price_per_person":0.0,"original_price_per_person":null,"flight_price_per_person":0.0,"hotel_price_per_night":0.0,"duration_nights":0,"rating":0.0,"review_count":0,"highlights":[],"highlights_ar":[],"is_featured":false,"badge":"","category":"city","partner_listing_id":null,"flight_listing_id":null,"itinerary":[]}, TravelPackage{"id":"7","title":"Desert","title_ar":"","location":"Ghadames","city_ar":"","country":"Libya","country_ar":"","destination_code":"","description":"","description_ar":"","image_url":"","price_per_person":300.0,"original_price_per_person":null,"flight_price_per_person":0.0,"hotel_price_per_night":0.0,"duration_nights":3,"rating":0.0,"review_count":0,"highlights":[],"highlights_ar":[],"is_featured":false,"badge":"","category":"city","partner_listing_id":null,"flight_listing_id":null,"itinerary":[]}]
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# announcements
+GET /announcements
+answer: success [Announcement{"title":"Eid","title_ar":"","body":"","body_ar":"","image_url":"","target":"none","link_url":"https://example.com","offer_id":"","starts_on":null,"ends_on":null,"is_active":true,"sort_order":0}]
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# home landmarks
+GET /attractions/featured {limit: 20}
+answer: [AttractionModel{"id":"3","title":"Leptis Magna","location":"Khoms, Libya","category_tag":"","category":"historical","rating":0.0,"review_count":0,"description":"","working_hours":"","best_time_to_visit":"","entry_fee":null,"image_url":"","tags":[]}]
+server error: throws DioException
+no data: throws FormatException
+
+# chat
+POST /ai/chat {"message":"Ghadames","session_id":"5","language":"ar","request_id":"6"} accepts text/event-stream, application/json waits 150 s
+answer: Hello you [Hello , you] {package_id: p} {city: Ghadames}
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# chat stopped
+POST /ai/chat/cancel {"session_id":"5","request_id":"6"}
+answer: null
+server error: null
+no data: null
+
+# package prices
+POST /packages/quote {"package":{"package_id":"p1","currency":"USD","items":[{"type":"flight","ref":"77","summary":"MJI → TUN","price":120.0,"details":{}}],"total":120.0,"travelers":1}}
+answer: success ok=true
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success ok=true
+
+# package booked
+POST /packages/confirm {"package":{"package_id":"p1","currency":"USD","items":[{"type":"flight","ref":"77","summary":"MJI → TUN","price":120.0,"details":{}}],"total":120.0,"travelers":1},"flights":[],"payment_attempt_id":31,"booking_currency":"USD","booking_display_amount":120.0,"language":"ar"}
+uses the payment
+answer: success ok=true
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success ok=true
+
+# payment opened
+POST /payments/checkout {"amount":140.0,"currency":"USD","description":"Trip","reference_id":"r1","lang":"ar"}
+answer: success PaymentSession
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success PaymentSession
+
+# payment opened inside the app
+POST /payments/checkout {"amount":140.0,"currency":"LYD","description":"Trip","reference_id":"r1","payment_method":"sadad","native":true,"lang":"ar"}
+answer: success PaymentSession
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success PaymentSession
+
+# payment opened for a request
+POST /payments/checkout {"trip_request_id":8,"amount":140.0,"currency":"LYD","description":"Trip","reference_id":"r1","payment_method":"card","lang":"ar"}
+answer: success PaymentSession
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success PaymentSession
+
+# payment asked about
+GET /payments/verify/s%2F1
+answer: success PaymentAttemptReceipt
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success PaymentAttemptReceipt
+
+# payment confirmed
+POST /payments/verify/s%2F1 {"paid":true,"amount":140.0,"currency":"USD"}
+answer: success PaymentAttemptReceipt
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success PaymentAttemptReceipt
+
+# payment methods
+GET /payments/methods
+answer: 0 live=true
+server error: 0 live=true
+no data: 0 live=false
+
+# review sent
+POST /reviews {"id":"NOW","item_id":"h1","item_type":"hotel","user_name":"Aya","rating":4.0,"comment":"Good","created_at":"NOW"}
+answer: success ReviewModel{"id":"1","item_id":"h1","item_type":"","user_name":"Aya","rating":4.0,"comment":"","created_at":"NOW"}
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
+# exchange rates
+GET /exchange-rates
+answer: EUR
+server error: throws DioException
+no data: throws FormatException
+
+# dinar rate
+GET /exchange-rates/lyd
+answer: 5.25
+server error: throws DioException
+no data: throws FormatException
+
+# road between points
+GET /routes/driving {points: 32.1,13.2;32.3,13.4}
+answer: [(32.1, 13.2), (32.2, 13.3)]
+server error: null
+no data: null
+
+# phone gets messages
+POST /users/fcm-token {"token":"t1","platform":"android"}
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# phone gets no messages
+DELETE /users/fcm-token {"token":"t1"}
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null
+
+# settings
+GET /settings
+answer: success {"currency":"USD"}
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success {}
+
+# settings saved
+PUT /settings {"currency":"LYD"}
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: success null

@@ -2,17 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:scoutly/core/services/api_service.dart';
-import 'package:scoutly/features/notifications/logic/notifications_store.dart';
-import 'package:scoutly/features/notifications/presentation/screens/notifications_screen.dart';
+import 'package:scoutly/core/api/session.dart';
+import 'package:scoutly/features/notifications/data/notifications_store.dart';
+import 'package:scoutly/features/notifications/views/notifications_screen.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
+import 'package:scoutly/models/notification_item.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    ApiService.instance.currentUser = null;
+    Session.instance.user = null;
     NotificationsStore.instance.clear();
     await NotificationsStore.instance.load();
   });

@@ -5,7 +5,13 @@ import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:scoutly/core/services/api_service.dart';
+import 'package:scoutly/core/api/api_client.dart';
+import 'package:scoutly/core/api/session.dart';
+import 'package:scoutly/core/services/api_result.dart';
+import 'package:scoutly/features/auth/data/auth_repository.dart';
+import 'package:scoutly/features/hotel_booking/data/hotels_repository.dart';
+import 'package:scoutly/features/profile/data/profile_repository.dart';
+import 'package:scoutly/features/splash/data/startup_repository.dart';
 import 'package:scoutly/models/user_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -66,10 +72,15 @@ class _Server implements HttpClientAdapter {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final api = ApiService.instance;
+  final session = Session.instance;
+  const auth = AuthRepository();
+  const startup = StartupRepository();
   const storage = FlutterSecureStorage();
   late _Server server;
   late int expired;
+
+  Future<ApiResult<void>> favorites() =>
+      ApiClient.instance.send((http) => http.get('/favorites'));
 
   void signedIn({Duration expiresIn = const Duration(hours: 1)}) =>
       FlutterSecureStorage.setMockInitialValues({
@@ -80,27 +91,27 @@ void main() {
       });
 
   setUp(() {
-    api.currentUser = null;
+    session.user = null;
     SharedPreferences.setMockInitialValues({});
     server = _Server();
-    api.httpClientAdapterForTesting = server;
+    ApiClient.instance.httpClientAdapterForTesting = server;
     expired = 0;
-    api.onSessionExpired = () => expired++;
+    session.onExpired = () => expired++;
   });
 
   test('sign-in announces refresh support and stores both tokens', () async {
     FlutterSecureStorage.setMockInitialValues({});
-    final result = await api.login(email: 'ali@example.com', password: 'x');
+    server.validAccess = 'access-1';
+    final result = await auth.signIn(email: 'ali@example.com', password: 'x');
     expect(result.isSuccess, isTrue);
-    expect(server.requests.single.headers['X-Session-Refresh'], '1');
+    expect(server.requests.first.headers['X-Session-Refresh'], '1');
     expect(await storage.read(key: 'auth_token'), 'access-1');
     expect(await storage.read(key: 'auth_refresh_token'), 'refresh-1');
   });
 
   test('requests that expire together share one renewal', () async {
     signedIn();
-    final results = await Future.wait(
-        [api.getFavorites(), api.getFavorites(), api.getFavorites()]);
+    final results = await Future.wait([favorites(), favorites(), favorites()]);
     expect(results.every((r) => r.isSuccess), isTrue);
     expect(server.refreshCalls, 1);
     expect(await storage.read(key: 'auth_token'), 'access-2');
@@ -110,13 +121,13 @@ void main() {
 
   test('renews before the token expires', () async {
     signedIn(expiresIn: const Duration(seconds: 30));
-    expect((await api.getFavorites()).isSuccess, isTrue);
+    expect((await favorites()).isSuccess, isTrue);
     expect(server.requests.map((r) => r.path), ['/auth/refresh', '/favorites']);
   });
 
   test('a photo upload is sent again after a renewal', () async {
     signedIn();
-    final result = await api.updateProfile(
+    final result = await const ProfileRepository().update(
       name: 'Ali',
       phone: '0912345678',
       photo: XFile.fromData(Uint8List.fromList(utf8.encode('photo-bytes')),
@@ -133,7 +144,7 @@ void main() {
   test('a refused renewal signs the user out', () async {
     signedIn();
     server.refreshStatus = 401;
-    expect((await api.getFavorites()).isSuccess, isFalse);
+    expect((await favorites()).isSuccess, isFalse);
     expect(expired, 1);
     expect(await storage.read(key: 'auth_token'), isNull);
     expect(await storage.read(key: 'auth_refresh_token'), isNull);
@@ -142,23 +153,23 @@ void main() {
   test('a server fault or no network keeps the session', () async {
     signedIn();
     server.refreshStatus = 503;
-    expect((await api.getFavorites()).isSuccess, isFalse);
+    expect((await favorites()).isSuccess, isFalse);
     server.offline = true;
-    expect(await api.restoreSession(), isFalse);
+    expect(await startup.restoreSession(), isFalse);
     expect(expired, 0);
     expect(await storage.read(key: 'auth_refresh_token'), 'refresh-1');
   });
 
   test('a session without a refresh token ends at 401 as before', () async {
     FlutterSecureStorage.setMockInitialValues({'auth_token': 'access-1'});
-    expect((await api.getFavorites()).isSuccess, isFalse);
+    expect((await favorites()).isSuccess, isFalse);
     expect(server.refreshCalls, 0);
     expect(expired, 1);
   });
 
   test('sign-out removes the refresh token', () async {
     signedIn();
-    await api.logout();
+    await auth.signOut();
     expect(await storage.read(key: 'auth_token'), isNull);
     expect(await storage.read(key: 'auth_refresh_token'), isNull);
   });
@@ -167,28 +178,27 @@ void main() {
       () async {
     signedIn();
     server.refreshStatus = 401;
-    api.currentUser = const UserModel(
+    session.user = const UserModel(
         id: 1, name: 'Ali', email: 'ali@example.com', phone: '', role: 'admin');
-    await Future.wait(
-        [api.getFavorites(), api.getFavorites(), api.getFavorites()]);
+    await Future.wait([favorites(), favorites(), favorites()]);
     expect(expired, 1);
-    expect(api.currentUser, isNull);
+    expect(session.user, isNull);
   });
 
   test('opening the app offline keeps the signed-in account', () async {
     FlutterSecureStorage.setMockInitialValues({});
-    await api.login(email: 'ali@example.com', password: 'x');
-    api.currentUser = null;
+    await auth.signIn(email: 'ali@example.com', password: 'x');
+    session.user = null;
     server.offline = true;
-    expect(await api.restoreSession(), isTrue);
-    expect(api.currentUser?.email, 'ali@example.com');
+    expect(await startup.restoreSession(), isTrue);
+    expect(session.user?.email, 'ali@example.com');
     expect(expired, 0);
   });
 
   test('nearby hotels never include sample hotels', () async {
     signedIn();
     server.offline = true;
-    await expectLater(
-        api.nearbyHotels(lat: 32.89, lng: 13.19), throwsA(isA<DioException>()));
+    await expectLater(const HotelsRepository().near(32.89, 13.19),
+        throwsA(isA<DioException>()));
   });
 }

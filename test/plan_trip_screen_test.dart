@@ -6,15 +6,16 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scoutly/core/services/api_result.dart';
-import 'package:scoutly/core/services/api_service.dart';
-import 'package:scoutly/features/chatbot/presentation/widgets/itinerary_plan_card.dart';
-import 'package:scoutly/features/trips/logic/trips_controller.dart';
-import 'package:scoutly/features/trips/presentation/screens/my_trips_screen.dart';
-import 'package:scoutly/features/trips/presentation/screens/plan_trip_screen.dart';
+import 'package:scoutly/core/api/api_client.dart';
+import 'package:scoutly/features/chatbot/views/widgets/itinerary_plan_card.dart';
+import 'package:scoutly/features/trips/view_models/my_trips_view_model.dart';
+import 'package:scoutly/features/trips/views/my_trips_screen.dart';
+import 'package:scoutly/features/trips/views/plan_trip_screen.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/routes/app_routes.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'trips/fakes.dart';
 
 class _Server implements HttpClientAdapter {
   Map<String, dynamic>? preferences = {
@@ -58,9 +59,8 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
-    ApiService.instance.init();
     server = _Server();
-    ApiService.instance.httpClientAdapterForTesting = server;
+    ApiClient.instance.httpClientAdapterForTesting = server;
   });
 
   Future<void> open(WidgetTester tester, {String language = 'ar'}) async {
@@ -189,11 +189,7 @@ void main() {
       supportedLocales: AppLocalizations.supportedLocales,
       onGenerateRoute: AppRoutes.onGenerateRoute,
       home: MyTripsScreen(
-        controller: TripsController(
-          loadFlightTrips: () async => ApiResult.success(const []),
-          loadBookings: () async => ApiResult.success(const []),
-          loadTransfers: () async => ApiResult.success(const []),
-        ),
+        create: () => MyTripsViewModel(trips: FakeTripsRepository()),
       ),
     ));
     await tester.pumpAndSettle();

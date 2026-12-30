@@ -126,6 +126,19 @@ class AttractionModel {
   String get workingHours => openingHours ?? '';
   bool get isExternal => sourceProvider != null && sourceProvider!.isNotEmpty;
 
+  /// Shops, restaurants and cafes are places too, but no landmarks.
+  bool get isLandmark => const {
+        'historical',
+        'natural',
+        'cultural',
+        'architecture',
+        'landmark',
+        'market',
+        'museum',
+        'park',
+        'beach',
+      }.contains(category.toLowerCase());
+
   static const Map<String, String> _arabicPlaceNames = {
     'royal palace of tripoli': 'القصر الملكي في طرابلس',
     'libyan museum': 'المتحف الليبي',

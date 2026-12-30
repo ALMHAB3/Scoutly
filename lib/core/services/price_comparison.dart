@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../constants/currency_rates.dart';
+import '../data/exchange_rates_repository.dart';
 import '../../models/exchange_rates.dart';
 import 'currency_service.dart';
 
@@ -42,9 +43,12 @@ class PriceComparison extends ChangeNotifier {
 
   /// Comparison that follows Profile → Preferences → Currency.
   factory PriceComparison.forProfile({
-    required Future<ExchangeRates> Function() loadRates,
+    Future<ExchangeRates> Function()? loadRates,
   }) =>
-      PriceComparison(loadRates: loadRates, followsProfileCurrency: true);
+      PriceComparison(
+        loadRates: loadRates ?? const ExchangeRatesRepository().all,
+        followsProfileCurrency: true,
+      );
 
   void _syncWithProfile() {
     final code = CurrencyService.instance.selected.code;

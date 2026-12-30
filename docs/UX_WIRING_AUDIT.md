@@ -81,35 +81,35 @@ Repeated controls inside a builder (for example, every flight card’s select ac
 
 | Route | Screen widget file |
 |---|---|
-| `/` | `lib/features/splash/presentation/screen/splash_screen.dart` — `SplashScreen` |
-| `/onboarding` | `lib/features/onboarding/presentation/screens/onboarding_screen.dart` — `OnboardingScreen` |
-| `/auth` | `lib/features/auth/presentation/screens/login_screen.dart` — `LoginScreen` |
-| `/register` | `lib/features/auth/presentation/screens/register_screen.dart` — `RegisterScreen` |
-| `/forgot-password` | `lib/features/auth/presentation/screens/forgot_password_screen.dart` — `ForgotPasswordScreen` |
-| `/verify-code` | `lib/features/auth/presentation/screens/verify_screen.dart` — `VerifyScreen` |
+| `/` | `lib/features/splash/views/splash_screen.dart` — `SplashScreen` |
+| `/onboarding` | `lib/features/onboarding/views/onboarding_screen.dart` — `OnboardingScreen` |
+| `/auth` | `lib/features/auth/views/login_screen.dart` — `LoginScreen` |
+| `/register` | `lib/features/auth/views/register_screen.dart` — `RegisterScreen` |
+| `/forgot-password` | `lib/features/auth/views/forgot_password_screen.dart` — `ForgotPasswordScreen` |
+| `/verify-code` | `lib/features/auth/views/verify_screen.dart` — `VerifyScreen` |
 | `/login-success` | `lib/features/auth/presentation/screens/login_success_screen.dart` — `LoginSuccessScreen` |
-| `/home` | `lib/global_widgets/app_shell.dart` — `AppShell`; `lib/features/home/presentation/screens/home_screen.dart` — `HomeScreen` |
-| `/trip-details` | `lib/features/trips/presentation/screens/trip_details_screen.dart` — `TripDetailsScreen` |
-| `/search-flights` | `lib/features/trips/presentation/screens/search_flights_screen.dart` — `SearchFlightsScreen` |
-| `/search-hotels` | `lib/features/trips/presentation/screens/search_hotels_screen.dart` — `SearchHotelsScreen` |
-| `/package-detail` | `lib/features/trips/presentation/screens/package_detail_screen.dart` — `PackageDetailScreen` |
-| `/flight-search` | `lib/features/flight_booking/presentation/screens/flight_search_screen.dart` — `FlightSearchScreen` |
-| `/flight-results` | `lib/features/flight_booking/presentation/screens/search_flight_screen.dart` — `SearchFlightScreen` |
-| `/flight-booking` | `lib/features/flight_booking/presentation/screens/flight_booking_flow_screen.dart` — `FlightBookingFlowScreen` |
-| `/hotel-search` | `lib/features/hotel_booking/presentation/screens/hotel_search_screen.dart` — `HotelSearchScreen` |
-| `/hotel-results` | `lib/features/hotel_booking/presentation/screens/hotel_results_screen.dart` — `HotelResultsScreen` |
-| `/hotel-detail` | `lib/features/hotel_booking/presentation/screens/hotel_detail_screen.dart` — `HotelDetailScreen` |
-| `/car-rental` | `lib/features/car_rental/presentation/screens/car_rental_screen.dart` — `CarRentalScreen` |
-| `/car-detail` | `lib/features/car_rental/presentation/screens/car_detail_screen.dart` — `CarDetailScreen` |
-| `/attractions` | `lib/features/attractions/presentation/screens/attractions_screen.dart` — `AttractionsScreen` |
-| `/attraction-detail` | `lib/features/attractions/presentation/screens/attraction_detail_screen.dart` — `AttractionDetailScreen` |
-| `/packages-list` | `lib/features/home/presentation/screens/packages_list_screen.dart` — `PackagesListScreen` |
-| `/transfers` | `lib/features/transfers/presentation/screens/transfers_screen.dart` — `TransfersScreen` |
-| `/terms`, `/privacy` | `lib/features/profile/presentation/screens/terms_screen.dart` — `TermsScreen` |
-| `/admin-dashboard` | `lib/features/admin/presentation/screens/admin_dashboard_screen.dart` — `AdminDashboardScreen` |
-| `/partner-dashboard` | `lib/features/admin/presentation/screens/partner_dashboard_screen.dart` — `PartnerDashboardScreen` |
+| `/home` | `lib/global_widgets/app_shell.dart` — `AppShell`; `lib/features/home/views/home_screen.dart` — `HomeScreen` |
+| `/trip-details` | `lib/features/trips/views/trip_details_screen.dart` — `TripDetailsScreen` |
+| `/search-flights` | `lib/features/trips/views/search_flights_screen.dart` — `SearchFlightsScreen` |
+| `/search-hotels` | `lib/features/trips/views/search_hotels_screen.dart` — `SearchHotelsScreen` |
+| `/package-detail` | `lib/features/trips/views/package_detail_screen.dart` — `PackageDetailScreen` |
+| `/flight-search` | `lib/features/flight_booking/views/flight_search_screen.dart` — `FlightSearchScreen` |
+| `/flight-results` | `lib/features/flight_booking/views/flight_results_screen.dart` — `FlightResultsScreen` |
+| `/flight-booking` | `lib/features/flight_booking/views/flight_details_screen.dart` — `FlightDetailsScreen` |
+| `/hotel-search` | `lib/features/hotel_booking/views/hotel_search_screen.dart` — `HotelSearchScreen` |
+| `/hotel-results` | `lib/features/hotel_booking/views/hotel_results_screen.dart` — `HotelResultsScreen` |
+| `/hotel-detail` | `lib/features/hotel_booking/views/hotel_detail_screen.dart` — `HotelDetailScreen` |
+| `/car-rental` | `lib/features/car_rental/views/car_rental_screen.dart` — `CarRentalScreen` |
+| `/car-detail` | `lib/features/car_rental/views/car_detail_screen.dart` — `CarDetailScreen` |
+| `/attractions` | `lib/features/attractions/views/attractions_screen.dart` — `AttractionsScreen` |
+| `/attraction-detail` | `lib/features/attractions/views/attraction_detail_screen.dart` — `AttractionDetailScreen` |
+| `/packages-list` | `lib/features/home/views/packages_list_screen.dart` — `PackagesListScreen` |
+| `/transfers` | `lib/features/transfers/views/transfers_screen.dart` — `TransfersScreen` |
+| `/terms`, `/privacy` | `lib/features/profile/views/terms_screen.dart` — `TermsScreen` |
+| `/admin-dashboard` | `lib/features/admin/views/admin_dashboard_screen.dart` — `AdminDashboardScreen` |
+| `/partner-dashboard` | `lib/features/admin/views/partner_dashboard_screen.dart` — `PartnerDashboardScreen` |
 
-The AppShell tab widgets are `HomeScreen`, `NearbyScreen` (`lib/features/nearby/presentation/screens/nearby_screen.dart`), `ChatbotScreen` (`lib/features/chatbot/presentation/screens/chatbot_screen.dart`), `MyTripsScreen` (`lib/features/trips/presentation/screens/my_trips_screen.dart`), and `ProfileScreen` (`lib/features/profile/presentation/screens/profile_screen.dart`). Checkout subpages are `FlightChooseFareScreen`, `FlightPassengersScreen`, `FlightSeatSelectionScreen`, and `FlightReviewPayScreen` under `lib/features/flight_booking/presentation/screens/`.
+The AppShell tab widgets are `HomeScreen`, `NearbyScreen` (`lib/features/nearby/views/nearby_screen.dart`), `ChatbotScreen` (`lib/features/chatbot/views/chatbot_screen.dart`), `MyTripsScreen` (`lib/features/trips/views/my_trips_screen.dart`), and `ProfileScreen` (`lib/features/profile/views/profile_screen.dart`). The checkout goes on from `FlightDetailsScreen` (fare, travelers and seats) to `FlightReviewPayScreen` and `FlightConfirmationScreen` under `lib/features/flight_booking/views/`.
 
 ### AppShell tabs and secondary screens
 
@@ -131,9 +131,9 @@ The AppShell tab widgets are `HomeScreen`, `NearbyScreen` (`lib/features/nearby/
 | Edit profile/change password | Form inputs, photo picker, save/back | Code-read only except photo picker widget test |
 | Places map | Map pan/zoom, marker/cluster selection, open item sheet, close/back | Map viewport tests; device map/geolocation not verified |
 | Admin/partner management dialogs | Add/edit forms, dropdowns, date/time pickers, activate/delete/review confirmations | Model tests; dialogs not widget-tested |
-| Itinerary screen (`lib/features/trips/presentation/screens/itinerary_screen.dart`) | Refresh, flight/booking list items, detail navigation | Code-read only |
+| Itinerary screen (`lib/features/trips/views/itinerary_screen.dart`) | Refresh, flight/booking list items, detail navigation | Code-read only |
 | Payment checkout (`lib/global_widgets/payment_checkout_screen.dart`) | Open/cancel checkout, simulator success/failure choices, back | Flight simulator success/failure widget-tested; no external payment |
-| Booking completion/ticket (`lib/global_widgets/ticket_qr_screen.dart`; `lib/features/flight_booking/presentation/screens/booking_confirmed_screen.dart`) | Return home/trips, open ticket/QR | Widget/model tests; no signed-in browser flow |
+| Booking completion/ticket (`lib/global_widgets/ticket_qr_screen.dart`; `lib/features/flight_booking/views/flight_confirmation_screen.dart`) | Return home/trips, open ticket/QR | Widget/model tests; no signed-in browser flow |
 | Review sheet (`lib/global_widgets/review_form_sheet.dart`) | Star rating, comment, submit, dismiss | Code-read only |
 | Offline/error views (`lib/global_widgets/no_internet_view.dart`, `booking_load_error.dart`, `booking_loading_overlay.dart`) | Retry/back or automatic loading/dismiss | Code-read only |
 
@@ -144,17 +144,17 @@ The AppShell tab widgets are `HomeScreen`, `NearbyScreen` (`lib/features/nearby/
 | Confirmation dialog (`lib/global_widgets/confirm_dialog.dart`) | Confirm/cancel for destructive or booking actions | Code-read only |
 | Booking loading/error overlay (`lib/global_widgets/booking_loading_overlay.dart`, `booking_load_error.dart`) | Automatic while booking; retry/back on error | Code-read only |
 | Country/phone picker sheet (`lib/global_widgets/phone_field.dart`, registration screen) | Registration phone field; search/select country code | Widget-tested |
-| Photo-source sheet (`lib/features/auth/presentation/widgets/photo_picker_avatar.dart`) | Registration/profile avatar; camera/gallery choice | Widget-tested selection logic |
-| Home airport picker (`lib/features/home/presentation/screens/home_screen.dart`) | Origin/destination fields; query/select airport; close | Code-read only |
-| Passenger-count dialog (`lib/features/home/presentation/screens/home_screen.dart`) | Minus/plus, cancel/confirm | Code-read only |
-| Seat-class sheet (`lib/features/home/presentation/screens/home_screen.dart`, flight-search screen) | Select class and close | Code-read only |
-| Flexible-flight dates sheet (`lib/features/flight_booking/presentation/widgets/flexible_flight_dates_button.dart`) | Period/month/duration selection, apply/cancel | Widget-tested model/selection logic |
-| Flight filter/sort sheets (`lib/features/flight_booking/presentation/screens/search_flight_screen.dart`) | Change result filters/sort and apply/close | Code-read only |
-| Hotel date-range picker (`lib/features/hotel_booking/presentation/screens/hotel_search_screen.dart`) | Select check-in/out, dismiss | Code-read only |
-| Map location picker (`lib/features/transfers/presentation/screens/transfers_screen.dart`) | Select/confirm pickup/dropoff or map destination | Code-read only |
+| Photo-source sheet (`lib/features/auth/views/widgets/photo_picker_avatar.dart`) | Registration/profile avatar; camera/gallery choice | Widget-tested selection logic |
+| Home airport picker (`lib/features/home/views/widgets/airport_picker_sheet.dart`) | Origin/destination fields; query/select airport; close | Code-read only |
+| Passenger-count dialog (`lib/features/home/views/home_screen.dart`) | Minus/plus, cancel/confirm | Code-read only |
+| Seat-class sheet (`lib/features/home/views/home_screen.dart`, flight-search screen) | Select class and close | Code-read only |
+| Flexible-flight dates sheet (`lib/features/flight_booking/views/widgets/flexible_flight_dates_button.dart`) | Period/month/duration selection, apply/cancel | Widget-tested model/selection logic |
+| Flight filter/sort sheets (`lib/features/flight_booking/views/flight_results_screen.dart`) | Change result filters/sort and apply/close | Code-read only |
+| Hotel date-range picker (`lib/features/hotel_booking/views/hotel_search_screen.dart`) | Select check-in/out, dismiss | Code-read only |
+| Map location picker (`lib/features/transfers/views/transfers_screen.dart`) | Select/confirm pickup/dropoff or map destination | Code-read only |
 | Review form sheet (`lib/global_widgets/review_form_sheet.dart`) | Rating stars, comment field, submit/close | Code-read only |
 | Booking simulator (`lib/global_widgets/payment_checkout_screen.dart`) | Explicit simulated success/failure buttons | Widget-tested, no real charge |
-| Partner/admin CRUD dialogs (`lib/features/admin/presentation/screens/admin_partners_management.dart`, `admin_catalog_management.dart`, `partner_dashboard_screen.dart`) | Form controls, save/cancel, confirmation | Code-read/model-tested |
+| Partner/admin CRUD dialogs (`lib/features/admin/views/admin_partners_tab.dart`, `admin_catalog_tabs.dart`, `partner_dashboard_screen.dart`) | Form controls, save/cancel, confirmation | Code-read/model-tested |
 
 ## API and provider usage
 

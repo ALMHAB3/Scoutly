@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/core/constants/app_colors.dart';
-import 'package:scoutly/features/trips/presentation/screens/offer_day_plan_view.dart';
+import 'package:scoutly/features/trips/views/offer_day_plan_view.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/offer_stop.dart';
 import 'package:scoutly/models/travel_package_model.dart';
@@ -94,8 +94,8 @@ void main() {
     await tester.pumpWidget(_app(OfferDayPlanView(
       package: _offer(),
       details: const [Text('details-content')],
-      booking: false,
-      onBook: () {},
+      onRequest: () {},
+      favoriteButton: const SizedBox(),
     )));
     await tester.pumpAndSettle();
 
@@ -116,7 +116,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('details-content'), findsOneWidget);
     expect(find.byKey(const ValueKey('offer-view-route')), findsNothing);
-    expect(find.byKey(const ValueKey('offer-book')), findsOneWidget);
+    expect(find.byKey(const ValueKey('offer-request')), findsOneWidget);
   });
 
   testWidgets('route screen numbers the stops and sums the route',

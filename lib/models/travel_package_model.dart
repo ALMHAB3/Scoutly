@@ -39,6 +39,10 @@ class TravelPackage {
   /// Admin-made day plan (empty when the offer has none).
   final List<OfferStop> itinerary;
 
+  /// Whether it is on the announcement board; only the administrator's list
+  /// has it.
+  final bool? announced;
+
   const TravelPackage({
     required this.id,
     required this.title,
@@ -69,7 +73,14 @@ class TravelPackage {
     this.flightListingId,
     this.flight,
     this.itinerary = const [],
+    this.announced,
   });
+
+  /// The order offers are shown in.
+  static int featuredThenCheaper(TravelPackage a, TravelPackage b) {
+    if (a.isFeatured != b.isFeatured) return a.isFeatured ? -1 : 1;
+    return a.pricePerPerson.compareTo(b.pricePerPerson);
+  }
 
   String displayTitle(String languageCode) =>
       _localized(title, titleAr, languageCode);
@@ -88,11 +99,10 @@ class TravelPackage {
           ? highlightsAr
           : highlights;
 
-  /// Planning-only programs use a stored total and intentionally have no flight
-  /// or hotel price breakdown.
-  bool get isEstimated =>
-      flightListingId == null &&
-      (badge.toLowerCase().contains('estimated') || badge.contains('تقديري'));
+  /// False for an offer with one price for everything, not split into flight
+  /// and hotel.
+  bool get hasPriceBreakdown =>
+      flightPricePerPerson + hotelPricePerNight * durationNights > 0;
 
   static String _localized(
           String original, String localized, String languageCode) =>
@@ -101,10 +111,9 @@ class TravelPackage {
           : original;
 
   /// إجمالي سعر العرض للشخص الواحد (تذكرة + إقامة الليالي كلها).
-  double get totalPricePerPerson =>
-      isEstimated
-          ? pricePerPerson
-          : flightPricePerPerson + (hotelPricePerNight * durationNights);
+  double get totalPricePerPerson => hasPriceBreakdown
+      ? flightPricePerPerson + (hotelPricePerNight * durationNights)
+      : pricePerPerson;
 
   /// Only while the price before is really higher than what is paid now.
   bool get isDiscounted => (originalPricePerPerson ?? 0) > totalPricePerPerson;
@@ -173,7 +182,7 @@ class TravelPackage {
       isFeatured: json['is_featured'] == true ||
           const {'1', 'true'}
               .contains(json['is_featured']?.toString().toLowerCase()),
-      badge: (json['badge'] ?? '').toString(),
+      badge: _badge((json['badge'] ?? '').toString()),
       category: category,
       partnerListingId: json['partner_listing_id'] == null
           ? null
@@ -186,8 +195,15 @@ class TravelPackage {
           .whereType<Map>()
           .map((stop) => OfferStop.fromJson(Map<String, dynamic>.from(stop)))
           .where((stop) => stop.name.trim().isNotEmpty)),
+      announced: json['announced'] as bool?,
     );
   }
+
+  /// Offers imported earlier are still labelled as estimates in the database.
+  static String _badge(String text) =>
+      text.toLowerCase().contains('estimated') || text.contains('تقديري')
+          ? ''
+          : text;
 
   static int _parseInt(dynamic value, [int fallback = 0]) {
     if (value == null) return fallback;
@@ -233,5 +249,6 @@ class TravelPackage {
         'partner_listing_id': partnerListingId,
         'flight_listing_id': flightListingId,
         'itinerary': itinerary.map((stop) => stop.toJson()).toList(),
+        if (announced != null) 'announced': announced,
       };
 }

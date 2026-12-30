@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scoutly/features/home/presentation/widgets/travel_offer_card.dart';
-import 'package:scoutly/features/trips/presentation/widgets/offer_price.dart';
+import 'package:scoutly/features/home/views/widgets/travel_offer_card.dart';
+import 'package:scoutly/features/trips/views/widgets/offer_price.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/travel_package_model.dart';
 

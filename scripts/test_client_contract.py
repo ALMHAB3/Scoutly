@@ -6,7 +6,24 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-API_CLIENT = (ROOT / "lib/core/services/api_service.dart").read_text()
+
+
+def dart(*patterns: str) -> str:
+    """All Dart files of the app that match one of the patterns."""
+    files = sorted(file for pattern in patterns for file in ROOT.glob(pattern))
+    assert files, patterns
+    return "\n".join(file.read_text() for file in files)
+
+
+# Only these may call the server (test/architecture_test.dart).
+API_CLIENT = dart(
+    "lib/core/api/*.dart",
+    "lib/core/booking/*.dart",
+    "lib/core/data/*.dart",
+    "lib/features/*/data/*.dart",
+)
+AUTH = dart("lib/features/auth/data/auth_repository.dart")
+CHAT = dart("lib/features/chatbot/data/chat_repository.dart")
 API_CONTROLLER = (
     ROOT / "backend/src/main/java/com/scoutly/api/ApiController.java"
 ).read_text()
@@ -27,39 +44,23 @@ def section(source: str, start: str, end: str) -> str:
 class ClientApiContractTest(unittest.TestCase):
     def test_unsupported_live_calls_are_disabled_or_removed(self):
         social = section(
-            API_CLIENT,
-            "Future<ApiResult<UserModel>> loginWithSocial(",
-            "Future<MultipartFile> _profilePhotoPart",
+            AUTH,
+            "Future<ApiResult<void>?> signInWith(",
+            "Future<ApiResult<void>> register(",
         )
-        cars = section(
-            API_CLIENT,
-            "Future<List<CarModel>> searchCars(",
-            "Future<List<String>> searchCarLocations(",
-        )
-        transfers = section(
-            API_CLIENT,
-            "Future<List<TransferModel>> searchTransfers(",
-            "/// Fetches verified landmark categories",
-        )
-
-        self.assertIn("if (!socialAuthConfigured)", social)
-        social_route = social.index("'/auth/social-login'")
-        self.assertLess(social.index("if (!socialAuthConfigured)"), social_route)
-        self.assertIn("static const bool socialAuthConfigured = false;", API_CLIENT)
-        self.assertNotIn("'/destinations/weather'", API_CLIENT)
-        self.assertNotIn("'/destinations/visa-info'", API_CLIENT)
-        self.assertNotIn("'/cars/search'", cars)
-        self.assertNotIn("'/transfers/search'", transfers)
-        self.assertIn("return partnerCars;", cars)
-        self.assertIn("return partnerTransfers;", transfers)
+        guard = social.index("if (!socialSignInConfigured)")
+        self.assertLess(guard, social.index("'/auth/social-login'"))
+        self.assertEqual(API_CLIENT.count("'/auth/social-login'"), 1)
+        self.assertIn("static const socialSignInConfigured = false;", AUTH)
+        for path in (
+            "/destinations/weather",
+            "/destinations/visa-info",
+            "/cars/search",
+            "/transfers/search",
+        ):
+            self.assertNotIn(path, API_CLIENT)
 
     def test_push_token_client_and_server_contract_matches(self):
-        registration = section(
-            API_CLIENT,
-            "Future<ApiResult<void>> registerFcmToken(",
-            "// ── AI Chatbot",
-        )
-        self.assertIn("'/users/fcm-token'", registration)
         self.assertIn("'/users/fcm-token'", API_CLIENT)
         self.assertIn('@PostMapping("/users/fcm-token")', API_CONTROLLER)
         self.assertIn('@DeleteMapping("/users/fcm-token")', API_CONTROLLER)
@@ -83,22 +84,17 @@ class ClientApiContractTest(unittest.TestCase):
         chat_controller = (
             ROOT / "backend/src/main/java/com/scoutly/api/AiChatController.java"
         ).read_text()
-        packages = section(
-            API_CLIENT,
-            "Future<ApiResult<PackageOutcome>> _packageCall(",
-            "// ── Libyan visa",
-        )
-        self.assertIn("'/packages/quote'", packages)
-        self.assertIn("'/packages/confirm'", packages)
+        self.assertIn("'/packages/quote'", API_CLIENT)
+        self.assertIn("'/packages/confirm'", API_CLIENT)
         self.assertIn('@PostMapping("/packages/quote")', package_controller)
         self.assertIn('@PostMapping("/packages/confirm")', package_controller)
         self.assertIn('"/api/packages", "/api/packages/**"', SECURITY)
         # The chat stream's structured package event reaches the app.
         self.assertIn('writeEvent(output, "package", travelPackage)', chat_controller)
-        self.assertIn("event == 'package'", API_CLIENT)
+        self.assertIn("case 'package':", CHAT)
         # So does the plan made by the itinerary planner.
         self.assertIn('writeEvent(output, "itinerary", itinerary)', chat_controller)
-        self.assertIn("event == 'itinerary'", API_CLIENT)
+        self.assertIn("case 'itinerary':", CHAT)
         self.assertIn('"/api/itineraries", "/api/itineraries/**"', SECURITY)
         # The plan form calls the planner itself.
         self.assertIn("'/itineraries/plan'", API_CLIENT)

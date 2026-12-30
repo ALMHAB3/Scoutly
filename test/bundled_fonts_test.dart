@@ -5,7 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:scoutly/core/constants/app_fonts.dart';
 import 'package:scoutly/core/constants/app_theme.dart';
 import 'package:scoutly/global_widgets/ui/ui.dart';
-import 'package:scoutly/features/trips/presentation/screens/trip_details_screen.dart';
+import 'package:scoutly/features/trips/views/trip_details_screen.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/trip_model.dart';
 

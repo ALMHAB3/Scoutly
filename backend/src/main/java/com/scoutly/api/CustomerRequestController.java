@@ -24,6 +24,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
@@ -34,13 +35,14 @@ import java.util.Map;
 /**
  * Requests an administrator approves or rejects: passports customers add to
  * their account, and trips they ask for. A trip request needs neither a
- * passport nor a payment. Passports are stored sealed. SecurityConfig and the
+ * passport nor a payment; it is paid after its approval. Passports are stored sealed. SecurityConfig and the
  * tables' policies keep the admin paths to administrators.
  */
 @RestController
 @RequestMapping("/api")
 public class CustomerRequestController {
     static final String NOT_INSTALLED = "ADMIN_REQUESTS_NOT_INSTALLED";
+    static final String NOT_PAYABLE = "TRIP_REQUEST_NOT_PAYABLE";
     private static final ZoneId LIBYA = ZoneId.of("Africa/Tripoli");
     private static final int LISTED = 200;
     static final String DETAILS = "passport-request";
@@ -56,19 +58,31 @@ public class CustomerRequestController {
             COALESCE(r.sealed_photo, r.photo) IS NOT NULL AS has_photo, r.status, r.review_note,
             r.created_at::text AS created_at
             """;
+    /** Approved, not paid yet and still ahead; false until payments of requests are installed. */
+    private static final String PAYABLE = """
+            (r.status = 'approved' AND jsonb_exists(to_jsonb(r), 'paid_at')
+                AND to_jsonb(r) ->> 'paid_at' IS NULL AND r.price_per_person > 0
+                AND r.start_date >= (NOW() AT TIME ZONE 'Africa/Tripoli')::date)
+            """;
     private static final String TRIP_COLUMNS = """
             r.id, r.offer_id, r.offer_title, r.offer_title_ar, r.price_per_person,
             r.duration_nights, r.start_date::text AS start_date, r.travelers, r.phone, r.note,
-            r.status, r.review_note, r.created_at::text AS created_at
-            """;
+            r.status, r.review_note, r.created_at::text AS created_at,
+            to_jsonb(r) ->> 'paid_at' AS paid_at,
+            (to_jsonb(r) ->> 'paid_amount')::numeric AS paid_amount,
+            to_jsonb(r) ->> 'paid_currency' AS paid_currency,
+            """ + PAYABLE + " AS payable ";
 
     private final JdbcTemplate jdbc;
     private final PassportDataEncryptionService encryption;
+    private final ApiController payments;
 
     public CustomerRequestController(
-            JdbcTemplate jdbc, PassportDataEncryptionService encryption) {
+            JdbcTemplate jdbc, PassportDataEncryptionService encryption,
+            ApiController payments) {
         this.jdbc = jdbc;
         this.encryption = encryption;
+        this.payments = payments;
     }
 
     // ── Customer ─────────────────────────────────────────────────────────
@@ -146,13 +160,15 @@ public class CustomerRequestController {
                 Integer.class, offer) == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Offer not found");
         }
-        // The price customers see: the linked flight's current price and the hotel nights.
+        // The price customers see: the linked flight's current price and the hotel nights,
+        // or the offer's one price when it is not split.
         return created(jdbc.queryForList("""
                 INSERT INTO trip_requests (user_id, offer_id, offer_title, offer_title_ar,
                     price_per_person, duration_nights, start_date, travelers, phone, note)
                 SELECT ?, o.id, o.title, COALESCE(to_jsonb(o)->>'title_ar', ''),
-                       COALESCE(f.price, o.flight_price_per_person)
-                           + o.hotel_price_per_night * o.duration_nights,
+                       COALESCE(NULLIF(COALESCE(f.price, o.flight_price_per_person)
+                           + o.hotel_price_per_night * o.duration_nights, 0),
+                           o.price_per_person),
                        o.duration_nights, ?, ?, ?, ?
                 FROM offers o LEFT JOIN partner_listings f
                     ON f.id = (to_jsonb(o)->>'flight_listing_id')::bigint
@@ -160,6 +176,63 @@ public class CustomerRequestController {
                 ON CONFLICT DO NOTHING RETURNING id
                 """, Long.class, userId(request), start, travelers, phone, note, offer),
                 "TRIP_REQUEST_PENDING");
+    }
+
+    /** What the customer owes for a request, in dollars; refused when it cannot be paid. */
+    static BigDecimal payableTotal(JdbcTemplate jdbc, long id, long customer) {
+        List<BigDecimal> total = jdbc.queryForList(
+                "SELECT r.price_per_person * r.travelers FROM trip_requests r"
+                        + " WHERE r.id = ? AND r.user_id = ? AND " + PAYABLE,
+                BigDecimal.class, id, customer);
+        if (total.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, NOT_PAYABLE);
+        }
+        return total.getFirst();
+    }
+
+    /**
+     * Settles an approved request with the given payment, or with one opened
+     * for it earlier. Without any it answers that it is not paid, and the app
+     * opens the checkout: the customer is never asked to pay twice.
+     */
+    @PostMapping("/trip-requests/{id}/pay")
+    @Transactional
+    public Map<String, Object> payTrip(
+            @PathVariable long id, @RequestBody Map<String, Object> body,
+            HttpServletRequest request) {
+        requireInstalled();
+        long customer = userId(request);
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                SELECT r.status, r.price_per_person * r.travelers AS total,
+                       jsonb_exists(to_jsonb(r), 'paid_at') AS installed,
+                       to_jsonb(r) ->> 'paid_at' AS paid_at
+                FROM trip_requests r WHERE r.id = ? AND r.user_id = ?
+                """, id, customer);
+        if (rows.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Request not found");
+        }
+        Map<String, Object> trip = rows.getFirst();
+        if (trip.get("paid_at") != null) return Map.of("paid", true);
+        if (!Boolean.TRUE.equals(trip.get("installed")) || !"approved".equals(trip.get("status"))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, NOT_PAYABLE);
+        }
+        Long attempt = body.get("payment_attempt_id") instanceof Number given
+                ? Long.valueOf(given.longValue()) : payments.paidForTripRequest(id, request);
+        if (attempt == null) return Map.of("paid", false);
+        Map<String, Object> payment = payments.usePaymentForTripRequest(
+                attempt, customer, id, (BigDecimal) trip.get("total"));
+        if (jdbc.update("""
+                UPDATE trip_requests SET payment_attempt_id = ?, paid_at = NOW(),
+                    paid_amount = ?, paid_currency = ?
+                WHERE id = ? AND user_id = ? AND status = 'approved' AND paid_at IS NULL
+                """, attempt, payment.get("amount"), payment.get("currency"), id, customer) == 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, NOT_PAYABLE);
+        }
+        notify(customer, "trip-request-paid-" + id, "booking",
+                "Payment received", "تم استلام دفعتك",
+                "Your payment for \"" + title(id, false) + "\" was received.",
+                "تم استلام دفعتك لرحلة «" + title(id, true) + "».");
+        return Map.of("paid", true);
     }
 
     // ── Administrator ────────────────────────────────────────────────────
@@ -242,10 +315,16 @@ public class CustomerRequestController {
     @Transactional
     public Map<String, Object> approveTrip(@PathVariable long id, HttpServletRequest request) {
         long customer = decide("trip_requests", id, "approved", null, request);
+        boolean payable = Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT " + PAYABLE + " FROM trip_requests r WHERE r.id = ?", Boolean.class, id));
         notify(customer, "trip-request-" + id, "booking",
                 "Trip request approved", "تمت الموافقة على رحلتك",
-                "Your request for \"" + title(id, false) + "\" was approved.",
-                "تمت الموافقة على طلبك لرحلة «" + title(id, true) + "».");
+                "Your request for \"" + title(id, false) + "\" was approved."
+                        + (payable ? " Pay now from \"My trip requests\"."
+                            : " The administrator will contact you to complete the payment."),
+                "تمت الموافقة على طلبك لرحلة «" + title(id, true) + "»."
+                        + (payable ? " ادفع الآن من «طلبات رحلاتي»."
+                            : " ستتواصل معك الإدارة لإتمام الدفع."));
         return Map.of("status", "approved");
     }
 

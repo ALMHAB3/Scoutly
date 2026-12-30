@@ -47,7 +47,7 @@ public class AnnouncementController {
             to_jsonb(announcements)->>'offer_id' AS offer_id
             """;
     /** Dates are Libyan days, wherever the server runs. */
-    private static final String TODAY = "(NOW() AT TIME ZONE 'Africa/Tripoli')::date";
+    static final String TODAY = "(NOW() AT TIME ZONE 'Africa/Tripoli')::date";
 
     private final JdbcTemplate jdbc;
 
@@ -169,7 +169,7 @@ public class AnnouncementController {
                 .body((byte[]) rows.getFirst().get("content"));
     }
 
-    private boolean opensOffers() {
+    static boolean opensOffers(JdbcTemplate jdbc) {
         return Boolean.TRUE.equals(jdbc.queryForObject("""
                 SELECT EXISTS (
                     SELECT 1 FROM pg_attribute
@@ -180,7 +180,7 @@ public class AnnouncementController {
 
     private void requireOffer(Announcement value) {
         if (!"offer".equals(value.target)) return;
-        if (!opensOffers()) {
+        if (!opensOffers(jdbc)) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, CustomerRequestController.NOT_INSTALLED);
         }
@@ -191,7 +191,7 @@ public class AnnouncementController {
     }
 
     private void saveOffer(long id, Announcement value) {
-        if (opensOffers()) {
+        if (opensOffers(jdbc)) {
             jdbc.update("UPDATE announcements SET offer_id = ? WHERE id = ?", value.offerId, id);
         }
     }

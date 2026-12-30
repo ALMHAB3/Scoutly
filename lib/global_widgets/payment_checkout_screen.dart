@@ -7,7 +7,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../core/constants/app_colors.dart';
 import '../core/services/api_result.dart';
-import '../core/services/api_service.dart';
+import '../features/payment/data/payments_repository.dart';
+import '../core/api/session.dart';
 import '../core/services/kept_payments.dart';
 import '../core/utils/money_format.dart';
 import '../l10n/app_localizations.dart';
@@ -48,13 +49,15 @@ class PaymentCheckoutScreen extends StatefulWidget {
     String currencyCode = 'USD',
     required String description,
     required String referenceId,
+    int? tripRequestId,
     Widget? methodHeader,
     Widget? methodSummary,
   }) async {
     final kept = KeptPayments.instance..outcomeUnknown = false;
     final key = KeptPayments.keyFor(
-      account: ApiService.instance.currentUser?.email,
-      description: description,
+      account: Session.instance.user?.email,
+      description:
+          tripRequestId == null ? description : '$description|$tripRequestId',
       amount: amountUsd,
       currency: currencyCode,
     );
@@ -87,7 +90,7 @@ class PaymentCheckoutScreen extends StatefulWidget {
     // one on "How would you like to pay?"; otherwise the hosted card page
     // opens directly.
     PaymentMethodOption? chosen;
-    final methods = await ApiService.instance.getPaymentMethods();
+    final methods = await const PaymentsRepository().methods();
     if (!context.mounted) return null;
     if (methods.isNotEmpty) {
       chosen = await PaymentMethodScreen.choose(
@@ -102,13 +105,14 @@ class PaymentCheckoutScreen extends StatefulWidget {
       if (chosen == null || !context.mounted) return null;
     }
 
-    final sessionResult = await ApiService.instance.createPaymentCheckout(
-      amountUsd: amountUsd,
+    final sessionResult = await const PaymentsRepository().open(
+      tripRequestId: tripRequestId,
+      amount: amountUsd,
       currencyCode: currencyCode,
       description: description,
-      referenceId: referenceId,
-      paymentMethod: chosen?.id,
-      native: NativePaymentScreen.supported,
+      reference: referenceId,
+      method: chosen?.id,
+      isNative: NativePaymentScreen.supported,
     );
     if (!context.mounted) return null;
     final session = sessionResult.data;
@@ -180,7 +184,7 @@ class PaymentCheckoutScreen extends StatefulWidget {
     );
     if (completedInCheckout == null || !context.mounted) return null;
 
-    final attempt = await ApiService.instance.verifyPayment(
+    final attempt = await const PaymentsRepository().verify(
       session.sessionId,
       paid: completedInCheckout,
       amount: amountUsd,
@@ -197,10 +201,10 @@ class PaymentCheckoutScreen extends StatefulWidget {
   /// drops right after the payment.
   static Future<ApiResult<PaymentAttemptReceipt>> _confirmedStatus(
       String sessionId) async {
-    var status = await ApiService.instance.paymentStatus(sessionId);
+    var status = await const PaymentsRepository().status(sessionId);
     for (var retry = 0; retry < 2 && status.isFailure; retry++) {
       await Future<void>.delayed(const Duration(seconds: 2));
-      status = await ApiService.instance.paymentStatus(sessionId);
+      status = await const PaymentsRepository().status(sessionId);
     }
     return status;
   }
@@ -493,7 +497,7 @@ class _HostedPaymentWaitScreenState extends State<HostedPaymentWaitScreen> {
     if (_checking) return;
     _checking = true;
     final result =
-        await ApiService.instance.paymentStatus(widget.session.sessionId);
+        await const PaymentsRepository().status(widget.session.sessionId);
     _checking = false;
     if (!mounted) return;
     final receipt = result.data;

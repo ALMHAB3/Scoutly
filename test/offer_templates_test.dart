@@ -5,9 +5,9 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scoutly/core/services/api_service.dart';
-import 'package:scoutly/features/admin/presentation/screens/admin_catalog_management.dart';
-import 'package:scoutly/features/admin/presentation/screens/admin_offer_templates.dart';
+import 'package:scoutly/core/api/api_client.dart';
+import 'package:scoutly/features/admin/data/admin_catalog_repository.dart';
+import 'package:scoutly/features/admin/views/admin_catalog_tabs.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/flight_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,7 +17,7 @@ void main() {
 
   test('fifteen programs, complete, with a starting price and no rating',
       () async {
-    final templates = await loadOfferTemplates();
+    final templates = await const AdminCatalogRepository().templates();
     expect(templates, hasLength(15));
     expect({for (final t in templates) t.title}, hasLength(15));
     for (final t in templates) {
@@ -60,13 +60,12 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({'auth_token': 'admin'});
     SharedPreferences.setMockInitialValues({});
     final server = _Server();
-    ApiService.instance.httpClientAdapterForTesting = server;
+    ApiClient.instance.httpClientAdapterForTesting = server;
     await tester.pumpWidget(const MaterialApp(
       locale: Locale('ar'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home:
-          Scaffold(body: AdminCatalogManagement(kind: AdminCatalogKind.offers)),
+      home: Scaffold(body: AdminOffersTab()),
     ));
     await _wait(tester);
     await tester.tap(find.text('قوالب جاهزة'));

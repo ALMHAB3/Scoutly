@@ -1,33 +1,34 @@
 import 'package:flutter/material.dart';
-import '../core/services/api_service.dart';
-import '../features/splash/presentation/screen/splash_screen.dart';
-import '../features/onboarding/presentation/screens/onboarding_screen.dart';
-import '../features/auth/presentation/screens/login_screen.dart';
-import '../features/auth/presentation/screens/register_screen.dart';
-import '../features/auth/presentation/screens/forgot_password_screen.dart';
-import '../features/auth/presentation/screens/verify_screen.dart';
-import '../features/trips/presentation/screens/trip_details_screen.dart';
-import '../features/trips/presentation/screens/search_flights_screen.dart';
-import '../features/trips/presentation/screens/search_hotels_screen.dart';
-import '../features/trips/presentation/screens/package_detail_screen.dart';
-import '../features/trips/presentation/screens/plan_trip_screen.dart';
-import '../features/flight_booking/presentation/screens/flight_search_screen.dart';
-import '../features/flight_booking/logic/flight_controller.dart';
-import '../features/flight_booking/presentation/screens/search_flight_screen.dart';
-import '../features/flight_booking/presentation/screens/flight_trip_details_screen.dart';
-import '../features/hotel_booking/presentation/screens/hotel_search_screen.dart';
-import '../features/hotel_booking/presentation/screens/hotel_results_screen.dart';
-import '../features/hotel_booking/presentation/screens/hotel_detail_screen.dart';
-import '../features/car_rental/presentation/screens/car_rental_screen.dart';
-import '../features/car_rental/presentation/screens/car_detail_screen.dart';
-import '../features/attractions/presentation/screens/attractions_screen.dart';
-import '../features/attractions/presentation/screens/attraction_detail_screen.dart';
-import '../features/home/presentation/screens/packages_list_screen.dart';
-import '../features/transfers/presentation/screens/transfers_screen.dart';
-import '../features/profile/presentation/screens/terms_screen.dart';
-import '../features/admin/presentation/screens/admin_dashboard_screen.dart';
-import '../features/admin/presentation/screens/partner_dashboard_screen.dart';
-import '../features/visa/presentation/screens/visa_screen.dart';
+import '../core/api/session.dart';
+import '../features/splash/views/splash_screen.dart';
+import '../features/onboarding/views/onboarding_screen.dart';
+import '../features/auth/views/login_screen.dart';
+import '../features/auth/views/register_screen.dart';
+import '../features/auth/views/forgot_password_screen.dart';
+import '../features/auth/views/verify_screen.dart';
+import '../features/trips/views/trip_details_screen.dart';
+import '../features/trips/views/search_flights_screen.dart';
+import '../features/trips/views/search_hotels_screen.dart';
+import '../features/trips/views/package_detail_screen.dart';
+import '../features/trips/views/plan_trip_screen.dart';
+import '../features/flight_booking/views/flight_search_screen.dart';
+import '../models/flight_search.dart';
+import '../features/flight_booking/views/flight_results_screen.dart';
+import '../features/flight_booking/views/flight_details_screen.dart';
+import '../features/hotel_booking/views/hotel_search_screen.dart';
+import '../features/hotel_booking/views/hotel_results_screen.dart';
+import '../features/hotel_booking/views/hotel_detail_screen.dart';
+import '../features/car_rental/views/car_rental_screen.dart';
+import '../features/car_rental/views/car_detail_screen.dart';
+import '../features/attractions/views/attractions_screen.dart';
+import '../features/attractions/views/attraction_detail_screen.dart';
+import '../features/home/view_models/offers_view_model.dart';
+import '../features/home/views/packages_list_screen.dart';
+import '../features/transfers/views/transfers_screen.dart';
+import '../features/profile/views/terms_screen.dart';
+import '../features/admin/views/admin_dashboard_screen.dart';
+import '../features/admin/views/partner_dashboard_screen.dart';
+import '../features/visa/views/visa_screen.dart';
 import '../global_widgets/app_shell.dart';
 import '../models/travel_package_model.dart';
 import '../models/trip_model.dart';
@@ -64,7 +65,7 @@ abstract class AppRoutes {
   static const String planTrip = '/plan-trip';
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
-    final user = ApiService.instance.currentUser;
+    final user = Session.instance.user;
     final isDashboardRoute =
         settings.name == adminDashboard || settings.name == partnerDashboard;
     if (isDashboardRoute) {
@@ -125,33 +126,25 @@ abstract class AppRoutes {
       case flightSearch:
         final args = settings.arguments;
         if (args is FlightSearchRouteArgs) {
-          return _slide(
-            FlightSearchScreen(
-              initialOriginCode: args.originCode,
-              initialOriginCity: args.originCity,
-              initialDestinationCode: args.destinationCode,
-              initialDestinationCity: args.destinationCity,
-              initialDepartureDate: args.departureDate,
-              initialReturnDate: args.returnDate,
-              initialPassengers: args.passengers,
-              initialSeatClass: args.seatClass,
-              initialRoundTrip: args.roundTrip,
-            ),
-            settings,
-          );
+          return _slide(FlightSearchScreen(start: args), settings);
         }
         return _slide(const FlightSearchScreen(), settings);
       case flightResults:
         final args = settings.arguments;
-        if (args is FlightSearchParams) {
-          return _slide(SearchFlightScreen(initialSearch: args), settings);
-        }
-        if (args is FlightController) {
-          return _slide(SearchFlightScreen(controller: args), settings);
-        }
-        return _slide(const SearchFlightScreen(), settings);
+        return _slide(
+          args is FlightSearchParams
+              ? FlightResultsScreen(search: args)
+              : const FlightSearchMissing(),
+          settings,
+        );
       case flightBooking:
-        return _slide(const FlightTripDetailsScreen(), settings);
+        final args = settings.arguments;
+        return _slide(
+          args is FlightChoice
+              ? FlightDetailsScreen(choice: args)
+              : const FlightMissing(),
+          settings,
+        );
       case hotelSearch:
         return _slide(
           HotelSearchScreen(

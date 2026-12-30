@@ -6,9 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:scoutly/core/services/api_service.dart';
-import 'package:scoutly/features/admin/presentation/screens/admin_announcements.dart';
-import 'package:scoutly/features/home/presentation/widgets/announcement_board.dart';
+import 'package:scoutly/core/api/api_client.dart';
+import 'package:scoutly/features/admin/view_models/announcement_view_models.dart';
+import 'package:scoutly/features/admin/views/admin_announcements_tab.dart';
+import 'package:scoutly/features/home/views/widgets/announcement_board.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/announcement_model.dart';
 import 'package:scoutly/models/travel_package_model.dart';
@@ -51,9 +52,9 @@ void main() {
   });
 
   test('uploaded pictures get a full link, others keep theirs', () {
-    expect(ApiService.absoluteUrl('https://example.com/a.jpg'),
+    expect(ApiClient.absoluteUrl('https://example.com/a.jpg'),
         'https://example.com/a.jpg');
-    expect(ApiService.absoluteUrl(_Server.image),
+    expect(ApiClient.absoluteUrl(_Server.image),
         allOf(startsWith('http'), endsWith(_Server.image)));
   });
 
@@ -61,6 +62,7 @@ void main() {
       (tester) async {
     AnnouncementTarget? opened;
     await tester.pumpWidget(_app(AnnouncementBoard(
+      pictureUrl: (address) => address,
       announcements: const [
         Announcement(
             id: '1', titleAr: 'أول', target: AnnouncementTarget.offers),
@@ -83,10 +85,11 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('an announced offer shows its discount and opens that offer',
+  testWidgets('an announced offer shows its discount and opens at once',
       (tester) async {
     Announcement? opened;
     await tester.pumpWidget(_app(AnnouncementBoard(
+      pictureUrl: (address) => address,
       announcements: const [
         Announcement(
           id: '1',
@@ -107,9 +110,6 @@ void main() {
     )));
     expect(find.text(ar.offerDiscount(20)), findsOneWidget);
     await tester.tap(find.text('غدامس'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(ar.announcementTargetOffer));
-    await tester.pumpAndSettle();
     expect(opened?.offerId, 'ghadames');
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -123,6 +123,7 @@ void main() {
       data: const MediaQueryData(
           size: Size(320, 700), textScaler: TextScaler.linear(1.8)),
       child: AnnouncementBoard(
+        pictureUrl: (address) => address,
         announcements: [
           Announcement(titleAr: 'عنوان طويل ' * 9, bodyAr: 'نص طويل ' * 90),
         ],
@@ -140,12 +141,16 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({'auth_token': 'admin'});
     SharedPreferences.setMockInitialValues({});
     final server = _Server();
-    ApiService.instance.httpClientAdapterForTesting = server;
-    await tester.pumpWidget(_app(AdminAnnouncements(
-      pickImage: () async => XFile.fromData(
-        Uint8List.fromList([1, 2, 3]),
-        name: 'a.png',
-        mimeType: 'image/png',
+    ApiClient.instance.httpClientAdapterForTesting = server;
+    await tester.pumpWidget(_app(AdminAnnouncementsTab(
+      createEditor: ({item = const Announcement()}) =>
+          AnnouncementEditorViewModel(
+        item: item,
+        pickPicture: () async => XFile.fromData(
+          Uint8List.fromList([1, 2, 3]),
+          name: 'a.png',
+          mimeType: 'image/png',
+        ),
       ),
     )));
     await _wait(tester);

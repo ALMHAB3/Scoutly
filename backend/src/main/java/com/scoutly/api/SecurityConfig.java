@@ -94,9 +94,9 @@ public class SecurityConfig {
                     "/api/price-alerts", "/api/price-alerts/**",
                     "/api/settings", "/api/settings/**",
                     "/api/visa", "/api/visa/**",
-                    "/api/passport-requests", "/api/trip-requests",
+                    "/api/passport-requests",
+                    "/api/trip-requests", "/api/trip-requests/**",
                     "/api/packages", "/api/packages/**",
-                    "/api/offer-booking-requests",
                     "/api/itineraries", "/api/itineraries/**"
                 ).hasRole("CUSTOMER")
                 .requestMatchers(HttpMethod.GET, "/api/reviews", "/api/announcements",

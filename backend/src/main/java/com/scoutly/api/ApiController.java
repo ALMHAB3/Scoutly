@@ -835,26 +835,23 @@ public class ApiController {
                     Map<String, Object> flight = offerFlightPayload(row);
                     offer.put("flight", flight.isEmpty() ? null : flight);
                     String badge = row.get("badge") == null ? "" : row.get("badge").toString();
-                    boolean estimated = flight.isEmpty()
-                            && (badge.toLowerCase(java.util.Locale.ROOT).contains("estimated")
-                                    || badge.contains("تقديري"));
                     boolean featured = Boolean.TRUE.equals(row.get("is_featured"))
                             || "1".equals(String.valueOf(row.get("is_featured")))
                             || "true".equalsIgnoreCase(String.valueOf(row.get("is_featured")));
                     offer.put("badge", badge.isEmpty() && featured ? "Featured Offer" : badge);
                     Object linkedPrice = row.get("linked_flight_price");
-                    Object flightPrice = estimated ? BigDecimal.ZERO
-                            : linkedPrice == null
-                                    ? row.get("flight_price_per_person") : linkedPrice;
-                    BigDecimal total = estimated
-                            ? new BigDecimal(String.valueOf(
-                                    row.getOrDefault("price_per_person", 0)))
-                            : new BigDecimal(String.valueOf(
-                                    flightPrice == null ? 0 : flightPrice))
-                                    .add(new BigDecimal(String.valueOf(
-                                            row.getOrDefault("hotel_price_per_night", 0)))
-                                            .multiply(new BigDecimal(String.valueOf(
-                                                    row.getOrDefault("duration_nights", 0)))));
+                    Object flightPrice = linkedPrice == null
+                            ? row.get("flight_price_per_person") : linkedPrice;
+                    BigDecimal total = new BigDecimal(String.valueOf(
+                            flightPrice == null ? 0 : flightPrice))
+                            .add(new BigDecimal(String.valueOf(
+                                    row.getOrDefault("hotel_price_per_night", 0)))
+                                    .multiply(new BigDecimal(String.valueOf(
+                                            row.getOrDefault("duration_nights", 0)))));
+                    // One price for the whole offer, not split into flight and hotel.
+                    if (total.signum() == 0 && row.get("price_per_person") != null) {
+                        total = new BigDecimal(String.valueOf(row.get("price_per_person")));
+                    }
                     offer.put("flight_price_per_person", flightPrice);
                     offer.put("price_per_person", total);
                     offer.put("total_price_per_person", total);
@@ -3660,13 +3657,27 @@ public class ApiController {
                     HttpStatus.UNPROCESSABLE_ENTITY, "currency must be a 3-letter code");
         }
         String method = value(body, "payment_method", "").toLowerCase(Locale.ROOT);
+        Long tripRequest = body.get("trip_request_id") instanceof Number id
+                ? id.longValue() : null;
+        // Refused before the customer pays, not afterwards.
+        if (tripRequest != null) {
+            requireCovers(amount, currency,
+                    CustomerRequestController.payableTotal(jdbc, tripRequest, userId));
+        }
         if (livePayments()) {
             String gateway = gatewayFor(method);
             if (gateway == null) {
                 throw new ResponseStatusException(
                         HttpStatus.UNPROCESSABLE_ENTITY, "payment_method is not available");
             }
-            return mypayCheckout(userId, amount, currency, method, body);
+            ResponseEntity<?> session = mypayCheckout(userId, amount, currency, method, body);
+            if (tripRequest != null && session.getStatusCode().is2xxSuccessful()
+                    && session.getBody() instanceof Map<?, ?> opened) {
+                jdbc.update("UPDATE payment_attempts SET trip_request_id = ?"
+                                + " WHERE session_id = ? AND user_id = ?",
+                        tripRequest, opened.get("session_id"), userId);
+            }
+            return session;
         }
         if (!method.isEmpty() && !offeredPaymentMethods().contains(method)) {
             throw new ResponseStatusException(
@@ -3912,9 +3923,13 @@ public class ApiController {
         }
         Map<String, Object> attempt = jdbc.queryForMap(
                 "SELECT amount, currency FROM payment_attempts WHERE id = ?", attemptId);
-        BigDecimal paidUsd = toUsd(
-                new BigDecimal(text(attempt.get("amount"))), text(attempt.get("currency")));
-        BigDecimal required = price.multiply(BigDecimal.ONE.subtract(PAYMENT_TOLERANCE));
+        requireCovers(new BigDecimal(text(attempt.get("amount"))),
+                text(attempt.get("currency")), price);
+    }
+
+    private void requireCovers(BigDecimal amount, String currency, BigDecimal priceUsd) {
+        BigDecimal paidUsd = toUsd(amount, currency);
+        BigDecimal required = priceUsd.multiply(BigDecimal.ONE.subtract(PAYMENT_TOLERANCE));
         if (paidUsd == null || paidUsd.compareTo(required) < 0) {
             throw new ResponseStatusException(
                     HttpStatus.PAYMENT_REQUIRED, "PAYMENT_AMOUNT_TOO_LOW");
@@ -4311,6 +4326,40 @@ public class ApiController {
         linkPaymentAttemptToBooking(attemptId, userId, packageBookingId);
     }
 
+    /**
+     * A payment opened for the trip request that went through, also when the
+     * app was closed before it could report it. Null when there is none.
+     */
+    public Long paidForTripRequest(long requestId, HttpServletRequest request) {
+        for (String session : jdbc.queryForList("""
+                SELECT session_id FROM payment_attempts
+                WHERE trip_request_id = ? AND user_id = ? AND provider = 'mypay'
+                ORDER BY (status = 'success') DESC, id DESC LIMIT 5
+                """, String.class, requestId, requireUserId(request))) {
+            Map<String, Object> attempt = paymentAttempt(session, request);
+            if (Boolean.TRUE.equals(attempt.get("paid"))) {
+                return number(attempt.get("attempt_id"));
+            }
+        }
+        return null;
+    }
+
+    /** Spends the payment on the trip request and returns its amount and currency. */
+    public Map<String, Object> usePaymentForTripRequest(
+            long attemptId, long userId, long requestId, BigDecimal totalUsd) {
+        lockSuccessfulPaymentAttempt(Map.of("payment_attempt_id", attemptId), userId, requestId);
+        // The amount of a payment opened for this request was checked at its
+        // checkout; the exchange rate may have changed since.
+        if (jdbc.update("""
+                UPDATE payment_attempts SET trip_request_id = ?
+                WHERE id = ? AND user_id = ? AND trip_request_id IS NULL
+                """, requestId, attemptId, userId) > 0) {
+            requirePaymentCovers(attemptId, totalUsd, true);
+        }
+        return jdbc.queryForMap(
+                "SELECT amount, currency FROM payment_attempts WHERE id = ?", attemptId);
+    }
+
     public boolean paymentLedgerAvailable() {
         return paymentAttemptsTableAvailable();
     }
@@ -4417,6 +4466,11 @@ public class ApiController {
     }
 
     private Long lockSuccessfulPaymentAttempt(Map<String, Object> body, long userId) {
+        return lockSuccessfulPaymentAttempt(body, userId, null);
+    }
+
+    private Long lockSuccessfulPaymentAttempt(
+            Map<String, Object> body, long userId, Long tripRequestId) {
         Object rawId = body.get("payment_attempt_id");
         if (rawId == null || text(rawId).isBlank()) return null;
         long attemptId;
@@ -4427,7 +4481,9 @@ public class ApiController {
                     HttpStatus.UNPROCESSABLE_ENTITY, "Invalid payment_attempt_id");
         }
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT status, is_simulation, booking_id, trip_id, transfer_id
+                SELECT status, is_simulation, booking_id, trip_id, transfer_id,
+                       (to_jsonb(payment_attempts) ->> 'trip_request_id')::bigint
+                           AS trip_request_id
                 FROM payment_attempts
                 WHERE id = ? AND user_id = ?
                 FOR UPDATE
@@ -4446,7 +4502,9 @@ public class ApiController {
                     HttpStatus.PAYMENT_REQUIRED, "PAYMENT_ATTEMPT_SIMULATED");
         }
         if (attempt.get("booking_id") != null || attempt.get("trip_id") != null
-                || attempt.get("transfer_id") != null) {
+                || attempt.get("transfer_id") != null
+                || (attempt.get("trip_request_id") != null
+                    && !attempt.get("trip_request_id").equals(tripRequestId))) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "Payment attempt is already linked");
         }

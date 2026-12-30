@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:scoutly/core/services/current_location_service.dart';
-import 'package:scoutly/features/admin/presentation/screens/car_pickup_point_picker.dart';
+import 'package:scoutly/features/admin/views/car_pickup_point_picker.dart';
 import 'package:scoutly/global_widgets/ui/ui.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 

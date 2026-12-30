@@ -1,0 +1,105 @@
+# هيكلية التطبيق (MVVM)
+
+كل ميزة في تطبيق Flutter مجلد واحد داخل `lib/features/` بثلاث طبقات. القسم النموذجي هو `lib/features/requests/`.
+
+```
+lib/features/requests/
+  data/          TripRequestsRepository     يتصل بالخادم ويعيد النماذج
+  view_models/   MyTripRequestsViewModel    حالة الشاشة وقراراتها
+  views/         MyTripRequestsScreen       العرض فقط
+```
+
+الاتجاه واحد: `views` ← `view_models` ← `data` ← `ApiClient`.
+
+## القواعد
+
+| الطبقة | تفعل | لا تفعل |
+|---|---|---|
+| `data` | تعرف عناوين الخادم الخاصة بميزتها، وتستدعي `ApiClient`، وتعيد `ApiResult` | لا تحفظ حالة شاشة |
+| `view_models` | تحفظ الحالة، وتتحقق من المدخلات، وتقرر الخطوة التالية | لا تعرف `BuildContext` ولا العناصر المرئية ولا الترجمة ولا الخادم |
+| `views` | تعرض الحالة، وتنقل الضغطات إلى ViewModel، وتختار النص المترجم | لا تتصل بالخادم ولا تفتح المستودعات |
+
+- يحرس `test/architecture_test.dart` هذه القواعد، ويفشل إذا خالفها قسم منقول أو قسم جديد.
+- يعيد ViewModel سبب المشكلة (`FieldProblem.missing` مثلًا)، وتحوّله الشاشة إلى نص. أما رسائل الخادم فتصل مترجمة من `ApiResult.errorMessage`.
+- تبقى `TextEditingController` و`GlobalKey<FormState>` في الشاشة. ويجوز `setState` لأمر مرئي بحت، مثل فتح قائمة أو إغلاقها.
+- نافذة صغيرة تأخذ قيمة واحدة وتعيدها (مثل سبب الرفض أو إضافة شريك) تبقى عنصرًا مرئيًا بلا ViewModel، ويُرسل ViewModel الشاشة القيمة.
+- النموذج الطويل يوضع في `SingleChildScrollView`، أو في عنصر واحد داخل `ListView`، ولا توزَّع حقوله على عناصر `ListView`: الحقول البعيدة لا تُبنى فلا تظهر أخطاؤها. تعرض `showMistakes` الأخطاء وتنتقل إلى أولها؛ انظر `CatalogEditor`.
+- إذا احتاجت خطوة إلى فتح شاشة (كصفحة الدفع)، تمررها الشاشة إلى ViewModel دالةً؛ انظر `MyTripRequestsViewModel.pay`.
+- النص المترجم الذي يجب أن يُحفظ أو يُرسل تمرره الشاشة إلى ViewModel قيمةً؛ انظر `OfferViewModel.toggleFavorite`.
+- الصفحة ذات الأجزاء المستقلة تملك أكثر من ViewModel، ويُعاد رسم كل جزء وحده؛ انظر `HomeScreen`.
+
+## الاتصال بالخادم
+
+لا يتصل بالخادم إلا المستودعات: `data/` داخل كل ميزة، و`lib/core/data/` لما تشترك فيه أكثر من ميزة.
+
+في `lib/core/api/`:
+
+- `ApiClient`: الاتصال نفسه. تعيد `request` و`send` و`list` و`save` نتيجة `ApiResult` فيها رسالة الخطأ بلغة العميل، أما `http` فيرمي الخطأ لمن يحتاج إليه.
+- `Session`: الحساب المسجل ورموزه على الجهاز. يضيف `SessionInterceptor` الرمز إلى كل طلب ويجدده عند انتهائه.
+- `api_errors.dart`: تحويل أخطاء الخادم ورموزها إلى نص بلغة العميل. أضف الرمز الجديد في `serverErrorText`.
+- `LatestRequest`: للبحث الذي لا يهم منه إلا آخر طلب.
+
+يسجل `test/server/server_requests_test.dart` كل طلب يرسله التطبيق ونتيجته في `test/fixtures/server_requests.txt`. إذا أضفت طلبًا أو غيّرته، فأضفه إلى الاختبار، ثم شغّل الأمر الآتي وراجع الفروق في الملف:
+
+```bash
+flutter test test/server --update-goldens
+```
+
+## الأساس المشترك
+
+في `lib/core/mvvm/`:
+
+- `ViewModel`: مبني على `ChangeNotifier`، ويتجاهل الردود التي تصل بعد إغلاق الشاشة. تنقل `follow` تغيّرات البيانات المشتركة إلى الشاشة حتى تُغلق.
+- `ListViewModel<T>`: قائمة تُقرأ من الخادم (تحميل، عناصر، خطأ، إعادة قراءة). `isLoading` للقراءة الأولى و`isReading` لكل قراءة، وتُعاد كتابة `load()` إذا احتاجت القائمة إلى أكثر من طلب.
+- `ViewModelBuilder`: ينشئ ViewModel مع الشاشة ويغلقه معها.
+
+## الحجز والدفع
+
+في `lib/core/booking/`:
+
+- `BookingDesk`: خطوات حجز السيارة والفندق والمعلم، وهي التحقق من التاريخ، ثم الدفع، ثم الحفظ، ثم الإشعار. تعيد `BookingOutcome`، وتعرض `showBookingProblem` سبب التوقف.
+- `customerCharge`: المبلغ بعملة العميل مقرّبًا كما يُدفع.
+- `paidRequest`: طلب يُنفَق فيه مبلغ مدفوع. يبقى المبلغ محفوظًا للعميل حتى ينجح الحجز.
+- `BookingChanges`: يخبر «رحلاتي» بأن شيئًا حُجز أو أُلغي.
+- `Checkout`: دالة صفحة الدفع. تصنعها الشاشة بـ`checkoutFrom(context)` وتمررها إلى ViewModel، وتستعمل الاختبارات `FakeCheckout` من `test/booking/fakes.dart`.
+
+بعد نجاح الدفع يكتمل الحجز حتى لو أُغلقت الصفحة، وقبله لا يُدفع شيء ولا يبقى مقعد محجوز إذا غادر العميل.
+
+## البيانات المشتركة بين الشاشات
+
+- المفضلة والإشعارات وتنبيهات الأسعار مخازن واحدة للتطبيق كله (`FavoritesStore` مثلًا)، ومكانها `data/`. لا تفتحها الشاشة، بل يتابعها ViewModel بـ`follow`.
+- الميزة التي لا شاشة لها (مثل `price_alerts`) فيها `data/` فقط، واسمها في `_dataOnly` داخل اختبار الهيكلية.
+- العملة والمظهر واللغة متحكمات عامة في `lib/core/`، وتقرؤها الشاشات مباشرة.
+
+## إضافة ميزة جديدة
+
+1. اكتب اختبار ViewModel في `test/<الميزة>/` بمستودع بديل. انظر `test/requests/`.
+2. أضف المستودع في `data/`، وأضف طلباته إلى `test/server/server_requests_test.dart`، ومرّره إلى ViewModel في المُنشئ بقيمة افتراضية:
+
+   ```dart
+   class TripNotesViewModel extends ListViewModel<TripNote> {
+     TripNotesViewModel({TripNotesRepository notes = const TripNotesRepository()})
+         : super(notes.mine);
+   }
+   ```
+
+3. اعرضه في `views/`:
+
+   ```dart
+   ViewModelBuilder(
+     create: () => TripNotesViewModel()..reload(),
+     builder: (context, notes) => ...,
+   )
+   ```
+
+إذا كان في الشاشة حقول كتابة، فاجعلها `StatefulWidget` تملك ViewModel وتغلقه في `dispose`؛ انظر `TripRequestScreen`.
+
+## مراحل النقل
+
+نُقلت كل الأقسام، فقائمة `_waiting` في `test/architecture_test.dart` فارغة. لا تضف إليها أسماء جديدة.
+
+1. ✅ الأساس، وقسم الطلبات والدفع بعد الموافقة.
+2. ✅ التأشيرات، ولوحة الأدمن، ولوحة الشريك.
+3. ✅ الرئيسية والرحلات والحساب، ومعها الدخول والمفضلة والإشعارات وتنبيهات الأسعار وشاشات البداية.
+4. ✅ الطيران والفنادق والسيارات والتوصيل والمعالم والأماكن القريبة والمحادثة.
+5. ✅ تقسيم `ApiService` بين المستودعات. وتبقى شاشة الدفع المشتركة `PaymentCheckoutScreen`، وتُنقل بعد دمج طلب الدمج 4 لأنه يعدّلها.

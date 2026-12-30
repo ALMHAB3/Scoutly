@@ -144,8 +144,7 @@ class HotelModel {
     String decoded;
     try {
       decoded = Uri.decodeComponent(value);
-    } catch (error) {
-      print("hotel decode failed: " + error.toString() + " value=" + value);
+    } catch (_) {
       return (null, null);
     }
     final match = RegExp(

@@ -449,7 +449,7 @@ abstract class AppLocalizations {
   /// No description provided for @filterBy.
   ///
   /// In ar, this message translates to:
-  /// **'فلترة حسب'**
+  /// **'تصفية حسب'**
   String get filterBy;
 
   /// No description provided for @sortBy.
@@ -485,7 +485,7 @@ abstract class AppLocalizations {
   /// No description provided for @tryDifferentSearch.
   ///
   /// In ar, this message translates to:
-  /// **'جرب بحثاً مختلفاً أو عدّل الفلاتر'**
+  /// **'جرّب بحثاً مختلفاً أو عدّل عوامل التصفية'**
   String get tryDifferentSearch;
 
   /// No description provided for @emailLabel.
@@ -515,7 +515,7 @@ abstract class AppLocalizations {
   /// No description provided for @phoneCountrySearchHint.
   ///
   /// In ar, this message translates to:
-  /// **'ابحث عن دولة أو كود'**
+  /// **'ابحث عن دولة أو رمزها'**
   String get phoneCountrySearchHint;
 
   /// No description provided for @confirmPasswordLabel.
@@ -629,13 +629,13 @@ abstract class AppLocalizations {
   /// No description provided for @demoLoginHint.
   ///
   /// In ar, this message translates to:
-  /// **'وضع تجريبي: أي إيميل وباسورد هيشتغلوا'**
+  /// **'وضع تجريبي: يُقبل أي بريد إلكتروني وأي كلمة مرور'**
   String get demoLoginHint;
 
   /// No description provided for @mockVerifyCodeHint.
   ///
   /// In ar, this message translates to:
-  /// **'وضع تجريبي: استخدم الكود 123456'**
+  /// **'وضع تجريبي: استخدم الرمز 123456'**
   String get mockVerifyCodeHint;
 
   /// No description provided for @forgotPasswordTitle.
@@ -731,7 +731,7 @@ abstract class AppLocalizations {
   /// No description provided for @bookingLoadErrorSubtitle.
   ///
   /// In ar, this message translates to:
-  /// **'من فضلك ارجع وحاول تاني'**
+  /// **'يرجى الرجوع والمحاولة مرة أخرى'**
   String get bookingLoadErrorSubtitle;
 
   /// No description provided for @goBack.
@@ -1211,7 +1211,7 @@ abstract class AppLocalizations {
   /// No description provided for @notifPromoBody.
   ///
   /// In ar, this message translates to:
-  /// **'خصم 20% على تأجير السيارات نهاية الأسبوع ده'**
+  /// **'خصم 20% على تأجير السيارات في نهاية هذا الأسبوع'**
   String get notifPromoBody;
 
   /// No description provided for @notifTripCancelledTitle.
@@ -1271,13 +1271,13 @@ abstract class AppLocalizations {
   /// No description provided for @notifTimeAgoHours.
   ///
   /// In ar, this message translates to:
-  /// **'من {hours} ساعة'**
+  /// **'منذ {hours} ساعة'**
   String notifTimeAgoHours(Object hours);
 
   /// No description provided for @notifTimeAgoDays.
   ///
   /// In ar, this message translates to:
-  /// **'من {days} يوم'**
+  /// **'منذ {days} يوم'**
   String notifTimeAgoDays(Object days);
 
   /// No description provided for @tripReminders.
@@ -1403,7 +1403,7 @@ abstract class AppLocalizations {
   /// No description provided for @mockPaymentNotice.
   ///
   /// In ar, this message translates to:
-  /// **'وضع تجريبي: حاكي نتيجة الدفع تحت'**
+  /// **'وضع تجريبي: اختر أدناه نتيجة الدفع التي تريد محاكاتها'**
   String get mockPaymentNotice;
 
   /// No description provided for @simulateSuccessfulPayment.
@@ -1433,13 +1433,13 @@ abstract class AppLocalizations {
   /// No description provided for @continueWithGoogle.
   ///
   /// In ar, this message translates to:
-  /// **'جوجل'**
+  /// **'Google'**
   String get continueWithGoogle;
 
   /// No description provided for @continueWithApple.
   ///
   /// In ar, this message translates to:
-  /// **'آبل'**
+  /// **'Apple'**
   String get continueWithApple;
 
   /// No description provided for @writeAReview.
@@ -1487,25 +1487,25 @@ abstract class AppLocalizations {
   /// No description provided for @addToCalendar.
   ///
   /// In ar, this message translates to:
-  /// **'إضافة للتقويم'**
+  /// **'إضافة إلى التقويم'**
   String get addToCalendar;
 
   /// No description provided for @addedToCalendarSuccess.
   ///
   /// In ar, this message translates to:
-  /// **'تمت الإضافة لتقويمك'**
+  /// **'تمت الإضافة إلى تقويمك'**
   String get addedToCalendarSuccess;
 
   /// No description provided for @addedToCalendarFailed.
   ///
   /// In ar, this message translates to:
-  /// **'تعذّرت الإضافة للتقويم'**
+  /// **'تعذّرت الإضافة إلى التقويم'**
   String get addedToCalendarFailed;
 
   /// No description provided for @tripShareText.
   ///
   /// In ar, this message translates to:
-  /// **'رحلتي: {origin} → {destination} في {date} (رحلة {flightNumber}). محجوزة عن طريق Scoutly!'**
+  /// **'رحلتي: {origin} → {destination} في {date} (رحلة {flightNumber}). محجوزة عبر Scoutly!'**
   String tripShareText(
       Object date, Object destination, Object flightNumber, Object origin);
 
@@ -1518,7 +1518,7 @@ abstract class AppLocalizations {
   /// No description provided for @itineraryEmpty.
   ///
   /// In ar, this message translates to:
-  /// **'مفيش حاجة مجدولة لسه — احجز رحلة عشان تشوفها هنا'**
+  /// **'لا يوجد شيء مجدول بعد. احجز رحلة لتظهر هنا.'**
   String get itineraryEmpty;
 
   /// No description provided for @visaFree.
@@ -1566,7 +1566,7 @@ abstract class AppLocalizations {
   /// No description provided for @offlineBannerText.
   ///
   /// In ar, this message translates to:
-  /// **'انت غير متصل — بنعرضلك آخر بيانات محفوظة'**
+  /// **'أنت غير متصل بالإنترنت. نعرض لك آخر البيانات المحفوظة.'**
   String get offlineBannerText;
 
   /// No description provided for @security.
@@ -1980,7 +1980,7 @@ abstract class AppLocalizations {
   /// No description provided for @noNearbyPlacesSubtitle.
   ///
   /// In ar, this message translates to:
-  /// **'جرب توسيع نطاق البحث أو غيّر الفلتر'**
+  /// **'جرّب توسيع نطاق البحث أو تغيير عوامل التصفية'**
   String get noNearbyPlacesSubtitle;
 
   /// No description provided for @locationPermissionTitle.
@@ -2382,7 +2382,7 @@ abstract class AppLocalizations {
   /// No description provided for @compact.
   ///
   /// In ar, this message translates to:
-  /// **'كومباكت'**
+  /// **'صغيرة'**
   String get compact;
 
   /// No description provided for @suv.
@@ -2400,13 +2400,13 @@ abstract class AppLocalizations {
   /// No description provided for @van.
   ///
   /// In ar, this message translates to:
-  /// **'فان'**
+  /// **'حافلة صغيرة'**
   String get van;
 
   /// No description provided for @automatic.
   ///
   /// In ar, this message translates to:
-  /// **'أوتوماتيك'**
+  /// **'آلي'**
   String get automatic;
 
   /// No description provided for @manual.
@@ -2562,13 +2562,13 @@ abstract class AppLocalizations {
   /// No description provided for @minivan.
   ///
   /// In ar, this message translates to:
-  /// **'ميني فان'**
+  /// **'سيارة عائلية'**
   String get minivan;
 
   /// No description provided for @bus.
   ///
   /// In ar, this message translates to:
-  /// **'باص'**
+  /// **'حافلة'**
   String get bus;
 
   /// No description provided for @luxuryCar.
@@ -2742,7 +2742,7 @@ abstract class AppLocalizations {
   /// No description provided for @carTransmissionAutoShort.
   ///
   /// In ar, this message translates to:
-  /// **'أوتو'**
+  /// **'آلي'**
   String get carTransmissionAutoShort;
 
   /// No description provided for @carTransmissionManualShort.
@@ -3715,7 +3715,7 @@ abstract class AppLocalizations {
   /// No description provided for @hotelStaySummary.
   ///
   /// In ar, this message translates to:
-  /// **'{nights} ليال · {rooms} غرفة · {guests} ضيوف'**
+  /// **'{nights} ليالٍ · {rooms} غرفة · {guests} ضيوف'**
   String hotelStaySummary(Object guests, Object nights, Object rooms);
 
   /// No description provided for @hotelNightsSummary.
@@ -3739,7 +3739,7 @@ abstract class AppLocalizations {
   /// No description provided for @hotelResultsTitle.
   ///
   /// In ar, this message translates to:
-  /// **'فنادق {city} · {nights} ليال'**
+  /// **'فنادق {city} · {nights} ليالٍ'**
   String hotelResultsTitle(Object city, Object nights);
 
   /// No description provided for @hotelNoResults.
@@ -3817,7 +3817,7 @@ abstract class AppLocalizations {
   /// No description provided for @hotelNightsSuffix.
   ///
   /// In ar, this message translates to:
-  /// **'({nights} ليال)'**
+  /// **'({nights} ليالٍ)'**
   String hotelNightsSuffix(Object nights);
 
   /// No description provided for @hotelBookingSuccess.
@@ -3913,7 +3913,7 @@ abstract class AppLocalizations {
   /// No description provided for @hotelNightsValue.
   ///
   /// In ar, this message translates to:
-  /// **'{nights} ليال'**
+  /// **'{nights} ليالٍ'**
   String hotelNightsValue(Object nights);
 
   /// No description provided for @hotelTaxesFees.
@@ -4105,13 +4105,13 @@ abstract class AppLocalizations {
   /// No description provided for @codeInvalidWithAttempts.
   ///
   /// In ar, this message translates to:
-  /// **'الكود اللي دخلته غلط. متبقّي {count} محاولات'**
+  /// **'الرمز الذي أدخلته غير صحيح. عدد المحاولات المتبقية: {count}'**
   String codeInvalidWithAttempts(Object count);
 
   /// No description provided for @tooManyAttempts.
   ///
   /// In ar, this message translates to:
-  /// **'تجاوزت عدد المحاولات المسموح بها. من فضلك اطلب كود جديد.'**
+  /// **'تجاوزت عدد المحاولات المسموح بها. يرجى طلب رمز جديد.'**
   String get tooManyAttempts;
 
   /// No description provided for @tripsSuggestedFromPackage.
@@ -4141,13 +4141,13 @@ abstract class AppLocalizations {
   /// No description provided for @tripsGoToFlightSearch.
   ///
   /// In ar, this message translates to:
-  /// **'انتقال لصفحة البحث'**
+  /// **'الانتقال إلى صفحة البحث'**
   String get tripsGoToFlightSearch;
 
   /// No description provided for @tripsGoToHotelSearch.
   ///
   /// In ar, this message translates to:
-  /// **'انتقال لصفحة الفنادق'**
+  /// **'الانتقال إلى صفحة الفنادق'**
   String get tripsGoToHotelSearch;
 
   /// No description provided for @tripsPricePerPerson.
@@ -4191,222 +4191,6 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'الإجمالي للشخص'**
   String get packageTotalPrice;
-
-  /// No description provided for @bookThisOffer.
-  ///
-  /// In ar, this message translates to:
-  /// **'احجز العرض'**
-  String get bookThisOffer;
-
-  /// No description provided for @offerEstimatedShort.
-  ///
-  /// In ar, this message translates to:
-  /// **'تقديري · يتطلب طلبًا'**
-  String get offerEstimatedShort;
-
-  /// No description provided for @offerPlanningSummary.
-  ///
-  /// In ar, this message translates to:
-  /// **'دليل 7 أيام · تقدير الفندق والوجبات'**
-  String get offerPlanningSummary;
-
-  /// No description provided for @offerEstimatedTotalShort.
-  ///
-  /// In ar, this message translates to:
-  /// **'الإجمالي التقديري'**
-  String get offerEstimatedTotalShort;
-
-  /// No description provided for @offerEstimatedTotalPerPerson.
-  ///
-  /// In ar, this message translates to:
-  /// **'الإجمالي التقديري للفرد'**
-  String get offerEstimatedTotalPerPerson;
-
-  /// No description provided for @offerEstimateNotice.
-  ///
-  /// In ar, this message translates to:
-  /// **'هذا برنامج تقديري للتخطيط وليس حجزًا. تحقق قبل السفر من الفندق والمطعم والدليل ورسوم الدخول وإمكانية الوصول والسلامة محليًا. لا يشمل الطيران أو النقل بين المدن.'**
-  String get offerEstimateNotice;
-
-  /// No description provided for @offerPlanningOnlyFooter.
-  ///
-  /// In ar, this message translates to:
-  /// **'السعر تقديري. أرسل طلبًا ليتحقق الفريق من التوفر والسعر النهائي.'**
-  String get offerPlanningOnlyFooter;
-
-  /// No description provided for @requestOfferBooking.
-  ///
-  /// In ar, this message translates to:
-  /// **'اطلب حجزًا'**
-  String get requestOfferBooking;
-
-  /// No description provided for @requestBookingFormTitle.
-  ///
-  /// In ar, this message translates to:
-  /// **'طلب البرنامج السياحي'**
-  String get requestBookingFormTitle;
-
-  /// No description provided for @requestBookingNotice.
-  ///
-  /// In ar, this message translates to:
-  /// **'هذا البرنامج تقديري. سيتحقق الفريق من التوفر والسعر النهائي قبل التأكيد.'**
-  String get requestBookingNotice;
-
-  /// No description provided for @requestBookingDate.
-  ///
-  /// In ar, this message translates to:
-  /// **'موعد السفر المفضل'**
-  String get requestBookingDate;
-
-  /// No description provided for @requestBookingTravelers.
-  ///
-  /// In ar, this message translates to:
-  /// **'عدد المسافرين'**
-  String get requestBookingTravelers;
-
-  /// No description provided for @requestBookingTravelersHint.
-  ///
-  /// In ar, this message translates to:
-  /// **'اكتب عددًا من 1 إلى 10'**
-  String get requestBookingTravelersHint;
-
-  /// No description provided for @requestBookingTravelersInvalid.
-  ///
-  /// In ar, this message translates to:
-  /// **'اكتب عددًا صحيحًا من 1 إلى 10.'**
-  String get requestBookingTravelersInvalid;
-
-  /// No description provided for @requestBookingNotes.
-  ///
-  /// In ar, this message translates to:
-  /// **'ملاحظات للفريق (اختياري)'**
-  String get requestBookingNotes;
-
-  /// No description provided for @requestBookingSend.
-  ///
-  /// In ar, this message translates to:
-  /// **'إرسال الطلب'**
-  String get requestBookingSend;
-
-  /// No description provided for @requestBookingSent.
-  ///
-  /// In ar, this message translates to:
-  /// **'أُرسل طلبك إلى الفريق.'**
-  String get requestBookingSent;
-
-  /// No description provided for @requestBookingNoCharge.
-  ///
-  /// In ar, this message translates to:
-  /// **'هذا ليس حجزًا مؤكدًا، ولن يتم تحصيل أي مبلغ الآن.'**
-  String get requestBookingNoCharge;
-
-  /// No description provided for @myOfferRequests.
-  ///
-  /// In ar, this message translates to:
-  /// **'طلبات العروض'**
-  String get myOfferRequests;
-
-  /// No description provided for @noOfferRequests.
-  ///
-  /// In ar, this message translates to:
-  /// **'لم ترسل أي طلبات للعروض بعد.'**
-  String get noOfferRequests;
-
-  /// No description provided for @offerRequestPending.
-  ///
-  /// In ar, this message translates to:
-  /// **'بانتظار مراجعة الإدارة'**
-  String get offerRequestPending;
-
-  /// No description provided for @offerRequestAvailabilityConfirmed.
-  ///
-  /// In ar, this message translates to:
-  /// **'أكدت الإدارة التوفر والسعر'**
-  String get offerRequestAvailabilityConfirmed;
-
-  /// No description provided for @offerRequestFollowup.
-  ///
-  /// In ar, this message translates to:
-  /// **'تم التحقق من التوفر والسعر فقط. لا يوجد حجز حتى إتمامه مع الفريق.'**
-  String get offerRequestFollowup;
-
-  /// No description provided for @offerRequestUnavailable.
-  ///
-  /// In ar, this message translates to:
-  /// **'البرنامج غير متاح في الموعد المطلوب'**
-  String get offerRequestUnavailable;
-
-  /// No description provided for @offerRequestReference.
-  ///
-  /// In ar, this message translates to:
-  /// **'رقم الطلب'**
-  String get offerRequestReference;
-
-  /// No description provided for @offerRequestCustomer.
-  ///
-  /// In ar, this message translates to:
-  /// **'العميل'**
-  String get offerRequestCustomer;
-
-  /// No description provided for @offerRequestAdminNote.
-  ///
-  /// In ar, this message translates to:
-  /// **'رسالة من الفريق'**
-  String get offerRequestAdminNote;
-
-  /// No description provided for @offerRequestEstimatedPrice.
-  ///
-  /// In ar, this message translates to:
-  /// **'السعر التقديري للفرد'**
-  String get offerRequestEstimatedPrice;
-
-  /// No description provided for @offerRequestConfirmedPrice.
-  ///
-  /// In ar, this message translates to:
-  /// **'السعر الذي أكدته الإدارة للفرد'**
-  String get offerRequestConfirmedPrice;
-
-  /// No description provided for @offerRequestTravelersCount.
-  ///
-  /// In ar, this message translates to:
-  /// **'{count} مسافرين'**
-  String offerRequestTravelersCount(int count);
-
-  /// No description provided for @adminOfferRequests.
-  ///
-  /// In ar, this message translates to:
-  /// **'طلبات حجز العروض'**
-  String get adminOfferRequests;
-
-  /// No description provided for @adminOfferRequestInstructions.
-  ///
-  /// In ar, this message translates to:
-  /// **'تحقق من التوفر والسعر لدى المورّدين قبل التأكيد. لن ينشئ هذا حجزًا ولن يحصّل أي مبلغ.'**
-  String get adminOfferRequestInstructions;
-
-  /// No description provided for @adminConfirmAvailability.
-  ///
-  /// In ar, this message translates to:
-  /// **'تأكيد التوفر'**
-  String get adminConfirmAvailability;
-
-  /// No description provided for @adminMarkUnavailable.
-  ///
-  /// In ar, this message translates to:
-  /// **'تعليم العرض كغير متاح'**
-  String get adminMarkUnavailable;
-
-  /// No description provided for @adminFinalPriceUsd.
-  ///
-  /// In ar, this message translates to:
-  /// **'السعر النهائي المؤكد للفرد (دولار)'**
-  String get adminFinalPriceUsd;
-
-  /// No description provided for @adminInvalidConfirmedPrice.
-  ///
-  /// In ar, this message translates to:
-  /// **'أدخل سعرًا صحيحًا أكبر من صفر.'**
-  String get adminInvalidConfirmedPrice;
 
   /// No description provided for @adminReviewNote.
   ///
@@ -4501,7 +4285,7 @@ abstract class AppLocalizations {
   /// No description provided for @cancelTripConfirmTitle.
   ///
   /// In ar, this message translates to:
-  /// **'تلغي الرحلة دي؟'**
+  /// **'هل تريد إلغاء هذه الرحلة؟'**
   String get cancelTripConfirmTitle;
 
   /// No description provided for @cancelTripConfirmMessage.
@@ -5731,7 +5515,7 @@ abstract class AppLocalizations {
   /// No description provided for @adminNights.
   ///
   /// In ar, this message translates to:
-  /// **'ليالي'**
+  /// **'ليالٍ'**
   String get adminNights;
 
   /// No description provided for @adminCalculatedOfferTotal.
@@ -6361,7 +6145,7 @@ abstract class AppLocalizations {
   /// No description provided for @partnerBrand.
   ///
   /// In ar, this message translates to:
-  /// **'ماركة المركبة'**
+  /// **'العلامة التجارية للمركبة'**
   String get partnerBrand;
 
   /// No description provided for @partnerModel.
@@ -6763,7 +6547,7 @@ abstract class AppLocalizations {
   /// No description provided for @backToLoginLower.
   ///
   /// In ar, this message translates to:
-  /// **'العودة لتسجيل الدخول'**
+  /// **'العودة إلى تسجيل الدخول'**
   String get backToLoginLower;
 
   /// No description provided for @authPasswordHint.
@@ -7075,7 +6859,7 @@ abstract class AppLocalizations {
   /// No description provided for @photoTooLarge.
   ///
   /// In ar, this message translates to:
-  /// **'اختر صورة أصغر من 5 ميجابايت.'**
+  /// **'اختر صورة أصغر من 5 ميغابايت.'**
   String get photoTooLarge;
 
   /// No description provided for @photoUnreadable.
@@ -7945,7 +7729,7 @@ abstract class AppLocalizations {
   /// No description provided for @offerRouteNote.
   ///
   /// In ar, this message translates to:
-  /// **'المحطات بترتيب أوقات الخطة، وأوقات التنقل تقديرية.'**
+  /// **'المحطات بترتيب أوقات الخطة، وقد تختلف أوقات التنقل.'**
   String get offerRouteNote;
 
   /// No description provided for @offerStartNavigation.
@@ -7959,12 +7743,6 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'محطات هذا اليوم لم يُحدد موقعها على الخريطة بعد.'**
   String get offerNoMapStops;
-
-  /// No description provided for @offerBookFor.
-  ///
-  /// In ar, this message translates to:
-  /// **'احجز العرض · {price}'**
-  String offerBookFor(String price);
 
   /// No description provided for @offerNavigationFailed.
   ///
@@ -8338,6 +8116,18 @@ abstract class AppLocalizations {
   /// **'تعديل'**
   String get packageChange;
 
+  /// No description provided for @packageChangeRequest.
+  ///
+  /// In ar, this message translates to:
+  /// **'أريد تعديل هذه الباقة'**
+  String get packageChangeRequest;
+
+  /// No description provided for @packageRefreshRequest.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهت صلاحية الأسعار، يرجى تحديث الباقة بالأسعار الحالية'**
+  String get packageRefreshRequest;
+
   /// No description provided for @packageExpired.
   ///
   /// In ar, this message translates to:
@@ -8697,24 +8487,6 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'هذه السيارة لا تتسع لهذا العدد من الركاب. قلّل عدد الركاب أو اختر سيارة أخرى.'**
   String get errorTransferTooManyPassengers;
-
-  /// No description provided for @tripsLoadFlightsFailed.
-  ///
-  /// In ar, this message translates to:
-  /// **'تعذر تحميل رحلات الطيران'**
-  String get tripsLoadFlightsFailed;
-
-  /// No description provided for @tripsLoadBookingsFailed.
-  ///
-  /// In ar, this message translates to:
-  /// **'تعذر تحميل الحجوزات'**
-  String get tripsLoadBookingsFailed;
-
-  /// No description provided for @tripsLoadTransfersFailed.
-  ///
-  /// In ar, this message translates to:
-  /// **'تعذر تحميل حجوزات النقل'**
-  String get tripsLoadTransfersFailed;
 
   /// No description provided for @nearbyLoadFailed.
   ///
@@ -9373,19 +9145,19 @@ abstract class AppLocalizations {
   /// No description provided for @tripRequestButton.
   ///
   /// In ar, this message translates to:
-  /// **'اطلب الرحلة بدون دفع'**
+  /// **'اطلب العرض'**
   String get tripRequestButton;
 
   /// No description provided for @tripRequestTitle.
   ///
   /// In ar, this message translates to:
-  /// **'طلب رحلة'**
+  /// **'طلب العرض'**
   String get tripRequestTitle;
 
   /// No description provided for @tripRequestNoPassport.
   ///
   /// In ar, this message translates to:
-  /// **'لا تحتاج إلى جواز سفر ولا تدفع شيئًا الآن. تراجع الإدارة طلبك ثم يصلك إشعار بالقرار.'**
+  /// **'اختر التاريخ وعدد الأشخاص ثم أرسل طلبك. لا تحتاج إلى جواز سفر الآن، ويصلك إشعار بقرار الإدارة.'**
   String get tripRequestNoPassport;
 
   /// No description provided for @tripRequestStart.
@@ -9397,7 +9169,7 @@ abstract class AppLocalizations {
   /// No description provided for @tripRequestTravelers.
   ///
   /// In ar, this message translates to:
-  /// **'عدد المسافرين'**
+  /// **'عدد الأشخاص'**
   String get tripRequestTravelers;
 
   /// No description provided for @tripRequestPhoneInvalid.
@@ -9421,7 +9193,7 @@ abstract class AppLocalizations {
   /// No description provided for @tripRequestTotal.
   ///
   /// In ar, this message translates to:
-  /// **'السعر المتوقع'**
+  /// **'الإجمالي المتوقع'**
   String get tripRequestTotal;
 
   /// No description provided for @tripRequestSent.
@@ -9433,7 +9205,7 @@ abstract class AppLocalizations {
   /// No description provided for @tripRequestSentBody.
   ///
   /// In ar, this message translates to:
-  /// **'ستصلك إشعارات عند الموافقة أو الرفض، ويمكنك متابعة الطلب من حسابك.'**
+  /// **'يصلك إشعار عند الموافقة أو الرفض. بعد الموافقة ادفع من «طلبات رحلاتي».'**
   String get tripRequestSentBody;
 
   /// No description provided for @tripRequestAlreadyPending.
@@ -9457,7 +9229,7 @@ abstract class AppLocalizations {
   /// No description provided for @tripRequestsEmptyBody.
   ///
   /// In ar, this message translates to:
-  /// **'افتح أي عرض واضغط «اطلب الرحلة بدون دفع».'**
+  /// **'افتح أي عرض واضغط «اطلب العرض».'**
   String get tripRequestsEmptyBody;
 
   /// No description provided for @adminRequestsTitle.
@@ -9529,7 +9301,7 @@ abstract class AppLocalizations {
   /// No description provided for @adminFlightOptional.
   ///
   /// In ar, this message translates to:
-  /// **'اختيارية. بدونها لا يُحجز العرض مباشرة، بل يطلبه المستخدم وتوافق عليه.'**
+  /// **'اختيارية. يُضاف سعرها إلى إجمالي العرض.'**
   String get adminFlightOptional;
 
   /// No description provided for @offerWithoutFlight.
@@ -9567,6 +9339,66 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'السعر قبل التخفيض {price}'**
   String offerPriceBefore(String price);
+
+  /// No description provided for @offerWithoutTransport.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر لا يشمل الطيران أو النقل بين المدن. تؤكد لك الإدارة التوفر عند مراجعة طلبك.'**
+  String get offerWithoutTransport;
+
+  /// No description provided for @adminOfferShowOnBoard.
+  ///
+  /// In ar, this message translates to:
+  /// **'إظهار العرض في لوحة الإعلانات'**
+  String get adminOfferShowOnBoard;
+
+  /// No description provided for @adminOfferShowOnBoardHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'يظهر إعلان له في الصفحة الرئيسية، والضغط عليه يفتح العرض.'**
+  String get adminOfferShowOnBoardHint;
+
+  /// No description provided for @adminOfferOnBoard.
+  ///
+  /// In ar, this message translates to:
+  /// **'في لوحة الإعلانات'**
+  String get adminOfferOnBoard;
+
+  /// No description provided for @adminOfferAnnouncement.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل إعلانه'**
+  String get adminOfferAnnouncement;
+
+  /// No description provided for @tripRequestPayLater.
+  ///
+  /// In ar, this message translates to:
+  /// **'الدفع بعد الموافقة على الطلب'**
+  String get tripRequestPayLater;
+
+  /// No description provided for @tripRequestPayNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'ادفع الآن'**
+  String get tripRequestPayNow;
+
+  /// No description provided for @tripRequestPaid.
+  ///
+  /// In ar, this message translates to:
+  /// **'مدفوع'**
+  String get tripRequestPaid;
+
+  /// No description provided for @tripRequestPaidBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم استلام دفعتك.'**
+  String get tripRequestPaidBody;
+
+  /// No description provided for @tripRequestNotPayable.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يمكن دفع هذا الطلب الآن. حدّث القائمة لمعرفة حالته.'**
+  String get tripRequestNotPayable;
 }
 
 class _AppLocalizationsDelegate

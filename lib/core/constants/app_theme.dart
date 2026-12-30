@@ -261,8 +261,10 @@ abstract class AppTheme {
       backgroundColor:
           isDark ? AppColors.darkSurfaceSecondary : AppColors.surfaceSecondary,
       selectedColor: AppColors.primarySurface,
-      labelStyle:
-          _fontStyle(isArabic, fontSize: 13, fontWeight: FontWeight.w500),
+      labelStyle: _fontStyle(isArabic,
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+          color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary),
       side: BorderSide.none,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

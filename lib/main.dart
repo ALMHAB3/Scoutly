@@ -4,17 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:toastification/toastification.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'core/api/session.dart';
 import 'core/constants/app_fonts.dart';
 import 'core/constants/app_theme.dart';
-import 'core/services/api_service.dart';
 import 'core/services/currency_service.dart';
 import 'core/utils/price_format.dart';
 import 'core/services/connectivity_service.dart';
 import 'core/services/push_notification_service.dart';
-import 'features/auth/logic/auth_controller.dart';
-import 'features/favorites/logic/favorites_controller.dart';
-import 'features/notifications/logic/notifications_store.dart';
-import 'features/price_alerts/logic/price_alerts_store.dart';
+import 'features/auth/data/auth_repository.dart';
+import 'features/favorites/data/favorites_store.dart';
+import 'features/notifications/data/notifications_store.dart';
+import 'features/price_alerts/data/price_alerts_store.dart';
 import 'global_widgets/app_shell.dart';
 import 'global_widgets/app_snackbar.dart';
 import 'global_widgets/locale_controller.dart';
@@ -27,11 +27,10 @@ final navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  ApiService.instance.init();
 
   // عند أي رد 401 من الخادم: امسح الجلسة وأعد التوجيه لشاشة الدخول فوراً.
-  ApiService.instance.onSessionExpired = () {
-    AuthController.clearUserStores();
+  Session.instance.onExpired = () {
+    AuthRepository.forgetAccount();
     final context = navigatorKey.currentContext;
     if (context != null) {
       AppSnackbar.warning(
@@ -54,7 +53,7 @@ Future<void> _initializeServices() async {
   await Future.wait([
     _initializeSafely('theme', ThemeController.instance.loadSavedTheme),
     _initializeSafely('locale', LocaleController.instance.loadSavedLocale),
-    _initializeSafely('favorites', FavoritesController.instance.load),
+    _initializeSafely('favorites', FavoritesStore.instance.load),
     _initializeSafely('notifications', NotificationsStore.instance.load),
     _initializeSafely('price alerts', PriceAlertsStore.instance.load),
     _initializeSafely('currency', CurrencyService.instance.init),
