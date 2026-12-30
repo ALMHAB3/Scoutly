@@ -1,63 +1,48 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../core/utils/date_time_utils.dart';
-import '../../../../global_widgets/app_snackbar.dart';
-import '../../../../global_widgets/confirm_dialog.dart';
-import '../../../../l10n/app_localizations.dart';
-import '../../logic/chatbot_controller.dart';
-import '../../../../global_widgets/ui/ui.dart';
 
-class ChatHistoryScreen extends StatefulWidget {
-  const ChatHistoryScreen({super.key});
+import '../../../core/constants/app_colors.dart';
+import '../../../core/mvvm/view_model_builder.dart';
+import '../../../core/utils/date_time_utils.dart';
+import '../../../global_widgets/app_snackbar.dart';
+import '../../../global_widgets/confirm_dialog.dart';
+import '../../../global_widgets/ui/ui.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../models/chat.dart';
+import '../view_models/chat_history_view_model.dart';
 
-  @override
-  State<ChatHistoryScreen> createState() => _ChatHistoryScreenState();
-}
+/// The talks kept on this device; answers with the one the customer opens.
+class ChatHistoryScreen extends StatelessWidget {
+  const ChatHistoryScreen({super.key, this.create = ChatHistoryViewModel.new});
 
-class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
-  List<ChatSession> _sessions = [];
-  bool _isLoading = true;
+  final ChatHistoryViewModel Function() create;
 
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final sessions = await ChatbotController.loadHistory();
-    if (mounted) {
-      setState(() {
-        _sessions = sessions;
-        _isLoading = false;
-      });
-    }
-  }
-
-  Future<void> _delete(ChatSession session) async {
+  Future<void> _delete(BuildContext context, ChatHistoryViewModel viewModel,
+      ChatSession session) async {
     final l10n = AppLocalizations.of(context);
-    final ok = await showAppConfirmDialog(
+    final confirmed = await showAppConfirmDialog(
       context,
       title: l10n.chatDeleteTitle,
       message: l10n.chatDeleteMessage,
       isDanger: true,
     );
-    if (!ok) return;
-    await ChatbotController.deleteSession(session.id);
-    setState(() => _sessions.removeWhere((s) => s.id == session.id));
-    if (mounted) AppSnackbar.success(context, l10n.chatDeletedSuccess);
+    if (!confirmed) return;
+    await viewModel.delete(session);
+    if (context.mounted) AppSnackbar.success(context, l10n.chatDeletedSuccess);
   }
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+  Widget build(BuildContext context) =>
+      ViewModelBuilder(create: () => create()..load(), builder: _page);
 
+  Widget _page(BuildContext context, ChatHistoryViewModel viewModel) {
+    final l10n = AppLocalizations.of(context);
+    final sessions = viewModel.sessions;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.chatHistoryTitle)),
-      body: _isLoading
+      body: viewModel.isLoading
           ? const Center(child: ScoutlyLoadingIndicator())
-          : _sessions.isEmpty
+          : sessions.isEmpty
               ? AppEmptyState(
                   icon: Icons.chat_bubble_outline_rounded,
                   title: l10n.noChatHistory,
@@ -72,10 +57,10 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
                 )
               : ListView.separated(
                   padding: const EdgeInsets.all(16),
-                  itemCount: _sessions.length,
+                  itemCount: sessions.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (_, i) {
-                    final session = _sessions[i];
+                    final session = sessions[i];
                     return Dismissible(
                       key: Key(session.id),
                       direction: DismissDirection.endToStart,
@@ -89,11 +74,10 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
                         child: Icon(Icons.delete_outline_rounded,
                             color: context.uiDanger),
                       ),
-                      onDismissed: (_) =>
-                          ChatbotController.deleteSession(session.id),
+                      onDismissed: (_) => viewModel.delete(session),
                       child: GestureDetector(
                         onTap: () => Navigator.pop(context, session),
-                        onLongPress: () => _delete(session),
+                        onLongPress: () => _delete(context, viewModel, session),
                         child: AppCard(
                           padding: const EdgeInsets.all(16),
                           radius: 14,

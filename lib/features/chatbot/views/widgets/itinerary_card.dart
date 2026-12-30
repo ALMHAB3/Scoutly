@@ -3,7 +3,8 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../global_widgets/ui/ui.dart';
 
-/// بطاقة البرنامج السياحي المُنشأ بواسطة زن AI.
+/// A day plan that was read from the text of an answer (older talks and the
+/// offline demo).
 class ItineraryCard extends StatelessWidget {
   final Map<String, dynamic> data;
   final bool isSaved;

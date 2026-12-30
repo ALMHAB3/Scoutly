@@ -3,9 +3,10 @@ import 'package:flutter/foundation.dart';
 import '../../../core/mvvm/view_model.dart';
 import '../../../models/flight_booking_model.dart';
 import '../data/flight_booking_repository.dart';
+import 'ticket_saving.dart';
 
 /// Confirms a paid flight and shows its tickets.
-class FlightConfirmationViewModel extends ViewModel {
+class FlightConfirmationViewModel extends ViewModel with TicketSaving {
   FlightConfirmationViewModel(this.draft,
       {FlightBookingRepository bookings = const FlightBookingRepository()})
       : _bookings = bookings;
@@ -61,26 +62,6 @@ class FlightConfirmationViewModel extends ViewModel {
     if (!_failed) {
       _bookings.announce(
           title: title, subtitle: subtitle, reference: reference);
-    }
-  }
-
-  bool get isSaving => _saving;
-  bool _saving = false;
-
-  /// Runs [make], which turns the tickets into a file. False when it fails.
-  Future<bool> saveTickets(Future<void> Function() make) async {
-    if (_saving) return true;
-    _saving = true;
-    notifyListeners();
-    try {
-      await make();
-      return true;
-    } catch (error) {
-      debugPrint('Tickets could not be saved: $error');
-      return false;
-    } finally {
-      _saving = false;
-      notifyListeners();
     }
   }
 }

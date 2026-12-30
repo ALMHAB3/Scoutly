@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/core/services/api_service.dart';
-import 'package:scoutly/features/chatbot/presentation/widgets/itinerary_plan_card.dart';
+import 'package:scoutly/features/chatbot/views/widgets/itinerary_plan_card.dart';
 import 'package:scoutly/features/trips/view_models/my_trips_view_model.dart';
 import 'package:scoutly/features/trips/views/my_trips_screen.dart';
 import 'package:scoutly/features/trips/views/plan_trip_screen.dart';

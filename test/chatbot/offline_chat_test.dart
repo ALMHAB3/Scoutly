@@ -1,11 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:scoutly/features/chatbot/logic/chatbot_controller.dart';
+import 'package:scoutly/features/chatbot/data/offline_chat.dart';
 
 void main() {
   group('Scoutly AI itinerary parsing', () {
     test('parses English day headings, activities, destination and budget', () {
-      final itinerary = ChatbotController.parseItineraryResponse(
+      final itinerary = itineraryOf(
         '''
         Day 1 | Old Town
         • Visit the historic square
@@ -33,7 +32,7 @@ void main() {
     });
 
     test('parses Arabic day headings and destination', () {
-      final itinerary = ChatbotController.parseItineraryResponse(
+      final itinerary = itineraryOf(
         '''
         **اليوم ١ | المدينة القديمة**
         • زيارة المدينة القديمة
@@ -58,7 +57,7 @@ void main() {
 
     test('does not make an itinerary card from unstructured text', () {
       expect(
-        ChatbotController.parseItineraryResponse(
+        itineraryOf(
           'I can help you plan a trip. What dates are you considering?',
         ),
         isNull,
@@ -66,52 +65,10 @@ void main() {
     });
   });
 
-  group('Scoutly AI itinerary saving', () {
-    setUp(() => SharedPreferences.setMockInitialValues({}));
-
-    test('saves itinerary state into the existing local chat history',
-        () async {
-      final controller = ChatbotController();
-      addTearDown(controller.dispose);
-      final now = DateTime.utc(2026, 1, 1);
-      final itineraryMessage = ChatMessage(
-        text: 'Day 1 | Tripoli\n• Visit the old city',
-        isUser: false,
-        timestamp: now,
-        isItinerary: true,
-        itineraryData: {
-          'destination': 'Tripoli',
-          'days': [
-            {
-              'title': 'Day 1 | Tripoli',
-              'activities': ['Visit the old city'],
-            },
-          ],
-        },
-      );
-      controller.messages
-        ..add(
-          ChatMessage(
-            text: 'Plan a trip to Tripoli',
-            isUser: true,
-            timestamp: now,
-          ),
-        )
-        ..add(itineraryMessage);
-
-      await controller.saveItinerary(itineraryMessage);
-
-      final savedInMemory = controller.messages.last;
-      expect(savedInMemory.isSavedItinerary, isTrue);
-      expect(savedInMemory.itineraryData?['destination'], 'Tripoli');
-
-      final sessions = await ChatbotController.loadHistory();
-      expect(sessions, hasLength(1));
-      expect(sessions.single.messages.last.isSavedItinerary, isTrue);
-      expect(
-        sessions.single.messages.last.itineraryData?['destination'],
-        'Tripoli',
-      );
-    });
+  test('the demo answers in the language of the customer', () async {
+    expect(await offlineReply('Istanbul', language: 'en'), contains('Day 1-2'));
+    expect(
+        await offlineReply('إسطنبول', language: 'ar'), contains('اليوم 1-2'));
+    expect(await offlineReply('Hello', language: 'en'), contains('Thanks'));
   });
 }

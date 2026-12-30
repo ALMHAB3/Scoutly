@@ -2,15 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-/// وجوه البوت الأربعة: جاهز، يفكر، وجدت لك، لم أجد.
+/// The four faces of Scoutly AI: ready, thinking, found it, found nothing.
 enum BotPose { ready, think, happy, lost }
 
-/// أيقونة البوت الدائرية بوجوه متغيرة.
+/// The round picture of Scoutly AI with its changing face.
 ///
-/// - بدون [pose]: تتفاعل مع الحالة. وجه "جاهز" مع غمزة كل بضع ثوانٍ، و"يفكر"
-///   أثناء [isLoading]، و"وجدت لك" لثانيتين عند انتهاء التحميل.
-/// - مع [interactive]: الضغط يمرّر الوجوه: وجدت لك، لم أجد، يفكر، ثم يعود.
-/// - مع [pose]: وجه ثابت.
+/// - Without [pose] it follows what happens: ready with a wink every few
+///   seconds, thinking while [isLoading], and glad for two seconds after.
+/// - With [interactive] a tap goes through the faces and then back.
+/// - With [pose] the face stays the same.
 class ScoutlyBotAvatar extends StatefulWidget {
   const ScoutlyBotAvatar({
     super.key,

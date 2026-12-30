@@ -4370,6 +4370,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get packageChange => 'Change';
 
   @override
+  String get packageChangeRequest => 'I would like to change this package';
+
+  @override
+  String get packageRefreshRequest =>
+      'The prices expired, please refresh the package with current prices';
+
+  @override
   String get packageExpired =>
       'These prices have expired. Ask Scoutly AI to refresh them before confirming.';
 

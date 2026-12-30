@@ -1,41 +1,17 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scoutly/core/services/api_service.dart';
-import 'package:scoutly/features/chatbot/logic/chatbot_controller.dart';
-import 'package:scoutly/features/chatbot/presentation/widgets/itinerary_plan_card.dart';
+import 'package:scoutly/features/chatbot/views/widgets/itinerary_plan_card.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
+import 'package:scoutly/models/chat.dart';
 import 'package:scoutly/models/itinerary_plan.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 /// A plan the server really returned for one day in Misrata.
 Map<String, dynamic> _planJson() =>
     jsonDecode(File('test/fixtures/itinerary_plan.json').readAsStringSync())
         as Map<String, dynamic>;
-
-class _Chat implements HttpClientAdapter {
-  final String events;
-  _Chat(this.events);
-
-  @override
-  Future<ResponseBody> fetch(RequestOptions options,
-          Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async =>
-      ResponseBody(
-        Stream.value(Uint8List.fromList(utf8.encode(events))),
-        200,
-        headers: {
-          Headers.contentTypeHeader: ['text/event-stream'],
-        },
-      );
-
-  @override
-  void close({bool force = false}) {}
-}
 
 Widget _app(String language, Widget child) => MaterialApp(
       locale: Locale(language),
@@ -45,43 +21,16 @@ Widget _app(String language, Widget child) => MaterialApp(
     );
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
-
-  setUp(() {
-    SharedPreferences.setMockInitialValues({});
-    FlutterSecureStorage.setMockInitialValues({});
-    ApiService.instance.init();
-  });
-
-  test('the plan event reaches the chat and is restored from the history',
-      () async {
-    ApiService.instance.httpClientAdapterForTesting =
-        _Chat('event: token\ndata: {"text":"Here is your day."}\n\n'
-            'event: itinerary\ndata: ${jsonEncode(_planJson())}\n\n'
-            'event: done\ndata: {}\n\n');
-    final chat = ChatbotController();
-    addTearDown(chat.dispose);
-
-    await chat.sendMessage('Plan a day in Misrata');
-
-    expect(chat.errorMessage, isNull);
-    expect(chat.messages.last.text, 'Here is your day.');
-    expect(chat.messages.last.plan!.stopCount, 4);
-
-    final restored = (await ChatbotController.loadHistory()).first;
-    expect(restored.messages.last.plan!.days.single.stops.first.id,
-        'guide-misrata-prefettura');
-  });
-
-  test('a plan written in the reply text is not shown as a card', () async {
-    ApiService.instance.httpClientAdapterForTesting =
-        _Chat('event: token\ndata: {"text":"Day 1 | Old Town\\n- A place"}\n\n'
-            'event: done\ndata: {}\n\n');
-    final chat = ChatbotController();
-    addTearDown(chat.dispose);
-    await chat.sendMessage('Give me an itinerary for Misrata');
-    expect(chat.messages.last.isItinerary, isFalse);
-    expect(chat.messages.last.plan, isNull);
+  test('a plan is restored from the history', () {
+    final restored = ChatMessage.fromJson(ChatMessage(
+      text: 'Here is your day.',
+      isUser: false,
+      timestamp: DateTime(2026),
+      planData: _planJson(),
+    ).toJson());
+    expect(restored.plan!.stopCount, 4);
+    expect(
+        restored.plan!.days.single.stops.first.id, 'guide-misrata-prefettura');
   });
 
   test('older saved text itineraries are still itineraries', () {

@@ -5,6 +5,7 @@ import '../../../../core/utils/price_format.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/travel_package_proposal.dart';
+import '../package_labels.dart';
 
 /// Travel package proposed by Scoutly AI: one row per service, the server
 /// total, and Confirm / Change. Same look as the itinerary card.
@@ -23,20 +24,6 @@ class PackageCard extends StatelessWidget {
     this.onRefresh,
     this.clock = DateTime.now,
   });
-
-  static IconData iconFor(String type) => switch (type) {
-        'flight' => Icons.flight_takeoff_rounded,
-        'hotel' => Icons.hotel_rounded,
-        'car' => Icons.directions_car_rounded,
-        _ => Icons.assignment_ind_rounded,
-      };
-
-  static String labelFor(AppLocalizations l10n, String type) => switch (type) {
-        'flight' => l10n.packageItemFlight,
-        'hotel' => l10n.packageItemHotel,
-        'car' => l10n.packageItemCar,
-        _ => l10n.packageItemVisa,
-      };
 
   @override
   Widget build(BuildContext context) {
@@ -84,9 +71,10 @@ class PackageCard extends StatelessWidget {
             ),
           ),
           Divider(color: AppColors.white.withValues(alpha: 0.2), height: 1),
-          for (final item in proposal.items)
+          for (final (index, item) in proposal.items.indexed)
             Container(
-              key: ValueKey('package-item-${item.type}'),
+              // There can be a flight for each way.
+              key: ValueKey('package-item-$index-${item.type}'),
               margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
@@ -96,13 +84,14 @@ class PackageCard extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(iconFor(item.type), color: AppColors.white, size: 20),
+                  Icon(packageIcon(item.type),
+                      color: AppColors.white, size: 20),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(labelFor(l10n, item.type),
+                        Text(packageLabel(l10n, item.type),
                             style: const TextStyle(
                                 color: AppColors.white,
                                 fontWeight: FontWeight.w700,

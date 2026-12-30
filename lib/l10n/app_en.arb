@@ -1734,6 +1734,8 @@
   "packageTotal": "Total",
   "packageConfirm": "Confirm",
   "packageChange": "Change",
+  "packageChangeRequest": "I would like to change this package",
+  "packageRefreshRequest": "The prices expired, please refresh the package with current prices",
   "packageExpired": "These prices have expired. Ask Scoutly AI to refresh them before confirming.",
   "packageRefresh": "Refresh prices",
   "packageCheckoutTitle": "Confirm your package",

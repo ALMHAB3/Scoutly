@@ -9,7 +9,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../models/user_model.dart';
 import '../../../routes/app_routes.dart';
 import '../../favorites/views/favorites_screen.dart';
-import '../../chatbot/presentation/screens/chat_history_screen.dart';
+import '../../chatbot/views/chat_history_screen.dart';
 import 'edit_profile_screen.dart';
 import 'change_password_screen.dart';
 import 'appearance_screen.dart';

@@ -8116,6 +8116,18 @@ abstract class AppLocalizations {
   /// **'تعديل'**
   String get packageChange;
 
+  /// No description provided for @packageChangeRequest.
+  ///
+  /// In ar, this message translates to:
+  /// **'أريد تعديل هذه الباقة'**
+  String get packageChangeRequest;
+
+  /// No description provided for @packageRefreshRequest.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهت صلاحية الأسعار، يرجى تحديث الباقة بالأسعار الحالية'**
+  String get packageRefreshRequest;
+
   /// No description provided for @packageExpired.
   ///
   /// In ar, this message translates to:
