@@ -45,7 +45,6 @@ class ItineraryScreen extends StatelessWidget {
   Widget _page(BuildContext context, ItineraryViewModel itinerary) {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).languageCode;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final error = itinerary.error;
     final entries = itinerary.items ?? const [];
 
@@ -119,9 +118,7 @@ class ItineraryScreen extends StatelessWidget {
                                       Container(
                                           width: 2,
                                           height: 40,
-                                          color: isDark
-                                              ? AppColors.darkBorder
-                                              : context.uiBorder),
+                                          color: context.uiBorder),
                                   ]),
                                   const SizedBox(width: 14),
                                   Expanded(

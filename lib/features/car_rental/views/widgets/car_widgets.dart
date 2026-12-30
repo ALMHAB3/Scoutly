@@ -27,7 +27,6 @@ class CarPhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = context.uiIsDark;
     return ClipRRect(
       borderRadius: borderRadius,
       child: SizedBox(
@@ -38,12 +37,7 @@ class CarPhoto extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: dark
-                  ? const [
-                      AppColors.darkSurfaceSecondary,
-                      AppColors.darkSurface
-                    ]
-                  : [context.uiField, context.uiTint],
+              colors: [context.uiField, context.uiTint],
             ),
           ),
           child: car.imageUrl == null || car.imageUrl!.trim().isEmpty
@@ -58,13 +52,8 @@ class CarPhoto extends StatelessWidget {
                   url: car.imageUrl,
                   fit: fit,
                   fallbackIcon: Icons.directions_car_filled_rounded,
-                  fallbackGradient: dark
-                      ? const LinearGradient(colors: [
-                          AppColors.darkSurfaceSecondary,
-                          AppColors.darkSurface
-                        ])
-                      : LinearGradient(
-                          colors: [context.uiField, context.uiTint]),
+                  fallbackGradient:
+                      LinearGradient(colors: [context.uiField, context.uiTint]),
                 ),
         ),
       ),

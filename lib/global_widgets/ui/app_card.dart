@@ -44,7 +44,7 @@ class AppCard extends StatelessWidget {
         gradient: gradient,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: borderColor ?? context.uiBorder),
-        boxShadow: !shadow || context.uiIsDark
+        boxShadow: !shadow
             ? null
             : [
                 BoxShadow(

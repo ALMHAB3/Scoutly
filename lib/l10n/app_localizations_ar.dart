@@ -473,9 +473,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get passportSexFemale => 'أنثى';
 
   @override
-  String get passportSexUnspecified => 'غير محدد';
-
-  @override
   String get passportProfileInvalid =>
       'راجع الاسم وتاريخ الميلاد والجنس والجنسية ورقم الجواز وبلد الإصدار وتاريخ الانتهاء.';
 
@@ -487,7 +484,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'JPEG أو PNG أو WebP، بحد أقصى 5 ميغابايت.';
 
   @override
-  String get passportPhotoStored => 'صورة الجواز محفوظة بتشفير.';
+  String get passportPhotoStored => 'صورة الجواز محفوظة.';
 
   @override
   String get uploadPassportPhoto => 'رفع صورة جواز السفر';
@@ -666,9 +663,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get travelDocuments => 'وثائق السفر';
 
   @override
-  String get appearance => 'المظهر';
-
-  @override
   String get language => 'اللغة';
 
   @override
@@ -720,6 +714,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get yourTicket => 'تذكرتك';
+
+  @override
+  String get tripDownloadTicket => 'تنزيل التذكرة (PDF)';
+
+  @override
+  String get pdfInDownloads => 'حُفظ ملف PDF في مجلد «التنزيلات» على هاتفك.';
 
   @override
   String get addToCalendar => 'إضافة إلى التقويم';
@@ -783,15 +783,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get deleteAccountConfirmMessage =>
       'سيتم حذف حسابك وجميع بياناتك بشكل نهائي. لا يمكن التراجع عن هذا الإجراء.';
-
-  @override
-  String get darkMode => 'الوضع الليلي';
-
-  @override
-  String get lightMode => 'الوضع النهاري';
-
-  @override
-  String get systemDefault => 'إعداد النظام';
 
   @override
   String get arabic => 'العربية';

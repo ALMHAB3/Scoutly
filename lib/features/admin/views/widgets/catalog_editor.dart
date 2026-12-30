@@ -52,7 +52,6 @@ class _CatalogEditorState<T> extends State<CatalogEditor<T>> {
     String? helper,
   }) {
     final l10n = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: TextFormField(
@@ -74,12 +73,11 @@ class _CatalogEditorState<T> extends State<CatalogEditor<T>> {
           helperMaxLines: 3,
           errorMaxLines: 3,
           filled: true,
-          fillColor: isDark ? AppColors.darkSurfaceSecondary : context.uiField,
+          fillColor: context.uiField,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(
-                color: isDark ? AppColors.darkBorder : context.uiBorder),
+            borderSide: BorderSide(color: context.uiBorder),
           ),
         ),
       ),
@@ -87,7 +85,6 @@ class _CatalogEditorState<T> extends State<CatalogEditor<T>> {
   }
 
   Widget _flightPicker(AppLocalizations l10n, OfferEditorViewModel offer) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: DropdownButtonFormField<FlightModel>(
@@ -98,12 +95,11 @@ class _CatalogEditorState<T> extends State<CatalogEditor<T>> {
           helperText: l10n.adminFlightOptional,
           helperMaxLines: 3,
           filled: true,
-          fillColor: isDark ? AppColors.darkSurfaceSecondary : context.uiField,
+          fillColor: context.uiField,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(
-                color: isDark ? AppColors.darkBorder : context.uiBorder),
+            borderSide: BorderSide(color: context.uiBorder),
           ),
         ),
         items: [
@@ -145,7 +141,6 @@ class _CatalogEditorState<T> extends State<CatalogEditor<T>> {
     required ValueChanged<String> onRemove,
     TextDirection? direction,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     void add(String written) {
       onAdd(written);
       input.clear();
@@ -167,8 +162,7 @@ class _CatalogEditorState<T> extends State<CatalogEditor<T>> {
                 decoration: InputDecoration(
                   hintText: hint,
                   filled: true,
-                  fillColor:
-                      isDark ? AppColors.darkSurfaceSecondary : context.uiField,
+                  fillColor: context.uiField,
                   border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12)),
                 ),

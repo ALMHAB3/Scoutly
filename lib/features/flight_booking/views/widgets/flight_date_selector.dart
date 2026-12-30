@@ -137,7 +137,6 @@ class _FlightDateCard extends StatelessWidget {
         ? materialL10n.narrowWeekdays[date.weekday % 7]
         : DateFormat.E(locale).format(date);
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final background = theme.colorScheme.surface;
     return SizedBox(
       child: Material(
@@ -151,12 +150,10 @@ class _FlightDateCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(13),
               border: Border.all(
                 color: !enabled
-                    ? (isDark ? AppColors.darkBorder : context.uiBorder)
+                    ? context.uiBorder
                     : selected
                         ? AppColors.primaryLight
-                        : isDark
-                            ? AppColors.darkBorder
-                            : context.uiBorder,
+                        : context.uiBorder,
                 width: selected ? 1.4 : 1,
               ),
             ),
@@ -170,9 +167,7 @@ class _FlightDateCard extends StatelessWidget {
                   style: TextStyle(
                     color: selected
                         ? AppColors.white.withValues(alpha: 0.76)
-                        : isDark
-                            ? AppColors.darkTextSecondary
-                            : context.uiMuted,
+                        : context.uiMuted,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
@@ -185,9 +180,7 @@ class _FlightDateCard extends StatelessWidget {
                         ? AppColors.white
                         : !enabled
                             ? context.uiMuted
-                            : isDark
-                                ? AppColors.darkTextPrimary
-                                : context.uiInk,
+                            : context.uiInk,
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
                   ),

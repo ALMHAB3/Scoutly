@@ -38,70 +38,17 @@ abstract class AppTheme {
       ),
       textTheme: _buildTextTheme(
           AppColors.textPrimary, AppColors.textSecondary, isArabic),
-      inputDecorationTheme:
-          _inputDecorationTheme(isDark: false, isArabic: isArabic),
+      inputDecorationTheme: _inputDecorationTheme(isArabic: isArabic),
       elevatedButtonTheme: _elevatedButtonTheme(isArabic),
-      outlinedButtonTheme:
-          _outlinedButtonTheme(isDark: false, isArabic: isArabic),
-      textButtonTheme: _textButtonTheme(isDark: false, isArabic: isArabic),
-      cardTheme: _cardTheme(isDark: false),
-      chipTheme: _chipTheme(isDark: false, isArabic: isArabic),
+      outlinedButtonTheme: _outlinedButtonTheme(isArabic: isArabic),
+      textButtonTheme: _textButtonTheme(isArabic: isArabic),
+      cardTheme: _cardTheme(),
+      chipTheme: _chipTheme(isArabic: isArabic),
       bottomNavigationBarTheme:
           const BottomNavigationBarThemeData(elevation: 0),
       dividerTheme:
           const DividerThemeData(color: AppColors.divider, thickness: 1),
       iconTheme: const IconThemeData(color: AppColors.textSecondary),
-      listTileTheme: const ListTileThemeData(
-        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      ),
-    );
-  }
-
-  static ThemeData darkTheme({bool isArabic = false}) {
-    final base = ThemeData.dark(useMaterial3: true);
-    return base.copyWith(
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: AppColors.primary,
-        brightness: Brightness.dark,
-        primary: AppColors.darkPrimary,
-        onPrimary: AppColors.darkBackground,
-        secondary: AppColors.accentTeal,
-        surface: AppColors.darkSurface,
-        // ignore: deprecated_member_use
-        background: AppColors.darkBackground,
-        error: AppColors.darkDanger,
-      ),
-      scaffoldBackgroundColor: AppColors.darkBackground,
-      appBarTheme: AppBarTheme(
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        backgroundColor: AppColors.darkBackground,
-        foregroundColor: AppColors.darkTextPrimary,
-        centerTitle: false,
-        systemOverlayStyle: const SystemUiOverlayStyle(
-          statusBarColor: AppColors.transparent,
-          statusBarIconBrightness: Brightness.light,
-        ),
-        titleTextStyle: _fontStyle(
-          isArabic,
-          fontSize: 18,
-          fontWeight: FontWeight.w700,
-          color: AppColors.darkTextPrimary,
-        ),
-      ),
-      textTheme: _buildTextTheme(
-          AppColors.darkTextPrimary, AppColors.darkTextSecondary, isArabic),
-      inputDecorationTheme:
-          _inputDecorationTheme(isDark: true, isArabic: isArabic),
-      elevatedButtonTheme: _elevatedButtonTheme(isArabic),
-      outlinedButtonTheme:
-          _outlinedButtonTheme(isDark: true, isArabic: isArabic),
-      textButtonTheme: _textButtonTheme(isDark: true, isArabic: isArabic),
-      cardTheme: _cardTheme(isDark: true),
-      chipTheme: _chipTheme(isDark: true, isArabic: isArabic),
-      dividerTheme:
-          const DividerThemeData(color: AppColors.darkBorder, thickness: 1),
-      iconTheme: const IconThemeData(color: AppColors.darkTextSecondary),
       listTileTheme: const ListTileThemeData(
         contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       ),
@@ -160,36 +107,31 @@ abstract class AppTheme {
   }
 
   static InputDecorationTheme _inputDecorationTheme({
-    required bool isDark,
     required bool isArabic,
   }) {
-    final fillColor =
-        isDark ? AppColors.darkSurfaceSecondary : AppColors.surfaceSecondary;
-    final borderColor = isDark ? AppColors.darkBorder : AppColors.border;
-    final textColor =
-        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
-    final errorColor = isDark ? AppColors.darkDanger : AppColors.accentRed;
+    const fillColor = AppColors.surfaceSecondary;
+    const borderColor = AppColors.border;
+    const textColor = AppColors.textSecondary;
+    const errorColor = AppColors.accentRed;
     return InputDecorationTheme(
       filled: true,
       fillColor: fillColor,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: borderColor)),
+          borderSide: const BorderSide(color: borderColor)),
       enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: borderColor)),
+          borderSide: const BorderSide(color: borderColor)),
       focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(
-              color: isDark ? AppColors.darkPrimary : AppColors.primary,
-              width: 1.5)),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.5)),
       errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: errorColor)),
+          borderSide: const BorderSide(color: errorColor)),
       focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: errorColor, width: 1.5)),
+          borderSide: const BorderSide(color: errorColor, width: 1.5)),
       hintStyle: _fontStyle(isArabic, color: textColor, fontSize: 14),
       labelStyle: _fontStyle(isArabic, color: textColor, fontSize: 14),
     );
@@ -210,14 +152,13 @@ abstract class AppTheme {
   }
 
   static OutlinedButtonThemeData _outlinedButtonTheme({
-    required bool isDark,
     required bool isArabic,
   }) {
-    final color = isDark ? AppColors.darkPrimary : AppColors.primary;
+    const color = AppColors.primary;
     return OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: color,
-        side: BorderSide(color: color, width: 1.5),
+        side: const BorderSide(color: color, width: 1.5),
         minimumSize: const Size(double.infinity, 54),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         textStyle:
@@ -227,10 +168,9 @@ abstract class AppTheme {
   }
 
   static TextButtonThemeData _textButtonTheme({
-    required bool isDark,
     required bool isArabic,
   }) {
-    final color = isDark ? AppColors.darkPrimary : AppColors.primary;
+    const color = AppColors.primary;
     return TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: color,
@@ -240,31 +180,28 @@ abstract class AppTheme {
     );
   }
 
-  static CardThemeData _cardTheme({required bool isDark}) {
+  static CardThemeData _cardTheme() {
     return CardThemeData(
       elevation: 0,
-      color: isDark ? AppColors.darkSurface : AppColors.surface,
+      color: AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side:
-            BorderSide(color: isDark ? AppColors.darkBorder : AppColors.border),
+        side: const BorderSide(color: AppColors.border),
       ),
       margin: EdgeInsets.zero,
     );
   }
 
   static ChipThemeData _chipTheme({
-    required bool isDark,
     required bool isArabic,
   }) {
     return ChipThemeData(
-      backgroundColor:
-          isDark ? AppColors.darkSurfaceSecondary : AppColors.surfaceSecondary,
+      backgroundColor: AppColors.surfaceSecondary,
       selectedColor: AppColors.primarySurface,
       labelStyle: _fontStyle(isArabic,
           fontSize: 13,
           fontWeight: FontWeight.w500,
-          color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary),
+          color: AppColors.textPrimary),
       side: BorderSide.none,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

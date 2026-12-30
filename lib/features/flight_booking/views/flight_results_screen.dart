@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../global_widgets/ui/ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/flight_model.dart';
@@ -103,9 +102,7 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w800,
-                    color: theme.brightness == Brightness.dark
-                        ? AppColors.darkTextPrimary
-                        : context.uiInk,
+                    color: context.uiInk,
                   ),
                 ),
               ),

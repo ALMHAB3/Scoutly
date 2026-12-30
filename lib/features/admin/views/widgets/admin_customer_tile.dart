@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/constants/app_colors.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../models/admin_dashboard_model.dart';
 
@@ -21,9 +20,7 @@ class AdminCustomerTile extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? AppColors.darkBorder
-                : context.uiBorder,
+            color: context.uiBorder,
           ),
         ),
       ),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_colors.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../view_models/partner_listing_form_view_model.dart';
@@ -30,7 +29,6 @@ class CarPickupPointField extends StatelessWidget {
           : carText(l10n, 'pin_not_set'),
       builder: (field) {
         final pin = form.pin;
-        final isDark = Theme.of(context).brightness == Brightness.dark;
         return Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Column(
@@ -44,13 +42,12 @@ class CarPickupPointField extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color:
-                      isDark ? AppColors.darkSurfaceSecondary : context.uiField,
+                  color: context.uiField,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: field.hasError
                         ? Theme.of(context).colorScheme.error
-                        : (isDark ? AppColors.darkBorder : context.uiBorder),
+                        : context.uiBorder,
                   ),
                 ),
                 child: Row(

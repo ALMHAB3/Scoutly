@@ -21,6 +21,8 @@ class TripsRepository {
 
   bool get isSignedIn => Session.instance.user != null;
 
+  String? get customerName => Session.instance.user?.name;
+
   Future<ApiResult<List<TripModel>>> flights() =>
       _mine('/trips', 'trips', TripModel.fromJson);
 

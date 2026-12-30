@@ -15,6 +15,7 @@ TripModel flight({
   String status = 'upcoming',
   double? price,
   double? paid,
+  String? reference,
 }) =>
     TripModel(
       id: id,
@@ -31,6 +32,7 @@ TripModel flight({
       price: price,
       bookingDisplayAmount: paid,
       bookingCurrencyCode: 'LYD',
+      bookingRef: reference,
     );
 
 BookingModel booking({
@@ -83,6 +85,9 @@ class FakeTripsRepository implements TripsRepository {
 
   @override
   bool isSignedIn = true;
+
+  @override
+  String? customerName = 'Omar Benali';
 
   Future<ApiResult<T>> _answer<T>(String call, T data) async {
     calls.add(call);

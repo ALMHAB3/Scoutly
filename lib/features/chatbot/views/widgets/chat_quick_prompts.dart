@@ -16,7 +16,6 @@ class ChatQuickPrompts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).languageCode;
     final budget = CurrencyService.instance.format(1000, locale: locale);
@@ -32,10 +31,8 @@ class ChatQuickPrompts extends StatelessWidget {
       height: 56,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSurface : context.uiSurface,
-        border: Border(
-            bottom: BorderSide(
-                color: isDark ? AppColors.darkBorder : context.uiBorder)),
+        color: context.uiSurface,
+        border: Border(bottom: BorderSide(color: context.uiBorder)),
       ),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,

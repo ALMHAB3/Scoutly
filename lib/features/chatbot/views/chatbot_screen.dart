@@ -161,7 +161,6 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
           ChatInputBar(
             controller: _text,
             focusNode: _focus,
-            isDark: Theme.of(context).brightness == Brightness.dark,
             isLoading: isAnswering,
             onSend: _send,
             onCancel: _viewModel.cancel,

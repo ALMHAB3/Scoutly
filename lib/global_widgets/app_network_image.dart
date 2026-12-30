@@ -81,9 +81,7 @@ class AppNetworkImage extends StatelessWidget {
         return Container(
           width: width,
           height: height,
-          color: Theme.of(context).brightness == Brightness.dark
-              ? AppColors.darkSurface
-              : context.uiTint,
+          color: context.uiTint,
           alignment: Alignment.center,
           child: const SizedBox(
             width: 22,

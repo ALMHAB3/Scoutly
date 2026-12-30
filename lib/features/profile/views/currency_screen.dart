@@ -10,7 +10,6 @@ class CurrencyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.currencyTitle)),
@@ -32,18 +31,11 @@ class CurrencyScreen extends StatelessWidget {
                     margin: const EdgeInsets.only(bottom: 12),
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: isSelected
-                          ? context.uiTint
-                          : (isDark
-                              ? AppColors.darkSurface
-                              : context.uiSurface),
+                      color: isSelected ? context.uiTint : context.uiSurface,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                          color: isSelected
-                              ? AppColors.primary
-                              : (isDark
-                                  ? AppColors.darkBorder
-                                  : context.uiBorder),
+                          color:
+                              isSelected ? AppColors.primary : context.uiBorder,
                           width: isSelected ? 2 : 1),
                     ),
                     child: Row(

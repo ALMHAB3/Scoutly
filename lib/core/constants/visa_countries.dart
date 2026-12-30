@@ -39,8 +39,10 @@ const List<VisaCountry> visaCountries = [
   VisaCountry('PS', 'الأراضي الفلسطينية', 'Palestinian Territories'),
   VisaCountry('AR', 'الأرجنتين', 'Argentina'),
   VisaCountry('JO', 'الأردن', 'Jordan'),
-  VisaCountry('TF', 'الأقاليم الجنوبية الفرنسية', 'French Southern Territories'),
-  VisaCountry('IO', 'الإقليم البريطاني في المحيط الهندي', 'British Indian Ocean Territory'),
+  VisaCountry(
+      'TF', 'الأقاليم الجنوبية الفرنسية', 'French Southern Territories'),
+  VisaCountry('IO', 'الإقليم البريطاني في المحيط الهندي',
+      'British Indian Ocean Territory'),
   VisaCountry('EC', 'الإكوادور', 'Ecuador'),
   VisaCountry('AE', 'الإمارات العربية المتحدة', 'United Arab Emirates'),
   VisaCountry('BH', 'البحرين', 'Bahrain'),
@@ -130,7 +132,8 @@ const List<VisaCountry> visaCountries = [
   VisaCountry('FO', 'جزر فارو', 'Faroe Islands'),
   VisaCountry('FK', 'جزر فوكلاند', 'Falkland Islands'),
   VisaCountry('VG', 'جزر فيرجن البريطانية', 'British Virgin Islands'),
-  VisaCountry('VI', 'جزر فيرجن التابعة للولايات المتحدة', 'U.S. Virgin Islands'),
+  VisaCountry(
+      'VI', 'جزر فيرجن التابعة للولايات المتحدة', 'U.S. Virgin Islands'),
   VisaCountry('KY', 'جزر كايمان', 'Cayman Islands'),
   VisaCountry('CK', 'جزر كوك', 'Cook Islands'),
   VisaCountry('CC', 'جزر كوكوس (كيلينغ)', 'Cocos (Keeling) Islands'),
@@ -147,7 +150,8 @@ const List<VisaCountry> visaCountries = [
   VisaCountry('ZA', 'جنوب أفريقيا', 'South Africa'),
   VisaCountry('SS', 'جنوب السودان', 'South Sudan'),
   VisaCountry('GE', 'جورجيا', 'Georgia'),
-  VisaCountry('GS', 'جورجيا الجنوبية وجزر ساندويتش الجنوبية', 'South Georgia & South Sandwich Islands'),
+  VisaCountry('GS', 'جورجيا الجنوبية وجزر ساندويتش الجنوبية',
+      'South Georgia & South Sandwich Islands'),
   VisaCountry('DJ', 'جيبوتي', 'Djibouti'),
   VisaCountry('JE', 'جيرسي', 'Jersey'),
   VisaCountry('DM', 'دومينيكا', 'Dominica'),
@@ -256,7 +260,8 @@ const List<VisaCountry> visaCountries = [
   VisaCountry('HU', 'هنغاريا', 'Hungary'),
   VisaCountry('NL', 'هولندا', 'Netherlands'),
   VisaCountry('BQ', 'هولندا الكاريبية', 'Caribbean Netherlands'),
-  VisaCountry('HK', 'هونغ كونغ الصينية (منطقة إدارية خاصة)', 'Hong Kong SAR China'),
+  VisaCountry(
+      'HK', 'هونغ كونغ الصينية (منطقة إدارية خاصة)', 'Hong Kong SAR China'),
 ];
 
 VisaCountry? visaCountryByIso(String? iso) {
@@ -266,4 +271,3 @@ VisaCountry? visaCountryByIso(String? iso) {
   }
   return null;
 }
-

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../global_widgets/ui/ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../view_models/nearby_view_model.dart';
@@ -94,14 +93,12 @@ class _NearbyScreenState extends State<NearbyScreen> {
       );
 
   Widget _searchField(BuildContext context, AppLocalizations l10n) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       height: 48,
       decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSurfaceSecondary : context.uiField,
+        color: context.uiField,
         borderRadius: BorderRadius.circular(14),
-        border:
-            Border.all(color: isDark ? AppColors.darkBorder : context.uiBorder),
+        border: Border.all(color: context.uiBorder),
       ),
       child: TextField(
         controller: _search,

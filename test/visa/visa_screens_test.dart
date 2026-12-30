@@ -14,6 +14,7 @@ import 'package:scoutly/features/visa/views/visa_screen.dart';
 import 'package:scoutly/features/visa/views/widgets/visa_application_card.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 
+import '../downloads.dart';
 import 'fakes.dart';
 
 final _png = base64Decode(
@@ -60,6 +61,29 @@ void main() {
       await tester.pump(const Duration(seconds: 10));
     });
   }
+
+  testWidgets('a PDF approval is downloaded', (tester) async {
+    final phone = FakePhone();
+    await tester.pumpWidget(_app(Scaffold(
+      body: SingleChildScrollView(
+        child: VisaApplicationCard(
+          application: visa(
+            status: 'approved',
+            docUrl: '/visa/applications/3/document',
+            docName: 'visa.pdf',
+          ),
+          visas: VisaViewModel(
+              visas: FakeVisas()
+                ..file = ApiResult.success(utf8.encode('%PDF-1.7 …'))),
+        ),
+      ),
+    )));
+    await tester.tap(find.text('Download'));
+    await tester.pumpAndSettle();
+    expect(phone.downloads, [(name: 'visa.pdf', start: '%PDF-')]);
+    expect(find.textContaining('Downloads folder'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 10));
+  });
 
   testWidgets('approved visa shows the visa number and the SIM code',
       (tester) async {

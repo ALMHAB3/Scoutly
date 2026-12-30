@@ -4,7 +4,7 @@ import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../routes/app_routes.dart';
 
-/// Opens the day planner. Shown on Home and in My Trips.
+/// Opens the day planner.
 class PlanTripCard extends StatelessWidget {
   const PlanTripCard({super.key});
 

@@ -20,7 +20,7 @@ class SavedPlansCard extends StatelessWidget {
           if (count == 0) return const SizedBox.shrink();
           return AppCard(
             key: const ValueKey('saved-plans-card'),
-            margin: const EdgeInsets.only(top: 8),
+            margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             onTap: () => SavedPlansScreen.open(context),
             child: Row(

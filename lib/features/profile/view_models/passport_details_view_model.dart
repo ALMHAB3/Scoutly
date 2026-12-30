@@ -22,7 +22,7 @@ class PassportDetailsViewModel extends ViewModel {
 
   /// What the server accepts.
   static const _maxPhotoBytes = 5 * 1024 * 1024;
-  static const _genders = {'M', 'F', 'X'};
+  static const _genders = {'M', 'F'};
 
   final ProfileRepository _profile;
   final Future<XFile?> Function() _pickImage;
@@ -54,7 +54,7 @@ class PassportDetailsViewModel extends ViewModel {
   /// The chosen photo, else the stored one once it was read.
   Uint8List? get photo => _newPhotoBytes ?? _storedPhoto;
 
-  /// M, F or X; empty until one is chosen.
+  /// M or F; empty until one is chosen.
   String get gender => _gender;
   String _gender = '';
   set gender(String gender) {

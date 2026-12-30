@@ -8,14 +8,11 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/core/api/api_client.dart';
 import 'package:scoutly/features/chatbot/views/widgets/itinerary_plan_card.dart';
-import 'package:scoutly/features/trips/view_models/my_trips_view_model.dart';
-import 'package:scoutly/features/trips/views/my_trips_screen.dart';
 import 'package:scoutly/features/trips/views/plan_trip_screen.dart';
+import 'package:scoutly/features/trips/views/widgets/plan_trip_card.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/routes/app_routes.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'trips/fakes.dart';
 
 class _Server implements HttpClientAdapter {
   Map<String, dynamic>? preferences = {
@@ -218,17 +215,12 @@ void main() {
     await closeMessages(tester);
   });
 
-  testWidgets('My Trips opens the plan form', (tester) async {
-    tester.view.physicalSize = const Size(600, 900);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+  testWidgets('the card opens the plan form', (tester) async {
     await tester.pumpWidget(MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       onGenerateRoute: AppRoutes.onGenerateRoute,
-      home: MyTripsScreen(
-        create: () => MyTripsViewModel(trips: FakeTripsRepository()),
-      ),
+      home: const Scaffold(body: PlanTripCard()),
     ));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('plan-trip-card')));

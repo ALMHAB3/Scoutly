@@ -1,4 +1,5 @@
 import '../core/utils/json_values.dart';
+import 'flight_model.dart';
 
 class TripModel {
   final int id;
@@ -104,6 +105,28 @@ class TripModel {
         selectedSeats: _stringList(json['selected_seats']),
         extras: _stringList(json['extras']),
       );
+
+  /// The flight as a ticket shows it.
+  FlightModel toFlight() {
+    final lands = arrivalDate ?? departureDate;
+    return FlightModel(
+      id: '$id',
+      airline: airline ?? '',
+      airlineCode: '',
+      flightNumber: flightNumber,
+      originCode: originCode,
+      originCity: originCity,
+      destinationCode: destinationCode,
+      destinationCity: destinationCity,
+      departureTime: departureDate,
+      arrivalTime: lands,
+      durationMinutes: lands.difference(departureDate).inMinutes,
+      isDirect: isDirect,
+      stops: isDirect ? 0 : 1,
+      economyPrice: price ?? 0,
+      seatsAvailable: 0,
+    );
+  }
 
   static List<String> _stringList(dynamic value) {
     if (value is! List) return const [];

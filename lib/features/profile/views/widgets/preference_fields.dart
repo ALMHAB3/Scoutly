@@ -154,16 +154,8 @@ class InterestsChoice extends StatelessWidget {
   }
 }
 
-bool _isDark(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark;
-
-Color _chipColor(BuildContext context) =>
-    _isDark(context) ? AppColors.darkSurfaceSecondary : context.uiField;
+Color _chipColor(BuildContext context) => context.uiField;
 
 TextStyle _chipText(BuildContext context, bool selected) => TextStyle(
-      color: selected
-          ? AppColors.white
-          : _isDark(context)
-              ? AppColors.darkTextPrimary
-              : context.uiInk,
+      color: selected ? AppColors.white : context.uiInk,
     );

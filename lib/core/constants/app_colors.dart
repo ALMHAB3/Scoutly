@@ -29,26 +29,19 @@ abstract class AppColors {
   static const Color border = Color(0xFFEAE4D4);
   static const Color divider = Color(0xFFEFE9DA);
 
-  // ── Text (Light) ─────────────────────────────────────────
+  // ── Text ─────────────────────────────────────────────────
   static const Color textPrimary = Color(0xFF1E2430);
   static const Color textSecondary = Color(0xFF5B6070);
   static const Color textHint = Color(0xFF646A7A);
 
-  // ── Dark Mode ────────────────────────────────────────────
+  // ── The booked flight's page, which is dark ──────────────
   static const Color darkBackground = Color(0xFF0B1120);
-  static const Color darkSurface = Color(0xFF131D30);
   static const Color darkSurfaceSecondary = Color(0xFF1A2640);
-  static const Color darkBorder = Color(0xFF253450);
-  static const Color darkTextPrimary = Color(0xFFEFF2F9);
   static const Color darkTextSecondary = Color(0xFF9AABC4);
-  static const Color darkTint = Color(0xFF17323C);
 
-  // Lighter versions of the brand and status colours: the normal ones are
-  // too dark to read on the dark surfaces.
+  // Lighter versions of the brand and status colours, readable on it.
   static const Color darkPrimary = Color(0xFF7CC4D1);
   static const Color darkDanger = Color(0xFFFF8A8A);
-  static const Color darkSuccess = Color(0xFF7CC79B);
-  static const Color darkWarning = Color(0xFFF0A27F);
 
   // ── Basic colours (same values as Flutter's Colors.*) ────
   static const Color white = Color(0xFFFFFFFF);

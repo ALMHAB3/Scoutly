@@ -6,11 +6,13 @@ class Country {
   final String isoCode;
   final String dialCode;
 
-  const Country({required this.name, required this.isoCode, required this.dialCode});
+  const Country(
+      {required this.name, required this.isoCode, required this.dialCode});
 
   /// إيموجي العلم — بيتبني من حروف كود الـ ISO (Regional Indicator Symbols).
   String get flag => isoCode.toUpperCase().split('').map((c) {
-        return String.fromCharCode(0x1F1E6 + c.codeUnitAt(0) - 'A'.codeUnitAt(0));
+        return String.fromCharCode(
+            0x1F1E6 + c.codeUnitAt(0) - 'A'.codeUnitAt(0));
       }).join();
 
   @override
@@ -19,7 +21,8 @@ class Country {
 
 abstract class CountryCodes {
   /// الدولة الافتراضية لو مفيش رقم متبت مسبقًا.
-  static const Country defaultCountry = Country(name: 'Libya', isoCode: 'LY', dialCode: '+218');
+  static const Country defaultCountry =
+      Country(name: 'Libya', isoCode: 'LY', dialCode: '+218');
 
   static const List<Country> all = [
     Country(name: 'Egypt', isoCode: 'EG', dialCode: '+20'),
@@ -90,11 +93,13 @@ abstract class CountryCodes {
 
   /// بيدور على أطول كود اتصال بيطابق بداية الرقم الكامل (مفيد لتفكيك رقم
   /// محفوظ زي "+201001234567" لمعرفة الدولة والرقم المحلي).
-  static (Country country, String nationalNumber) splitFullNumber(String fullNumber) {
+  static (Country country, String nationalNumber) splitFullNumber(
+      String fullNumber) {
     final trimmed = fullNumber.trim();
     Country? best;
     for (final c in all) {
-      if (trimmed.startsWith(c.dialCode) && (best == null || c.dialCode.length > best.dialCode.length)) {
+      if (trimmed.startsWith(c.dialCode) &&
+          (best == null || c.dialCode.length > best.dialCode.length)) {
         best = c;
       }
     }

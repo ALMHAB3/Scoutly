@@ -34,7 +34,6 @@ class _FlexibleDatesSheetState extends State<FlexibleDatesSheet> {
     final l10n = AppLocalizations.of(context);
     final selection = _viewModel.selection;
     final localizations = MaterialLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
     return Padding(
@@ -127,7 +126,7 @@ class _FlexibleDatesSheetState extends State<FlexibleDatesSheet> {
               child: Text(
                 l10n.flightSelectUpToMonths,
                 style: TextStyle(
-                  color: isDark ? AppColors.darkTextSecondary : context.uiMuted,
+                  color: context.uiMuted,
                   fontSize: 13,
                 ),
               ),
@@ -146,12 +145,8 @@ class _FlexibleDatesSheetState extends State<FlexibleDatesSheet> {
                     width: 112,
                     child: Material(
                       color: selected
-                          ? (isDark
-                              ? AppColors.primary.withValues(alpha: 0.2)
-                              : AppColors.primary.withValues(alpha: 0.08))
-                          : (isDark
-                              ? AppColors.darkSurface
-                              : Theme.of(context).colorScheme.surface),
+                          ? AppColors.primary.withValues(alpha: 0.08)
+                          : Theme.of(context).colorScheme.surface,
                       borderRadius: BorderRadius.circular(14),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(14),
@@ -162,9 +157,7 @@ class _FlexibleDatesSheetState extends State<FlexibleDatesSheet> {
                             border: Border.all(
                               color: selected
                                   ? AppColors.primary
-                                  : (isDark
-                                      ? AppColors.darkBorder
-                                      : context.uiBorder),
+                                  : context.uiBorder,
                               width: selected ? 1.5 : 1,
                             ),
                           ),

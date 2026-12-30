@@ -74,23 +74,6 @@ class FlightTravelersSection extends StatelessWidget {
                   : null,
             ),
           ),
-        CheckoutPanel(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.lock_outline_rounded,
-                  size: 15, color: context.uiMuted),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  labels.passportPrivacy,
-                  style: TextStyle(
-                      color: context.uiMuted, fontSize: 12, height: 1.4),
-                ),
-              ),
-            ],
-          ),
-        ),
       ],
     );
   }

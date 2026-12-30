@@ -998,12 +998,6 @@ abstract class AppLocalizations {
   /// **'أنثى'**
   String get passportSexFemale;
 
-  /// No description provided for @passportSexUnspecified.
-  ///
-  /// In ar, this message translates to:
-  /// **'غير محدد'**
-  String get passportSexUnspecified;
-
   /// No description provided for @passportProfileInvalid.
   ///
   /// In ar, this message translates to:
@@ -1025,7 +1019,7 @@ abstract class AppLocalizations {
   /// No description provided for @passportPhotoStored.
   ///
   /// In ar, this message translates to:
-  /// **'صورة الجواز محفوظة بتشفير.'**
+  /// **'صورة الجواز محفوظة.'**
   String get passportPhotoStored;
 
   /// No description provided for @uploadPassportPhoto.
@@ -1352,12 +1346,6 @@ abstract class AppLocalizations {
   /// **'وثائق السفر'**
   String get travelDocuments;
 
-  /// No description provided for @appearance.
-  ///
-  /// In ar, this message translates to:
-  /// **'المظهر'**
-  String get appearance;
-
   /// No description provided for @language.
   ///
   /// In ar, this message translates to:
@@ -1459,6 +1447,18 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'تذكرتك'**
   String get yourTicket;
+
+  /// No description provided for @tripDownloadTicket.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنزيل التذكرة (PDF)'**
+  String get tripDownloadTicket;
+
+  /// No description provided for @pdfInDownloads.
+  ///
+  /// In ar, this message translates to:
+  /// **'حُفظ ملف PDF في مجلد «التنزيلات» على هاتفك.'**
+  String get pdfInDownloads;
 
   /// No description provided for @addToCalendar.
   ///
@@ -1574,24 +1574,6 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'سيتم حذف حسابك وجميع بياناتك بشكل نهائي. لا يمكن التراجع عن هذا الإجراء.'**
   String get deleteAccountConfirmMessage;
-
-  /// No description provided for @darkMode.
-  ///
-  /// In ar, this message translates to:
-  /// **'الوضع الليلي'**
-  String get darkMode;
-
-  /// No description provided for @lightMode.
-  ///
-  /// In ar, this message translates to:
-  /// **'الوضع النهاري'**
-  String get lightMode;
-
-  /// No description provided for @systemDefault.
-  ///
-  /// In ar, this message translates to:
-  /// **'إعداد النظام'**
-  String get systemDefault;
 
   /// No description provided for @arabic.
   ///

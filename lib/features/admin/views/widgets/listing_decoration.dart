@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_colors.dart';
 import '../../../../global_widgets/ui/ui.dart';
 
 /// How the fields of a listing look, by its type.
@@ -28,11 +27,10 @@ InputDecoration listingInputDecoration(
       border: const OutlineInputBorder(),
     );
   }
-  final isDark = Theme.of(context).brightness == Brightness.dark;
-  final borderColor = isDark ? AppColors.darkBorder : context.uiBorder;
+  final borderColor = context.uiBorder;
   return InputDecoration(
     filled: true,
-    fillColor: isDark ? AppColors.darkSurfaceSecondary : context.uiField,
+    fillColor: context.uiField,
     labelText: labelText,
     helperText: helperText,
     hintText: hintText,

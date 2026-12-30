@@ -29,9 +29,8 @@ class FlightResultCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surface = isDark ? AppColors.darkSurface : context.uiSurface;
-    final border = isDark ? AppColors.darkBorder : context.uiBorder;
+    final surface = context.uiSurface;
+    final border = context.uiBorder;
     final locale = Localizations.localeOf(context).toString();
     final date = DateFormat('EEE d MMM', locale)
         .format(flight.departureTime)
@@ -45,15 +44,13 @@ class FlightResultCard extends StatelessWidget {
           color: surface,
           borderRadius: BorderRadius.circular(15),
           border: Border.all(color: border),
-          boxShadow: isDark
-              ? const []
-              : [
-                  BoxShadow(
-                    color: AppColors.black.withValues(alpha: 0.055),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.black.withValues(alpha: 0.055),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(15),
