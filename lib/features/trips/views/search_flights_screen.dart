@@ -3,8 +3,9 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/mvvm/view_model_builder.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../models/flight_search.dart';
 import '../../../models/travel_package_model.dart';
-import '../../flight_booking/presentation/screens/flight_search_screen.dart';
+import '../../flight_booking/views/flight_search_screen.dart';
 import '../../../global_widgets/ui/ui.dart';
 import '../view_models/last_search_view_model.dart';
 import 'widgets/suggestion_card.dart';
@@ -58,7 +59,8 @@ class SearchFlightsScreen extends StatelessWidget {
                         context,
                         MaterialPageRoute(
                           builder: (_) => FlightSearchScreen(
-                            initialDestinationCity: package.location,
+                            start: FlightSearchRouteArgs(
+                                destinationCity: package.location),
                           ),
                         ),
                       ),
@@ -75,8 +77,9 @@ class SearchFlightsScreen extends StatelessWidget {
                         context,
                         MaterialPageRoute(
                           builder: (_) => FlightSearchScreen(
-                            initialDestinationCode: last.code,
-                            initialDestinationCity: last.city,
+                            start: FlightSearchRouteArgs(
+                                destinationCode: last.code,
+                                destinationCity: last.city),
                           ),
                         ),
                       ),

@@ -4,10 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Features that still wait to be moved to MVVM (docs/MVVM.md). Remove a name
 /// when its feature is moved; never add one.
-const _waiting = {
-  'attractions', 'car_rental', 'chatbot', 'flight_booking', //
-  'hotel_booking', 'nearby', 'transfers',
-};
+const _waiting = <String>{};
 
 /// Drawings and their data: no screens and no state.
 const _withoutScreens = {'aircraft'};

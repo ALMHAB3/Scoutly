@@ -1,5 +1,14 @@
 import 'attraction_model.dart';
 
+/// The part of the map that is visible, in degrees, and how close it is.
+typedef MapArea = ({
+  double south,
+  double west,
+  double north,
+  double east,
+  double zoom,
+});
+
 class AttractionMapCluster {
   final double latitude;
   final double longitude;

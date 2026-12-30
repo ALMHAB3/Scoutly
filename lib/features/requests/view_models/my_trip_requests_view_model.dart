@@ -1,8 +1,7 @@
 import 'dart:async';
 
+import '../../../core/booking/charge.dart';
 import '../../../core/mvvm/list_view_model.dart';
-import '../../../core/services/currency_service.dart';
-import '../../../core/utils/money_format.dart';
 import '../../../models/customer_request.dart';
 import '../../../models/payment_attempt_receipt.dart';
 import '../data/trip_requests_repository.dart';
@@ -65,8 +64,8 @@ class MyTripRequestsViewModel extends ListViewModel<TripRequest> {
     var settled = await _trips.settle(request.id);
     int? attemptId;
     if (settled.data == false) {
-      final (amount, currency) = _charge(request);
-      final receipt = await checkout(amount, currency);
+      final charge = customerCharge(request.total);
+      final receipt = await checkout(charge.amount, charge.currency);
       if (receipt == null || !receipt.paid) {
         return (outcome: PayOutcome.unpaid, error: null, attemptId: null);
       }
@@ -78,16 +77,6 @@ class MyTripRequestsViewModel extends ListViewModel<TripRequest> {
       error: settled.errorMessage,
       attemptId: attemptId,
     );
-  }
-
-  /// The total in the customer's currency, or in dollars without a rate.
-  static (double, String) _charge(TripRequest request) {
-    final service = CurrencyService.instance;
-    final converted = service.convertFrom(request.total, 'USD');
-    final currency = converted == null ? 'USD' : service.selected.code;
-    final amount = (converted ?? request.total)
-        .toStringAsFixed(currencyDecimalDigits(currency));
-    return (double.parse(amount), currency);
   }
 
   void _finished(int id) {

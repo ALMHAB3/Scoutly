@@ -272,4 +272,4 @@
 - `RoadRouteServiceTest`: جدول OSRM والتقدير عند تعطله.
 - `ZenTravelToolsTest` و`AiChatControllerTest`: الأداة وحدث `itinerary` وحفظه.
 - `PostgresMigrationIntegrationTest`: نقطة النهاية على Postgres تحت دور RLS ودون مفتاح Gemini.
-- `test/itinerary_plan_test.dart`: وصول الخطة إلى التطبيق واستعادتها من السجل والبطاقة والخريطة.
+- `test/chatbot/itinerary_plan_card_test.dart`: وصول الخطة إلى التطبيق واستعادتها من السجل والبطاقة والخريطة.

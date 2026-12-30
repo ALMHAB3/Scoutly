@@ -361,6 +361,14 @@ class FlightModel {
     this.priceCurrencyCode = 'USD',
   });
 
+  /// The number of the listing on the server; without one the flight has no
+  /// seats to book.
+  String? get listingId {
+    final number = partnerListingId?.toString() ??
+        id.replaceFirst(RegExp('^partner-'), '');
+    return RegExp(r'^\d+$').hasMatch(number) ? number : null;
+  }
+
   bool get usesTwoByTwoSeatLayout =>
       RegExp(r'^2\s*[-x×+]\s*2$').hasMatch(seatLayout.trim().toLowerCase());
 

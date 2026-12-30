@@ -1694,6 +1694,8 @@
   "packageTotal": "الإجمالي",
   "packageConfirm": "تأكيد",
   "packageChange": "تعديل",
+  "packageChangeRequest": "أريد تعديل هذه الباقة",
+  "packageRefreshRequest": "انتهت صلاحية الأسعار، يرجى تحديث الباقة بالأسعار الحالية",
   "packageExpired": "انتهت صلاحية هذه الأسعار. اطلب من Scoutly AI تحديثها قبل التأكيد.",
   "packageRefresh": "تحديث الأسعار",
   "packageCheckoutTitle": "تأكيد الباقة",

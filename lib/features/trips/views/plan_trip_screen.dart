@@ -4,7 +4,7 @@ import '../../../core/constants/libyan_cities.dart';
 import '../../../global_widgets/app_snackbar.dart';
 import '../../../global_widgets/ui/ui.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../chatbot/presentation/widgets/itinerary_plan_card.dart';
+import '../../chatbot/views/widgets/itinerary_plan_card.dart';
 import '../../profile/views/widgets/preference_fields.dart';
 import '../view_models/plan_trip_view_model.dart';
 

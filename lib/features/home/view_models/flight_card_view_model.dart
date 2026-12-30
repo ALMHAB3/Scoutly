@@ -2,8 +2,8 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/mvvm/view_model.dart';
 import '../../../models/flight_model.dart';
-import '../../flight_booking/logic/flexible_flight_selection.dart';
-import '../../flight_booking/logic/flight_controller.dart';
+import '../../../models/flexible_flight_selection.dart';
+import '../../../models/flight_search.dart';
 import '../data/home_repository.dart';
 
 /// The flight search on the home page.

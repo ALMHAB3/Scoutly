@@ -1,0 +1,73 @@
+import '../../../core/services/api_service.dart';
+import '../../../core/services/current_location_service.dart';
+import '../../../core/utils/geo_distance.dart';
+import '../../../models/car_model.dart';
+import '../../../models/flight_model.dart';
+
+/// The city whose cars are shown (the customer's own, or one they searched
+/// for) and the customer's position when known.
+class CarPlace {
+  const CarPlace({required this.city, this.latitude, this.longitude});
+
+  final String city;
+  final double? latitude;
+  final double? longitude;
+}
+
+/// Cars that partners offer.
+class CarsRepository {
+  const CarsRepository(
+      {CurrentLocationService location = const CurrentLocationService()})
+      : _location = location;
+
+  final CurrentLocationService _location;
+
+  /// The city the customer is in, from the cities partners can choose. Null
+  /// when none is near. Throws a [CurrentLocationException] when the phone
+  /// does not tell where it is.
+  Future<CarPlace?> customerPlace() async {
+    final place = await _location.getCurrentPlace();
+    final position = place.position;
+    final city = AirportOption.byCity(place.city ?? '')?.city ??
+        AirportOption.nearestTo(position.latitude, position.longitude)?.city;
+    if (city == null) return null;
+    return CarPlace(
+      city: city,
+      latitude: position.latitude,
+      longitude: position.longitude,
+    );
+  }
+
+  /// The cars of the city of [place], nearest first.
+  Future<List<CarModel>> near(CarPlace place) async =>
+      carsOfCity(await ApiService.instance.searchCars(city: place.city), place);
+}
+
+/// Only cars listed in the city of [place] (never other cities), with their
+/// distance from the customer; nearest first, then best rated.
+List<CarModel> carsOfCity(Iterable<CarModel> cars, CarPlace place) {
+  final city = place.city.trim().toLowerCase();
+  final inCity = <CarModel>[];
+  for (final car in cars) {
+    final carCity =
+        (car.city.isNotEmpty ? car.city : car.pickupLocation).trim();
+    if (carCity.toLowerCase() != city) continue;
+    if (car.vehicleType == 'rental_office') continue;
+    final distance = distanceMeters(
+      fromLatitude: place.latitude,
+      fromLongitude: place.longitude,
+      toLatitude: car.latitude,
+      toLongitude: car.longitude,
+    );
+    inCity.add(distance == null ? car : car.withDistanceMeters(distance));
+  }
+  return inCity
+    ..sort((a, b) {
+      final da = a.distanceMeters, db = b.distanceMeters;
+      if (da != null && db != null && da != db) return da.compareTo(db);
+      if (da != null && db == null) return -1;
+      if (da == null && db != null) return 1;
+      final byRating = b.rating.compareTo(a.rating);
+      return byRating != 0 ? byRating : a.pricePerDay.compareTo(b.pricePerDay);
+    });
+}

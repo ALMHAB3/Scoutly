@@ -7,7 +7,6 @@ import '../../../models/announcement_model.dart';
 import '../../../models/attraction_model.dart';
 import '../../../models/flight_model.dart';
 import '../../../models/travel_package_model.dart';
-import '../../attractions/logic/attractions_controller.dart';
 
 /// What the home page shows, and the airports its flight search offers.
 class HomeRepository {
@@ -25,8 +24,7 @@ class HomeRepository {
       _api.getAnnouncements();
 
   /// Landmarks from all Libyan cities; fails without a connection.
-  Future<List<AttractionModel>> monuments() =>
-      AttractionsController.loadFeaturedMonuments();
+  Future<List<AttractionModel>> monuments() => _api.featuredAttractions();
 
   /// Airports by code, name or city, all for an empty [query]; fails without
   /// a connection.

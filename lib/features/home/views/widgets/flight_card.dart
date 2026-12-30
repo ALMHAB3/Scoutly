@@ -6,7 +6,7 @@ import '../../../../core/utils/city_names.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/flight_model.dart';
-import '../../../flight_booking/presentation/widgets/flexible_flight_dates_button.dart';
+import '../../../flight_booking/views/widgets/flexible_flight_dates_button.dart';
 import '../../view_models/flight_card_view_model.dart';
 import 'airport_picker_sheet.dart';
 
@@ -183,7 +183,6 @@ class FlightCard extends StatelessWidget {
           FlexibleFlightDatesButton(
             selection: flexible,
             onChanged: (selection) => card.flexible = selection,
-            compact: false,
           ),
           const SizedBox(height: 14),
 

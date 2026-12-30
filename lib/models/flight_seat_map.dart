@@ -26,6 +26,16 @@ class FlightSeatMap {
     required this.extras,
   });
 
+  /// The seats of all cabins, such as `12A`.
+  Set<String> get seats => {
+        for (final cabin in cabins)
+          for (final row in cabin.rows)
+            for (final letter in seatLetters) '$row$letter',
+      };
+
+  bool hasExtraLegroom(String seat) => extraLegroomRows
+      .contains(int.tryParse(seat.replaceAll(RegExp('[A-Z]'), '')));
+
   factory FlightSeatMap.fromJson(Map<String, dynamic> json) {
     final rows = _integer(json['row_count']);
     final letters =

@@ -1,3 +1,5 @@
+import 'flight_model.dart';
+
 /// A Scoutly AI travel package: only the services the traveler asked for
 /// (flight, hotel, car, Libyan visa assistance request). Prices and the
 /// total come from the server; the app never computes them.
@@ -18,6 +20,37 @@ class TravelPackageItem {
 
   bool get isFlight => type == 'flight';
   bool get isVisa => type == 'visa';
+
+  /// The number of the partner's offer.
+  String get listingId => '${details['listing_id']}';
+
+  /// How many travelers a flight is for.
+  int get passengers => (details['passengers'] as num?)?.toInt() ?? 1;
+
+  /// The flight, for its tickets.
+  FlightModel toFlight() {
+    String text(String key) => '${details[key] ?? ''}';
+    final start =
+        DateTime.tryParse(text('departure_time')) ?? DateTime.now();
+    final end = DateTime.tryParse(text('arrival_time')) ?? start;
+    return FlightModel(
+      id: 'partner-$listingId',
+      airline: text('airline'),
+      airlineCode: '',
+      flightNumber: text('flight_number'),
+      originCode: text('origin_code'),
+      originCity: text('origin_city'),
+      destinationCode: text('destination_code'),
+      destinationCity: text('destination_city'),
+      departureTime: start,
+      arrivalTime: end,
+      durationMinutes: end.difference(start).inMinutes,
+      isDirect: true,
+      stops: 0,
+      economyPrice: price ?? 0,
+      seatsAvailable: 0,
+    );
+  }
 
   factory TravelPackageItem.fromJson(Map<String, dynamic> json) =>
       TravelPackageItem(

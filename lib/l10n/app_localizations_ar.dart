@@ -4353,6 +4353,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get packageChange => 'تعديل';
 
   @override
+  String get packageChangeRequest => 'أريد تعديل هذه الباقة';
+
+  @override
+  String get packageRefreshRequest =>
+      'انتهت صلاحية الأسعار، يرجى تحديث الباقة بالأسعار الحالية';
+
+  @override
   String get packageExpired =>
       'انتهت صلاحية هذه الأسعار. اطلب من Scoutly AI تحديثها قبل التأكيد.';
 

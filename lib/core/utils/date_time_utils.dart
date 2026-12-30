@@ -1,6 +1,10 @@
 import 'package:intl/intl.dart';
 
 abstract class DateTimeUtils {
+  /// The day as the server writes it, such as `2027-01-31`.
+  static String isoDay(DateTime date) =>
+      date.toIso8601String().substring(0, 10);
+
   static String formatDate(DateTime date, {String locale = 'ar'}) {
     return DateFormat('dd MMM yyyy', locale).format(date);
   }
