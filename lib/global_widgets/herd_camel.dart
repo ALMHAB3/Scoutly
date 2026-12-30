@@ -22,6 +22,14 @@ class HerdCamel extends StatelessWidget {
 
   /// The pictures differ in size, not in shape: this is the common one.
   static const _picture = Size(88, 112);
+  static const _feet = Offset(33.5, 76.25);
+
+  /// Where a camel [width] wide is drawn when it stands at [point], the middle
+  /// of its four feet.
+  static Rect rectAt(Offset point, {required double width}) {
+    final scale = width / _picture.width;
+    return point - _feet * scale & _picture * scale;
+  }
 
   static CamelGait gaitOn(double slope) => CamelGait(
         hindHip: const Offset(18.5, 43),
@@ -35,10 +43,10 @@ class HerdCamel extends StatelessWidget {
         slope: slope,
       );
 
-  /// The strides of a camel that is drawn [width] wide and walked [distance].
-  static double stridesAfter(double distance,
-          {required double width, double slope = 0}) =>
-      distance / (gaitOn(slope).strideLength * width / _picture.width);
+  /// The strides of a camel that is drawn [width] wide and got [distance] to
+  /// the right.
+  static double stridesAfter(double distance, {required double width}) =>
+      distance / (gaitOn(0).strideLength * width / _picture.width);
 
   @override
   Widget build(BuildContext context) {

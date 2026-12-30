@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/global_widgets/camel_gait.dart';
@@ -10,11 +8,10 @@ void main() {
 
   for (final slope in [0.0, 0.52]) {
     test('the feet stand still on the sand while a camel moves on: $slope', () {
-      final way = Offset(1, slope) / math.sqrt(1 + slope * slope);
       double strides(double walked) =>
-          HerdCamel.stridesAfter(walked, width: width, slope: slope);
+          HerdCamel.stridesAfter(walked, width: width);
       Offset onSand(CamelLeg leg, double walked) =>
-          way * walked +
+          Offset(walked, walked * slope) +
           HerdCamel.gaitOn(slope).leg(leg, strides(walked)).foot * scale;
 
       // A hind foot lands at the start of a stride and stands for more than

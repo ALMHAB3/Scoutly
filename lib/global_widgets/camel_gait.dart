@@ -73,9 +73,8 @@ class CamelGait {
   /// The middle of the time that both hind feet are on the ground.
   static const _bothStand = (_standing - 0.5) / 2;
 
-  /// How far the camel gets with one stride.
-  double get strideLength =>
-      2 * reach / _standing * math.sqrt(1 + slope * slope);
+  /// How far to the right the camel gets with one stride.
+  double get strideLength => 2 * reach / _standing;
 
   double _hipDrop(double t, {required bool isHind}) =>
       bob * math.cos(4 * math.pi * (t - _bothStand - (isHind ? 0 : _frontLag)));

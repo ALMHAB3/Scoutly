@@ -103,9 +103,7 @@ void main() {
         expect((pose.foot - onWay(level.foot)).distance, closeTo(0, 1e-9));
       }
     }
-    // The way is longer than it looks from the side.
-    expect(down.strideLength,
-        closeTo(gait.strideLength * math.sqrt(1 + slope * slope), 1e-9));
+    expect(down.strideLength, gait.strideLength);
   });
 
   test('the walk repeats without a jump', () {
