@@ -11,7 +11,8 @@ import 'package:scoutly/core/api/api_client.dart';
 import 'package:scoutly/core/api/session.dart';
 import 'package:scoutly/core/constants/app_theme.dart';
 import 'package:scoutly/core/services/kept_payments.dart';
-import 'package:scoutly/global_widgets/payment_checkout_screen.dart';
+import 'package:scoutly/features/payment/views/native_payment_screen.dart';
+import 'package:scoutly/features/payment/views/start_payment.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/payment_attempt_receipt.dart';
 import 'package:scoutly/models/payment_method_option.dart';
@@ -98,11 +99,11 @@ void main() {
       home: Scaffold(
         body: Builder(
           builder: (context) => TextButton(
-            onPressed: () async => receipt = await PaymentCheckoutScreen.start(
+            onPressed: () async => receipt = await startPayment(
               context,
-              amountUsd: 25,
+              amount: 25,
               description: 'Hotel',
-              referenceId: 'ref',
+              reference: 'ref',
             ),
             child: const Text('pay'),
           ),

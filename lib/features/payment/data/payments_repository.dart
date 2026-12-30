@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/session.dart';
 import '../../../core/services/api_result.dart';
 import '../../../global_widgets/locale_controller.dart';
 import '../../../models/payment_attempt_receipt.dart';
@@ -16,6 +17,9 @@ class PaymentsRepository {
 
   /// False while the server only simulates payments; null until it said so.
   static final live = ValueNotifier<bool?>(null);
+
+  /// The account that pays; null for a guest.
+  String? get account => Session.instance.user?.email;
 
   /// How the gateway can be paid; none without a connection.
   Future<List<PaymentMethodOption>> methods() async {

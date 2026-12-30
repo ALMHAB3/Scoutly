@@ -1,22 +1,22 @@
 import 'package:flutter/material.dart';
 
-import '../core/constants/app_colors.dart';
-import '../features/payment/data/payments_repository.dart';
-import '../l10n/app_localizations.dart';
-import '../models/payment_method_option.dart';
-import 'ui/ui.dart';
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/mvvm/view_model_builder.dart';
+import '../../../../global_widgets/ui/ui.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../view_models/payment_methods_view_model.dart';
 
 /// "Payment Method" card on the booking screens. Without gateway payment
 /// methods it shows the hosted bank-card page; when the server offers real
 /// methods it lists them (the customer picks one on the next step).
-class PaymentMethodsCard extends StatefulWidget {
+class PaymentMethodsCard extends StatelessWidget {
   final String title;
   final String cardTitle;
   final String cardNote;
   final String secureNote;
 
-  /// Loads the methods; tests can pass a fake.
-  final Future<List<PaymentMethodOption>> Function()? loader;
+  /// Tests can pass another view model.
+  final PaymentMethodsViewModel Function()? create;
 
   const PaymentMethodsCard({
     super.key,
@@ -24,16 +24,8 @@ class PaymentMethodsCard extends StatefulWidget {
     required this.cardTitle,
     required this.cardNote,
     required this.secureNote,
-    this.loader,
+    this.create,
   });
-
-  @override
-  State<PaymentMethodsCard> createState() => _PaymentMethodsCardState();
-}
-
-class _PaymentMethodsCardState extends State<PaymentMethodsCard> {
-  late final Future<List<PaymentMethodOption>> _methods =
-      (widget.loader ?? const PaymentsRepository().methods)();
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +36,7 @@ class _PaymentMethodsCardState extends State<PaymentMethodsCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            widget.title,
+            title,
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w800,
@@ -52,16 +44,16 @@ class _PaymentMethodsCardState extends State<PaymentMethodsCard> {
             ),
           ),
           const SizedBox(height: 12),
-          FutureBuilder<List<PaymentMethodOption>>(
-            future: _methods,
-            builder: (context, snapshot) {
-              final methods = snapshot.data ?? const [];
+          ViewModelBuilder(
+            create: create ?? () => PaymentMethodsViewModel()..load(),
+            builder: (context, payment) {
+              final methods = payment.methods;
               if (methods.isEmpty) {
                 return _row(
                   context,
                   icon: Icons.credit_card_rounded,
-                  title: widget.cardTitle,
-                  note: widget.cardNote,
+                  title: cardTitle,
+                  note: cardNote,
                 );
               }
               return Column(
@@ -92,7 +84,7 @@ class _PaymentMethodsCardState extends State<PaymentMethodsCard> {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  widget.secureNote,
+                  secureNote,
                   style: TextStyle(fontSize: 12, color: context.uiMuted),
                 ),
               ),

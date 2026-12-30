@@ -10,7 +10,7 @@ const _waiting = <String>{};
 const _withoutScreens = {'aircraft'};
 
 /// Data that other features show: no screen of their own.
-const _dataOnly = {'payment', 'price_alerts'};
+const _dataOnly = {'price_alerts'};
 
 /// Where the server may be called: the repositories, and what they share.
 final _callsServer =

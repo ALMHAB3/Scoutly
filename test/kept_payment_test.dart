@@ -8,7 +8,7 @@ import 'package:scoutly/core/api/api_client.dart';
 import 'package:scoutly/core/api/session.dart';
 import 'package:scoutly/core/booking/booking_repository.dart';
 import 'package:scoutly/core/services/kept_payments.dart';
-import 'package:scoutly/global_widgets/payment_checkout_screen.dart';
+import 'package:scoutly/features/payment/views/start_payment.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/booking_model.dart';
 import 'package:scoutly/models/payment_attempt_receipt.dart';
@@ -80,12 +80,12 @@ void main() {
       home: Scaffold(
           body: Builder(
         builder: (context) => TextButton(
-          onPressed: () async => receipt = await PaymentCheckoutScreen.start(
+          onPressed: () async => receipt = await startPayment(
             context,
-            amountUsd: 120,
+            amount: 120,
             currencyCode: 'LYD',
             description: 'Hotel',
-            referenceId: 'second-try',
+            reference: 'second-try',
           ),
           child: const Text('pay'),
         ),
@@ -122,7 +122,7 @@ void main() {
     expect(server.calls.toSet(), {'GET /payments/verify/session-1'});
     expect(kept.openSession(key), 'session-1');
     final l10n = lookupAppLocalizations(const Locale('en'));
-    expect(PaymentCheckoutScreen.unpaidMessage(l10n), l10n.paymentUnconfirmed);
+    expect(unpaidMessage(l10n), l10n.paymentUnconfirmed);
   });
 
   test('a payment is kept until its booking is made', () async {

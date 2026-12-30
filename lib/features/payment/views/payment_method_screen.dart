@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 
-import '../core/constants/app_colors.dart';
-import '../core/utils/money_format.dart';
-import '../l10n/app_localizations.dart';
-import '../models/payment_method_option.dart';
-import 'ui/ui.dart';
-import '../core/security/no_screenshot_mixin.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/money_format.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../models/payment_method_option.dart';
+import '../../../global_widgets/ui/ui.dart';
+import '../../../core/security/no_screenshot_mixin.dart';
 
 /// "How would you like to pay?": lists the payment methods the payment
 /// gateway offers (cards, digital wallets, other) and returns the chosen one.
-/// Shown by [PaymentCheckoutScreen.start] only when the server reports real
+/// Shown when a payment starts, only when the server reports real
 /// payment methods; returns null when the customer goes back.
 class PaymentMethodScreen extends StatefulWidget {
   final List<PaymentMethodOption> methods;

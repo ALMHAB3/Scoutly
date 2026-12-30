@@ -11,12 +11,11 @@ import 'package:scoutly/features/favorites/data/favorites_store.dart';
 import 'package:scoutly/models/flight_model.dart';
 import 'package:scoutly/models/hotel_model.dart';
 import 'package:scoutly/models/map_search_result.dart';
-import 'package:scoutly/models/payment_session.dart';
 import 'package:scoutly/models/trip_model.dart';
 import 'package:scoutly/models/travel_package_model.dart';
 import 'package:scoutly/models/travel_preferences.dart';
 import 'package:scoutly/models/transfer_model.dart';
-import 'package:scoutly/global_widgets/payment_checkout_screen.dart';
+import 'package:scoutly/features/payment/views/simulated_payment_screen.dart';
 import 'package:scoutly/global_widgets/confirm_dialog.dart';
 import 'package:scoutly/global_widgets/scoutly_loading_indicator.dart';
 import 'package:scoutly/models/favorite_place.dart';
@@ -32,12 +31,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(_localizedApp(
-      const PaymentCheckoutScreen(
-        session: PaymentSession(
-          sessionId: 'payment-test',
-          checkoutUrl: 'mock://checkout',
-        ),
-      ),
+      const SimulatedPaymentScreen(amount: 120, currencyCode: 'USD'),
     ));
     await tester.tap(find.text('Simulate Successful Payment'));
     await tester.pump();

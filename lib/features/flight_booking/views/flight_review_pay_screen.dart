@@ -4,7 +4,7 @@ import '../../../core/booking/charge.dart';
 import '../../../core/utils/city_names.dart';
 import '../../../global_widgets/app_snackbar.dart';
 import '../../../global_widgets/booking_checkout.dart';
-import '../../../global_widgets/payment_checkout_screen.dart';
+import '../../payment/views/start_payment.dart';
 import '../../../global_widgets/ui/ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/flight_model.dart';
@@ -49,8 +49,8 @@ class FlightReviewPayScreen extends StatelessWidget {
         FlightPaymentOutcome.conflict => l10n.flightConflictsBooking,
         FlightPaymentOutcome.seatsGone =>
           payment.error ?? l10n.seatsNoLongerAvailable,
-        FlightPaymentOutcome.unpaid => PaymentCheckoutScreen.unpaidMessage(l10n,
-            otherwise: l10n.paymentHoldReleased),
+        FlightPaymentOutcome.unpaid =>
+          unpaidMessage(l10n, otherwise: l10n.paymentHoldReleased),
         FlightPaymentOutcome.stillHeld =>
           l10n.paymentHoldNotReleased(payment.error ?? ''),
         FlightPaymentOutcome.noPrice ||
