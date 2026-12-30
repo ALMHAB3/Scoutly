@@ -41,6 +41,7 @@ class CamelGait {
     required this.lift,
     required this.bob,
     this.farSide = Offset.zero,
+    this.slope = 0,
   });
 
   final Offset hindHip;
@@ -60,6 +61,9 @@ class CamelGait {
   /// How far the legs of the other side are from those of the near side.
   final Offset farSide;
 
+  /// How far down the way goes in the picture for each step to the right.
+  final double slope;
+
   /// The part of a stride that a foot is on the ground.
   static const _standing = 0.62;
 
@@ -70,7 +74,8 @@ class CamelGait {
   static const _bothStand = (_standing - 0.5) / 2;
 
   /// How far the camel gets with one stride.
-  double get strideLength => 2 * reach / _standing;
+  double get strideLength =>
+      2 * reach / _standing * math.sqrt(1 + slope * slope);
 
   double _hipDrop(double t, {required bool isHind}) =>
       bob * math.cos(4 * math.pi * (t - _bothStand - (isHind ? 0 : _frontLag)));
@@ -104,10 +109,14 @@ class CamelGait {
       );
       toeDrop = 0.9 * math.sin(math.pi * swing) * (1 - swing);
     }
+    // The legs are worked out on level ground, seen from the side. A way that
+    // goes down in the picture takes them with it.
+    Offset onWay(Offset point) =>
+        point + Offset(0, slope * (point.dx - rest.dx));
     return (
       hip: hip,
-      knee: _knee(hip, foot, ground - rest.dy, isHind: isHind),
-      foot: foot,
+      knee: onWay(_knee(hip, foot, ground - rest.dy, isHind: isHind)),
+      foot: onWay(foot),
       toeDrop: toeDrop,
       isPlanted: isPlanted,
     );

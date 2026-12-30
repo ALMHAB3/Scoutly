@@ -1,45 +1,56 @@
 import 'package:flutter/material.dart';
 
-import '../../../../global_widgets/camel_gait.dart';
+import 'camel_gait.dart';
 
-/// A camel of the herd on its way to the right. Its picture has straight
+/// A camel of a herd on its way to the right. Its picture has straight
 /// legs, so only the body is taken from it; the legs and the shadow are drawn.
 class HerdCamel extends StatelessWidget {
-  const HerdCamel({super.key, required this.asset, required this.strides});
+  const HerdCamel({
+    super.key,
+    required this.asset,
+    required this.strides,
+    this.slope = 0,
+  });
 
   final String asset;
 
   /// How many strides it has taken, see [stridesAfter].
   final double strides;
 
+  /// How far down it gets for each step to the right.
+  final double slope;
+
   /// The pictures differ in size, not in shape: this is the common one.
   static const _picture = Size(88, 112);
 
-  static const gait = CamelGait(
-    hindHip: Offset(18.5, 43),
-    frontHip: Offset(44.5, 57.5),
-    hindGround: 67.5,
-    frontGround: 83,
-    reach: 8.7,
-    lift: 5,
-    bob: 0.6,
-    farSide: Offset(4, 2),
-  );
+  static CamelGait gaitOn(double slope) => CamelGait(
+        hindHip: const Offset(18.5, 43),
+        frontHip: const Offset(44.5, 57.5),
+        hindGround: 67.5,
+        frontGround: 83,
+        reach: 8.7,
+        lift: 5,
+        bob: 0.6,
+        farSide: const Offset(4, 2),
+        slope: slope,
+      );
 
   /// The strides of a camel that is drawn [width] wide and walked [distance].
-  static double stridesAfter(double distance, {required double width}) =>
-      distance / (gait.strideLength * width / _picture.width);
+  static double stridesAfter(double distance,
+          {required double width, double slope = 0}) =>
+      distance / (gaitOn(slope).strideLength * width / _picture.width);
 
   @override
   Widget build(BuildContext context) {
+    final gait = gaitOn(slope);
     final body = gait.body(strides);
     return FittedBox(
       fit: BoxFit.fill,
       child: SizedBox.fromSize(
         size: _picture,
         child: CustomPaint(
-          painter: _LegsPainter(strides, isNear: false),
-          foregroundPainter: _LegsPainter(strides, isNear: true),
+          painter: _LegsPainter(gait, strides, isNear: false),
+          foregroundPainter: _LegsPainter(gait, strides, isNear: true),
           child: Transform.translate(
             offset: body.offset,
             child: Transform.rotate(
@@ -89,8 +100,9 @@ class _BodyClipper extends CustomClipper<Path> {
 
 /// The legs of one side; those of the far side with the shadow.
 class _LegsPainter extends CustomPainter {
-  const _LegsPainter(this.strides, {required this.isNear});
+  const _LegsPainter(this.gait, this.strides, {required this.isNear});
 
+  final CamelGait gait;
   final double strides;
   final bool isNear;
 
@@ -117,7 +129,7 @@ class _LegsPainter extends CustomPainter {
     }
     for (final leg in CamelLeg.values) {
       if (leg.isNear != isNear) continue;
-      final pose = HerdCamel.gait.leg(leg, strides);
+      final pose = gait.leg(leg, strides);
       canvas
         ..drawPath(
             camelLegPath(pose, _shape),
@@ -138,5 +150,5 @@ class _LegsPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LegsPainter oldDelegate) =>
-      oldDelegate.strides != strides;
+      oldDelegate.strides != strides || oldDelegate.gait.slope != gait.slope;
 }
