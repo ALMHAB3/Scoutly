@@ -14,6 +14,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
@@ -420,7 +421,97 @@ class OpenTripMapAttractionServiceTest {
             assertEquals(1, outcome.places().size());
             assertEquals(status == 429,
                     OpenTripMapAttractionService.photosPending(outcome));
+            assertEquals(status == 429, outcome.incomplete());
         }
+    }
+
+    private static final String TWO_LANDMARKS_NEARBY = """
+            [{"xid":"N1","name":"Old Fort","kinds":"historic,castles","rate":"3",
+              "point":{"lat":32.9,"lon":13.18}},
+             {"xid":"N2","name":"City Museum","kinds":"museums","rate":"3",
+              "point":{"lat":32.95,"lon":13.2}}]
+            """;
+
+    private static String details(String xid, String name, double latitude) {
+        return """
+                {"xid":"%s","name":"%s","kinds":"historic","rate":"3","wikidata":"Q%s",
+                 "point":{"lat":%s,"lon":13.2}}
+                """.formatted(xid, name, xid, latitude);
+    }
+
+    @Test
+    void aLandmarkThatCouldNotBeReadIsMissingAndOnlyItIsAskedForAgain() {
+        RestClient.Builder builder = RestClient.builder().baseUrl(BASE_URL);
+        MockRestServiceServer server =
+                MockRestServiceServer.bindTo(builder).ignoreExpectOrder(true).build();
+        server.expect(ExpectedCount.twice(),
+                        requestTo(org.hamcrest.Matchers.containsString("/places/radius")))
+                .andRespond(withSuccess(TWO_LANDMARKS_NEARBY, APPLICATION_JSON));
+        server.expect(ExpectedCount.once(),
+                        requestTo(org.hamcrest.Matchers.containsString("/xid/N1")))
+                .andRespond(withSuccess(details("N1", "Old Fort", 32.9), APPLICATION_JSON));
+        server.expect(ExpectedCount.times(3),
+                        requestTo(org.hamcrest.Matchers.containsString("/xid/N2")))
+                .andRespond(org.springframework.test.web.client.response
+                        .MockRestResponseCreators.withServerError());
+        server.expect(ExpectedCount.once(),
+                        requestTo(org.hamcrest.Matchers.containsString("/xid/N2")))
+                .andRespond(withSuccess(details("N2", "City Museum", 32.95), APPLICATION_JSON));
+        OpenTripMapAttractionService service = new OpenTripMapAttractionService(
+                "test-key", false, false, builder.build(), RestClient.create());
+
+        var first = service.topLandmarksNear(32.9, 13.18);
+        assertEquals(1, first.places().size());
+        assertEquals(1, first.missingDetails());
+        assertTrue(first.incomplete());
+
+        var second = service.topLandmarksNear(32.9, 13.18);
+        assertEquals(2, second.places().size());
+        assertFalse(second.incomplete());
+        // A complete answer is remembered.
+        service.topLandmarksNear(32.9, 13.18);
+        server.verify();
+    }
+
+    @Test
+    void aLandmarkThatTheProviderRemovedIsNotMissing() {
+        RestClient.Builder builder = RestClient.builder().baseUrl(BASE_URL);
+        MockRestServiceServer server =
+                MockRestServiceServer.bindTo(builder).ignoreExpectOrder(true).build();
+        server.expect(requestTo(org.hamcrest.Matchers.containsString("/places/radius")))
+                .andRespond(withSuccess(TWO_LANDMARKS_NEARBY, APPLICATION_JSON));
+        server.expect(requestTo(org.hamcrest.Matchers.containsString("/xid/N1")))
+                .andRespond(withSuccess(details("N1", "Old Fort", 32.9), APPLICATION_JSON));
+        server.expect(requestTo(org.hamcrest.Matchers.containsString("/xid/N2")))
+                .andRespond(org.springframework.test.web.client.response
+                        .MockRestResponseCreators.withRawStatus(404));
+
+        var outcome = new OpenTripMapAttractionService(
+                "test-key", false, false, builder.build(), RestClient.create())
+                .topLandmarksNear(32.9, 13.18);
+
+        assertEquals(1, outcome.places().size());
+        assertFalse(outcome.incomplete());
+        assertEquals(java.util.List.of(), outcome.warnings());
+    }
+
+    @Test
+    void aRequestThatCameTooSoonWaitsBeforeItIsRepeated() {
+        RestClient.Builder builder = RestClient.builder().baseUrl(BASE_URL);
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo(org.hamcrest.Matchers.containsString("/places/radius")))
+                .andRespond(org.springframework.test.web.client.response
+                        .MockRestResponseCreators.withRawStatus(429));
+        server.expect(requestTo(org.hamcrest.Matchers.containsString("/places/radius")))
+                .andRespond(withSuccess("[]", APPLICATION_JSON));
+        long start = System.nanoTime();
+
+        assertFalse(new OpenTripMapAttractionService(
+                "test-key", false, false, builder.build(), RestClient.create())
+                .topLandmarksNear(32.9, 13.18).incomplete());
+
+        assertTrue(System.nanoTime() - start >= 1_000_000_000L);
+        server.verify();
     }
 
     @Test

@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
@@ -49,8 +50,10 @@ class ApiControllerTest {
     void stubExistingBookingForeignKeyTargets() {
         controller.setTaxiEnabled(true);
         controller.setLandmarkCatalogService(landmarkCatalogService);
-        when(landmarkCatalogService.persistAndCanonicalize(any()))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(landmarkCatalogService.cacheKey(any())).thenAnswer(
+                invocation -> invocation.getArgument(0).toString());
+        when(landmarkCatalogService.cachedArea(any(), anyBoolean())).thenReturn(null);
+        searchAreasWith(null);
         when(jdbc.queryForObject(
                 eq("SELECT COUNT(*) FROM users WHERE id = ?"), eq(Integer.class), eq(7L)))
                 .thenReturn(1);
@@ -61,6 +64,17 @@ class ApiControllerTest {
                 eq("SELECT COUNT(*) FROM partner_listings WHERE id = ?"),
                 eq(Integer.class), anyLong()))
                 .thenReturn(1);
+    }
+
+    private void searchAreasWith(GeoapifyAirportService geocoder) {
+        controller.setLandmarkAreaService(new LandmarkAreaService(
+                openTripMapAttractionService, landmarkCatalogService, geocoder,
+                new FeaturedLandmarkService.DatabaseAccess() {
+                    @Override
+                    public <T> T run(java.util.function.Supplier<T> work) {
+                        return work.get();
+                    }
+                }, (task, after) -> { }, false));
     }
 
     private List<Object> ids(Map<String, Object> methods, boolean availableOnly) {
@@ -649,7 +663,7 @@ class ApiControllerTest {
     @Test
     void arabicCitySearchUsesCountryFilteredGeocodingBeforeOpenTripMap() {
         GeoapifyAirportService geocoder = mock(GeoapifyAirportService.class);
-        controller.setGeoapifyAirportService(geocoder);
+        searchAreasWith(geocoder);
         when(geocoder.resolveLocation("طرابلس", "ly"))
                 .thenReturn(new GeoapifyAirportService.GeocodedPlace(
                         "Tripoli", "Tripoli", "Libya", "ly", "Tripoli District",
