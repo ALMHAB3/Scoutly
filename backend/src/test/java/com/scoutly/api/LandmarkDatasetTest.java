@@ -159,6 +159,45 @@ class LandmarkDatasetTest {
     }
 
     @Test
+    void aPhotoLinkThatWikimediaRefusesIsReplacedByOursOrCorrected() {
+        String refused = "https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/"
+                + "Provider.jpg/266px-Provider.jpg";
+        List<Map<String, Object>> places = dataset.complete(List.of(
+                place("Marcus Aurelius Arch", 32.8998, 13.1759, refused),
+                place("Some Cave", 32.9, 22.05, refused.replace("Provider", "Cave"))),
+                null, "", false);
+
+        assertTrue(places.getFirst().get("image_url").toString().contains("/960px-"));
+        assertNotNull(places.getFirst().get("image_credit"));
+        assertEquals("https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/"
+                + "Cave.jpg/500px-Cave.jpg", places.getLast().get("image_url"));
+    }
+
+    @Test
+    void aPlaceThatOnlyTheMapKnowsIsUnknown() {
+        Map<String, Object> ruin = place("Qaşr al Qāţiris", 32.5, 20.9, null);
+        assertFalse(dataset.isUnknown(ruin)); // from our own catalog
+        ruin.put("source_provider", "opentripmap");
+        assertTrue(dataset.isUnknown(ruin));
+
+        Map<String, Object> withArticle = new LinkedHashMap<>(ruin);
+        withArticle.put("wikipedia_url", "https://en.wikipedia.org/wiki/Tripoli_Zoo");
+        assertFalse(dataset.isUnknown(withArticle));
+        Map<String, Object> withPhoto = new LinkedHashMap<>(ruin);
+        withPhoto.put("image_url", "https://example.com/a.jpg");
+        assertFalse(dataset.isUnknown(withPhoto));
+
+        // Bundled without a photo, but checked.
+        Map<String, Object> bundled = dataset.complete(List.of(), null, "", true).stream()
+                .filter(item -> "guide-misrata-nasr-square".equals(item.get("id")))
+                .findFirst().orElseThrow();
+        Map<String, Object> square = place("Al-Nasr Square",
+                (Double) bundled.get("latitude"), (Double) bundled.get("longitude"), null);
+        square.put("source_provider", "opentripmap");
+        assertFalse(dataset.isUnknown(square));
+    }
+
+    @Test
     void twoProviderRowsForOneLandmarkBecomeTheOneWithAPhoto() {
         List<Map<String, Object>> places = dataset.complete(List.of(
                 place("Red Castle", 32.8961, 13.1804, "https://example.com/castle.jpg"),

@@ -1,6 +1,9 @@
 package com.scoutly.api;
 
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.Objects;
 import java.util.regex.Pattern;
 
 /**
@@ -18,6 +21,7 @@ final class HistoricalEvents {
                     + "shipwreck|wreck|beach|wadi|mount|mountain|oasis|"
                     + "نصب|تذكاري|تذكاريه|مقبره|مقابر|قبر|قبور|ضريح|متحف|تمثال|ميدان|ساحه|شارع|"
                     + "حديقه|مسجد|جامع|زاويه|كنيسه|قلعه|حصن|قصر|برج|باب|قوس|جسر|نفق|اطلال|حطام|"
+                    + "musees?|museo|cimetiere|cimitero|friedhof|"
                     + "شاطي|وادي|جبل|عين|واحه|بيت|حوش");
 
     private static final Pattern EVENT = words(
@@ -28,6 +32,7 @@ final class HistoricalEvents {
                     + "hijacking|crisis|protests?|riots?|treaty|ceasefire|"
                     + "crash|disaster|floods?|flooding|earthquake|"
                     + "(?:capture|fall|liberation|occupation) of|action of \\d+|operation \\p{L}+|flight \\d+|"
+                    + "batailles?|combats?|guerres?|battaglia|guerra|schlacht|"
                     + "معركه|معارك|حرب|حروب|نزاع|صراع|اشتباك|اشتباكات|حصار|مجزره|مذبحه|"
                     + "هجوم|هجمات|غاره|غارات|قصف|تفجير|تفجيرات|غزو|انتفاضه|تمرد|ثوره|انقلاب|"
                     + "اغتيال|اختطاف|ازمه|احتجاجات|معاهده|تحطم|كارثه|فيضان|فيضانات|زلزال|اعصار");
@@ -38,7 +43,18 @@ final class HistoricalEvents {
 
     static boolean isEvent(Map<?, ?> place) {
         return isEvent(place.get("name")) || isEvent(place.get("name_ar"))
+                || isEvent(articleTitle(place.get("wikipedia_url")))
                 || "landmark".equals(place.get("result_type")) && isEvent(place.get("label"));
+    }
+
+    /** Such as "Battle and massacre at Shar al-Shatt", stored as "Shar al-Shatt". */
+    private static String articleTitle(Object url) {
+        String title = Objects.toString(url, "").replaceFirst("^.*/wiki/", "");
+        try {
+            return URLDecoder.decode(title.replace("+", "%2B"), StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException ignored) {
+            return title;
+        }
     }
 
     static boolean isEvent(Object rawName) {

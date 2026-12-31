@@ -78,7 +78,9 @@ void main() {
         'https://upload.wikimedia.org/wikipedia/commons/3/3c/Cyrene8.jpg');
     expect(
         AppNetworkImage.originalPhotoOf('https://example.com/a.jpg'), isNull);
-    expect(AppNetworkImage.headersFor(thumbnail), contains('User-Agent'));
+    // Wikimedia asks for a way to reach who sends the requests.
+    expect(AppNetworkImage.headersFor(thumbnail),
+        {'User-Agent': 'Scoutly/1.0 (https://scoutly.ly)'});
     expect(AppNetworkImage.headersFor('https://example.com/a.jpg'), isNull);
     expect(
         AppNetworkImage.headersFor('https://notwikimedia.org/a.jpg'), isNull);

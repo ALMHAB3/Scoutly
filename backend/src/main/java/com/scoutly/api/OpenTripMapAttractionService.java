@@ -198,7 +198,7 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
         return RestClient.builder()
                 .requestFactory(requestFactory)
                 // Wikipedia refuses requests that do not identify a client.
-                .defaultHeader("User-Agent", nonBlank(userAgent, "TravelGuideServer/1.0"))
+                .defaultHeader("User-Agent", nonBlank(userAgent, "Scoutly/1.0 (https://scoutly.ly)"))
                 .build();
     }
 
@@ -914,8 +914,7 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
             }
             String commonsImage = commonsDirectImageUrl(image);
             if (commonsImage != null) return commonsImage;
-            String validThumbnail = normalizeWikimediaThumbnail(image);
-            return validThumbnail == null ? image : validThumbnail;
+            return WikimediaPhotos.served(image);
         }
         return null;
     }
@@ -936,25 +935,6 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
                     filename, StandardCharsets.UTF_8).replace("+", "%20");
             return "https://commons.wikimedia.org/wiki/Special:FilePath/"
                     + encodedFilename + "?width=" + PHOTO_WIDTH;
-        } catch (IllegalArgumentException ignored) {
-            return null;
-        }
-    }
-
-    private static String normalizeWikimediaThumbnail(String imageUrl) {
-        try {
-            URI uri = URI.create(imageUrl);
-            if (!"upload.wikimedia.org".equalsIgnoreCase(uri.getHost())) return null;
-            String path = uri.getRawPath();
-            if (path == null || !path.contains("/thumb/")) return null;
-            int lastSlash = path.lastIndexOf('/');
-            if (lastSlash < 0) return null;
-            String thumbnail = path.substring(lastSlash + 1);
-            if (!thumbnail.startsWith("400px-")) return null;
-            String normalizedPath = path.substring(0, lastSlash + 1)
-                    + "500px-" + thumbnail.substring("400px-".length());
-            return uri.getScheme() + "://" + uri.getRawAuthority() + normalizedPath
-                    + (uri.getRawQuery() == null ? "" : "?" + uri.getRawQuery());
         } catch (IllegalArgumentException ignored) {
             return null;
         }

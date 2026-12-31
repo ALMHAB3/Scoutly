@@ -123,7 +123,8 @@ public class FeaturedLandmarkService {
         Map<String, List<Map<String, Object>>> byCity = new LinkedHashMap<>();
         List<Map<String, Object>> known = new ArrayList<>(curated);
         loaded.values().forEach(city -> known.addAll(city.places()));
-        dataset.complete(known, null, "", true).forEach(place -> add(byCity, place));
+        dataset.complete(known, null, "", true).stream()
+                .filter(place -> !dataset.isUnknown(place)).forEach(place -> add(byCity, place));
 
         List<List<Map<String, Object>>> cities = new ArrayList<>(byCity.values());
         Collections.shuffle(cities);

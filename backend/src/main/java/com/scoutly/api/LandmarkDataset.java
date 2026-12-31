@@ -123,7 +123,8 @@ public class LandmarkDataset {
     /**
      * {@code places} with missing photos filled in, one row per landmark, and
      * the landmarks of {@code area} that are not among them. Places that still
-     * have no photo come last.
+     * have no photo come last. A photo link that Wikimedia refuses is replaced
+     * by a bundled photo or corrected.
      */
     List<Map<String, Object>> complete(
             Collection<Map<String, Object>> found, Area area, String category,
@@ -162,7 +163,8 @@ public class LandmarkDataset {
             }
         }
         List<Map<String, Object>> ordered = new ArrayList<>();
-        result.stream().filter(LandmarkDataset::hasPhoto).forEach(ordered::add);
+        result.stream().filter(LandmarkDataset::hasPhoto)
+                .map(LandmarkDataset::withServedPhoto).forEach(ordered::add);
         result.stream().filter(place -> !hasPhoto(place)).forEach(ordered::add);
         return ordered;
     }
@@ -200,6 +202,16 @@ public class LandmarkDataset {
     boolean coversOrCloses(Map<String, Object> place) {
         return entryFor(place) != null || closed.contains(
                 LibyanPlaces.key(Objects.toString(place.get("name"), "")));
+    }
+
+    /**
+     * Whether only the map knows this place: it has no photo and no article,
+     * and is not one of the bundled landmarks. Lists and plans leave it out.
+     */
+    boolean isUnknown(Map<String, Object> place) {
+        return "opentripmap".equals(place.get("source_provider")) && !hasPhoto(place)
+                && Objects.toString(place.get("wikipedia_url"), "").isBlank()
+                && entryFor(place) == null;
     }
 
     /** The landmark with exactly this name in Arabic or English. */
@@ -442,7 +454,7 @@ public class LandmarkDataset {
         putIfBlank(place, "name_ar", entry.nameAr());
         putIfBlank(place, "description", entry.description());
         putIfBlank(place, "description_ar", entry.descriptionAr());
-        if (!hasPhoto(place)) {
+        if (!hasPhoto(place) || WikimediaPhotos.isRefused(place.get("image_url").toString())) {
             Photo photo = unusedPhoto(entry, shownPhotos);
             if (photo != null) putPhoto(place, photo);
         }
@@ -526,6 +538,14 @@ public class LandmarkDataset {
         }
         Map<String, Object> place = new LinkedHashMap<>(source);
         place.put("image_url", null);
+        return place;
+    }
+
+    private static Map<String, Object> withServedPhoto(Map<String, Object> source) {
+        String url = source.get("image_url").toString();
+        if (!WikimediaPhotos.isRefused(url)) return source;
+        Map<String, Object> place = new LinkedHashMap<>(source);
+        place.put("image_url", WikimediaPhotos.served(url));
         return place;
     }
 
