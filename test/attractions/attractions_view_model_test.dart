@@ -409,4 +409,96 @@ void main() {
     expect(landmark('x', category: 'cafe').isLandmark, isFalse);
     expect(landmark('x', category: 'shopping').isLandmark, isFalse);
   });
+
+  group('a pull', () {
+    Future<void> open(List<String> ids) async {
+      places
+        ..last = const AttractionSearch(city: 'Tripoli', display: 'Tripoli')
+        ..onSearch = (_) async =>
+            page([for (final id in ids) landmark(id)], hasMore: true);
+      await viewModel.open(language: 'ar');
+      places.requests.clear();
+    }
+
+    test('repeats the search from its start without a loader', () async {
+      await open(['arch']);
+      viewModel.setCategory('historical');
+      await pumpEventQueue();
+      await viewModel.loadMore();
+      places
+        ..requests.clear()
+        ..onSearch = (_) async => page([landmark('castle')]);
+      final loaders = <bool>[];
+      viewModel.addListener(() => loaders.add(viewModel.isLoading));
+
+      expect(await viewModel.refresh(), isTrue);
+
+      final request = places.requests.single;
+      expect((request.search.city, request.category, request.offset),
+          ('Tripoli', 'historical', 0));
+      expect(shown(), ['castle']);
+      expect(viewModel.hasMore, isFalse);
+      expect(loaders, [false]);
+    });
+
+    test('without an answer keeps the landmarks', () async {
+      await open(['arch']);
+      places.onSearch = (_) => throw Exception('no connection');
+      expect(await viewModel.refresh(), isFalse);
+      expect(shown(), ['arch']);
+      expect(viewModel.hasError, isFalse);
+    });
+
+    test('recovers from an error', () async {
+      places
+        ..last = const AttractionSearch(city: 'Tripoli')
+        ..onSearch = (_) => throw Exception('no connection');
+      await viewModel.open(language: 'ar');
+      expect(await viewModel.refresh(), isFalse);
+      expect(viewModel.hasError, isTrue);
+      places.onSearch = (_) async => page([landmark('arch')]);
+      expect(await viewModel.refresh(), isTrue);
+      expect(viewModel.hasError, isFalse);
+      expect(shown(), ['arch']);
+    });
+
+    test('ends the loading of more landmarks', () async {
+      await open(['arch']);
+      final more = Completer<AttractionSearchPage>();
+      places.onSearch = (_) => more.future;
+      final loading = viewModel.loadMore();
+      expect(viewModel.isLoadingMore, isTrue);
+      places.onSearch = (_) async => page([landmark('castle')]);
+      await viewModel.refresh();
+      expect(viewModel.isLoadingMore, isFalse);
+      more.complete(page([landmark('late')]));
+      await loading;
+      expect(shown(), ['castle']);
+    });
+
+    test('gives way to a new search', () async {
+      await open(['arch']);
+      final slow = Completer<AttractionSearchPage>();
+      places.onSearch = (_) => slow.future;
+      final pulled = viewModel.refresh();
+      places.onSearch = (_) async => page([landmark('new')]);
+      await viewModel.choose(suggestion('Sabha'), language: 'ar');
+      slow.complete(page([landmark('old')]));
+      expect(await pulled, isTrue);
+      expect(shown(), ['new']);
+    });
+
+    test('reads the landmarks of all cities when nothing was searched for',
+        () async {
+      places.storedFeatured = [landmark('cyrene')];
+      await viewModel.open(language: 'ar');
+      places.storedFeatured = [landmark('ghat')];
+      expect(await viewModel.refresh(), isTrue);
+      expect(places.requests, isEmpty);
+      expect(shown(), ['ghat']);
+      places.storedFeatured = null;
+      expect(await viewModel.refresh(), isFalse);
+      expect(shown(), ['ghat']);
+    });
+  });
 }

@@ -68,11 +68,18 @@ class OffersViewModel extends ViewModel {
     _reading = true;
     _failed = false;
     notifyListeners();
+    await refresh();
+  }
+
+  /// Reads the offers again after a pull; the present ones stay without an
+  /// answer. False when there was none.
+  Future<bool> refresh() async {
     final result = await _home.offers();
-    _offers = result.data ?? const [];
-    _failed = result.isFailure;
+    _offers = result.data ?? _offers;
+    _failed = result.isFailure && _offers.isEmpty;
     _reading = false;
     if (!categories.contains(_category)) _category = allCategories;
     notifyListeners();
+    return result.isSuccess;
   }
 }

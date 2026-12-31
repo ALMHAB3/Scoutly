@@ -40,6 +40,15 @@ class HotelDetailViewModel extends ViewModel {
     notifyListeners();
   }
 
+  /// Reads the reviews again after a pull; the present ones stay without an
+  /// answer. False when there was none.
+  Future<bool> refresh() async {
+    final reviews = (await _hotels.reviews(hotel.id)).data;
+    _reviews = reviews ?? _reviews;
+    notifyListeners();
+    return reviews != null;
+  }
+
   bool get isSaved => _favorites.isFavorite(_savedId);
 
   /// Saves the hotel or removes it; tells whether it is saved now.

@@ -95,6 +95,7 @@ void main() {
       package: _offer(),
       details: const [Text('details-content')],
       onRequest: () {},
+      onRefresh: () async => true,
       favoriteButton: const SizedBox(),
     )));
     await tester.pumpAndSettle();

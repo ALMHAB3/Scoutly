@@ -37,4 +37,17 @@ void main() {
     expect(model.isLoading, isFalse);
     expect(model.sessions, isEmpty);
   });
+
+  test('a pull reads the talks again, and keeps them when it cannot', () async {
+    final store = FakeChatHistoryStore([_session('1')]);
+    final model = ChatHistoryViewModel(history: store);
+    addTearDown(model.dispose);
+    await model.load();
+    await store.save(_session('2'));
+    expect(await model.refresh(), isTrue);
+    expect(model.sessions, hasLength(2));
+    store.isBroken = true;
+    expect(await model.refresh(), isFalse);
+    expect(model.sessions, hasLength(2));
+  });
 }

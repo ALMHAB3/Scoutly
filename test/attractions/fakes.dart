@@ -67,6 +67,7 @@ class FakeAttractionsRepository implements AttractionsRepository {
   final requests = <AttractionSearchRequest>[];
   final asked = <String>[];
   final calls = <String>[];
+  int featuredReads = 0;
 
   Future<AttractionSearchPage> Function(AttractionSearchRequest request)
       onSearch = (_) async => page(const []);
@@ -97,8 +98,10 @@ class FakeAttractionsRepository implements AttractionsRepository {
   }
 
   @override
-  Future<List<AttractionModel>> featured() async =>
-      storedFeatured ?? (throw Exception('no connection'));
+  Future<List<AttractionModel>> featured() async {
+    featuredReads++;
+    return storedFeatured ?? (throw Exception('no connection'));
+  }
 
   @override
   Future<CurrentPlace> currentPlace() async =>

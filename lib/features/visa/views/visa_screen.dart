@@ -44,7 +44,7 @@ class _VisaScreenState extends State<VisaScreen> with NoScreenshotMixin {
       backgroundColor: context.uiPageBackground,
       appBar: AppBar(title: Text(l10n.visaTitle)),
       body: ScoutlyRefreshIndicator(
-        onRefresh: visas.reload,
+        onRefresh: visas.refresh,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           children: [

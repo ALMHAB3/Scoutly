@@ -6,11 +6,12 @@ import '../data/trips_repository.dart';
 
 /// One booked flight.
 class TripDetailsViewModel extends ViewModel with TicketSaving {
-  TripDetailsViewModel(this.trip,
+  TripDetailsViewModel(this._trip,
       {TripsRepository trips = const TripsRepository()})
       : _trips = trips;
 
-  final TripModel trip;
+  TripModel get trip => _trip;
+  TripModel _trip;
   final TripsRepository _trips;
 
   bool get canCancel => trip.status == 'upcoming';
@@ -26,6 +27,19 @@ class TripDetailsViewModel extends ViewModel with TicketSaving {
 
   bool get isCancelling => _cancelling;
   bool _cancelling = false;
+
+  /// Reads the flight again after a pull. False when it was not among the
+  /// answers.
+  Future<bool> refresh() async {
+    final now = (await _trips.flights())
+        .data
+        ?.where((other) => other.id == trip.id)
+        .firstOrNull;
+    if (now == null) return false;
+    _trip = now;
+    notifyListeners();
+    return true;
+  }
 
   /// [note] is the title among the notifications. Null when a request is
   /// still running.

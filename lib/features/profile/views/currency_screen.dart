@@ -13,8 +13,8 @@ class CurrencyScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.currencyTitle)),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
+      body: ScoutlyRefreshIndicator(
+        onRefresh: CurrencyService.instance.refresh,
         child: ListenableBuilder(
           listenable: CurrencyService.instance,
           builder: (_, __) {
@@ -22,6 +22,7 @@ class CurrencyScreen extends StatelessWidget {
             final isArabic =
                 Localizations.localeOf(context).languageCode == 'ar';
             return ListView(
+              padding: const EdgeInsets.all(20),
               children: CurrencyService.supported.map((c) {
                 final isSelected = c.code == current.code;
                 return GestureDetector(

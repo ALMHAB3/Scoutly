@@ -21,6 +21,9 @@ class NotificationsViewModel extends ViewModel {
 
   Future<void> load() => _notifications.load();
 
+  /// Reads the inbox again after a pull. False without an answer.
+  Future<bool> refresh() => _notifications.refresh();
+
   Future<void> markAllRead() => _notifications.markAllRead();
 
   /// Marks it as read; true when it is about one of the customer's trips.

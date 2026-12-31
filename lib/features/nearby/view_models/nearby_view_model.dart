@@ -65,21 +65,42 @@ class NearbyViewModel extends ViewModel {
     _locationError = null;
     _position = null;
     notifyListeners();
-    try {
-      _position = await _nearby.position();
-    } on CurrentLocationException catch (error) {
-      _locationError = error.reason;
-    }
+    await _locate();
     await _readPlaces();
   }
 
-  Future<void> _readPlaces() async {
+  /// Reads the position and the places again after a pull. The present places
+  /// stay until there are newer ones; the page says what is missing.
+  Future<void> refresh() async {
+    if (_loading) return;
+    await _locate();
+    await _readPlaces(keep: true);
+  }
+
+  Future<void> _locate() async {
+    try {
+      _position = await _nearby.position();
+      _locationError = null;
+    } on CurrentLocationException catch (error) {
+      _position = null;
+      _locationError = error.reason;
+    }
+  }
+
+  /// [keep]s the present places without an answer.
+  Future<void> _readPlaces({bool keep = false}) async {
     final reading = ++_readings;
     final position = _position;
-    _placesFailed = false;
-    if (position == null) return _show(const []);
-    _loading = true;
-    notifyListeners();
+    final present = keep ? _all : const <MapSearchResult>[];
+    if (position == null) {
+      _placesFailed = false;
+      return _show(present);
+    }
+    if (!keep) {
+      _placesFailed = false;
+      _loading = true;
+      notifyListeners();
+    }
     try {
       final answers = await Future.wait([
         for (final category in const [
@@ -97,6 +118,7 @@ class NearbyViewModel extends ViewModel {
       ]).timeout(_patience);
       if (reading != _readings) return;
       _placesFailed = answers.any((answer) => answer.isFailure);
+      if (answers.every((answer) => answer.isFailure)) return _show(present);
       _show([
         for (final answer in answers)
           for (final place in answer.data ?? const <MapSearchResult>[])
@@ -105,7 +127,7 @@ class NearbyViewModel extends ViewModel {
     } catch (_) {
       if (reading != _readings) return;
       _placesFailed = true;
-      _show(const []);
+      _show(present);
     }
   }
 

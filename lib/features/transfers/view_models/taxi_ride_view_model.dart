@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../../core/mvvm/view_model.dart';
 import '../../../models/transfer_model.dart';
+import '../../trips/data/trips_repository.dart';
 
 /// Where a booked taxi ride stands, worked out from its pickup time only
 /// (there is no live driver location).
@@ -11,8 +12,11 @@ enum TaxiUnit { days, hours, minutes }
 
 /// A booked ride as time goes by; it looks at the clock every 30 seconds.
 class TaxiRideViewModel extends ViewModel {
-  TaxiRideViewModel(this.ride, {DateTime Function() clock = DateTime.now})
-      : _clock = clock {
+  TaxiRideViewModel(this._ride,
+      {DateTime Function() clock = DateTime.now,
+      TripsRepository trips = const TripsRepository()})
+      : _clock = clock,
+        _trips = trips {
     _timer =
         Timer.periodic(const Duration(seconds: 30), (_) => notifyListeners());
   }
@@ -21,9 +25,35 @@ class TaxiRideViewModel extends ViewModel {
   static const _soon = Duration(hours: 1);
   static const _leastProgress = 0.04;
 
-  final TransferModel ride;
   final DateTime Function() _clock;
+  final TripsRepository _trips;
+
+  TransferModel get ride => _ride;
+  TransferModel _ride;
   late final Timer _timer;
+
+  /// Reads the ride again after a pull, for the driver who was chosen since.
+  /// False when it was not among the answers.
+  Future<bool> refresh() async {
+    final sameRoute = [
+      for (final other
+          in (await _trips.transfers()).data ?? const <TransferModel>[])
+        if (other.pickupLocation == ride.pickupLocation &&
+            other.dropoffLocation == ride.dropoffLocation)
+          other,
+    ];
+    // Right after booking the page has the number of the offer, not that of
+    // the booking; the time of the pickup tells which ride it is.
+    final now = sameRoute
+            .where((other) =>
+                other.pickupTimeOrNow.difference(pickupAt).inMinutes == 0)
+            .firstOrNull ??
+        sameRoute.where((other) => other.id == ride.id).firstOrNull;
+    if (now == null) return false;
+    _ride = now;
+    notifyListeners();
+    return true;
+  }
 
   DateTime get pickupAt => ride.pickupTimeOrNow;
 

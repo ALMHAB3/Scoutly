@@ -149,4 +149,34 @@ void main() {
     BookingChanges.instance.report();
     expect(changes, 1);
   });
+
+  group('a pull', () {
+    test('reads the trips again without a loader', () async {
+      trips.storedBookings = [booking(id: 'a', date: day(2))];
+      final viewModel = open();
+      await viewModel.reload();
+      trips.calls.clear();
+      trips.storedBookings = [booking(id: 'b', date: day(2))];
+      final loaders = <bool>[];
+      viewModel.addListener(() => loaders.add(viewModel.isLoading));
+      expect(await viewModel.refresh(), isTrue);
+      expect(trips.calls, ['flights', 'bookings', 'transfers']);
+      expect(viewModel.visibleItems.single.booking?.id, 'b');
+      expect(loaders, [false]);
+    });
+
+    test('keeps the kind of trips that has no answer', () async {
+      trips
+        ..storedBookings = [booking(date: day(2))]
+        ..storedFlights = [flight(leaves: day(3))];
+      final viewModel = open();
+      await viewModel.reload();
+      trips.failing.add('bookings');
+      trips.storedFlights = [];
+      expect(await viewModel.refresh(), isFalse);
+      expect(viewModel.visibleItems.single.booking, isNotNull);
+      expect(viewModel.loadFailed, isFalse,
+          reason: 'the page already says that the pull failed');
+    });
+  });
 }

@@ -44,35 +44,41 @@ class NotificationsScreen extends StatelessWidget {
             ),
         ],
       ),
-      body: notifications.isEmpty
-          ? AppEmptyState(
-              icon: Icons.notifications_none_rounded,
-              title: l10n.notifEmptyTitle,
-              body: l10n.notifEmptyHint,
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
-              itemCount: rows.length,
-              itemBuilder: (context, index) {
-                final row = rows[index];
-                if (row.sectionTitle != null) {
-                  return Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(4, 14, 4, 8),
-                    child: Text(
-                      row.sectionTitle!,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            color: context.uiMuted,
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
+      body: ScoutlyRefreshIndicator(
+        onRefresh: notifications.refresh,
+        child: notifications.isEmpty
+            ? PullableState(
+                child: AppEmptyState(
+                icon: Icons.notifications_none_rounded,
+                title: l10n.notifEmptyTitle,
+                body: l10n.notifEmptyHint,
+              ))
+            : ListView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+                itemCount: rows.length,
+                itemBuilder: (context, index) {
+                  final row = rows[index];
+                  if (row.sectionTitle != null) {
+                    return Padding(
+                      padding:
+                          const EdgeInsetsDirectional.fromSTEB(4, 14, 4, 8),
+                      child: Text(
+                        row.sectionTitle!,
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                              color: context.uiMuted,
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                    );
+                  }
+                  return _NotificationCard(
+                    notification: row.notification!,
+                    onTap: () =>
+                        _open(context, notifications, row.notification!),
                   );
-                }
-                return _NotificationCard(
-                  notification: row.notification!,
-                  onTap: () => _open(context, notifications, row.notification!),
-                );
-              },
-            ),
+                },
+              ),
+      ),
     );
   }
 

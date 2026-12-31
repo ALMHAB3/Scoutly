@@ -185,6 +185,7 @@ final _calls = <String, Future<Object?> Function()>{
       .resetPassword(email: 'a@example.com', code: '1234', newPassword: 'new'),
   'sign out': () => const AuthRepository().signOut(),
   'session restored': () => const StartupRepository().restoreSession(),
+  'account read again': () => const ProfileRepository().readAccount(),
   'profile changed': () => const ProfileRepository()
       .update(name: 'Aya', phone: '092', username: 'aya', photo: _photo),
   'password changed': () =>

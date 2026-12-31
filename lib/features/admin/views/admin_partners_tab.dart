@@ -151,21 +151,24 @@ class _AdminPartnersTabState extends State<AdminPartnersTab>
       );
     }
     if (_partners.error case final error? when hasNone) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(error, textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              AppButton.icon(
-                onPressed: reload,
-                icon: const Icon(Icons.refresh_rounded),
-                label: Text(l10n.adminRefresh),
-                expand: false,
-              ),
-            ],
+      return ScoutlyRefreshIndicator(
+        onRefresh: _partners.refresh,
+        child: PullableState(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(error, textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                AppButton.icon(
+                  onPressed: reload,
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: Text(l10n.adminRefresh),
+                  expand: false,
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -175,7 +178,7 @@ class _AdminPartnersTabState extends State<AdminPartnersTab>
     final legacyError = _partners.legacyError;
     final isSaving = _partners.isSaving;
     return ScoutlyRefreshIndicator(
-      onRefresh: reload,
+      onRefresh: _partners.refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),

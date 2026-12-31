@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/features/transfers/view_models/taxi_ride_view_model.dart';
+import 'package:scoutly/models/transfer_model.dart';
 
+import '../trips/fakes.dart' show FakeTripsRepository;
 import 'fakes.dart';
 
 final _pickup = DateTime(2027, 11, 27, 10);
@@ -74,5 +76,63 @@ void main() {
     expect(changes, 1);
     expect(viewModel.phase, TaxiRidePhase.onRide);
     viewModel.dispose();
+  });
+
+  group('a pull', () {
+    TransferModel booked(String id, [Map<String, Object?> more = const {}]) =>
+        ride({
+          'id': id,
+          'pickup_location': 'Misrata',
+          'dropoff_location': 'Tripoli',
+          'pickup_time': _pickup.toIso8601String(),
+          ...more,
+        });
+
+    TaxiRideViewModel open(TransferModel shown, FakeTripsRepository trips) {
+      final viewModel =
+          TaxiRideViewModel(shown, clock: () => _pickup, trips: trips);
+      addTearDown(viewModel.dispose);
+      return viewModel;
+    }
+
+    test('shows the driver who was chosen since', () async {
+      final trips = FakeTripsRepository()
+        ..storedTransfers = [
+          booked('6', {'pickup_location': 'Sabha', 'driver_name': 'Other'}),
+          booked(
+              '7', {'driver_name': 'Ali Salem', 'pickup_time': '2027-11-28'}),
+        ];
+      final viewModel = open(booked('7'), trips);
+      expect(viewModel.ride.hasDriver, isFalse);
+      expect(await viewModel.refresh(), isTrue);
+      expect(viewModel.ride.driverName, 'Ali Salem');
+      expect(viewModel.pickupAt.day, 28, reason: 'the pickup can be moved');
+      trips.failing.add('transfers');
+      expect(await viewModel.refresh(), isFalse);
+      expect(viewModel.ride.driverName, 'Ali Salem');
+    });
+
+    // Right after paying the page shows the offer, which has another number.
+    test('finds the ride that was just booked by its route and time', () async {
+      final trips = FakeTripsRepository()
+        ..storedTransfers = [
+          booked('7', {'pickup_location': 'Sabha', 'driver_name': 'Other'}),
+          booked('31', {'driver_name': 'Ali Salem'}),
+        ];
+      final viewModel = open(booked('7'), trips);
+      expect(await viewModel.refresh(), isTrue);
+      expect(viewModel.ride.driverName, 'Ali Salem');
+    });
+
+    test('never shows another ride', () async {
+      final trips = FakeTripsRepository()
+        ..storedTransfers = [
+          booked('7', {'pickup_location': 'Sabha'}),
+          booked('8', {'pickup_time': '2027-11-29T10:00:00'}),
+        ];
+      final viewModel = open(booked('7'), trips);
+      expect(await viewModel.refresh(), isFalse);
+      expect(viewModel.ride.pickupLocation, 'Misrata');
+    });
   });
 }

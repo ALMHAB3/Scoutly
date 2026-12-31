@@ -91,90 +91,93 @@ class _HotelResultsScreenState extends State<HotelResultsScreen> {
           ],
         ),
       ),
-      body: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AppChipRow(
-                    children: [
-                      for (final f in HotelFilter.values)
-                        AppChip(
-                          label: labels.filter(f),
-                          selected: results.filter == f,
-                          onTap: () => results.setFilter(f),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  AppChipRow(
-                    children: [
-                      Icon(Icons.sort_rounded,
-                          size: 18, color: context.uiMuted),
-                      const SizedBox(width: 6),
-                      for (final s in HotelSort.values)
-                        AppChip(
-                          label: labels.sort(s),
-                          selected: results.sort == s,
-                          soft: true,
-                          onTap: () => results.setSort(s),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (results.isLoading)
-            const SliverPadding(
-              padding: EdgeInsets.only(top: 40),
-              sliver: SliverToBoxAdapter(
-                child: Center(child: ScoutlyLoadingIndicator()),
-              ),
-            )
-          else if (results.hotels.isEmpty)
+      body: ScoutlyRefreshIndicator(
+        onRefresh: results.refresh,
+        child: CustomScrollView(
+          slivers: [
             SliverToBoxAdapter(
-              child: AppEmptyState(
-                icon: results.hasFailed
-                    ? Icons.cloud_off_rounded
-                    : Icons.hotel_rounded,
-                title: results.hasFailed
-                    ? labels.searchUnavailable
-                    : labels.noResults,
-                isError: results.hasFailed,
-                actions: [
-                  if (params != null)
-                    AppButton.label(
-                      text: labels.tryAgain,
-                      expand: false,
-                      onPressed: results.retry,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppChipRow(
+                      children: [
+                        for (final f in HotelFilter.values)
+                          AppChip(
+                            label: labels.filter(f),
+                            selected: results.filter == f,
+                            onTap: () => results.setFilter(f),
+                          ),
+                      ],
                     ),
-                ],
-              ),
-            )
-          else
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-              sliver: SliverList.builder(
-                itemCount: results.hotels.length,
-                itemBuilder: (context, i) => Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: HotelCard(
-                    hotel: results.hotels[i],
-                    rooms: params?.rooms ?? 1,
-                    labels: labels,
-                    onTap: () => _open(context, results, i),
-                  )
-                      .animate(delay: Duration(milliseconds: 60 * (i % 6)))
-                      .fade()
-                      .slideY(begin: 0.04, end: 0),
+                    const SizedBox(height: 8),
+                    AppChipRow(
+                      children: [
+                        Icon(Icons.sort_rounded,
+                            size: 18, color: context.uiMuted),
+                        const SizedBox(width: 6),
+                        for (final s in HotelSort.values)
+                          AppChip(
+                            label: labels.sort(s),
+                            selected: results.sort == s,
+                            soft: true,
+                            onTap: () => results.setSort(s),
+                          ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ),
-        ],
+            if (results.isLoading)
+              const SliverPadding(
+                padding: EdgeInsets.only(top: 40),
+                sliver: SliverToBoxAdapter(
+                  child: Center(child: ScoutlyLoadingIndicator()),
+                ),
+              )
+            else if (results.hotels.isEmpty)
+              SliverToBoxAdapter(
+                child: AppEmptyState(
+                  icon: results.hasFailed
+                      ? Icons.cloud_off_rounded
+                      : Icons.hotel_rounded,
+                  title: results.hasFailed
+                      ? labels.searchUnavailable
+                      : labels.noResults,
+                  isError: results.hasFailed,
+                  actions: [
+                    if (params != null)
+                      AppButton.label(
+                        text: labels.tryAgain,
+                        expand: false,
+                        onPressed: results.retry,
+                      ),
+                  ],
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                sliver: SliverList.builder(
+                  itemCount: results.hotels.length,
+                  itemBuilder: (context, i) => Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: HotelCard(
+                      hotel: results.hotels[i],
+                      rooms: params?.rooms ?? 1,
+                      labels: labels,
+                      onTap: () => _open(context, results, i),
+                    )
+                        .animate(delay: Duration(milliseconds: 60 * (i % 6)))
+                        .fade()
+                        .slideY(begin: 0.04, end: 0),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

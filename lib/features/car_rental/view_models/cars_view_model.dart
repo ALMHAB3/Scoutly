@@ -135,6 +135,29 @@ class CarsViewModel extends ViewModel {
     if (place != null) await _show(place);
   }
 
+  /// Reads the cars of the shown city again after a pull, or looks for the
+  /// customer while no place is known. The present cars stay until the answer,
+  /// and also without one; false when there was none.
+  Future<bool> refresh() async {
+    if (_loading || _locating) return true;
+    final place = _place;
+    if (place == null) {
+      await locate();
+      return true;
+    }
+    final reading = ++_readings;
+    try {
+      final cars = await _repository.near(place);
+      if (reading != _readings) return true;
+      _all = cars;
+    } catch (_) {
+      return reading != _readings;
+    }
+    _failed = false;
+    notifyListeners();
+    return true;
+  }
+
   /// Reads the cars of [place]. A slower answer for a place the customer has
   /// since left is dropped.
   Future<void> _show(CarPlace place) async {

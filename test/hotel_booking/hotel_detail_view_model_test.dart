@@ -152,4 +152,24 @@ void main() {
       expect(viewModel.isBooking, isFalse);
     });
   });
+
+  test('a pull reads the reviews again, and keeps them without an answer',
+      () async {
+    final hotels = FakeHotelsRepository()
+      ..onReviews = ApiResult.success([
+        ReviewModel.fromJson(const {'id': 1, 'rating': 5})
+      ]);
+    final viewModel = HotelDetailViewModel((hotel: hotel('1'), params: stay()),
+        hotels: hotels);
+    addTearDown(viewModel.dispose);
+    await viewModel.loadReviews();
+    final readings = <bool>[];
+    viewModel.addListener(() => readings.add(viewModel.isReadingReviews));
+    expect(await viewModel.refresh(), isTrue);
+    expect(hotels.calls, ['reviews 1', 'reviews 1']);
+    hotels.onReviews = ApiResult.failure('offline');
+    expect(await viewModel.refresh(), isFalse);
+    expect(viewModel.reviews, hasLength(1));
+    expect(readings, everyElement(isFalse));
+  });
 }

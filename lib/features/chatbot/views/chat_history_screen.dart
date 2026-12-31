@@ -42,89 +42,96 @@ class ChatHistoryScreen extends StatelessWidget {
       appBar: AppBar(title: Text(l10n.chatHistoryTitle)),
       body: viewModel.isLoading
           ? const Center(child: ScoutlyLoadingIndicator())
-          : sessions.isEmpty
-              ? AppEmptyState(
-                  icon: Icons.chat_bubble_outline_rounded,
-                  title: l10n.noChatHistory,
-                  body: l10n.noChatHistorySubtitle,
-                  actions: [
-                    AppButton.label(
-                      text: l10n.newChat,
-                      expand: false,
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                  ],
-                )
-              : ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: sessions.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
-                  itemBuilder: (_, i) {
-                    final session = sessions[i];
-                    return Dismissible(
-                      key: Key(session.id),
-                      direction: DismissDirection.endToStart,
-                      background: Container(
-                        alignment: AlignmentDirectional.centerEnd,
-                        padding: const EdgeInsetsDirectional.only(end: 20),
-                        decoration: BoxDecoration(
-                          color: AppColors.accentRed.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(14),
+          : ScoutlyRefreshIndicator(
+              onRefresh: viewModel.refresh,
+              child: sessions.isEmpty
+                  ? PullableState(
+                      child: AppEmptyState(
+                      icon: Icons.chat_bubble_outline_rounded,
+                      title: l10n.noChatHistory,
+                      body: l10n.noChatHistorySubtitle,
+                      actions: [
+                        AppButton.label(
+                          text: l10n.newChat,
+                          expand: false,
+                          onPressed: () => Navigator.pop(context),
                         ),
-                        child: Icon(Icons.delete_outline_rounded,
-                            color: context.uiDanger),
-                      ),
-                      onDismissed: (_) => viewModel.delete(session),
-                      child: GestureDetector(
-                        onTap: () => Navigator.pop(context, session),
-                        onLongPress: () => _delete(context, viewModel, session),
-                        child: AppCard(
-                          padding: const EdgeInsets.all(16),
-                          radius: 14,
-                          shadow: false,
-                          child: Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  gradient: AppColors.purpleGradient,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: const Icon(Icons.chat_rounded,
-                                    color: AppColors.white, size: 18),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(session.title,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.w600,
-                                            fontSize: 14)),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      '${session.messages.length} ${l10n.chatMessagesCount} · ${DateTimeUtils.relativeTime(session.savedAt, locale: Localizations.localeOf(context).languageCode)}',
-                                      style: TextStyle(
-                                          fontSize: 12, color: context.uiMuted),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Icon(Icons.chevron_right_rounded,
-                                  color: context.uiMuted),
-                            ],
+                      ],
+                    ))
+                  : ListView.separated(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: sessions.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      itemBuilder: (_, i) {
+                        final session = sessions[i];
+                        return Dismissible(
+                          key: Key(session.id),
+                          direction: DismissDirection.endToStart,
+                          background: Container(
+                            alignment: AlignmentDirectional.centerEnd,
+                            padding: const EdgeInsetsDirectional.only(end: 20),
+                            decoration: BoxDecoration(
+                              color: AppColors.accentRed.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Icon(Icons.delete_outline_rounded,
+                                color: context.uiDanger),
                           ),
-                        )
-                            .animate(delay: Duration(milliseconds: 60 * i))
-                            .fade()
-                            .slideY(begin: 0.05, end: 0),
-                      ),
-                    );
-                  },
-                ),
+                          onDismissed: (_) => viewModel.delete(session),
+                          child: GestureDetector(
+                            onTap: () => Navigator.pop(context, session),
+                            onLongPress: () =>
+                                _delete(context, viewModel, session),
+                            child: AppCard(
+                              padding: const EdgeInsets.all(16),
+                              radius: 14,
+                              shadow: false,
+                              child: Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      gradient: AppColors.purpleGradient,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: const Icon(Icons.chat_rounded,
+                                        color: AppColors.white, size: 18),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(session.title,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 14)),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          '${session.messages.length} ${l10n.chatMessagesCount} · ${DateTimeUtils.relativeTime(session.savedAt, locale: Localizations.localeOf(context).languageCode)}',
+                                          style: TextStyle(
+                                              fontSize: 12,
+                                              color: context.uiMuted),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Icon(Icons.chevron_right_rounded,
+                                      color: context.uiMuted),
+                                ],
+                              ),
+                            )
+                                .animate(delay: Duration(milliseconds: 60 * i))
+                                .fade()
+                                .slideY(begin: 0.05, end: 0),
+                          ),
+                        );
+                      },
+                    ),
+            ),
     );
   }
 }

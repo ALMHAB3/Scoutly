@@ -111,6 +111,22 @@ class MyTripsViewModel extends ViewModel {
     notifyListeners();
   }
 
+  /// Reads the trips again after a pull. Those without an answer stay as they
+  /// are; false when there were some.
+  Future<bool> refresh() async {
+    if (_loading) return true;
+    final reading = ++_readings;
+    final (flights, bookings, transfers) =
+        await (_trips.flights(), _trips.bookings(), _trips.transfers()).wait;
+    if (reading != _readings) return true;
+    _flights = flights.data ?? _flights;
+    _bookings = bookings.data ?? _bookings;
+    _transfers = transfers.data ?? _transfers;
+    if (flights.isSuccess) unawaited(_trips.showOnLockScreen(_flights));
+    notifyListeners();
+    return flights.isSuccess && bookings.isSuccess && transfers.isSuccess;
+  }
+
   @override
   void dispose() {
     _trips.changes.removeListener(reload);

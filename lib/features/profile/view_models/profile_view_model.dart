@@ -29,7 +29,14 @@ class ProfileViewModel extends ViewModel {
   bool get isCustomer => user != null && dashboard == null;
 
   /// Shows the name, user name and photo that were just saved.
-  void refresh() => notifyListeners();
+  void showChanges() => notifyListeners();
+
+  /// Reads the account again after a pull. False when there was no answer.
+  Future<bool> refresh() async {
+    final result = await _profile.readAccount();
+    notifyListeners();
+    return result.isSuccess;
+  }
 
   Future<void> signOut() => _auth.signOut();
 }

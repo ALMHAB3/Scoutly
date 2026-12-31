@@ -58,6 +58,9 @@ class HotelResultsViewModel extends ViewModel {
   Timer? _pause;
   bool _nearby = false;
 
+  /// Asks for the hotels of the last search.
+  Future<HotelAnswer> Function()? _ask;
+
   /// Whether the server already left out the other prices.
   bool _filteredByServer = false;
 
@@ -97,7 +100,23 @@ class HotelResultsViewModel extends ViewModel {
     if (_params case final params?) await search(params);
   }
 
+  /// Repeats the last search after a pull, in a city or nearby. The present
+  /// hotels stay until the answer, and also without one; false when there was
+  /// none.
+  Future<bool> refresh() async {
+    final ask = _ask;
+    if (ask == null || _loading) return true;
+    final search = ++_search;
+    unawaited(comparison.refresh());
+    final answer = await _answerOf(ask);
+    if (search != _search || isDisposed) return true;
+    if (answer == null || answer.failed) return false;
+    _take(answer);
+    return true;
+  }
+
   Future<void> _run(Future<HotelAnswer> Function() ask) async {
+    _ask = ask;
     final search = ++_search;
     _filteredByServer = false;
     _loading = true;
@@ -105,18 +124,28 @@ class HotelResultsViewModel extends ViewModel {
     _warnings = const [];
     notifyListeners();
     unawaited(comparison.refresh());
-    HotelAnswer? answer;
+    final answer = await _answerOf(ask);
+    if (search != _search || isDisposed) return;
+    _loading = false;
+    _take(answer);
+  }
+
+  /// Null without an answer.
+  static Future<HotelAnswer?> _answerOf(
+      Future<HotelAnswer> Function() ask) async {
     try {
-      answer = await ask();
+      return await ask();
     } catch (error) {
       debugPrint('Hotels could not be read: $error');
+      return null;
     }
-    if (search != _search || isDisposed) return;
+  }
+
+  void _take(HotelAnswer? answer) {
     _found = answer?.hotels ?? const [];
     _warnings = answer?.warnings ?? const [];
     _failed = answer?.failed ?? true;
     _filteredByServer = answer != null && !_nearby;
-    _loading = false;
     _arrange();
     notifyListeners();
   }

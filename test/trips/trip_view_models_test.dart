@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:scoutly/core/services/api_result.dart';
 import 'package:scoutly/features/favorites/data/favorites_store.dart';
 import 'package:scoutly/features/flight_booking/data/flight_search_history.dart';
 import 'package:scoutly/features/hotel_booking/data/hotel_search_history.dart';
@@ -14,6 +15,7 @@ import 'package:scoutly/models/travel_package_model.dart';
 import 'package:scoutly/models/travel_preferences.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../home/fakes.dart' show FakeHomeRepository, offer;
 import 'fakes.dart';
 
 void main() {
@@ -50,6 +52,25 @@ void main() {
       expect(result?.errorMessage, 'cancel flight 41 refused');
       expect(trips.calls, ['cancel flight 41']);
     });
+  });
+
+  test('a pull on a flight reads its present state', () async {
+    trips.storedFlights = [
+      flight(id: 40),
+      flight(id: 41, status: 'cancelled'),
+    ];
+    final page = TripDetailsViewModel(flight(), trips: trips);
+    var changes = 0;
+    page.addListener(() => changes++);
+    expect(page.canCancel, isTrue);
+    expect(await page.refresh(), isTrue);
+    expect((page.trip.id, page.canCancel, changes), (41, false, 1));
+    trips.failing.add('flights');
+    expect(await page.refresh(), isFalse);
+    trips.failing.clear();
+    trips.storedFlights = [];
+    expect(await page.refresh(), isFalse);
+    expect(page.trip.id, 41);
   });
 
   test('cancelling a booking', () async {
@@ -218,6 +239,23 @@ void main() {
       expect(favorites.all.single.type, 'destination');
       page.toggleFavorite(language: 'ar');
       expect(page.isFavorite, isFalse);
+    });
+
+    test('is read again by a pull', () async {
+      final home = FakeHomeRepository()
+        ..storedOffers = ApiResult.success([
+          offer('other'),
+          offer('ghadames', price: 750),
+        ]);
+      final page = OfferViewModel(package, trips: trips, home: home);
+      addTearDown(page.dispose);
+      expect(await page.refresh(), isTrue);
+      expect(page.package.pricePerPerson, 750);
+      home.storedOffers = ApiResult.failure('offline');
+      expect(await page.refresh(), isFalse);
+      home.storedOffers = ApiResult.success([]);
+      expect(await page.refresh(), isFalse);
+      expect(page.package.pricePerPerson, 750);
     });
 
     test('is requested with an account only', () {

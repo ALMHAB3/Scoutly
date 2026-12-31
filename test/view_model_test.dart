@@ -128,5 +128,44 @@ void main() {
       expect(list.items, [1], reason: 'what was read before is kept');
       expect(list.error, 'No connection');
     });
+
+    group('that is pulled', () {
+      late ApiResult<List<int>> answer;
+      late ListViewModel<int> list;
+      setUp(() {
+        answer = ApiResult.success([1]);
+        list = ListViewModel<int>(() async => answer);
+      });
+
+      test('shows the newer items without a loader', () async {
+        await list.reload();
+        final loaders = <bool>[];
+        list.addListener(() => loaders.add(list.isReading || list.isLoading));
+        answer = ApiResult.success([1, 2]);
+        expect(await list.refresh(), isTrue);
+        expect(list.items, [1, 2]);
+        expect(loaders, [false]);
+      });
+
+      test('keeps its items without an answer, and shows no error for them',
+          () async {
+        await list.reload();
+        answer = ApiResult.failure('offline');
+        expect(await list.refresh(), isFalse);
+        expect(list.items, [1]);
+        expect(list.error, isNull);
+      });
+
+      test('recovers from an error', () async {
+        answer = ApiResult.failure('offline');
+        await list.reload();
+        expect(await list.refresh(), isFalse);
+        expect(list.error, 'offline');
+        answer = ApiResult.success([]);
+        expect(await list.refresh(), isTrue);
+        expect(list.error, isNull);
+        expect(list.items, isEmpty);
+      });
+    });
   });
 }

@@ -136,25 +136,18 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
                   final items = _viewModel.visibleItems;
                   if (items.isEmpty) {
                     return ScoutlyRefreshIndicator(
-                      onRefresh: _viewModel.reload,
-                      child: LayoutBuilder(
-                        builder: (_, c) => SingleChildScrollView(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          child: SizedBox(
-                            height: c.maxHeight,
-                            child: EmptyTrips(
-                                l10n: l10n,
-                                tab: _viewModel.tab,
-                                onShowAll: () =>
-                                    _viewModel.filter = TripFilter.all,
-                                filtered: _viewModel.filter != TripFilter.all),
-                          ),
-                        ),
+                      onRefresh: _viewModel.refresh,
+                      child: PullableState(
+                        child: EmptyTrips(
+                            l10n: l10n,
+                            tab: _viewModel.tab,
+                            onShowAll: () => _viewModel.filter = TripFilter.all,
+                            filtered: _viewModel.filter != TripFilter.all),
                       ),
                     );
                   }
                   return ScoutlyRefreshIndicator(
-                    onRefresh: _viewModel.reload,
+                    onRefresh: _viewModel.refresh,
                     child: ListView.builder(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
                       itemCount: items.length,

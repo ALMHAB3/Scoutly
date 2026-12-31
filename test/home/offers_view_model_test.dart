@@ -71,4 +71,19 @@ void main() {
     await list.reload();
     expect(list.hasFailed, isFalse);
   });
+
+  test('a pull reads the offers again and keeps them without an answer',
+      () async {
+    final list = offers(PackagesListKind.deals);
+    final loaders = <bool>[];
+    list.addListener(() => loaders.add(list.isLoading));
+    home.storedOffers = ApiResult.success([stay]);
+    expect(await list.refresh(), isTrue);
+    expect(visible(list), ['stay']);
+    home.storedOffers = ApiResult.failure('offline');
+    expect(await list.refresh(), isFalse);
+    expect(visible(list), ['stay']);
+    expect(list.hasFailed, isFalse);
+    expect(loaders, everyElement(isFalse));
+  });
 }

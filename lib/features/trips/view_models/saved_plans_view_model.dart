@@ -16,5 +16,11 @@ class SavedPlansViewModel extends ViewModel {
 
   List<SavedPlan> get plans => _store.all;
 
+  /// Reads the plans again after a pull.
+  Future<bool> refresh() async {
+    await _store.load();
+    return true;
+  }
+
   Future<void> remove(SavedPlan plan) => _store.remove(plan.id);
 }

@@ -485,4 +485,18 @@ void main() {
       expect(bookings.calls, isNot(contains('hold 81 [1A]')));
     });
   });
+
+  test('a pull reads the seats again', () async {
+    final bookings = FakeFlightBookingRepository();
+    final page = FlightDetailsViewModel(
+        (flight: flight('81'), search: search()),
+        bookings: bookings);
+    addTearDown(page.dispose);
+    await page.loadSeats();
+    expect(await page.refresh(), isTrue);
+    expect(bookings.calls, ['seats 81', 'seats 81']);
+    bookings.onSeats = () async => ApiResult.failure('offline');
+    expect(await page.refresh(), isFalse);
+    expect(page.seatMap, isNotNull);
+  });
 }

@@ -40,18 +40,15 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
       return;
     }
     Navigator.of(context).push<void>(MaterialPageRoute(
-        builder: (_) => TripRequestScreen(package: widget.package)));
+        builder: (_) => TripRequestScreen(package: _viewModel.package)));
   }
 
   Widget _favoriteButton(
           Widget Function(bool saved, VoidCallback toggle) button) =>
-      ListenableBuilder(
-        listenable: _viewModel,
-        builder: (context, _) => button(
-          _viewModel.isFavorite,
-          () => _viewModel.toggleFavorite(
-              language: Localizations.localeOf(context).languageCode),
-        ),
+      button(
+        _viewModel.isFavorite,
+        () => _viewModel.toggleFavorite(
+            language: Localizations.localeOf(context).languageCode),
       );
 
   /// Offer content (price, destination info, description, highlights);
@@ -158,7 +155,7 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(
-                    widget.package.flightListingId == null
+                    package.flightListingId == null
                         ? l10n.offerWithoutFlight
                         : l10n.flightProviderUnavailable,
                     style: TextStyle(
@@ -280,9 +277,14 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
       ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: _viewModel,
+        builder: (context, _) => _page(context),
+      );
+
+  Widget _page(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final package = widget.package;
+    final package = _viewModel.package;
     final languageCode = Localizations.localeOf(context).languageCode;
     if (package.itinerary.isNotEmpty) {
       return OfferDayPlanView(
@@ -290,6 +292,7 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
         details: _details(context, l10n, package, languageCode,
             withBookButton: false),
         onRequest: _request,
+        onRefresh: _viewModel.refresh,
         favoriteButton: _favoriteButton(
           (saved, toggle) => AppIconButton(
             icon:
@@ -302,49 +305,52 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
       );
     }
     return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            expandedHeight: 220,
-            pinned: true,
-            stretch: true,
-            flexibleSpace: FlexibleSpaceBar(
-              title: Text(package.displayTitle(languageCode),
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.white,
-                      shadows: [Shadow(blurRadius: 8)])),
-              background: AppNetworkImage(
-                url: package.imageUrl,
-                fallbackIcon: package.icon,
-                fallbackGradient: package.gradient,
-              ),
-            ),
-            actions: [
-              _favoriteButton(
-                (saved, toggle) => IconButton(
-                  tooltip:
-                      saved ? l10n.removeFromFavorites : l10n.addToFavorites,
-                  icon: Icon(
-                      saved
-                          ? Icons.bookmark_rounded
-                          : Icons.bookmark_border_rounded,
-                      color: AppColors.white),
-                  onPressed: toggle,
+      body: ScoutlyRefreshIndicator(
+        onRefresh: _viewModel.refresh,
+        child: CustomScrollView(
+          slivers: [
+            SliverAppBar(
+              expandedHeight: 220,
+              pinned: true,
+              stretch: true,
+              flexibleSpace: FlexibleSpaceBar(
+                title: Text(package.displayTitle(languageCode),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.white,
+                        shadows: [Shadow(blurRadius: 8)])),
+                background: AppNetworkImage(
+                  url: package.imageUrl,
+                  fallbackIcon: package.icon,
+                  fallbackGradient: package.gradient,
                 ),
               ),
-            ],
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.all(20),
-            sliver: SliverList(
-              delegate: SliverChildListDelegate([
-                ..._details(context, l10n, package, languageCode,
-                    withBookButton: true),
-              ]),
+              actions: [
+                _favoriteButton(
+                  (saved, toggle) => IconButton(
+                    tooltip:
+                        saved ? l10n.removeFromFavorites : l10n.addToFavorites,
+                    icon: Icon(
+                        saved
+                            ? Icons.bookmark_rounded
+                            : Icons.bookmark_border_rounded,
+                        color: AppColors.white),
+                    onPressed: toggle,
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
+            SliverPadding(
+              padding: const EdgeInsets.all(20),
+              sliver: SliverList(
+                delegate: SliverChildListDelegate([
+                  ..._details(context, l10n, package, languageCode,
+                      withBookButton: true),
+                ]),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

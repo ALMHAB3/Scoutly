@@ -29,21 +29,32 @@ class AttractionResults extends StatelessWidget {
     if (viewModel.isLoading) {
       return const Center(child: ScoutlyLoadingIndicator());
     }
+    return ScoutlyRefreshIndicator(
+      onRefresh: viewModel.refresh,
+      child: _content(context, l10n),
+    );
+  }
+
+  Widget _content(BuildContext context, AppLocalizations l10n) {
     if (viewModel.hasError) {
-      return AppEmptyState(
-        padding: _emptyPadding,
-        icon: Icons.wifi_off_rounded,
-        title: l10n.attractionCountryLoadError,
-        actions: [
-          AppButton(
-            expand: false,
-            onPressed: () => unawaited(viewModel.retry()),
-            child: Text(l10n.retry),
-          ),
-        ],
+      return PullableState(
+        child: AppEmptyState(
+          padding: _emptyPadding,
+          icon: Icons.wifi_off_rounded,
+          title: l10n.attractionCountryLoadError,
+          actions: [
+            AppButton(
+              expand: false,
+              onPressed: () => unawaited(viewModel.retry()),
+              child: Text(l10n.retry),
+            ),
+          ],
+        ),
       );
     }
-    if (viewModel.results.isEmpty) return _empty(context, l10n);
+    if (viewModel.results.isEmpty) {
+      return PullableState(child: _empty(context, l10n));
+    }
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
         if (notification.metrics.extentAfter < 400) {

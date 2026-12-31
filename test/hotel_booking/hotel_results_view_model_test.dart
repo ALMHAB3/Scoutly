@@ -166,4 +166,47 @@ void main() {
     await viewModel.retry();
     expect(hotels.calls, isEmpty);
   });
+
+  group('a pull', () {
+    test('searches again without a loader', () async {
+      final viewModel = open();
+      addTearDown(viewModel.dispose);
+      await viewModel.search(stay());
+      hotels.calls.clear();
+      hotels.onSearch =
+          (_) async => FakeHotelsRepository.answer([hotel('new')]);
+      final loaders = <bool>[];
+      viewModel.addListener(() => loaders.add(viewModel.isLoading));
+      expect(await viewModel.refresh(), isTrue);
+      expect(hotels.calls, ['search Tripoli USD']);
+      expect(ids(viewModel), ['new']);
+      expect(loaders, everyElement(isFalse));
+    });
+
+    test('looks around the same place after a search nearby', () async {
+      final viewModel = open();
+      addTearDown(viewModel.dispose);
+      await viewModel.searchNearby(stay(), latitude: 32, longitude: 15);
+      hotels.calls.clear();
+      expect(await viewModel.refresh(), isTrue);
+      expect(hotels.calls, ['near 32.0 15.0']);
+      expect(ids(viewModel), ['near']);
+    });
+
+    test('without an answer keeps the hotels', () async {
+      final viewModel = open();
+      addTearDown(viewModel.dispose);
+      expect(await viewModel.refresh(), isTrue, reason: 'nothing to repeat');
+      await viewModel.search(stay());
+      for (final failing in <Future<HotelAnswer> Function(HotelSearchParams)>[
+        (_) => throw Exception('no connection'),
+        (_) async => FakeHotelsRepository.answer(const [], failed: true),
+      ]) {
+        hotels.onSearch = failing;
+        expect(await viewModel.refresh(), isFalse);
+        expect(ids(viewModel), ['1']);
+        expect(viewModel.hasFailed, isFalse);
+      }
+    });
+  });
 }

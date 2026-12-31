@@ -219,17 +219,48 @@ class AttractionsViewModel extends ViewModel {
   /// Repeats the last search, with the category that is selected now.
   Future<void> retry() => _load(_search);
 
+  /// Repeats the last search after a pull, or reads the mix from all cities
+  /// again. What is shown stays until the answer, and also without one; false
+  /// when there was none.
+  Future<bool> refresh() async {
+    if (_loading) return true;
+    final number = ++_searches;
+    if (_loadingMore) {
+      _loadingMore = false;
+      notifyListeners();
+    }
+    try {
+      if (_searched) {
+        final page = await _page(0);
+        if (number != _searches) return true;
+        _take(page);
+      } else {
+        final featured = await _places.featured();
+        if (number != _searches) return true;
+        _all = featured;
+      }
+      _notFound = false;
+    } on AttractionCityNotFoundException {
+      if (number != _searches) return true;
+      _all = [];
+      _notFound = true;
+    } catch (_) {
+      return number != _searches;
+    }
+    _failed = false;
+    _finish();
+    return true;
+  }
+
   Future<void> _load(AttractionSearch search, {bool remember = true}) async {
     final number = _begin(searched: true);
     _search = search;
     _offset = 0;
     _hasMore = false;
     try {
-      final page = await _page();
+      final page = await _page(0);
       if (number != _searches) return;
-      _all = page.attractions;
-      _offset = page.attractions.length;
-      _hasMore = page.hasMore;
+      _take(page);
       if (remember) _places.remember(search);
     } on AttractionCityNotFoundException {
       if (number != _searches) return;
@@ -243,10 +274,17 @@ class AttractionsViewModel extends ViewModel {
     _finish();
   }
 
-  Future<AttractionSearchPage> _page() => _places.search(_search,
+  Future<AttractionSearchPage> _page(int offset) => _places.search(_search,
       category: _category == 'all' ? null : _category,
-      offset: _offset,
+      offset: offset,
       limit: _pageSize);
+
+  /// Shows the first page of a search.
+  void _take(AttractionSearchPage page) {
+    _all = page.attractions;
+    _offset = page.attractions.length;
+    _hasMore = page.hasMore;
+  }
 
   Future<void> loadMore() async {
     if (!_hasMore || _loading || _loadingMore) return;
@@ -254,7 +292,7 @@ class AttractionsViewModel extends ViewModel {
     _loadingMore = true;
     notifyListeners();
     try {
-      final page = await _page();
+      final page = await _page(_offset);
       if (number != _searches) return;
       final known = {for (final place in _all) place.id};
       _all = [

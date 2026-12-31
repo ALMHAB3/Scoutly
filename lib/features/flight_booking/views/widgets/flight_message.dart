@@ -22,26 +22,21 @@ class FlightMessage extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: AppEmptyState(
-              icon: icon,
-              title: title,
-              actions: [
-                AppButton.label(
-                    text: buttonLabel, expand: false, onPressed: onPressed),
-                if (secondaryLabel != null)
-                  AppButton.label(
-                    text: secondaryLabel!,
-                    expand: false,
-                    variant: AppButtonVariant.secondary,
-                    onPressed: onSecondaryPressed,
-                  ),
-              ],
-            ),
-          ),
+  Widget build(BuildContext context) => PullableState(
+        child: AppEmptyState(
+          icon: icon,
+          title: title,
+          actions: [
+            AppButton.label(
+                text: buttonLabel, expand: false, onPressed: onPressed),
+            if (secondaryLabel != null)
+              AppButton.label(
+                text: secondaryLabel!,
+                expand: false,
+                variant: AppButtonVariant.secondary,
+                onPressed: onSecondaryPressed,
+              ),
+          ],
         ),
       );
 }

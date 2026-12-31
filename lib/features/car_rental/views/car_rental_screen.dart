@@ -102,14 +102,17 @@ class _CarRentalScreenState extends State<CarRentalScreen> {
         bottom: false,
         child: ListenableBuilder(
           listenable: _viewModel,
-          builder: (context, _) => CustomScrollView(
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                sliver: SliverList.list(children: _header(context, labels)),
-              ),
-              _cars(context, labels),
-            ],
+          builder: (context, _) => ScoutlyRefreshIndicator(
+            onRefresh: _viewModel.refresh,
+            child: CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                  sliver: SliverList.list(children: _header(context, labels)),
+                ),
+                _cars(context, labels),
+              ],
+            ),
           ),
         ),
       ),

@@ -119,6 +119,7 @@
   "close": "Close",
   "add": "Add",
   "refresh": "Refresh",
+  "refreshFailed": "Couldn't refresh. Try again.",
   "increase": "Increase",
   "decrease": "Decrease",
   "back": "Back",

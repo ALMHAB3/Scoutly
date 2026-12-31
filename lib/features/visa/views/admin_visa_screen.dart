@@ -84,7 +84,7 @@ class _AdminVisaScreenState extends State<AdminVisaScreen>
       body: visas.isReading
           ? const Center(child: ScoutlyLoadingIndicator())
           : ScoutlyRefreshIndicator(
-              onRefresh: visas.reload,
+              onRefresh: visas.refresh,
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [

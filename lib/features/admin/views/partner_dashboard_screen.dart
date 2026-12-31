@@ -111,7 +111,11 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
                     _topBar(l10n, isWide),
                     Expanded(
                       child: ScoutlyRefreshIndicator(
-                        onRefresh: _dashboard.refresh,
+                        onRefresh: () async {
+                          await _dashboard.refresh();
+                          // The page itself says when it failed.
+                          return true;
+                        },
                         child: _content(l10n, isWide),
                       ),
                     ),
@@ -243,7 +247,7 @@ class _PartnerDashboardScreenState extends State<PartnerDashboardScreen> {
     );
   }
 
-  Widget _errorState(String message) => Center(
+  Widget _errorState(String message) => PullableState(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

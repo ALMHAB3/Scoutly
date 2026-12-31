@@ -154,6 +154,13 @@ class FlightDetailsViewModel extends ViewModel {
     if (lost) _onSeatLost?.call();
   }
 
+  /// Reads the seats again after a pull; what was typed stays. False without
+  /// an answer.
+  Future<bool> refresh() async {
+    await loadSeats();
+    return !_seatError;
+  }
+
   /// Shows [map]; true when a chosen seat is not free in it.
   bool _take(FlightSeatMap map) {
     _seatMap = map;

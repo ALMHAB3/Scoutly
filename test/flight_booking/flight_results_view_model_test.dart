@@ -160,4 +160,55 @@ void main() {
     await loading;
     expect(flights.calls, ['search MRA MJI 9/5']);
   });
+
+  group('a pull', () {
+    test('searches again without a loader', () async {
+      final results = await open([flight('90')]);
+      flights.calls.clear();
+      flights.onSearch =
+          (_) async => (flights: [flight('80')], isPartial: true);
+      final loaders = <bool>[];
+      results.addListener(() => loaders.add(results.isLoading));
+      expect(await results.refresh(), isTrue);
+      expect(ids(results), ['ZT 80']);
+      expect(results.isPartial, isTrue);
+      expect(flights.calls, ['search MRA MJI 9/5', 'prices of 1: Cheaper']);
+      expect(loaders, everyElement(isFalse));
+    });
+
+    test('without an answer keeps the flights', () async {
+      final results = await open([flight('90')]);
+      flights.onSearch = (_) => throw Exception('no connection');
+      expect(await results.refresh(), isFalse);
+      expect(ids(results), ['ZT 90']);
+      expect(results.hasFailed, isFalse);
+    });
+
+    test('recovers from an error', () async {
+      final results = FlightResultsViewModel(search(),
+          flights: flights, comparison: comparison());
+      flights.onSearch = (_) => throw Exception('no connection');
+      await results.load(priceDropTitle: 'Cheaper');
+      expect(await results.refresh(), isFalse);
+      expect(results.hasFailed, isTrue);
+      flights.onSearch =
+          (_) async => (flights: [flight('90')], isPartial: false);
+      expect(await results.refresh(), isTrue);
+      expect(results.hasFailed, isFalse);
+      expect(ids(results), ['ZT 90']);
+    });
+
+    test('gives way to another day', () async {
+      final results = await open([flight('90')]);
+      final slow = Completer<FlightAnswer>();
+      flights.onSearch = (_) => slow.future;
+      final pulled = results.refresh();
+      flights.onSearch =
+          (_) async => (flights: [flight('70')], isPartial: false);
+      await results.selectDay(DateTime(2027, 9, 6));
+      slow.complete((flights: [flight('90')], isPartial: false));
+      expect(await pulled, isTrue);
+      expect(ids(results), ['ZT 70']);
+    });
+  });
 }
