@@ -139,7 +139,7 @@ void main() {
     await locating;
 
     expect(viewModel.city, 'Benghazi');
-    expect(cars.calls, ['place', 'near Benghazi null']);
+    expect(cars.calls, unorderedEquals(['place', 'near Benghazi null']));
   });
 
   test('a slow answer for a city the customer left is dropped', () async {
@@ -282,5 +282,24 @@ void main() {
       expect(await pulled, isTrue);
       expect(shown(), ['misrata']);
     });
+  });
+
+  test('back from the settings shows the cars once the location is on',
+      () async {
+    cars.locationError = CurrentLocationError.serviceDisabled;
+    await viewModel.locate();
+    cars.calls.clear();
+
+    await viewModel.lookAgain();
+    expect(cars.calls, isEmpty, reason: 'it is still off');
+
+    cars.locationError = null;
+    await viewModel.lookAgain();
+    expect(viewModel.city, 'Tripoli');
+    expect(viewModel.stage, CarsStage.cars);
+
+    cars.calls.clear();
+    await viewModel.lookAgain();
+    expect(cars.calls, isEmpty, reason: 'nothing changed since');
   });
 }

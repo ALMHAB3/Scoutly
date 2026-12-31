@@ -1,5 +1,6 @@
 import '../../../core/mvvm/view_model.dart';
 import '../../../core/services/current_location_service.dart';
+import '../../../core/services/location_watch.dart';
 import '../../../models/car_model.dart';
 import '../../../models/car_search.dart';
 import '../data/car_text_search.dart';
@@ -30,6 +31,7 @@ class CarsViewModel extends ViewModel {
       : _repository = cars;
 
   final CarsRepository _repository;
+  late final _location = LocationWatch(_repository.canLocate);
 
   /// Where the customer is, once found.
   CarPlace? _home;
@@ -116,7 +118,7 @@ class CarsViewModel extends ViewModel {
     notifyListeners();
     CarPlace? home;
     try {
-      home = await _repository.customerPlace();
+      home = await _location.locate(_repository.customerPlace);
       _farAway = home == null;
     } on CurrentLocationException catch (error) {
       _locationError = error.reason;
@@ -128,6 +130,12 @@ class CarsViewModel extends ViewModel {
     _home = home;
     // A city picked in the meantime stays.
     if (!_picked) await _show(home);
+  }
+
+  /// Shows the cars once the customer has turned the location on.
+  Future<void> lookAgain() async {
+    if (_locating || !await _location.turnedOn()) return;
+    await locate();
   }
 
   Future<void> reload() async {

@@ -431,7 +431,7 @@ void main() {
       final loaders = <bool>[];
       viewModel.addListener(() => loaders.add(viewModel.isLoading));
 
-      expect(await viewModel.refresh(), isTrue);
+      expect(await viewModel.refresh(language: 'ar'), isTrue);
 
       final request = places.requests.single;
       expect((request.search.city, request.category, request.offset),
@@ -444,7 +444,7 @@ void main() {
     test('without an answer keeps the landmarks', () async {
       await open(['arch']);
       places.onSearch = (_) => throw Exception('no connection');
-      expect(await viewModel.refresh(), isFalse);
+      expect(await viewModel.refresh(language: 'ar'), isFalse);
       expect(shown(), ['arch']);
       expect(viewModel.hasError, isFalse);
     });
@@ -454,10 +454,10 @@ void main() {
         ..last = const AttractionSearch(city: 'Tripoli')
         ..onSearch = (_) => throw Exception('no connection');
       await viewModel.open(language: 'ar');
-      expect(await viewModel.refresh(), isFalse);
+      expect(await viewModel.refresh(language: 'ar'), isFalse);
       expect(viewModel.hasError, isTrue);
       places.onSearch = (_) async => page([landmark('arch')]);
-      expect(await viewModel.refresh(), isTrue);
+      expect(await viewModel.refresh(language: 'ar'), isTrue);
       expect(viewModel.hasError, isFalse);
       expect(shown(), ['arch']);
     });
@@ -469,7 +469,7 @@ void main() {
       final loading = viewModel.loadMore();
       expect(viewModel.isLoadingMore, isTrue);
       places.onSearch = (_) async => page([landmark('castle')]);
-      await viewModel.refresh();
+      await viewModel.refresh(language: 'ar');
       expect(viewModel.isLoadingMore, isFalse);
       more.complete(page([landmark('late')]));
       await loading;
@@ -480,7 +480,7 @@ void main() {
       await open(['arch']);
       final slow = Completer<AttractionSearchPage>();
       places.onSearch = (_) => slow.future;
-      final pulled = viewModel.refresh();
+      final pulled = viewModel.refresh(language: 'ar');
       places.onSearch = (_) async => page([landmark('new')]);
       await viewModel.choose(suggestion('Sabha'), language: 'ar');
       slow.complete(page([landmark('old')]));
@@ -493,12 +493,98 @@ void main() {
       places.storedFeatured = [landmark('cyrene')];
       await viewModel.open(language: 'ar');
       places.storedFeatured = [landmark('ghat')];
-      expect(await viewModel.refresh(), isTrue);
+      expect(await viewModel.refresh(language: 'ar'), isTrue);
       expect(places.requests, isEmpty);
       expect(shown(), ['ghat']);
       places.storedFeatured = null;
-      expect(await viewModel.refresh(), isFalse);
+      expect(await viewModel.refresh(language: 'ar'), isFalse);
       expect(shown(), ['ghat']);
+    });
+  });
+
+  group('the location turned on after the page opened', () {
+    setUp(() async {
+      places.storedFeatured = [landmark('cyrene')];
+      await viewModel.open(language: 'ar');
+      expect(shown(), ['cyrene']);
+      places.onSearch = (_) async => page([landmark('arch')]);
+    });
+
+    test('shows the city of the customer after a pull', () async {
+      places.here = placeIn('Misrata');
+      final written = <String>[];
+      final loaders = <bool>[];
+      viewModel.addListener(() => loaders.add(viewModel.isLoading));
+
+      expect(await viewModel.refresh(language: 'ar', onPlace: written.add),
+          isTrue);
+
+      expect(places.requests.single.search.city, 'Misrata');
+      expect(shown(), ['arch']);
+      expect(viewModel.hasSearched, isTrue);
+      expect(written, ['Misrata']);
+      expect(loaders, [false]);
+      // Where the customer stands is not something they searched for.
+      expect(places.remembered, isNull);
+    });
+
+    test('shows it without a pull too, once', () async {
+      final written = <String>[];
+      await viewModel.lookAgain(language: 'ar', onPlace: written.add);
+      expect(shown(), ['cyrene'], reason: 'it is still off');
+
+      places.here = placeIn('Misrata');
+      await viewModel.lookAgain(language: 'ar', onPlace: written.add);
+      expect(shown(), ['arch']);
+      await viewModel.lookAgain(language: 'ar', onPlace: written.add);
+      expect(written, ['Misrata']);
+      expect(places.requests, hasLength(1));
+    });
+
+    test('is not asked for by a pull while it is off', () async {
+      places.placeReads = 0;
+      await viewModel.refresh(language: 'ar');
+      expect(places.placeReads, 0);
+      expect(shown(), ['cyrene']);
+    });
+
+    test('without an answer keeps the landmarks for the next pull', () async {
+      places
+        ..here = placeIn('Misrata')
+        ..onSearch = (_) => throw Exception('no connection');
+      expect(await viewModel.refresh(language: 'ar'), isFalse);
+      expect(shown(), ['cyrene']);
+      expect(viewModel.hasSearched, isFalse);
+
+      places.onSearch = (_) async => page([landmark('arch')]);
+      expect(await viewModel.refresh(language: 'ar'), isTrue);
+      expect(shown(), ['arch']);
+    });
+
+    test('in a city without landmarks keeps the mix', () async {
+      places
+        ..here = placeIn('Nowhere')
+        ..onSearch = (_) => throw const AttractionCityNotFoundException();
+      expect(await viewModel.refresh(language: 'ar'), isTrue);
+      expect(shown(), ['cyrene']);
+      expect(viewModel.cityNotFound, isFalse);
+    });
+
+    test('leaves a search of the customer alone', () async {
+      await viewModel.choose(suggestion('Sabha'), language: 'ar');
+      places
+        ..here = placeIn('Misrata')
+        ..requests.clear();
+      await viewModel.lookAgain(language: 'ar');
+      expect(places.requests, isEmpty);
+    });
+
+    test('stays out of the way after the search was cleared', () async {
+      viewModel.clear();
+      places.here = placeIn('Misrata');
+      await viewModel.refresh(language: 'ar');
+      expect(places.requests, isEmpty);
+      expect(shown(), ['cyrene']);
     });
   });
 }

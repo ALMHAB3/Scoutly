@@ -4,6 +4,7 @@ import 'package:geolocator/geolocator.dart';
 
 import '../../../core/mvvm/view_model.dart';
 import '../../../core/services/current_location_service.dart';
+import '../../../core/services/location_watch.dart';
 import '../../../models/favorite_place.dart';
 import '../../../models/map_search_result.dart';
 import '../../favorites/data/favorites_store.dart';
@@ -24,6 +25,7 @@ class NearbyViewModel extends ViewModel {
   static FavoritesStore get _favorites => FavoritesStore.instance;
 
   final NearbyRepository _nearby;
+  late final _location = LocationWatch(_nearby.canLocate);
   String? _language;
   Position? _position;
   String _query = '';
@@ -77,9 +79,15 @@ class NearbyViewModel extends ViewModel {
     await _readPlaces(keep: true);
   }
 
+  /// Shows the places once the customer has turned the location on.
+  Future<void> lookAgain() async {
+    if (_loading || !await _location.turnedOn()) return;
+    await (_all.isEmpty ? reload() : refresh());
+  }
+
   Future<void> _locate() async {
     try {
-      _position = await _nearby.position();
+      _position = await _location.locate(_nearby.position);
       _locationError = null;
     } on CurrentLocationException catch (error) {
       _position = null;

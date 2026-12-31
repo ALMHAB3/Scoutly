@@ -68,6 +68,7 @@ class FakeAttractionsRepository implements AttractionsRepository {
   final asked = <String>[];
   final calls = <String>[];
   int featuredReads = 0;
+  int placeReads = 0;
 
   Future<AttractionSearchPage> Function(AttractionSearchRequest request)
       onSearch = (_) async => page(const []);
@@ -104,10 +105,15 @@ class FakeAttractionsRepository implements AttractionsRepository {
   }
 
   @override
-  Future<CurrentPlace> currentPlace() async =>
-      here ??
-      (throw const CurrentLocationException(
-          CurrentLocationError.permissionDenied));
+  Future<bool> canLocate() async => here != null;
+
+  @override
+  Future<CurrentPlace> currentPlace() async {
+    placeReads++;
+    return here ??
+        (throw const CurrentLocationException(
+            CurrentLocationError.permissionDenied));
+  }
 
   @override
   Future<AttractionSearch?> lastSearch({required String language}) async =>

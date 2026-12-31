@@ -59,6 +59,7 @@ flutter test test/server --update-goldens
 
 - في ViewModel: ‏`Future<bool> refresh()` يعيد القراءة من دون شاشة تحميل. يبقى المعروض حتى يصل الرد، ويبقى أيضًا إذا لم يصل، وعندها تعيد الدالة `false`. وتأتي `refresh()` جاهزة في `ListViewModel`.
 - في الشاشة: ‏`ScoutlyRefreshIndicator(onRefresh: viewModel.refresh, child: ...)`، وهو يخبر العميل إذا تعذّر التحديث. ضع حالة «لا توجد نتائج» وحالة الخطأ في `PullableState` لتُسحب مثل القائمة.
+- الشاشة التي تحتاج إلى الموقع تعيد القراءة وحدها بعد أن يفعّله العميل: يتابع `LocationWatch` ذلك في ViewModel، وتستدعي `OnReturn` الدالة `lookAgain` عند العودة إلى التطبيق.
 - الشاشة التي لا تُقرأ بياناتها من جديد (نموذج أو دفع أو خريطة) تُسجَّل مع سببها في `test/pull_to_refresh_test.dart`، وإلا فشل الاختبار.
 
 ## الحجز والدفع

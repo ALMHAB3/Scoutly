@@ -22,6 +22,9 @@ class CarsRepository {
 
   final CurrentLocationService _location;
 
+  /// Whether the phone would tell where it is, without asking the customer.
+  Future<bool> canLocate() => _location.isAllowed();
+
   /// The city the customer is in, from the cities partners can choose. Null
   /// when none is near. Throws a [CurrentLocationException] when the phone
   /// does not tell where it is.

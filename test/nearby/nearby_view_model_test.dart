@@ -184,4 +184,40 @@ void main() {
       expect(viewModel.locationError, CurrentLocationError.permissionDenied);
     });
   });
+
+  group('back from the settings', () {
+    test('shows the places once the location is on', () async {
+      final here = nearby.here;
+      nearby.here = null;
+      viewModel.useLanguage('ar');
+      await pumpEventQueue();
+      nearby.calls.clear();
+
+      await viewModel.lookAgain();
+      expect(nearby.calls, isEmpty, reason: 'it is still off');
+
+      nearby.here = here;
+      await viewModel.lookAgain();
+      expect(viewModel.locationError, isNull);
+      expect(viewModel.places, isNotEmpty);
+
+      nearby.calls.clear();
+      await viewModel.lookAgain();
+      expect(nearby.calls, isEmpty, reason: 'nothing changed since');
+    });
+
+    test('keeps the places that are shown until the new ones', () async {
+      viewModel.useLanguage('ar');
+      await pumpEventQueue();
+      final here = nearby.here;
+      nearby.here = null;
+      await viewModel.refresh();
+      nearby.here = here;
+      final loaders = <bool>[];
+      viewModel.addListener(() => loaders.add(viewModel.isLoading));
+      await viewModel.lookAgain();
+      expect(viewModel.locationError, isNull);
+      expect(loaders, everyElement(isFalse));
+    });
+  });
 }

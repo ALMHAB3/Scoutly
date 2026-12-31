@@ -55,6 +55,9 @@ class FakeCarsRepository implements CarsRepository {
       (place) async => [car('of ${place.city}')];
 
   @override
+  Future<bool> canLocate() async => locationError == null;
+
+  @override
   Future<CarPlace?> customerPlace() async {
     calls.add('place');
     final error = locationError;

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../global_widgets/on_return.dart';
 import '../../../global_widgets/ui/ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../routes/app_routes.dart';
@@ -54,6 +55,20 @@ class _AttractionsScreenState extends State<AttractionsScreen> {
         selection: TextSelection.collapsed(offset: text.length),
       );
 
+  /// The landmarks of [city] are shown because the customer is there.
+  void _writeHere(String city) {
+    if (mounted && _search.text.isEmpty) _write(city);
+  }
+
+  Future<bool> _refresh() =>
+      _viewModel.refresh(language: _language, onPlace: _writeHere);
+
+  void _lookAgain() {
+    // What the customer is typing comes first.
+    if (_search.text.isNotEmpty) return;
+    unawaited(_viewModel.lookAgain(language: _language, onPlace: _writeHere));
+  }
+
   void _hideKeyboard() {
     if (mounted) FocusScope.of(context).unfocus();
   }
@@ -91,38 +106,43 @@ class _AttractionsScreenState extends State<AttractionsScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: Column(children: [
-              AttractionSearchField(
-                controller: _search,
-                focusNode: _searchFocus,
-                suggestionsFor: (text) =>
-                    _viewModel.suggestions(text, language: _language),
-                onChanged: (text) => _viewModel.type(text,
-                    language: _language, onSearch: _hideKeyboard),
-                onChosen: (place) =>
-                    unawaited(_viewModel.choose(place, language: _language)),
-                onSubmitted: _submit,
-                onCleared: _clear,
-              ),
-              const SizedBox(height: 4),
-              ListenableBuilder(
-                listenable: _viewModel,
-                builder: (_, __) => _categories(l10n),
-              ),
-            ]),
-          ),
-          Expanded(
-            child: ListenableBuilder(
-              listenable: _viewModel,
-              builder: (_, __) =>
-                  AttractionResults(viewModel: _viewModel, onCity: _searchCity),
+      body: OnReturn(
+        onReturn: _lookAgain,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: Column(children: [
+                AttractionSearchField(
+                  controller: _search,
+                  focusNode: _searchFocus,
+                  suggestionsFor: (text) =>
+                      _viewModel.suggestions(text, language: _language),
+                  onChanged: (text) => _viewModel.type(text,
+                      language: _language, onSearch: _hideKeyboard),
+                  onChosen: (place) =>
+                      unawaited(_viewModel.choose(place, language: _language)),
+                  onSubmitted: _submit,
+                  onCleared: _clear,
+                ),
+                const SizedBox(height: 4),
+                ListenableBuilder(
+                  listenable: _viewModel,
+                  builder: (_, __) => _categories(l10n),
+                ),
+              ]),
             ),
-          ),
-        ],
+            Expanded(
+              child: ListenableBuilder(
+                listenable: _viewModel,
+                builder: (_, __) => AttractionResults(
+                    viewModel: _viewModel,
+                    onRefresh: _refresh,
+                    onCity: _searchCity),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

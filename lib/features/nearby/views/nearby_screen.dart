@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import '../../../global_widgets/on_return.dart';
 import '../../../global_widgets/ui/ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../view_models/nearby_view_model.dart';
@@ -42,15 +43,19 @@ class _NearbyScreenState extends State<NearbyScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-        listenable: _viewModel,
-        builder: (context, _) => Scaffold(
-          body: SafeArea(
-            child: Column(
-              children: [
-                _header(context, AppLocalizations.of(context)),
-                Expanded(child: _places(context, AppLocalizations.of(context))),
-              ],
+  Widget build(BuildContext context) => OnReturn(
+        onReturn: _viewModel.lookAgain,
+        child: ListenableBuilder(
+          listenable: _viewModel,
+          builder: (context, _) => Scaffold(
+            body: SafeArea(
+              child: Column(
+                children: [
+                  _header(context, AppLocalizations.of(context)),
+                  Expanded(
+                      child: _places(context, AppLocalizations.of(context))),
+                ],
+              ),
             ),
           ),
         ),

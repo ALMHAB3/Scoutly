@@ -14,9 +14,15 @@ import 'attraction_card.dart';
 /// The landmarks that were found, or what to do next when there are none.
 class AttractionResults extends StatelessWidget {
   const AttractionResults(
-      {super.key, required this.viewModel, required this.onCity});
+      {super.key,
+      required this.viewModel,
+      required this.onRefresh,
+      required this.onCity});
 
   final AttractionsViewModel viewModel;
+
+  /// Reads the landmarks again; see [ScoutlyRefreshIndicator].
+  final Future<bool> Function() onRefresh;
 
   /// Searches for a suggested city by its name in the language of the app.
   final ValueChanged<String> onCity;
@@ -30,7 +36,7 @@ class AttractionResults extends StatelessWidget {
       return const Center(child: ScoutlyLoadingIndicator());
     }
     return ScoutlyRefreshIndicator(
-      onRefresh: viewModel.refresh,
+      onRefresh: onRefresh,
       child: _content(context, l10n),
     );
   }

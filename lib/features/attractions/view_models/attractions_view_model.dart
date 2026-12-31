@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../../core/mvvm/view_model.dart';
+import '../../../core/services/location_watch.dart';
 import '../../../models/attraction_model.dart';
 import '../../../models/attraction_place_suggestion.dart';
 import '../../../models/attraction_search_page.dart';
@@ -42,6 +43,7 @@ class AttractionsViewModel extends ViewModel {
   static const _searchPause = Duration(milliseconds: 700);
 
   final AttractionsRepository _places;
+  late final _location = LocationWatch(_places.canLocate);
 
   List<AttractionModel> _all = [];
 
@@ -70,6 +72,10 @@ class AttractionsViewModel extends ViewModel {
   /// The customer looked for a place, or the page did for them.
   bool get hasSearched => _searched;
   bool _searched = false;
+
+  /// The mix from all cities stands in for the city of the customer, which
+  /// the phone did not tell.
+  bool _standsIn = false;
 
   AttractionSearch _search = const AttractionSearch();
   int _offset = 0;
@@ -115,14 +121,16 @@ class AttractionsViewModel extends ViewModel {
     }
     if (number != _searches) return null;
     _all = featured;
+    _standsIn = true;
     _finish();
     return null;
   }
 
   Future<AttractionSearch?> _searchHere(String language) async {
     try {
-      final here =
-          await _places.currentPlace().timeout(const Duration(seconds: 8));
+      final here = await _location
+          .locate(_places.currentPlace)
+          .timeout(const Duration(seconds: 8));
       final city = here.city?.trim() ?? '';
       if (city.isEmpty) return null;
       return AttractionSearch(
@@ -219,10 +227,13 @@ class AttractionsViewModel extends ViewModel {
   /// Repeats the last search, with the category that is selected now.
   Future<void> retry() => _load(_search);
 
-  /// Repeats the last search after a pull, or reads the mix from all cities
+  /// Repeats the last search after a pull. Without one it shows the city of
+  /// the customer if the phone tells it by now, and tells [onPlace] the name to
+  /// write in the search field; otherwise it reads the mix from all cities
   /// again. What is shown stays until the answer, and also without one; false
   /// when there was none.
-  Future<bool> refresh() async {
+  Future<bool> refresh(
+      {required String language, void Function(String place)? onPlace}) async {
     if (_loading) return true;
     final number = ++_searches;
     if (_loadingMore) {
@@ -231,10 +242,17 @@ class AttractionsViewModel extends ViewModel {
     }
     try {
       if (_searched) {
-        final page = await _page(0);
+        final page = await _page(_search, 0);
         if (number != _searches) return true;
         _take(page);
+      } else if (await _around(language) case (final here, final page)?) {
+        if (number != _searches) return true;
+        _search = here;
+        _searched = true;
+        _take(page);
+        onPlace?.call(here.display);
       } else {
+        if (number != _searches) return true;
         final featured = await _places.featured();
         if (number != _searches) return true;
         _all = featured;
@@ -252,13 +270,35 @@ class AttractionsViewModel extends ViewModel {
     return true;
   }
 
+  /// Shows the city of the customer once they have turned the location on, if
+  /// they did not search for a place; see [refresh].
+  Future<void> lookAgain(
+      {required String language, void Function(String place)? onPlace}) async {
+    if (_searched || !await _location.turnedOn()) return;
+    await refresh(language: language, onPlace: onPlace);
+  }
+
+  /// The landmarks of the customer's city in place of the mix, if the phone
+  /// tells the city. A pull does not ask for the permission.
+  Future<(AttractionSearch, AttractionSearchPage)?> _around(
+      String language) async {
+    if (!_standsIn || !await _places.canLocate()) return null;
+    final here = await _searchHere(language);
+    if (here == null) return null;
+    try {
+      return (here, await _page(here, 0));
+    } on AttractionCityNotFoundException {
+      return null;
+    }
+  }
+
   Future<void> _load(AttractionSearch search, {bool remember = true}) async {
     final number = _begin(searched: true);
     _search = search;
     _offset = 0;
     _hasMore = false;
     try {
-      final page = await _page(0);
+      final page = await _page(search, 0);
       if (number != _searches) return;
       _take(page);
       if (remember) _places.remember(search);
@@ -274,10 +314,11 @@ class AttractionsViewModel extends ViewModel {
     _finish();
   }
 
-  Future<AttractionSearchPage> _page(int offset) => _places.search(_search,
-      category: _category == 'all' ? null : _category,
-      offset: offset,
-      limit: _pageSize);
+  Future<AttractionSearchPage> _page(AttractionSearch search, int offset) =>
+      _places.search(search,
+          category: _category == 'all' ? null : _category,
+          offset: offset,
+          limit: _pageSize);
 
   /// Shows the first page of a search.
   void _take(AttractionSearchPage page) {
@@ -292,7 +333,7 @@ class AttractionsViewModel extends ViewModel {
     _loadingMore = true;
     notifyListeners();
     try {
-      final page = await _page(_offset);
+      final page = await _page(_search, _offset);
       if (number != _searches) return;
       final known = {for (final place in _all) place.id};
       _all = [
@@ -320,6 +361,7 @@ class AttractionsViewModel extends ViewModel {
     _offset = 0;
     _hasMore = false;
     _searched = false;
+    _standsIn = false;
     _failed = false;
     _notFound = false;
     _loadingMore = false;

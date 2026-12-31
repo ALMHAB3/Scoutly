@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../../core/services/current_location_service.dart';
+import '../../../core/services/location_settings_service.dart';
+import '../../../global_widgets/on_return.dart';
 import '../../../global_widgets/ui/ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/car_model.dart';
@@ -100,18 +102,21 @@ class _CarRentalScreenState extends State<CarRentalScreen> {
       backgroundColor: context.uiPageBackground,
       body: SafeArea(
         bottom: false,
-        child: ListenableBuilder(
-          listenable: _viewModel,
-          builder: (context, _) => ScoutlyRefreshIndicator(
-            onRefresh: _viewModel.refresh,
-            child: CustomScrollView(
-              slivers: [
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                  sliver: SliverList.list(children: _header(context, labels)),
-                ),
-                _cars(context, labels),
-              ],
+        child: OnReturn(
+          onReturn: _viewModel.lookAgain,
+          child: ListenableBuilder(
+            listenable: _viewModel,
+            builder: (context, _) => ScoutlyRefreshIndicator(
+              onRefresh: _viewModel.refresh,
+              child: CustomScrollView(
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                    sliver: SliverList.list(children: _header(context, labels)),
+                  ),
+                  _cars(context, labels),
+                ],
+              ),
             ),
           ),
         ),
@@ -217,15 +222,7 @@ class _CarRentalScreenState extends State<CarRentalScreen> {
       switch (_viewModel.stage) {
         CarsStage.locating => _busy(context, text: labels.locating),
         CarsStage.loading => _busy(context),
-        CarsStage.noPlace => _Message(
-            icon: Icons.location_off_outlined,
-            text: [
-              labels.needLocation,
-              if (_locationProblem(labels.l10n) case final problem?) problem,
-            ].join('\n'),
-            action: labels.enableLocation,
-            onAction: _viewModel.locate,
-          ),
+        CarsStage.noPlace => _noPlace(labels),
         CarsStage.failed => _Message(
             text: labels.loadFailed,
             action: labels.retry,
@@ -249,6 +246,25 @@ class _CarRentalScreenState extends State<CarRentalScreen> {
           ),
         CarsStage.cars => _list(context, labels),
       };
+
+  Widget _noPlace(CarLabels labels) {
+    final error = _viewModel.locationError;
+    // The phone does not ask again for these; only its settings help.
+    final inSettings = LocationSettingsService.isSupported &&
+        (error == CurrentLocationError.serviceDisabled ||
+            error == CurrentLocationError.permissionDeniedForever);
+    return _Message(
+      icon: Icons.location_off_outlined,
+      text: [
+        labels.needLocation,
+        if (_locationProblem(labels.l10n) case final problem?) problem,
+      ].join('\n'),
+      action: inSettings ? labels.l10n.openSettings : labels.enableLocation,
+      onAction: inSettings
+          ? () => LocationSettingsService.openFor(error!)
+          : _viewModel.locate,
+    );
+  }
 
   String? _locationProblem(AppLocalizations l10n) =>
       switch (_viewModel.locationError) {
