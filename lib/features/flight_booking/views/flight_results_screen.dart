@@ -134,6 +134,13 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
         itemBuilder: (_, __) => const FlightResultSkeleton(),
       );
     }
+    return ScoutlyRefreshIndicator(
+      onRefresh: _viewModel.refresh,
+      child: _answer(l10n, padding),
+    );
+  }
+
+  Widget _answer(AppLocalizations l10n, EdgeInsets padding) {
     if (_viewModel.hasFailed) {
       return FlightMessage(
         icon: Icons.cloud_off_rounded,
@@ -146,7 +153,9 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
     }
     final flights = _viewModel.flights;
     if (flights.isEmpty) {
-      return _NoFlights(params: _viewModel.params, onEdit: _edit);
+      return PullableState(
+        child: _NoFlights(params: _viewModel.params, onEdit: _edit),
+      );
     }
     return ListView.builder(
       key: const ValueKey('flight-results-list'),

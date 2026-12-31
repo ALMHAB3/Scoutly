@@ -14,9 +14,15 @@ import 'attraction_card.dart';
 /// The landmarks that were found, or what to do next when there are none.
 class AttractionResults extends StatelessWidget {
   const AttractionResults(
-      {super.key, required this.viewModel, required this.onCity});
+      {super.key,
+      required this.viewModel,
+      required this.onRefresh,
+      required this.onCity});
 
   final AttractionsViewModel viewModel;
+
+  /// Reads the landmarks again; see [ScoutlyRefreshIndicator].
+  final Future<bool> Function() onRefresh;
 
   /// Searches for a suggested city by its name in the language of the app.
   final ValueChanged<String> onCity;
@@ -29,21 +35,32 @@ class AttractionResults extends StatelessWidget {
     if (viewModel.isLoading) {
       return const Center(child: ScoutlyLoadingIndicator());
     }
+    return ScoutlyRefreshIndicator(
+      onRefresh: onRefresh,
+      child: _content(context, l10n),
+    );
+  }
+
+  Widget _content(BuildContext context, AppLocalizations l10n) {
     if (viewModel.hasError) {
-      return AppEmptyState(
-        padding: _emptyPadding,
-        icon: Icons.wifi_off_rounded,
-        title: l10n.attractionCountryLoadError,
-        actions: [
-          AppButton(
-            expand: false,
-            onPressed: () => unawaited(viewModel.retry()),
-            child: Text(l10n.retry),
-          ),
-        ],
+      return PullableState(
+        child: AppEmptyState(
+          padding: _emptyPadding,
+          icon: Icons.wifi_off_rounded,
+          title: l10n.attractionCountryLoadError,
+          actions: [
+            AppButton(
+              expand: false,
+              onPressed: () => unawaited(viewModel.retry()),
+              child: Text(l10n.retry),
+            ),
+          ],
+        ),
       );
     }
-    if (viewModel.results.isEmpty) return _empty(context, l10n);
+    if (viewModel.results.isEmpty) {
+      return PullableState(child: _empty(context, l10n));
+    }
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
         if (notification.metrics.extentAfter < 400) {

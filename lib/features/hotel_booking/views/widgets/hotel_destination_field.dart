@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
-import '../../../../core/services/current_location_service.dart';
 import '../../../../core/services/location_settings_service.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -184,15 +183,6 @@ class HotelSearchProblems extends StatelessWidget {
 
   final HotelSearchViewModel viewModel;
 
-  Future<void> _openSettings(CurrentLocationError error) async {
-    if (!LocationSettingsService.isSupported) return;
-    if (error == CurrentLocationError.serviceDisabled) {
-      await LocationSettingsService.openLocationSettings();
-    } else {
-      await LocationSettingsService.openAppSettings();
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -219,7 +209,7 @@ class HotelSearchProblems extends StatelessWidget {
                   ),
                 ),
                 AppButton.icon(
-                  onPressed: () => _openSettings(error),
+                  onPressed: () => LocationSettingsService.openFor(error),
                   icon: const Icon(Icons.settings_outlined, size: 16),
                   label: Text(l10n.openLocationSettings),
                   variant: AppButtonVariant.text,

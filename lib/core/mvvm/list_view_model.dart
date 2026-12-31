@@ -38,6 +38,16 @@ class ListViewModel<T> extends ViewModel {
     notifyListeners();
   }
 
+  /// Reads the list again after a pull: what is shown stays until the answer,
+  /// and also without one. False when there was none.
+  Future<bool> refresh() async {
+    final result = await load();
+    _items = result.data ?? _items;
+    if (result.isSuccess || _items == null) _error = result.errorMessage;
+    notifyListeners();
+    return result.isSuccess;
+  }
+
   /// Takes over the server's newer copy of one item.
   @protected
   void replace(bool Function(T item) matches, T newer) {

@@ -115,4 +115,29 @@ void main() {
     addTearDown(viewModel.dispose);
     expect(viewModel.features, [CarFeature.ac, CarFeature.bluetooth]);
   });
+
+  test('a pull on the car page reads its price and whether it is still there',
+      () async {
+    final cars = FakeCarsRepository();
+    final viewModel = CarDetailViewModel(
+        (car: car('1').withDistanceMeters(900), params: params),
+        cars: cars);
+    addTearDown(viewModel.dispose);
+    cars.onNear = (_) async => [car('2'), car('1', price: 70)];
+    expect(await viewModel.refresh(), isTrue);
+    expect(cars.calls, ['near Tripoli null']);
+    expect(viewModel.car.pricePerDay, 70);
+    expect(viewModel.car.distanceMeters, 900);
+    expect(viewModel.isSoldOut, isFalse);
+
+    cars.onNear = (_) => throw Exception('no connection');
+    expect(await viewModel.refresh(), isFalse);
+    expect(viewModel.car.pricePerDay, 70);
+
+    // Only cars that can be rented are listed.
+    cars.onNear = (_) async => [car('2')];
+    expect(await viewModel.refresh(), isTrue);
+    expect(viewModel.car.id, '1');
+    expect(viewModel.isSoldOut, isTrue);
+  });
 }

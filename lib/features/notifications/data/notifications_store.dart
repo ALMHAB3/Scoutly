@@ -27,7 +27,6 @@ class NotificationsStore extends ChangeNotifier {
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
-    final keyAtLoad = _key;
     final raw = prefs.getStringList(_key) ?? [];
     _items
       ..clear()
@@ -42,13 +41,20 @@ class NotificationsStore extends ChangeNotifier {
       }).whereType<NotificationItem>());
     _sortNewestFirst();
     notifyListeners();
+    await refresh();
+  }
 
+  /// Reads the server's inbox again, also after a pull; the present one stays
+  /// without an answer. False when there was none.
+  Future<bool> refresh() async {
     // The server inbox belongs to customers; admins and partners have none.
-    if (!Session.instance.savesOnServer) return;
+    if (!Session.instance.savesOnServer) return true;
+    final keyAtLoad = _key;
     final result = await _api.list(
         '/notifications', 'notifications', (row) => row,
         query: {'limit': 50});
-    if (!result.isSuccess || result.data == null || _key != keyAtLoad) return;
+    if (_key != keyAtLoad) return true;
+    if (!result.isSuccess || result.data == null) return false;
     final localItems =
         _items.where((notification) => notification.serverId == null).toList();
     final serverBookingRefs = result.data!
@@ -66,6 +72,7 @@ class NotificationsStore extends ChangeNotifier {
     _sortNewestFirst();
     notifyListeners();
     await _persist();
+    return true;
   }
 
   /// Forgets the list in memory when the account signs out.

@@ -70,25 +70,29 @@ class SavedPlansScreen extends StatelessWidget {
       appBar: AppBar(title: Text(l10n.savedPlansTitle)),
       body: ViewModelBuilder<SavedPlansViewModel>(
         create: create,
-        builder: (context, viewModel) => viewModel.plans.isEmpty
-            ? AppEmptyState(
-                icon: Icons.bookmarks_outlined,
-                title: l10n.savedPlansEmpty,
-                body: l10n.savedPlansEmptyHint,
-              )
-            : ListView(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-                children: [
-                  for (final saved in viewModel.plans)
-                    _SavedPlanTile(
-                      saved: saved,
-                      onOpen: () => _show(context, saved),
-                      onDelete: () => _delete(context, viewModel, saved),
-                    ),
-                  Text(l10n.planTripDeviceOnly,
-                      style: TextStyle(fontSize: 12, color: context.uiMuted)),
-                ],
-              ),
+        builder: (context, viewModel) => ScoutlyRefreshIndicator(
+          onRefresh: viewModel.refresh,
+          child: viewModel.plans.isEmpty
+              ? PullableState(
+                  child: AppEmptyState(
+                  icon: Icons.bookmarks_outlined,
+                  title: l10n.savedPlansEmpty,
+                  body: l10n.savedPlansEmptyHint,
+                ))
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+                  children: [
+                    for (final saved in viewModel.plans)
+                      _SavedPlanTile(
+                        saved: saved,
+                        onOpen: () => _show(context, saved),
+                        onDelete: () => _delete(context, viewModel, saved),
+                      ),
+                    Text(l10n.planTripDeviceOnly,
+                        style: TextStyle(fontSize: 12, color: context.uiMuted)),
+                  ],
+                ),
+        ),
       ),
     );
   }

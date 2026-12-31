@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/libya_scope.dart';
 import '../../../core/services/current_location_service.dart';
+import '../../../global_widgets/on_return.dart';
 import '../../../global_widgets/ui/ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/attraction_map_viewport.dart';
@@ -38,6 +39,7 @@ class _PlacesMapScreenState extends State<PlacesMapScreen> {
   late final _viewModel =
       widget.create(selectedPlace: widget.selectedPlace, places: widget.places);
   final _map = MapController();
+  static const _cityZoom = 12.0;
 
   String get _language => Localizations.localeOf(context).languageCode;
 
@@ -51,6 +53,14 @@ class _PlacesMapScreenState extends State<PlacesMapScreen> {
   void dispose() {
     _viewModel.dispose();
     super.dispose();
+  }
+
+  Future<void> _lookAgain() async {
+    final found = await _viewModel.lookAgain();
+    final here = _viewModel.myLocation;
+    if (!found || here == null || !mounted) return;
+    _map.move(here, _cityZoom);
+    _showVisibleArea();
   }
 
   static MapArea _areaOf(MapCamera camera) => (
@@ -92,15 +102,18 @@ class _PlacesMapScreenState extends State<PlacesMapScreen> {
   Widget build(BuildContext context) => Scaffold(
         appBar:
             AppBar(title: Text(AppLocalizations.of(context).placesMapTitle)),
-        body: ListenableBuilder(
-          listenable: _viewModel,
-          builder: (context, _) {
-            if (_viewModel.isLoading) {
-              return const Center(child: ScoutlyLoadingIndicator());
-            }
-            final center = _viewModel.center;
-            return center == null ? _nowhere(context) : _content(center);
-          },
+        body: OnReturn(
+          onReturn: _lookAgain,
+          child: ListenableBuilder(
+            listenable: _viewModel,
+            builder: (context, _) {
+              if (_viewModel.isLoading) {
+                return const Center(child: ScoutlyLoadingIndicator());
+              }
+              final center = _viewModel.center;
+              return center == null ? _nowhere(context) : _content(center);
+            },
+          ),
         ),
       );
 
@@ -133,7 +146,7 @@ class _PlacesMapScreenState extends State<PlacesMapScreen> {
             mapController: _map,
             options: MapOptions(
               initialCenter: center,
-              initialZoom: _viewModel.selectedPlace == null ? 12 : 16,
+              initialZoom: _viewModel.selectedPlace == null ? _cityZoom : 16,
               minZoom: 5,
               cameraConstraint: CameraConstraint.containCenter(
                 bounds: LibyaScope.bounds,
@@ -215,7 +228,7 @@ class _PlacesMapScreenState extends State<PlacesMapScreen> {
           MapNote(
             message: 'Location unavailable - showing Tripoli',
             button: 'Use Tripoli',
-            onPressed: () => _map.move(LibyaScope.defaultCenter, 12),
+            onPressed: () => _map.move(LibyaScope.defaultCenter, _cityZoom),
           ),
         const Spacer(),
       ]);

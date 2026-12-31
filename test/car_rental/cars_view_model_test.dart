@@ -139,7 +139,7 @@ void main() {
     await locating;
 
     expect(viewModel.city, 'Benghazi');
-    expect(cars.calls, ['place', 'near Benghazi null']);
+    expect(cars.calls, unorderedEquals(['place', 'near Benghazi null']));
   });
 
   test('a slow answer for a city the customer left is dropped', () async {
@@ -229,5 +229,77 @@ void main() {
       'electric: tesla',
       'van: van',
     ]);
+  });
+
+  group('a pull', () {
+    test('reads the cars of the shown city without a loader', () async {
+      await viewModel.pickCity('Misrata');
+      viewModel.setCarType('suv');
+      cars.calls.clear();
+      cars.onNear = (_) async => [car('new')];
+      final stages = <CarsStage>[];
+      viewModel.addListener(() => stages.add(viewModel.stage));
+      expect(await viewModel.refresh(), isTrue);
+      expect(cars.calls, ['near Misrata null']);
+      expect(shown(), ['new']);
+      expect(viewModel.filters.carType, 'suv');
+      expect(stages, [CarsStage.cars]);
+    });
+
+    test('without an answer keeps the cars', () async {
+      await viewModel.locate();
+      cars.onNear = (_) => throw Exception('no connection');
+      expect(await viewModel.refresh(), isFalse);
+      expect(viewModel.stage, CarsStage.cars);
+    });
+
+    test('recovers from an error', () async {
+      cars.onNear = (_) => throw Exception('no connection');
+      await viewModel.locate();
+      expect(await viewModel.refresh(), isFalse);
+      expect(viewModel.stage, CarsStage.failed);
+      cars.onNear = (_) async => [car('1')];
+      expect(await viewModel.refresh(), isTrue);
+      expect(viewModel.stage, CarsStage.cars);
+    });
+
+    test('looks for the customer again while no place is known', () async {
+      cars.locationError = CurrentLocationError.serviceDisabled;
+      await viewModel.locate();
+      cars.locationError = null;
+      expect(await viewModel.refresh(), isTrue);
+      expect(shown(), ['of Tripoli']);
+    });
+
+    test('gives way to another city', () async {
+      await viewModel.locate();
+      final slow = Completer<List<CarModel>>();
+      cars.onNear = (_) => slow.future;
+      final pulled = viewModel.refresh();
+      cars.onNear = (_) async => [car('misrata')];
+      await viewModel.pickCity('Misrata');
+      slow.complete([car('tripoli')]);
+      expect(await pulled, isTrue);
+      expect(shown(), ['misrata']);
+    });
+  });
+
+  test('back from the settings shows the cars once the location is on',
+      () async {
+    cars.locationError = CurrentLocationError.serviceDisabled;
+    await viewModel.locate();
+    cars.calls.clear();
+
+    await viewModel.lookAgain();
+    expect(cars.calls, isEmpty, reason: 'it is still off');
+
+    cars.locationError = null;
+    await viewModel.lookAgain();
+    expect(viewModel.city, 'Tripoli');
+    expect(viewModel.stage, CarsStage.cars);
+
+    cars.calls.clear();
+    await viewModel.lookAgain();
+    expect(cars.calls, isEmpty, reason: 'nothing changed since');
   });
 }

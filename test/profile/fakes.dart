@@ -47,6 +47,9 @@ class FakeProfileRepository implements ProfileRepository {
   }
 
   @override
+  Future<ApiResult<void>> readAccount() => _answer('account', null);
+
+  @override
   Future<ApiResult<void>> update({
     required String name,
     required String phone,

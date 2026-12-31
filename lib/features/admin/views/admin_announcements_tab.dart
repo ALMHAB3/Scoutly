@@ -80,14 +80,23 @@ class _AdminAnnouncementsTabState extends State<AdminAnnouncementsTab>
     if (_announcements.isReading) {
       return Center(child: CircularProgressIndicator(color: context.uiPrimary));
     }
+    return ScoutlyRefreshIndicator(
+      onRefresh: _announcements.refresh,
+      child: _content(l10n),
+    );
+  }
+
+  Widget _content(AppLocalizations l10n) {
     if (_announcements.error case final error?) {
-      return AppEmptyState(
-        icon: Icons.error_outline_rounded,
-        title: error,
-        isError: true,
-        actions: [
-          AppButton(onPressed: reload, child: Text(l10n.adminRefresh)),
-        ],
+      return PullableState(
+        child: AppEmptyState(
+          icon: Icons.error_outline_rounded,
+          title: error,
+          isError: true,
+          actions: [
+            AppButton(onPressed: reload, child: Text(l10n.adminRefresh)),
+          ],
+        ),
       );
     }
     final add = AppButton.icon(
@@ -98,33 +107,32 @@ class _AdminAnnouncementsTabState extends State<AdminAnnouncementsTab>
     );
     final items = _announcements.items ?? const [];
     if (items.isEmpty) {
-      return AppEmptyState(
-        icon: Icons.campaign_outlined,
-        title: l10n.announcementEmptyTitle,
-        body: l10n.announcementEmptyBody,
-        actions: [add],
+      return PullableState(
+        child: AppEmptyState(
+          icon: Icons.campaign_outlined,
+          title: l10n.announcementEmptyTitle,
+          body: l10n.announcementEmptyBody,
+          actions: [add],
+        ),
       );
     }
-    return RefreshIndicator(
-      onRefresh: reload,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-        children: [
-          Align(alignment: AlignmentDirectional.centerEnd, child: add),
-          const SizedBox(height: 16),
-          for (final item in items)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: _AdminAnnouncementCard(
-                item: item,
-                pictureUrl: _announcements.pictureUrl(item.imageUrl),
-                onEdit: () => _edit(item),
-                onDelete: () => _delete(item),
-              ),
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      children: [
+        Align(alignment: AlignmentDirectional.centerEnd, child: add),
+        const SizedBox(height: 16),
+        for (final item in items)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: _AdminAnnouncementCard(
+              item: item,
+              pictureUrl: _announcements.pictureUrl(item.imageUrl),
+              onEdit: () => _edit(item),
+              onDelete: () => _delete(item),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }

@@ -62,7 +62,7 @@ class PackagesListScreen extends StatelessWidget {
             ),
           Expanded(
             child: ScoutlyRefreshIndicator(
-              onRefresh: offers.reload,
+              onRefresh: offers.refresh,
               child: _buildBody(l10n, offers),
             ),
           ),
@@ -80,25 +80,21 @@ class PackagesListScreen extends StatelessWidget {
       final message = offers.hasFailed
           ? l10n.homeOffersLoadError
           : (offers.isDeals ? l10n.homeNoOffers : l10n.homeNoDestinations);
-      return ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          const SizedBox(height: 120),
-          AppEmptyState(
-            icon: offers.hasFailed
-                ? Icons.cloud_off_rounded
-                : Icons.travel_explore_rounded,
-            title: message,
-            isError: offers.hasFailed,
-            actions: [
-              AppButton.label(
-                text: l10n.retry,
-                expand: false,
-                onPressed: offers.reload,
-              ),
-            ],
-          ),
-        ],
+      return PullableState(
+        child: AppEmptyState(
+          icon: offers.hasFailed
+              ? Icons.cloud_off_rounded
+              : Icons.travel_explore_rounded,
+          title: message,
+          isError: offers.hasFailed,
+          actions: [
+            AppButton.label(
+              text: l10n.retry,
+              expand: false,
+              onPressed: offers.reload,
+            ),
+          ],
+        ),
       );
     }
     return GridView.builder(

@@ -14,6 +14,10 @@ class FavoritesStore extends ChangeNotifier {
 
   final List<FavoritePlace> _favorites = [];
 
+  /// Counts what the customer changed, so that an older answer of the server
+  /// does not undo it.
+  int _changes = 0;
+
   /// Each account on the device has a list of its own.
   String get _key => 'favorites_v2_${Session.instance.user?.email ?? 'guest'}';
 
@@ -50,11 +54,18 @@ class FavoritesStore extends ChangeNotifier {
     await _syncFromServer(prefs, keyAtLoad);
   }
 
-  Future<void> _syncFromServer(
+  /// Reads the server's list again after a pull; the present one stays without
+  /// an answer. False when there was none.
+  Future<bool> refresh() async =>
+      _syncFromServer(await SharedPreferences.getInstance(), _key);
+
+  Future<bool> _syncFromServer(
       SharedPreferences prefs, String keyAtLoad) async {
-    if (!Session.instance.savesOnServer) return;
+    if (!Session.instance.savesOnServer) return true;
+    final changesAtLoad = _changes;
     final result = await _fetch();
-    if (!result.isSuccess || result.data == null || _key != keyAtLoad) return;
+    if (_key != keyAtLoad) return true;
+    if (!result.isSuccess || result.data == null) return false;
     final server = <FavoritePlace>[];
     for (final row in result.data!) {
       try {
@@ -66,7 +77,7 @@ class FavoritesStore extends ChangeNotifier {
     for (final id in [...?prefs.getStringList(_unsentRemovalsKey)]) {
       server.removeWhere((f) => f.id == id);
       final removed = await _delete(id);
-      if (_key != keyAtLoad) return;
+      if (_key != keyAtLoad) return true;
       if (removed.isSuccess) {
         await _remember(_unsentRemovalsKey, id, unsent: false);
       }
@@ -79,17 +90,18 @@ class FavoritesStore extends ChangeNotifier {
             !serverIds.contains(f.id) && (firstUpload || unsent.contains(f.id)))
         .toList()) {
       final saved = await _send(local);
-      if (_key != keyAtLoad) return;
+      if (_key != keyAtLoad) return true;
       server.add(local);
       await _remember(_unsentKey, local.id, unsent: saved.isFailure);
     }
     if (firstUpload) await prefs.setBool(_uploadedKey, true);
-    if (_key != keyAtLoad) return;
+    if (_key != keyAtLoad || _changes != changesAtLoad) return true;
     _favorites
       ..clear()
       ..addAll(server);
     notifyListeners();
     await _persist();
+    return true;
   }
 
   /// Forgets the list in memory when the account signs out.
@@ -99,6 +111,7 @@ class FavoritesStore extends ChangeNotifier {
   }
 
   Future<void> toggle(FavoritePlace place) async {
+    _changes++;
     final removing = isFavorite(place.id);
     if (removing) {
       _favorites.removeWhere((f) => f.id == place.id);
@@ -120,6 +133,7 @@ class FavoritesStore extends ChangeNotifier {
   }
 
   Future<void> remove(String id) async {
+    _changes++;
     _favorites.removeWhere((f) => f.id == id);
     notifyListeners();
     await _persist();

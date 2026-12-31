@@ -7,6 +7,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/api_errors.dart';
 import '../../../core/api/photo_part.dart';
 import '../../../core/api/session.dart';
+import '../../../core/data/account_repository.dart';
 import '../../../core/services/api_result.dart';
 import '../../../models/passport_profile.dart';
 import '../../../models/travel_preferences.dart';
@@ -22,6 +23,18 @@ class ProfileRepository {
   static const _preferences = '/preferences/travel';
 
   UserModel? get user => Session.instance.user;
+
+  /// Reads the account again, for changes made elsewhere. A guest has none.
+  Future<ApiResult<void>> readAccount() async {
+    if (user == null) return ApiResult.success();
+    return _api.send((_) async {
+      final account = await const AccountRepository().read();
+      // Who signed out meanwhile stays signed out.
+      if (user?.id != account.id) return;
+      Session.instance.user = account;
+      await Session.instance.remember(account);
+    });
+  }
 
   /// Without a [username] the present one stays.
   Future<ApiResult<void>> update({

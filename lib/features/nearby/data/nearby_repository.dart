@@ -25,6 +25,9 @@ class NearbyRepository {
     'landmark': 'landmarks',
   };
 
+  /// Whether the phone would tell where it is, without asking the customer.
+  Future<bool> canLocate() => _location.isAllowed();
+
   /// Throws a [CurrentLocationException] when the phone does not tell.
   Future<Position> position() => _location.getPosition();
 

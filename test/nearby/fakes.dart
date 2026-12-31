@@ -57,6 +57,9 @@ class FakeNearbyRepository implements NearbyRepository {
       (_) async => const AttractionMapViewport(attractions: []);
 
   @override
+  Future<bool> canLocate() async => here != null;
+
+  @override
   Future<Position> position() async {
     calls.add('position');
     return here ??

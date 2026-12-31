@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import '../../../global_widgets/on_return.dart';
 import '../../../global_widgets/ui/ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../view_models/nearby_view_model.dart';
@@ -42,15 +43,19 @@ class _NearbyScreenState extends State<NearbyScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-        listenable: _viewModel,
-        builder: (context, _) => Scaffold(
-          body: SafeArea(
-            child: Column(
-              children: [
-                _header(context, AppLocalizations.of(context)),
-                Expanded(child: _places(context, AppLocalizations.of(context))),
-              ],
+  Widget build(BuildContext context) => OnReturn(
+        onReturn: _viewModel.lookAgain,
+        child: ListenableBuilder(
+          listenable: _viewModel,
+          builder: (context, _) => Scaffold(
+            body: SafeArea(
+              child: Column(
+                children: [
+                  _header(context, AppLocalizations.of(context)),
+                  Expanded(
+                      child: _places(context, AppLocalizations.of(context))),
+                ],
+              ),
             ),
           ),
         ),
@@ -139,29 +144,43 @@ class _NearbyScreenState extends State<NearbyScreen> {
         ),
       );
     }
+    return ScoutlyRefreshIndicator(
+      onRefresh: () async {
+        await _viewModel.refresh();
+        // The page itself says what could not be read.
+        return true;
+      },
+      child: _viewModel.places.isEmpty
+          ? PullableState(child: _noPlaces(l10n))
+          : _list(),
+    );
+  }
+
+  Widget _noPlaces(AppLocalizations l10n) {
+    if (_viewModel.placesFailed) {
+      return NearbyPlacesError(onRetry: _viewModel.reload);
+    }
+    if (_viewModel.locationError case final error?) {
+      return NearbyLocationProblem(error: error);
+    }
+    return AppEmptyState(
+      icon: Icons.place_outlined,
+      title: l10n.noNearbyPlaces,
+      body: l10n.noNearbyPlacesSubtitle,
+      actions: [
+        if (_viewModel.filter != NearbyFilter.all)
+          AppButton.label(
+            text: l10n.viewAll,
+            expand: false,
+            onPressed: () => _viewModel.setFilter(NearbyFilter.all),
+          ),
+      ],
+    );
+  }
+
+  Widget _list() {
     final locationError = _viewModel.locationError;
     final places = _viewModel.places;
-    if (places.isEmpty) {
-      if (_viewModel.placesFailed) {
-        return NearbyPlacesError(onRetry: _viewModel.reload);
-      }
-      if (locationError != null) {
-        return NearbyLocationProblem(error: locationError);
-      }
-      return AppEmptyState(
-        icon: Icons.place_outlined,
-        title: l10n.noNearbyPlaces,
-        body: l10n.noNearbyPlacesSubtitle,
-        actions: [
-          if (_viewModel.filter != NearbyFilter.all)
-            AppButton.label(
-              text: l10n.viewAll,
-              expand: false,
-              onPressed: () => _viewModel.setFilter(NearbyFilter.all),
-            ),
-        ],
-      );
-    }
     return Column(
       children: [
         if (_viewModel.placesFailed)

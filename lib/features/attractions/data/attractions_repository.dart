@@ -122,6 +122,9 @@ class AttractionsRepository {
   Future<List<AttractionModel>> featured() =>
       const LandmarksRepository().featured(limit: 40);
 
+  /// Whether the phone would tell where it is, without asking the customer.
+  Future<bool> canLocate() => _location.isAllowed();
+
   /// Where the customer is; fails when the phone does not tell.
   Future<CurrentPlace> currentPlace() => _location.getCurrentPlace();
 

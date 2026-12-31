@@ -374,6 +374,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get refresh => 'تحديث';
 
   @override
+  String get refreshFailed => 'تعذّر التحديث، حاول مجددًا';
+
+  @override
   String get increase => 'زيادة';
 
   @override

@@ -69,118 +69,95 @@ class HotelDetailScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: context.uiPageBackground,
-      body: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Stack(
-              children: [
-                HotelPhotos(hotel: hotel),
-                SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Row(
+      body: ScoutlyRefreshIndicator(
+        onRefresh: viewModel.refresh,
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Stack(
+                children: [
+                  HotelPhotos(hotel: hotel),
+                  SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Row(
+                        children: [
+                          AppIconButton(
+                            icon: Icons.arrow_back_rounded,
+                            tooltip: MaterialLocalizations.of(context)
+                                .backButtonTooltip,
+                            onPressed: () => Navigator.maybePop(context),
+                          ),
+                          const Spacer(),
+                          AppIconButton(
+                            icon: viewModel.isSaved
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            color:
+                                viewModel.isSaved ? AppColors.accentRed : null,
+                            tooltip: viewModel.isSaved
+                                ? labels.removedFromFavorites
+                                : labels.savedToFavorites,
+                            onPressed: () => _toggleSaved(context, viewModel),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  PositionedDirectional(
+                    end: 16,
+                    bottom: 30,
+                    child: AppRatingBadge(
+                      rating: hotel.hasGoogleRating ? hotel.rating : 0,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: context.uiSurface,
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(24)),
+                ),
+                transform: Matrix4.translationValues(0, -18, 0),
+                padding: const EdgeInsets.fromLTRB(20, 22, 20, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        AppIconButton(
-                          icon: Icons.arrow_back_rounded,
-                          tooltip: MaterialLocalizations.of(context)
-                              .backButtonTooltip,
-                          onPressed: () => Navigator.maybePop(context),
+                        Expanded(
+                          child: Text(
+                            hotel.name,
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w800,
+                              color: context.uiInk,
+                            ),
+                          ),
                         ),
-                        const Spacer(),
-                        AppIconButton(
-                          icon: viewModel.isSaved
-                              ? Icons.favorite_rounded
-                              : Icons.favorite_border_rounded,
-                          color: viewModel.isSaved ? AppColors.accentRed : null,
-                          tooltip: viewModel.isSaved
-                              ? labels.removedFromFavorites
-                              : labels.savedToFavorites,
-                          onPressed: () => _toggleSaved(context, viewModel),
+                        const SizedBox(width: 10),
+                        HotelNightlyPrice(
+                          hotel: hotel,
+                          labels: labels,
+                          fontSize: 20,
                         ),
                       ],
                     ),
-                  ),
-                ),
-                PositionedDirectional(
-                  end: 16,
-                  bottom: 30,
-                  child: AppRatingBadge(
-                    rating: hotel.hasGoogleRating ? hotel.rating : 0,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: Container(
-              decoration: BoxDecoration(
-                color: context.uiSurface,
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(24)),
-              ),
-              transform: Matrix4.translationValues(0, -18, 0),
-              padding: const EdgeInsets.fromLTRB(20, 22, 20, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          hotel.name,
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w800,
-                            color: context.uiInk,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      HotelNightlyPrice(
-                        hotel: hotel,
-                        labels: labels,
-                        fontSize: 20,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      HotelStars(stars: hotel.starRating, size: 15),
-                      if (hotel.starRating > 0) const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          hotel.hasGoogleRating
-                              ? '${hotel.rating.toStringAsFixed(1)} · '
-                                  '${labels.reviewsCount(hotel.reviewCount)}'
-                              : labels.ratingUnavailable,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: context.uiMuted,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if ((hotel.partnerName ?? '').trim().isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    HotelProviderLine(
-                        hotel: hotel, labels: labels, fontSize: 13),
-                  ],
-                  if (hotel.address.trim().isNotEmpty) ...[
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     Row(
                       children: [
-                        Icon(Icons.location_on_outlined,
-                            size: 16, color: context.uiMuted),
-                        const SizedBox(width: 5),
-                        Expanded(
+                        HotelStars(stars: hotel.starRating, size: 15),
+                        if (hotel.starRating > 0) const SizedBox(width: 8),
+                        Flexible(
                           child: Text(
-                            hotel.distanceMeters == null
-                                ? hotel.address
-                                : '${hotel.address} · '
-                                    '${labels.kmAway(hotel.distanceMeters!)}',
+                            hotel.hasGoogleRating
+                                ? '${hotel.rating.toStringAsFixed(1)} · '
+                                    '${labels.reviewsCount(hotel.reviewCount)}'
+                                : labels.ratingUnavailable,
                             style: TextStyle(
                               fontSize: 12.5,
                               color: context.uiMuted,
@@ -189,75 +166,102 @@ class HotelDetailScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                  ],
-                  if (hotel.amenities.isNotEmpty) ...[
-                    const SizedBox(height: 20),
-                    AppSectionTitle(labels.amenities),
-                    const SizedBox(height: 10),
-                    LayoutBuilder(
-                      builder: (context, box) {
-                        final width = (box.maxWidth - 20) / 3;
-                        return Wrap(
-                          spacing: 10,
-                          runSpacing: 10,
-                          children: [
-                            for (final amenity in hotel.amenities)
-                              SizedBox(
-                                width: width,
-                                child: AppFeatureTile(
-                                  icon: hotelAmenityIcon(amenity),
-                                  label: amenity,
-                                  maxLines: 2,
-                                ),
+                    if ((hotel.partnerName ?? '').trim().isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      HotelProviderLine(
+                          hotel: hotel, labels: labels, fontSize: 13),
+                    ],
+                    if (hotel.address.trim().isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Icon(Icons.location_on_outlined,
+                              size: 16, color: context.uiMuted),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              hotel.distanceMeters == null
+                                  ? hotel.address
+                                  : '${hotel.address} · '
+                                      '${labels.kmAway(hotel.distanceMeters!)}',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: context.uiMuted,
                               ),
-                          ],
-                        );
-                      },
-                    ),
-                  ],
-                  const SizedBox(height: 22),
-                  AppSectionTitle(labels.about),
-                  const SizedBox(height: 8),
-                  Text(
-                    hotel.description.isEmpty
-                        ? labels.defaultDescription
-                        : hotel.description,
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      height: 1.5,
-                      color: context.uiMuted,
-                    ),
-                  ),
-                  if (hotel.offers.isNotEmpty) ...[
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                    if (hotel.amenities.isNotEmpty) ...[
+                      const SizedBox(height: 20),
+                      AppSectionTitle(labels.amenities),
+                      const SizedBox(height: 10),
+                      LayoutBuilder(
+                        builder: (context, box) {
+                          final width = (box.maxWidth - 20) / 3;
+                          return Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            children: [
+                              for (final amenity in hotel.amenities)
+                                SizedBox(
+                                  width: width,
+                                  child: AppFeatureTile(
+                                    icon: hotelAmenityIcon(amenity),
+                                    label: amenity,
+                                    maxLines: 2,
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                    ],
                     const SizedBox(height: 22),
-                    AppSectionTitle(labels.roomRates),
-                    const SizedBox(height: 10),
-                    HotelOffers(hotel: hotel),
-                  ],
-                  const SizedBox(height: 22),
-                  HotelReviews(
-                    viewModel: viewModel,
-                    onWrite: () => _writeReview(context, viewModel),
-                  ),
-                  if (hotel.latitude != null &&
-                      hotel.longitude != null &&
-                      !(hotel.latitude == 0 && hotel.longitude == 0)) ...[
-                    const SizedBox(height: 22),
-                    AppSectionTitle(labels.location),
-                    const SizedBox(height: 10),
-                    AppPlaceMap(
-                      latitude: hotel.latitude!,
-                      longitude: hotel.longitude!,
-                      address: hotel.address,
-                      addressIcon: Icons.hotel_rounded,
+                    AppSectionTitle(labels.about),
+                    const SizedBox(height: 8),
+                    Text(
+                      hotel.description.isEmpty
+                          ? labels.defaultDescription
+                          : hotel.description,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        height: 1.5,
+                        color: context.uiMuted,
+                      ),
                     ),
+                    if (hotel.offers.isNotEmpty) ...[
+                      const SizedBox(height: 22),
+                      AppSectionTitle(labels.roomRates),
+                      const SizedBox(height: 10),
+                      HotelOffers(hotel: hotel),
+                    ],
+                    const SizedBox(height: 22),
+                    HotelReviews(
+                      viewModel: viewModel,
+                      onWrite: () => _writeReview(context, viewModel),
+                    ),
+                    if (hotel.latitude != null &&
+                        hotel.longitude != null &&
+                        !(hotel.latitude == 0 && hotel.longitude == 0)) ...[
+                      const SizedBox(height: 22),
+                      AppSectionTitle(labels.location),
+                      const SizedBox(height: 10),
+                      AppPlaceMap(
+                        latitude: hotel.latitude!,
+                        longitude: hotel.longitude!,
+                        address: hotel.address,
+                        addressIcon: Icons.hotel_rounded,
+                      ),
+                    ],
+                    const SizedBox(height: 8),
                   ],
-                  const SizedBox(height: 8),
-                ],
-              ).animate().fade(duration: 250.ms),
+                ).animate().fade(duration: 250.ms),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
       bottomNavigationBar: Container(
         color: context.uiSurface,

@@ -74,7 +74,7 @@ void main() {
   });
 
   testWidgets('pull-to-refresh uses the camel loader', (tester) async {
-    final refresh = Completer<void>();
+    final refresh = Completer<bool>();
     var refreshStarted = false;
     await tester.pumpWidget(
       MaterialApp(
@@ -106,7 +106,7 @@ void main() {
 
     expect(refreshStarted, isTrue);
     expect(find.byType(ScoutlyLoadingIndicator), findsOneWidget);
-    refresh.complete();
+    refresh.complete(true);
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(ScoutlyLoadingIndicator), findsNothing);

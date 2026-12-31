@@ -17,13 +17,22 @@ class ChatHistoryViewModel extends ViewModel {
   bool get isLoading => _sessions == null;
 
   Future<void> load() async {
+    if (await refresh()) return;
+    _sessions = [];
+    notifyListeners();
+  }
+
+  /// Reads the talks again after a pull; the present ones stay when they
+  /// cannot be read, and then it is false.
+  Future<bool> refresh() async {
     try {
       _sessions = await _history.sessions();
     } catch (error) {
       debugPrint('The talks could not be read: ${error.runtimeType}');
-      _sessions = [];
+      return false;
     }
     notifyListeners();
+    return true;
   }
 
   Future<void> delete(ChatSession session) async {

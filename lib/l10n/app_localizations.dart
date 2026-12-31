@@ -812,6 +812,12 @@ abstract class AppLocalizations {
   /// **'تحديث'**
   String get refresh;
 
+  /// No description provided for @refreshFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر التحديث، حاول مجددًا'**
+  String get refreshFailed;
+
   /// No description provided for @increase.
   ///
   /// In ar, this message translates to:

@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import '../../../core/constants/libya_scope.dart';
 import '../../../core/mvvm/view_model.dart';
 import '../../../core/services/current_location_service.dart';
+import '../../../core/services/location_watch.dart';
 import '../../../models/attraction_map_viewport.dart';
 import '../../../models/attraction_model.dart';
 import '../../../models/favorite_place.dart';
@@ -63,6 +64,7 @@ class PlacesMapViewModel extends ViewModel {
   final MapSearchResult? selectedPlace;
   final List<MapSearchResult> _given;
   final NearbyRepository _nearby;
+  late final _location = LocationWatch(_nearby.canLocate);
 
   bool get _needsPosition => selectedPlace == null && _given.isEmpty;
 
@@ -104,8 +106,23 @@ class PlacesMapViewModel extends ViewModel {
     if (!_needsPosition) return;
     _loading = true;
     notifyListeners();
+    await _locate();
+    _loading = false;
+    notifyListeners();
+  }
+
+  /// Finds the customer once they have turned the location on. True when the
+  /// map is to go there.
+  Future<bool> lookAgain() async {
+    if (_loading || !await _location.turnedOn()) return false;
+    await _locate();
+    notifyListeners();
+    return _locationError == null;
+  }
+
+  Future<void> _locate() async {
     try {
-      final position = await _nearby.position();
+      final position = await _location.locate(_nearby.position);
       final here = LatLng(position.latitude, position.longitude);
       // Places are Libya-only; start in Tripoli when the customer is abroad.
       _myLocation = LibyaScope.contains(here) ? here : LibyaScope.defaultCenter;
@@ -114,8 +131,6 @@ class PlacesMapViewModel extends ViewModel {
       _locationError = error.reason;
       _myLocation = LibyaScope.defaultCenter;
     }
-    _loading = false;
-    notifyListeners();
   }
 
   /// Null shows every layer.

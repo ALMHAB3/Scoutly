@@ -27,6 +27,22 @@ class CurrentLocationService {
 
   static const _locationTimeout = Duration(seconds: 20);
 
+  /// Whether the phone would tell where it is, without asking the customer.
+  Future<bool> isAllowed() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()
+          .timeout(_locationTimeout)) {
+        return false;
+      }
+      final permission =
+          await Geolocator.checkPermission().timeout(_locationTimeout);
+      return permission == LocationPermission.always ||
+          permission == LocationPermission.whileInUse;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<Position> getPosition() async {
     try {
       if (!await Geolocator.isLocationServiceEnabled()

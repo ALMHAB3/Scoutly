@@ -31,32 +31,43 @@ class HomeViewModel extends ViewModel {
 
   String pictureUrl(String address) => _home.pictureUrl(address);
 
-  Future<void> load() =>
-      Future.wait([loadOffers(), loadMonuments(), _loadAnnouncements()]);
+  /// Reads the page, also after a pull. A part without an answer stays as it
+  /// is; false when there was one.
+  Future<bool> load() async {
+    final parts = await Future.wait(
+        [loadOffers(), loadMonuments(), _loadAnnouncements()]);
+    return !parts.contains(false);
+  }
 
-  Future<void> loadOffers() async {
+  Future<bool> loadOffers() async {
     final result = await _home.offers();
-    _offers = [...?result.data]..sort(TravelPackage.featuredThenCheaper);
-    _offersFailed = result.isFailure;
+    if (result.data case final offers?) {
+      _offers = [...offers]..sort(TravelPackage.featuredThenCheaper);
+    }
+    _offersFailed = result.isFailure && _offers.isEmpty;
     _loadingOffers = false;
     notifyListeners();
+    return result.isSuccess;
   }
 
-  Future<void> loadMonuments() async {
+  Future<bool> loadMonuments() async {
+    var answered = true;
     try {
       _monuments = await _home.monuments();
-      _monumentsFailed = false;
     } catch (_) {
-      _monumentsFailed = true;
+      answered = false;
     }
+    _monumentsFailed = !answered && _monuments.isEmpty;
     _loadingMonuments = false;
     notifyListeners();
+    return answered;
   }
 
-  Future<void> _loadAnnouncements() async {
+  Future<bool> _loadAnnouncements() async {
     final result = await _home.announcements();
     _announcements = result.data ?? _announcements;
     notifyListeners();
+    return result.isSuccess;
   }
 
   /// The offer an announcement is about; null when it is gone.

@@ -146,4 +146,78 @@ void main() {
     await pumpEventQueue();
     expect(viewModel.isSaved(cafe), isFalse);
   });
+
+  group('a pull', () {
+    setUp(() async {
+      viewModel.useLanguage('ar');
+      await pumpEventQueue();
+      nearby.calls.clear();
+    });
+
+    test('reads the position and the places without a loader', () async {
+      final loaders = <bool>[];
+      viewModel.addListener(() => loaders.add(viewModel.isLoading));
+      nearby.here = positionAt(32.5, 20.5);
+      nearby.onPlaces = (category) async =>
+          ApiResult.success([place('new $category', category: category)]);
+      await viewModel.refresh();
+      expect(nearby.calls.take(2), ['position', 'restaurant 32.5,20.5 ar']);
+      expect(shown().first, 'new restaurant');
+      expect(loaders, everyElement(isFalse));
+    });
+
+    test('without an answer keeps the places and says so', () async {
+      nearby.onPlaces = (_) async => ApiResult.failure('offline');
+      await viewModel.refresh();
+      expect(shown(), hasLength(4));
+      expect(viewModel.placesFailed, isTrue);
+      nearby.onPlaces =
+          (category) async => ApiResult.success([place('b $category')]);
+      await viewModel.refresh();
+      expect(viewModel.placesFailed, isFalse);
+    });
+
+    test('without a position keeps the places and says why', () async {
+      nearby.here = null;
+      await viewModel.refresh();
+      expect(shown(), hasLength(4));
+      expect(viewModel.locationError, CurrentLocationError.permissionDenied);
+    });
+  });
+
+  group('back from the settings', () {
+    test('shows the places once the location is on', () async {
+      final here = nearby.here;
+      nearby.here = null;
+      viewModel.useLanguage('ar');
+      await pumpEventQueue();
+      nearby.calls.clear();
+
+      await viewModel.lookAgain();
+      expect(nearby.calls, isEmpty, reason: 'it is still off');
+
+      nearby.here = here;
+      await viewModel.lookAgain();
+      expect(viewModel.locationError, isNull);
+      expect(viewModel.places, isNotEmpty);
+
+      nearby.calls.clear();
+      await viewModel.lookAgain();
+      expect(nearby.calls, isEmpty, reason: 'nothing changed since');
+    });
+
+    test('keeps the places that are shown until the new ones', () async {
+      viewModel.useLanguage('ar');
+      await pumpEventQueue();
+      final here = nearby.here;
+      nearby.here = null;
+      await viewModel.refresh();
+      nearby.here = here;
+      final loaders = <bool>[];
+      viewModel.addListener(() => loaders.add(viewModel.isLoading));
+      await viewModel.lookAgain();
+      expect(viewModel.locationError, isNull);
+      expect(loaders, everyElement(isFalse));
+    });
+  });
 }

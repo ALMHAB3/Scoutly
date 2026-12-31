@@ -76,21 +76,43 @@ class FlightResultsViewModel extends ViewModel {
     _found = const [];
     _show();
     _comparison.refresh();
-    FlightAnswer? answer;
-    try {
-      answer = await _repository.search(_params);
-    } catch (error) {
-      debugPrint('Flight search failed: $error');
-    }
+    final answer = await _ask();
     if (isDisposed || search != _search) return;
     _loading = false;
-    _failed = answer == null;
-    _partial = answer?.isPartial ?? false;
-    _found = answer?.flights ?? const [];
+    if (answer != null) return _take(answer);
+    _failed = true;
     _show();
-    if (answer != null) {
-      await _repository.checkPrices(_shown, title: _priceDropTitle);
+  }
+
+  /// Searches again after a pull. The present flights stay until the answer,
+  /// and also without one; false when there was none.
+  Future<bool> refresh() async {
+    if (_loading) return true;
+    final search = ++_search;
+    _comparison.refresh();
+    final answer = await _ask();
+    if (isDisposed || search != _search) return true;
+    if (answer == null) return false;
+    await _take(answer);
+    return true;
+  }
+
+  /// Null without an answer.
+  Future<FlightAnswer?> _ask() async {
+    try {
+      return await _repository.search(_params);
+    } catch (error) {
+      debugPrint('Flight search failed: $error');
+      return null;
     }
+  }
+
+  Future<void> _take(FlightAnswer answer) {
+    _failed = false;
+    _partial = answer.isPartial;
+    _found = answer.flights;
+    _show();
+    return _repository.checkPrices(_shown, title: _priceDropTitle);
   }
 
   /// Searches [day] instead, unless it is after the way back.

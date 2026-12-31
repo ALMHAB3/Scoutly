@@ -42,11 +42,23 @@ void main() {
       final page = ProfileViewModel(profile: profile, auth: auth);
       var changes = 0;
       page.addListener(() => changes++);
-      page.refresh();
+      page.showChanges();
       expect(changes, 1);
       await page.signOut();
       expect(auth.calls, ['signOut']);
     });
+  });
+
+  test('a pull reads the account again', () async {
+    final page = ProfileViewModel(profile: profile);
+    var changes = 0;
+    page.addListener(() => changes++);
+    expect(await page.refresh(), isTrue);
+    expect(profile.calls, ['account']);
+    expect(changes, 1);
+    profile.fails = true;
+    expect(await page.refresh(), isFalse);
+    expect(page.user, isNotNull);
   });
 
   group('personal data', () {

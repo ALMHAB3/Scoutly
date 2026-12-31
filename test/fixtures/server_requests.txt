@@ -324,6 +324,12 @@ answer: true
 server error: true
 no data: true
 
+# account read again
+GET /auth/me
+answer: success null
+server error: failure الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.
+no data: failure تعذر إكمال الطلب. حاول مرة أخرى.
+
 # profile changed
 POST /profile form {name: Aya, phone: 092, _method: PUT, username: aya, photo: profile.png image/png 3}
 answer: success null

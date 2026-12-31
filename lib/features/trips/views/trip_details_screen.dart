@@ -115,187 +115,191 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
       decimalDigits: 2,
     );
     return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            expandedHeight: 120,
-            backgroundColor: AppColors.primary,
-            foregroundColor: AppColors.white,
-            pinned: true,
-            flexibleSpace: FlexibleSpaceBar(
-              title: Text(l10n.tripDetails,
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w700, color: AppColors.white)),
-              background: Container(
-                  decoration:
-                      const BoxDecoration(gradient: AppColors.primaryGradient)),
+      body: ScoutlyRefreshIndicator(
+        onRefresh: _viewModel.refresh,
+        child: CustomScrollView(
+          slivers: [
+            SliverAppBar(
+              expandedHeight: 120,
+              backgroundColor: AppColors.primary,
+              foregroundColor: AppColors.white,
+              pinned: true,
+              flexibleSpace: FlexibleSpaceBar(
+                title: Text(l10n.tripDetails,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700, color: AppColors.white)),
+                background: Container(
+                    decoration: const BoxDecoration(
+                        gradient: AppColors.primaryGradient)),
+              ),
             ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.all(20),
-            sliver: SliverList(
-              delegate: SliverChildListDelegate([
-                BoardingPassCard(trip: trip)
-                    .animate()
-                    .fade(duration: 400.ms)
-                    .slideY(begin: 0.1, end: 0),
-                const SizedBox(height: 24),
-                _DetailSection(title: l10n.tripsFlightInfo, children: [
-                  _DetailRow(l10n.flightNumber, trip.flightNumber,
-                      Icons.flight_rounded),
-                  _DetailRow(l10n.tripsAirline, trip.airline ?? '-',
-                      Icons.airlines_rounded),
-                  _DetailRow(l10n.seatClass, trip.seatClass ?? 'Economy',
-                      Icons.airline_seat_recline_normal_rounded),
-                  _DetailRow(
-                      l10n.tripsTripType,
-                      trip.isDirect ? l10n.direct : l10n.withStop,
-                      Icons.connecting_airports_rounded),
-                ]).animate().fade(delay: 200.ms),
-                const SizedBox(height: 16),
-                _DetailSection(title: l10n.tripsSchedule, children: [
-                  _DetailRow(
-                      l10n.departureDate,
-                      DateTimeUtils.formatDate(trip.departureDate,
-                          locale: locale),
-                      Icons.calendar_today_outlined),
-                  if (trip.returnDate != null)
+            SliverPadding(
+              padding: const EdgeInsets.all(20),
+              sliver: SliverList(
+                delegate: SliverChildListDelegate([
+                  BoardingPassCard(trip: trip)
+                      .animate()
+                      .fade(duration: 400.ms)
+                      .slideY(begin: 0.1, end: 0),
+                  const SizedBox(height: 24),
+                  _DetailSection(title: l10n.tripsFlightInfo, children: [
+                    _DetailRow(l10n.flightNumber, trip.flightNumber,
+                        Icons.flight_rounded),
+                    _DetailRow(l10n.tripsAirline, trip.airline ?? '-',
+                        Icons.airlines_rounded),
+                    _DetailRow(l10n.seatClass, trip.seatClass ?? 'Economy',
+                        Icons.airline_seat_recline_normal_rounded),
                     _DetailRow(
-                        l10n.returnDate,
-                        DateTimeUtils.formatDate(trip.returnDate!,
+                        l10n.tripsTripType,
+                        trip.isDirect ? l10n.direct : l10n.withStop,
+                        Icons.connecting_airports_rounded),
+                  ]).animate().fade(delay: 200.ms),
+                  const SizedBox(height: 16),
+                  _DetailSection(title: l10n.tripsSchedule, children: [
+                    _DetailRow(
+                        l10n.departureDate,
+                        DateTimeUtils.formatDate(trip.departureDate,
                             locale: locale),
                         Icons.calendar_today_outlined),
-                ]).animate().fade(delay: 280.ms),
-                if (trip.bookingRef != null ||
-                    trip.selectedSeats.isNotEmpty ||
-                    trip.extras.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  _DetailSection(title: l10n.tripsBookingDetails, children: [
-                    if (trip.bookingRef != null)
-                      _DetailRow(l10n.bookingRef, trip.bookingRef!,
-                          Icons.confirmation_num_rounded),
-                    if (trip.bookingDisplayAmount != null || trip.price != null)
+                    if (trip.returnDate != null)
                       _DetailRow(
-                        l10n.tripsTotalPrice,
-                        bookedPriceLabel,
-                        Icons.attach_money_rounded,
-                      ),
-                    if (trip.selectedSeats.isNotEmpty)
-                      _DetailRow(
-                          l10n.tripSeatsLabel,
-                          trip.selectedSeats.join(', '),
-                          Icons.airline_seat_recline_normal_rounded),
-                    if (trip.extras.isNotEmpty)
-                      _DetailRow(l10n.tripExtrasLabel, trip.extras.join(', '),
-                          Icons.luggage_rounded),
-                  ]).animate().fade(delay: 360.ms),
-                ],
-                if (trip.refundStatus != null) ...[
-                  const SizedBox(height: 16),
-                  _DetailSection(
-                    title: l10n.flightRefundStatusTitle,
-                    children: [
-                      _DetailRow(
-                          l10n.flightRefundPendingLabel,
-                          l10n.flightRefundPendingValue,
-                          Icons.hourglass_top_rounded),
-                      _DetailRow(
-                          l10n.flightRefundMethodLabel,
-                          l10n.flightRefundOriginalMethod,
-                          Icons.credit_card_rounded),
-                    ],
-                  ),
-                ],
-                const SizedBox(height: 28),
-                SizedBox(
-                  width: double.infinity,
-                  child: AppButton.icon(
-                    onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => TicketQrScreen(
-                                  title:
-                                      '${trip.originCode} → ${trip.destinationCode}',
-                                  subtitle: trip.flightNumber,
-                                  refCode:
-                                      trip.bookingRef ?? trip.id.toString(),
-                                  details: [
-                                    if (trip.selectedSeats.isNotEmpty)
-                                      '${l10n.tripSeatsLabel}: ${trip.selectedSeats.join(', ')}',
-                                    if (trip.extras.isNotEmpty)
-                                      '${l10n.tripExtrasLabel}: ${trip.extras.join(', ')}',
-                                  ],
-                                ))),
-                    icon: const Icon(Icons.qr_code_rounded, size: 16),
-                    label: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        l10n.yourTicket,
-                        maxLines: 1,
-                        softWrap: false,
-                      ),
+                          l10n.returnDate,
+                          DateTimeUtils.formatDate(trip.returnDate!,
+                              locale: locale),
+                          Icons.calendar_today_outlined),
+                  ]).animate().fade(delay: 280.ms),
+                  if (trip.bookingRef != null ||
+                      trip.selectedSeats.isNotEmpty ||
+                      trip.extras.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    _DetailSection(title: l10n.tripsBookingDetails, children: [
+                      if (trip.bookingRef != null)
+                        _DetailRow(l10n.bookingRef, trip.bookingRef!,
+                            Icons.confirmation_num_rounded),
+                      if (trip.bookingDisplayAmount != null ||
+                          trip.price != null)
+                        _DetailRow(
+                          l10n.tripsTotalPrice,
+                          bookedPriceLabel,
+                          Icons.attach_money_rounded,
+                        ),
+                      if (trip.selectedSeats.isNotEmpty)
+                        _DetailRow(
+                            l10n.tripSeatsLabel,
+                            trip.selectedSeats.join(', '),
+                            Icons.airline_seat_recline_normal_rounded),
+                      if (trip.extras.isNotEmpty)
+                        _DetailRow(l10n.tripExtrasLabel, trip.extras.join(', '),
+                            Icons.luggage_rounded),
+                    ]).animate().fade(delay: 360.ms),
+                  ],
+                  if (trip.refundStatus != null) ...[
+                    const SizedBox(height: 16),
+                    _DetailSection(
+                      title: l10n.flightRefundStatusTitle,
+                      children: [
+                        _DetailRow(
+                            l10n.flightRefundPendingLabel,
+                            l10n.flightRefundPendingValue,
+                            Icons.hourglass_top_rounded),
+                        _DetailRow(
+                            l10n.flightRefundMethodLabel,
+                            l10n.flightRefundOriginalMethod,
+                            Icons.credit_card_rounded),
+                      ],
                     ),
-                    variant: AppButtonVariant.secondary,
-                  ),
-                ).animate().fade(delay: 420.ms),
-                if (_viewModel.hasTicket) ...[
-                  const SizedBox(height: 12),
+                  ],
+                  const SizedBox(height: 28),
                   SizedBox(
                     width: double.infinity,
                     child: AppButton.icon(
-                      onPressed: _viewModel.isSaving
-                          ? null
-                          : () => _downloadTicket(bookedPriceLabel),
-                      loading: _viewModel.isSaving,
-                      icon: const Icon(Icons.download_rounded, size: 16),
-                      label: Text(l10n.tripDownloadTicket),
-                      variant: AppButtonVariant.secondary,
-                    ),
-                  ).animate().fade(delay: 430.ms),
-                ],
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: AppButton.icon(
-                    onPressed: _shareTrip,
-                    icon: const Icon(Icons.share_rounded, size: 16),
-                    label: Text(l10n.share),
-                  ),
-                ).animate().fade(delay: 440.ms),
-                if (_viewModel.canCancel) ...[
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: AppButton.icon(
-                      onPressed: _viewModel.isCancelling ? null : _cancelTrip,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: context.uiDanger,
-                        side: BorderSide(color: context.uiDanger),
-                      ),
-                      icon: _viewModel.isCancelling
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: ScoutlyLoadingIndicator())
-                          : const Icon(Icons.cancel_outlined, size: 16),
+                      onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => TicketQrScreen(
+                                    title:
+                                        '${trip.originCode} → ${trip.destinationCode}',
+                                    subtitle: trip.flightNumber,
+                                    refCode:
+                                        trip.bookingRef ?? trip.id.toString(),
+                                    details: [
+                                      if (trip.selectedSeats.isNotEmpty)
+                                        '${l10n.tripSeatsLabel}: ${trip.selectedSeats.join(', ')}',
+                                      if (trip.extras.isNotEmpty)
+                                        '${l10n.tripExtrasLabel}: ${trip.extras.join(', ')}',
+                                    ],
+                                  ))),
+                      icon: const Icon(Icons.qr_code_rounded, size: 16),
                       label: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          _viewModel.isCancelling
-                              ? l10n.cancellingTrip
-                              : l10n.cancelTrip,
+                          l10n.yourTicket,
                           maxLines: 1,
                           softWrap: false,
                         ),
                       ),
                       variant: AppButtonVariant.secondary,
                     ),
-                  ).animate().fade(delay: 500.ms),
-                ],
-              ]),
+                  ).animate().fade(delay: 420.ms),
+                  if (_viewModel.hasTicket) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: AppButton.icon(
+                        onPressed: _viewModel.isSaving
+                            ? null
+                            : () => _downloadTicket(bookedPriceLabel),
+                        loading: _viewModel.isSaving,
+                        icon: const Icon(Icons.download_rounded, size: 16),
+                        label: Text(l10n.tripDownloadTicket),
+                        variant: AppButtonVariant.secondary,
+                      ),
+                    ).animate().fade(delay: 430.ms),
+                  ],
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: AppButton.icon(
+                      onPressed: _shareTrip,
+                      icon: const Icon(Icons.share_rounded, size: 16),
+                      label: Text(l10n.share),
+                    ),
+                  ).animate().fade(delay: 440.ms),
+                  if (_viewModel.canCancel) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: AppButton.icon(
+                        onPressed: _viewModel.isCancelling ? null : _cancelTrip,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: context.uiDanger,
+                          side: BorderSide(color: context.uiDanger),
+                        ),
+                        icon: _viewModel.isCancelling
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: ScoutlyLoadingIndicator())
+                            : const Icon(Icons.cancel_outlined, size: 16),
+                        label: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            _viewModel.isCancelling
+                                ? l10n.cancellingTrip
+                                : l10n.cancelTrip,
+                            maxLines: 1,
+                            softWrap: false,
+                          ),
+                        ),
+                        variant: AppButtonVariant.secondary,
+                      ),
+                    ).animate().fade(delay: 500.ms),
+                  ],
+                ]),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

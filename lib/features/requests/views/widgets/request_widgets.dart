@@ -33,8 +33,8 @@ class RequestList<T> extends StatelessWidget {
     if (viewModel.isLoading) {
       return Center(child: CircularProgressIndicator(color: context.uiPrimary));
     }
-    return RefreshIndicator(
-      onRefresh: viewModel.reload,
+    return ScoutlyRefreshIndicator(
+      onRefresh: viewModel.refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),

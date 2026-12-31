@@ -141,28 +141,31 @@ class _FlightDetailsScreenState extends State<FlightDetailsScreen>
               autovalidateMode: _viewModel.hasSubmitted
                   ? AutovalidateMode.onUserInteraction
                   : AutovalidateMode.disabled,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 13, 16, 18),
-                children: [
-                  // One child: a field that is scrolled away has to exist to
-                  // show its mistake.
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      CheckoutRouteCaption(flight: _viewModel.flight),
-                      const SizedBox(height: 18),
-                      FlightFareSection(_viewModel),
-                      const SizedBox(height: 22),
-                      FlightTravelersSection(
-                        _viewModel,
-                        keyOf: _keyOf,
-                        onUseSavedPassport: _useSavedPassport,
-                      ),
-                      const SizedBox(height: 22),
-                      FlightSeatsSection(_viewModel, key: _seatsKey),
-                    ],
-                  ),
-                ],
+              child: ScoutlyRefreshIndicator(
+                onRefresh: _viewModel.refresh,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 13, 16, 18),
+                  children: [
+                    // One child: a field that is scrolled away has to exist to
+                    // show its mistake.
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        CheckoutRouteCaption(flight: _viewModel.flight),
+                        const SizedBox(height: 18),
+                        FlightFareSection(_viewModel),
+                        const SizedBox(height: 22),
+                        FlightTravelersSection(
+                          _viewModel,
+                          keyOf: _keyOf,
+                          onUseSavedPassport: _useSavedPassport,
+                        ),
+                        const SizedBox(height: 22),
+                        FlightSeatsSection(_viewModel, key: _seatsKey),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
     );

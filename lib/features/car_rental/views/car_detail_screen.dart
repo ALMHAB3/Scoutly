@@ -57,172 +57,176 @@ class CarDetailScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: context.uiPageBackground,
-      body: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Stack(
-              children: [
-                CarPhoto(car: car, height: 300, fit: BoxFit.cover),
-                SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Row(
-                      children: [
-                        AppIconButton(
-                          icon: Icons.arrow_back_rounded,
-                          tooltip: MaterialLocalizations.of(context)
-                              .backButtonTooltip,
-                          onPressed: () => Navigator.maybePop(context),
-                        ),
-                        const Spacer(),
-                        AppIconButton(
-                          icon: viewModel.isSaved
-                              ? Icons.favorite_rounded
-                              : Icons.favorite_border_rounded,
-                          color: viewModel.isSaved ? AppColors.accentRed : null,
-                          tooltip: viewModel.isSaved
-                              ? labels.removedFromFavorites
-                              : labels.savedToFavorites,
-                          onPressed: () => _toggleSaved(context, viewModel),
-                        ),
-                      ],
+      body: ScoutlyRefreshIndicator(
+        onRefresh: viewModel.refresh,
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Stack(
+                children: [
+                  CarPhoto(car: car, height: 300, fit: BoxFit.cover),
+                  SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Row(
+                        children: [
+                          AppIconButton(
+                            icon: Icons.arrow_back_rounded,
+                            tooltip: MaterialLocalizations.of(context)
+                                .backButtonTooltip,
+                            onPressed: () => Navigator.maybePop(context),
+                          ),
+                          const Spacer(),
+                          AppIconButton(
+                            icon: viewModel.isSaved
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            color:
+                                viewModel.isSaved ? AppColors.accentRed : null,
+                            tooltip: viewModel.isSaved
+                                ? labels.removedFromFavorites
+                                : labels.savedToFavorites,
+                            onPressed: () => _toggleSaved(context, viewModel),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                PositionedDirectional(
-                  end: 16,
-                  bottom: 16,
-                  child: AppRatingBadge(rating: car.rating),
-                ),
-              ],
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: Container(
-              decoration: BoxDecoration(
-                color: context.uiSurface,
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(24)),
+                  PositionedDirectional(
+                    end: 16,
+                    bottom: 16,
+                    child: AppRatingBadge(rating: car.rating),
+                  ),
+                ],
               ),
-              transform: Matrix4.translationValues(0, -18, 0),
-              padding: const EdgeInsets.fromLTRB(20, 22, 20, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          name,
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w800,
-                            color: context.uiInk,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      CarDailyPrice(car: car, labels: labels, fontSize: 20),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    carSpecLine(labels, car),
-                    style: TextStyle(fontSize: 12.5, color: context.uiMuted),
-                  ),
-                  if ((car.partnerName ?? '').trim().isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    CarProviderLine(car: car, labels: labels, fontSize: 13),
-                  ],
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.location_on_outlined,
-                        size: 16,
-                        color: context.uiMuted,
-                      ),
-                      const SizedBox(width: 5),
-                      Expanded(
-                        child: Text(
-                          car.distanceMeters == null
-                              ? car.pickupPlace
-                              : '${car.pickupPlace} · '
-                                  '${labels.kmAway(car.distanceMeters!)}',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: context.uiMuted,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (features.isNotEmpty) ...[
-                    const SizedBox(height: 18),
+            ),
+            SliverToBoxAdapter(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: context.uiSurface,
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(24)),
+                ),
+                transform: Matrix4.translationValues(0, -18, 0),
+                padding: const EdgeInsets.fromLTRB(20, 22, 20, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        for (var i = 0; i < features.length; i++) ...[
-                          if (i > 0) const SizedBox(width: 10),
-                          Expanded(
-                            child: AppFeatureTile(
-                              icon: carFeatureIcon(features[i]),
-                              label: labels.feature(features[i]),
+                        Expanded(
+                          child: Text(
+                            name,
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w800,
+                              color: context.uiInk,
                             ),
                           ),
-                        ],
-                        // Keep tiles the same width as in a full row of 4.
-                        for (var i = features.length; i < 4; i++) ...[
-                          const SizedBox(width: 10),
-                          const Expanded(child: SizedBox()),
-                        ],
+                        ),
+                        const SizedBox(width: 10),
+                        CarDailyPrice(car: car, labels: labels, fontSize: 20),
                       ],
                     ),
-                  ],
-                  const SizedBox(height: 22),
-                  Text(
-                    labels.aboutCar,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: context.uiInk,
+                    const SizedBox(height: 6),
+                    Text(
+                      carSpecLine(labels, car),
+                      style: TextStyle(fontSize: 12.5, color: context.uiMuted),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    car.description.isNotEmpty
-                        ? car.description
-                        : labels.about(name, car.pickupLocation),
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      height: 1.5,
-                      color: context.uiMuted,
+                    if ((car.partnerName ?? '').trim().isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      CarProviderLine(car: car, labels: labels, fontSize: 13),
+                    ],
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.location_on_outlined,
+                          size: 16,
+                          color: context.uiMuted,
+                        ),
+                        const SizedBox(width: 5),
+                        Expanded(
+                          child: Text(
+                            car.distanceMeters == null
+                                ? car.pickupPlace
+                                : '${car.pickupPlace} · '
+                                    '${labels.kmAway(car.distanceMeters!)}',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: context.uiMuted,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 18),
-                  CarSpecs(car: car, labels: labels),
-                  if (car.latitude != null && car.longitude != null) ...[
+                    if (features.isNotEmpty) ...[
+                      const SizedBox(height: 18),
+                      Row(
+                        children: [
+                          for (var i = 0; i < features.length; i++) ...[
+                            if (i > 0) const SizedBox(width: 10),
+                            Expanded(
+                              child: AppFeatureTile(
+                                icon: carFeatureIcon(features[i]),
+                                label: labels.feature(features[i]),
+                              ),
+                            ),
+                          ],
+                          // Keep tiles the same width as in a full row of 4.
+                          for (var i = features.length; i < 4; i++) ...[
+                            const SizedBox(width: 10),
+                            const Expanded(child: SizedBox()),
+                          ],
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 22),
                     Text(
-                      labels.pickupPoint,
+                      labels.aboutCar,
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
                         color: context.uiInk,
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    AppPlaceMap(
-                        latitude: car.latitude!,
-                        longitude: car.longitude!,
-                        address: car.pickupPlace,
-                        addressIcon: Icons.directions_car_filled_rounded),
+                    const SizedBox(height: 8),
+                    Text(
+                      car.description.isNotEmpty
+                          ? car.description
+                          : labels.about(name, car.pickupLocation),
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        height: 1.5,
+                        color: context.uiMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    CarSpecs(car: car, labels: labels),
+                    if (car.latitude != null && car.longitude != null) ...[
+                      const SizedBox(height: 22),
+                      Text(
+                        labels.pickupPoint,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: context.uiInk,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      AppPlaceMap(
+                          latitude: car.latitude!,
+                          longitude: car.longitude!,
+                          address: car.pickupPlace,
+                          addressIcon: Icons.directions_car_filled_rounded),
+                    ],
                   ],
-                ],
-              ).animate().fade(duration: 250.ms),
+                ).animate().fade(duration: 250.ms),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
       bottomNavigationBar: Container(
         color: context.uiSurface,

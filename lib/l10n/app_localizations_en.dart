@@ -377,6 +377,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get refresh => 'Refresh';
 
   @override
+  String get refreshFailed => 'Couldn\'t refresh. Try again.';
+
+  @override
   String get increase => 'Increase';
 
   @override

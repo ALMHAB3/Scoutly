@@ -12,5 +12,8 @@ class FavoritesViewModel extends ViewModel {
 
   List<FavoritePlace> get places => _favorites.all;
 
+  /// Reads the saved places again after a pull. False without an answer.
+  Future<bool> refresh() => _favorites.refresh();
+
   Future<void> remove(FavoritePlace place) => _favorites.remove(place.id);
 }

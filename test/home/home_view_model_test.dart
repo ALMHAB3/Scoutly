@@ -104,4 +104,22 @@ void main() {
   test('pictures of the server get their full address', () {
     expect(page.pictureUrl('/media/1'), 'https://server/media/1');
   });
+
+  test('a pull without an answer keeps what the page shows', () async {
+    home
+      ..storedOffers = ApiResult.success([offer('a')])
+      ..storedMonuments = [
+        AttractionModel.fromJson(const {'id': 'arch'})
+      ];
+    await page.load();
+    expect(await page.load(), isTrue);
+    home
+      ..storedOffers = ApiResult.failure('offline')
+      ..storedMonuments = null
+      ..storedAnnouncements = ApiResult.failure('offline');
+    expect(await page.load(), isFalse);
+    expect(shownOffers(), ['a']);
+    expect(page.monuments, hasLength(1));
+    expect(page.offersFailed, isFalse);
+  });
 }

@@ -50,7 +50,8 @@ class CurrencyService extends ChangeNotifier {
       _selected = supported.firstWhere((c) => c.code == savedCode,
           orElse: () => supported.first);
     }
-    await _loadRates();
+    await refresh();
+    notifyListeners();
   }
 
   /// Loads the admin-managed USD -> LYD rate. Kept separate from the
@@ -66,7 +67,9 @@ class CurrencyService extends ChangeNotifier {
     }
   }
 
-  Future<void> _loadRates() async {
+  /// Reads the rates again; the present ones stay without an answer. False
+  /// when there was none.
+  Future<bool> refresh() async {
     await refreshLydRate();
     try {
       final latest = await const ExchangeRatesRepository().all();
@@ -79,9 +82,10 @@ class CurrencyService extends ChangeNotifier {
       liveRates['LYD'] = LydRate.unitsPerUsd;
       _rates = liveRates;
     } catch (_) {
-      _rates = Map.of(_fallbackRates);
+      return false;
     }
     notifyListeners();
+    return true;
   }
 
   Future<void> selectCode(String code) async {

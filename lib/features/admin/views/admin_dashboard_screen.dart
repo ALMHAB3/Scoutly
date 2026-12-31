@@ -83,7 +83,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                               dashboard.section == AdminSection.offers
                           ? _managementContent(dashboard)
                           : ScoutlyRefreshIndicator(
-                              onRefresh: () => _refresh(dashboard),
+                              onRefresh: () async {
+                                await _refresh(dashboard);
+                                // The page itself says when it failed.
+                                return true;
+                              },
                               child: _content(l10n, dashboard, isWide),
                             ),
                     ),
@@ -276,11 +280,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       return const Center(child: ScoutlyLoadingIndicator());
     }
     if (dashboard.error != null) {
-      return _ErrorState(
-        message: overview == null && dashboard.accessDenied
-            ? l10n.adminNoAccess
-            : l10n.adminLoadFailed,
-        onRetry: () => _refresh(dashboard),
+      return PullableState(
+        child: _ErrorState(
+          message: overview == null && dashboard.accessDenied
+              ? l10n.adminNoAccess
+              : l10n.adminLoadFailed,
+          onRetry: () => _refresh(dashboard),
+        ),
       );
     }
 

@@ -95,7 +95,7 @@ class NearbyLocationProblem extends StatelessWidget {
             ),
             AppButton(
               onPressed: LocationSettingsService.isSupported
-                  ? LocationSettingsService.openLocationSettings
+                  ? () => LocationSettingsService.openFor(error)
                   : null,
               child: Text(l10n.openSettings),
               variant: AppButtonVariant.text,
@@ -113,7 +113,7 @@ class NearbyLocationProblem extends StatelessWidget {
         AppButton.icon(
           expand: false,
           onPressed: LocationSettingsService.isSupported
-              ? LocationSettingsService.openLocationSettings
+              ? () => LocationSettingsService.openFor(error)
               : null,
           icon: const Icon(Icons.settings_outlined),
           label: Text(l10n.openSettings),

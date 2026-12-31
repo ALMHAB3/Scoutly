@@ -1,8 +1,8 @@
 import 'package:dio/dio.dart' show DioException;
 import 'package:flutter/foundation.dart';
 
-import '../../../core/api/api_client.dart';
 import '../../../core/api/session.dart';
+import '../../../core/data/account_repository.dart';
 import '../../../core/services/user_settings_sync.dart';
 import '../../../models/user_model.dart';
 import '../../favorites/data/favorites_store.dart';
@@ -23,9 +23,7 @@ class StartupRepository {
   Future<bool> restoreSession() async {
     if (await _session.tokens.read() == null) return false;
     try {
-      final answer = await ApiClient.instance.http.get('/auth/me');
-      final user =
-          UserModel.fromJson(answer.data['user'] as Map<String, dynamic>);
+      final user = await const AccountRepository().read();
       _session.user = user;
       await _session.remember(user);
       return true;

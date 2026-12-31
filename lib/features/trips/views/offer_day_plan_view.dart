@@ -52,6 +52,9 @@ class OfferDayPlanView extends StatefulWidget {
   /// Asks the administrator for the trip; nothing is paid here.
   final VoidCallback onRequest;
 
+  /// Reads the offer again; see [ScoutlyRefreshIndicator].
+  final Future<bool> Function() onRefresh;
+
   final Widget favoriteButton;
 
   const OfferDayPlanView({
@@ -59,6 +62,7 @@ class OfferDayPlanView extends StatefulWidget {
     required this.package,
     required this.details,
     required this.onRequest,
+    required this.onRefresh,
     required this.favoriteButton,
   });
 
@@ -68,9 +72,12 @@ class OfferDayPlanView extends StatefulWidget {
 
 class _OfferDayPlanViewState extends State<OfferDayPlanView> {
   bool _planTab = true;
-  late final List<int> _days =
+  int? _chosenDay;
+
+  // The plan can change when the offer is read again.
+  List<int> get _days =>
       widget.package.itinerary.map((s) => s.day).toSet().toList()..sort();
-  late int _day = _days.first;
+  int get _day => _days.contains(_chosenDay) ? _chosenDay! : _days.first;
 
   List<OfferStop> get _stops =>
       widget.package.itinerary.where((s) => s.day == _day).toList();
@@ -115,57 +122,60 @@ class _OfferDayPlanViewState extends State<OfferDayPlanView> {
               ),
             ),
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-                children: [
-                  _Header(package: package, multiDay: _days.length > 1),
-                  const SizedBox(height: 16),
-                  AppChipRow(
-                    children: [
-                      AppChip(
-                        key: const ValueKey('offer-tab-plan'),
-                        label: l10n.offerTabPlan,
-                        icon: Icons.route_rounded,
-                        selected: _planTab,
-                        onTap: () => setState(() => _planTab = true),
-                      ),
-                      AppChip(
-                        key: const ValueKey('offer-tab-details'),
-                        label: l10n.offerTabDetails,
-                        icon: Icons.info_outline_rounded,
-                        selected: !_planTab,
-                        onTap: () => setState(() => _planTab = false),
-                      ),
-                    ],
-                  ),
-                  if (_planTab && _days.length > 1) ...[
-                    const SizedBox(height: 10),
+              child: ScoutlyRefreshIndicator(
+                onRefresh: widget.onRefresh,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+                  children: [
+                    _Header(package: package, multiDay: _days.length > 1),
+                    const SizedBox(height: 16),
                     AppChipRow(
                       children: [
-                        for (final d in _days)
-                          AppChip(
-                            label: l10n.offerDayN(d),
-                            soft: true,
-                            selected: d == _day,
-                            onTap: () => setState(() => _day = d),
-                          ),
+                        AppChip(
+                          key: const ValueKey('offer-tab-plan'),
+                          label: l10n.offerTabPlan,
+                          icon: Icons.route_rounded,
+                          selected: _planTab,
+                          onTap: () => setState(() => _planTab = true),
+                        ),
+                        AppChip(
+                          key: const ValueKey('offer-tab-details'),
+                          label: l10n.offerTabDetails,
+                          icon: Icons.info_outline_rounded,
+                          selected: !_planTab,
+                          onTap: () => setState(() => _planTab = false),
+                        ),
                       ],
                     ),
+                    if (_planTab && _days.length > 1) ...[
+                      const SizedBox(height: 10),
+                      AppChipRow(
+                        children: [
+                          for (final d in _days)
+                            AppChip(
+                              label: l10n.offerDayN(d),
+                              soft: true,
+                              selected: d == _day,
+                              onTap: () => setState(() => _chosenDay = d),
+                            ),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 18),
+                    if (_planTab)
+                      for (final (i, stop) in stops.indexed)
+                        _TimelineStop(
+                          stop: stop,
+                          first: i == 0,
+                          last: i == stops.length - 1,
+                        )
+                            .animate(delay: (60 * i).ms)
+                            .fade(duration: 250.ms)
+                            .slideY(begin: 0.06, end: 0)
+                    else
+                      ...widget.details,
                   ],
-                  const SizedBox(height: 18),
-                  if (_planTab)
-                    for (final (i, stop) in stops.indexed)
-                      _TimelineStop(
-                        stop: stop,
-                        first: i == 0,
-                        last: i == stops.length - 1,
-                      )
-                          .animate(delay: (60 * i).ms)
-                          .fade(duration: 250.ms)
-                          .slideY(begin: 0.06, end: 0)
-                  else
-                    ...widget.details,
-                ],
+                ),
               ),
             ),
             _BottomBar(

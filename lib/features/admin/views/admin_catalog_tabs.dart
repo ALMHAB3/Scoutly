@@ -212,21 +212,24 @@ abstract class _CatalogTabState<W extends StatefulWidget, T> extends State<W>
       return const Center(child: ScoutlyLoadingIndicator());
     }
     if (_catalog.error case final error?) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(error, textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              AppButton.icon(
-                onPressed: reload,
-                icon: const Icon(Icons.refresh_rounded),
-                label: Text(l10n.adminRefresh),
-                expand: false,
-              ),
-            ],
+      return ScoutlyRefreshIndicator(
+        onRefresh: _catalog.refresh,
+        child: PullableState(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(error, textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                AppButton.icon(
+                  onPressed: reload,
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: Text(l10n.adminRefresh),
+                  expand: false,
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -234,7 +237,7 @@ abstract class _CatalogTabState<W extends StatefulWidget, T> extends State<W>
 
     final entries = _catalog.items ?? const [];
     return ScoutlyRefreshIndicator(
-      onRefresh: reload,
+      onRefresh: _catalog.refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),

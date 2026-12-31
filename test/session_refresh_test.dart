@@ -201,4 +201,42 @@ void main() {
     await expectLater(const HotelsRepository().near(32.89, 13.19),
         throwsA(isA<DioException>()));
   });
+
+  group('reading the account again', () {
+    const old =
+        UserModel(id: 1, name: 'Old name', email: 'ali@example.com', phone: '');
+    setUp(() {
+      signedIn();
+      server.validAccess = 'access-1';
+    });
+
+    test('takes over what the server knows', () async {
+      session.user = old;
+      expect((await const ProfileRepository().readAccount()).isSuccess, isTrue);
+      expect(session.user?.name, 'Ali');
+      session.user = null;
+      expect(await session.restoreSavedUser(), isTrue);
+      expect(session.user?.name, 'Ali', reason: 'also kept on the device');
+    });
+
+    test('keeps the account without an answer', () async {
+      session.user = old;
+      server.offline = true;
+      expect((await const ProfileRepository().readAccount()).isFailure, isTrue);
+      expect(session.user, old);
+    });
+
+    test('asks nothing for a guest', () async {
+      expect((await const ProfileRepository().readAccount()).isSuccess, isTrue);
+      expect(server.requests, isEmpty);
+    });
+
+    test('does not sign in who signed out meanwhile', () async {
+      session.user = old;
+      final reading = const ProfileRepository().readAccount();
+      session.user = null;
+      await reading;
+      expect(session.user, isNull);
+    });
+  });
 }
