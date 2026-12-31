@@ -108,44 +108,49 @@ class TaxiRideScreen extends StatelessWidget {
                   BoxShadow(color: AppColors.shadowSoft, blurRadius: 18),
                 ],
               ),
-              child: ScoutlyRefreshIndicator(
-                onRefresh: viewModel.refresh,
-                child: ListView(
-                  key: const ValueKey('taxi-ride-sheet'),
-                  controller: scroll,
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 42,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: context.uiBorder,
-                          borderRadius: BorderRadius.circular(2),
+              // The sheet stays clear of the status bar.
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                child: ScoutlyRefreshIndicator(
+                  onRefresh: viewModel.refresh,
+                  child: ListView(
+                    key: const ValueKey('taxi-ride-sheet'),
+                    controller: scroll,
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 42,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: context.uiBorder,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 14),
-                    TaxiRideStatusCard(ride: ride, create: create),
-                    const SizedBox(height: 14),
-                    TaxiDriverCard(ride: ride),
-                    const SizedBox(height: 12),
-                    TaxiQuickActions(
-                      phone: viewModel.phone,
-                      onCall: (phone) =>
-                          _launch(Uri(scheme: 'tel', path: phone)),
-                      onMessage: (phone) =>
-                          _launch(Uri(scheme: 'sms', path: phone)),
-                      onShare: () => _share(context, viewModel),
-                    ),
-                    const SizedBox(height: 18),
-                    AppSectionTitle(l10n.taxiTimelineTitle),
-                    const SizedBox(height: 10),
-                    TaxiTimeline(viewModel: viewModel),
-                    const SizedBox(height: 18),
-                    _PaymentRow(ride: ride),
-                  ],
+                      const SizedBox(height: 14),
+                      TaxiRideStatusCard(ride: ride, create: create),
+                      const SizedBox(height: 14),
+                      TaxiDriverCard(ride: ride),
+                      const SizedBox(height: 12),
+                      TaxiQuickActions(
+                        phone: viewModel.phone,
+                        onCall: (phone) =>
+                            _launch(Uri(scheme: 'tel', path: phone)),
+                        onMessage: (phone) =>
+                            _launch(Uri(scheme: 'sms', path: phone)),
+                        onShare: () => _share(context, viewModel),
+                      ),
+                      const SizedBox(height: 18),
+                      AppSectionTitle(l10n.taxiTimelineTitle),
+                      const SizedBox(height: 10),
+                      TaxiTimeline(viewModel: viewModel),
+                      const SizedBox(height: 18),
+                      _PaymentRow(ride: ride),
+                    ],
+                  ),
                 ),
               ),
             ),

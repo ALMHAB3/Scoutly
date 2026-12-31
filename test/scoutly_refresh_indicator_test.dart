@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:scoutly/core/constants/app_colors.dart';
 import 'package:scoutly/global_widgets/ui/ui.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/l10n/app_localizations_en.dart';
@@ -98,5 +99,39 @@ void main() {
       expect(tester.getTopLeft(title).dy, lessThan(before - 200));
       expect(refreshes, 0);
     });
+  });
+
+  testWidgets('the camel stands out on a page of its own color',
+      (tester) async {
+    tester.view.physicalSize = const Size(800, 600);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(top: 40);
+    addTearDown(tester.view.reset);
+    answer = Completer<bool>().future;
+    await open(
+      tester,
+      ListView(
+        padding: EdgeInsets.zero,
+        children: const [
+          ColoredBox(
+              color: AppColors.homePrimary, child: SizedBox(height: 300)),
+        ],
+      ),
+    );
+    await pullDown(tester);
+
+    final camel = find.byType(ScoutlyLoadingIndicator);
+    final color = tester.widget<ScoutlyLoadingIndicator>(camel).color;
+    final disc = tester
+        .widgetList<DecoratedBox>(
+            find.ancestor(of: camel, matching: find.byType(DecoratedBox)))
+        .map((box) => box.decoration)
+        .whereType<BoxDecoration>()
+        .firstWhere((decoration) => decoration.shape == BoxShape.circle);
+    expect(disc.color, isNot(AppColors.homePrimary));
+    expect(disc.color!.computeLuminance() - color.computeLuminance(),
+        greaterThan(.5));
+    expect(tester.getTopLeft(camel).dy, greaterThan(40),
+        reason: 'below the status bar');
   });
 }

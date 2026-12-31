@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/constants/app_colors.dart';
 import '../l10n/app_localizations.dart';
 import 'app_snackbar.dart';
 import 'scoutly_loading_indicator.dart';
@@ -57,19 +58,40 @@ class _ScoutlyRefreshIndicatorState extends State<ScoutlyRefreshIndicator> {
         ),
         if (_status == RefreshIndicatorStatus.snap ||
             _status == RefreshIndicatorStatus.refresh)
-          const Positioned(
-            top: 8,
+          Positioned(
+            // Pages without an app bar reach under the status bar.
+            top: 8 + MediaQuery.paddingOf(context).top,
             left: 0,
             right: 0,
-            child: IgnorePointer(
-              child: Center(
-                child: ScoutlyLoadingIndicator(width: 72, height: 72),
-              ),
-            ),
+            child: const IgnorePointer(child: Center(child: _CamelBadge())),
           ),
       ],
     );
   }
+}
+
+/// The camel on a white disc: a pull can be over a page of any color, also of
+/// its own, over text and over a photo.
+class _CamelBadge extends StatelessWidget {
+  const _CamelBadge();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 72,
+        height: 72,
+        padding: const EdgeInsets.all(9),
+        decoration: const BoxDecoration(
+          color: AppColors.white,
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+                color: AppColors.shadowSoft,
+                blurRadius: 12,
+                offset: Offset(0, 3)),
+          ],
+        ),
+        child: const ScoutlyLoadingIndicator(),
+      );
 }
 
 /// A state that fills the page, such as "nothing found" or an error, which can
