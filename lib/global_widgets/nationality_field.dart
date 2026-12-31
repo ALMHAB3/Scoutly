@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../core/constants/passport_countries.dart';
+import '../core/constants/visa_countries.dart';
 import '../l10n/app_localizations.dart';
 import 'country_picker.dart';
 
 /// The nationality of a passport, chosen from a list that can be searched.
-/// [controller] holds what is stored ([nationalityOf]).
+/// [controller] holds what is stored ([nationalityOf]). The list is
+/// [passportCountries] when [countries] is null.
 class NationalityField extends FormField<String> {
   NationalityField({
     super.key,
@@ -13,6 +15,7 @@ class NationalityField extends FormField<String> {
     required InputDecoration decoration,
     ValueChanged<String>? onChanged,
     FormFieldValidator<String>? validator,
+    List<VisaCountry>? countries,
     super.enabled,
   }) : super(
           initialValue: controller.text,
@@ -32,7 +35,7 @@ class NationalityField extends FormField<String> {
                           title: l10n.visaNationality,
                           searchHint: l10n.visaNationality,
                           noResultsLabel: l10n.noResults,
-                          countries: passportCountries,
+                          countries: countries ?? passportCountries,
                         );
                         if (iso == null || !field.mounted) return;
                         final chosen = nationalityOf(

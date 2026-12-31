@@ -98,6 +98,26 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Libya is a nationality of travelers, not of a visa applicant',
+      (tester) async {
+    await open(tester,
+        package([packageItem('flight', price: 300), packageItem('visa')]));
+    for (final (field, found) in [
+      ('package-traveler-0-nationality', findsOneWidget),
+      ('package-visa-nationality', findsNothing),
+    ]) {
+      await tester.ensureVisible(key(field));
+      await tester.pumpAndSettle();
+      await tester.tap(key(field));
+      await tester.pumpAndSettle();
+      await tester.enterText(key('country-search'), 'Libya');
+      await tester.pumpAndSettle();
+      expect(key('country-LY'), found, reason: field);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+    }
+  });
+
   testWidgets('every field is checked, also those out of sight',
       (tester) async {
     await open(

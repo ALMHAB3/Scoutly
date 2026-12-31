@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/constants/visa_countries.dart';
 import '../../../../global_widgets/nationality_field.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -62,9 +63,16 @@ class PackageTextField extends StatelessWidget {
 }
 
 class PackageNationalityField extends StatelessWidget {
-  const PackageNationalityField({super.key, required this.controller});
+  const PackageNationalityField({
+    super.key,
+    required this.controller,
+    this.countries,
+  });
 
   final TextEditingController controller;
+
+  /// Those of passports when null.
+  final List<VisaCountry>? countries;
 
   @override
   Widget build(BuildContext context) {
@@ -73,6 +81,7 @@ class PackageNationalityField extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: NationalityField(
         controller: controller,
+        countries: countries,
         decoration: InputDecoration(
           labelText: l10n.visaNationality,
           prefixIcon: const Icon(Icons.flag_outlined),

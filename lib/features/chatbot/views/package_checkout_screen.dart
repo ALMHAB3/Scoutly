@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/booking/booking_desk.dart';
+import '../../../core/constants/visa_countries.dart';
 import '../../../core/security/no_screenshot_mixin.dart';
 import '../../../core/utils/price_format.dart';
 import '../../../core/utils/validators.dart';
@@ -218,6 +219,8 @@ class _PackageCheckoutScreenState extends State<PackageCheckoutScreen>
           PackageNationalityField(
             key: const ValueKey('package-visa-nationality'),
             controller: _visaNationality,
+            // Libyans need no visa.
+            countries: visaCountries,
           ),
         ],
         const SizedBox(height: 8),
