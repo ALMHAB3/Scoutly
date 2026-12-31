@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../global_widgets/app_snackbar.dart';
 import '../../../../global_widgets/confirm_dialog.dart';
+import '../../../../global_widgets/nationality_field.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/passport_profile.dart';
@@ -255,10 +256,13 @@ class _PassportDetailsSectionState extends State<PassportDetailsSection> {
             },
           ),
           const SizedBox(height: 10),
-          _textField(
+          NationalityField(
             controller: _nationality,
-            label: l10n.passportNationality,
-            icon: Icons.public_rounded,
+            decoration: InputDecoration(
+              labelText: l10n.passportNationality,
+              prefixIcon: const Icon(Icons.public_rounded),
+            ),
+            onChanged: (_) => _viewModel.edited(),
           ),
           const SizedBox(height: 10),
           _textField(

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/constants/visa_countries.dart';
+import '../../../../global_widgets/nationality_field.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 
@@ -58,6 +60,37 @@ class PackageTextField extends StatelessWidget {
           },
         ),
       );
+}
+
+class PackageNationalityField extends StatelessWidget {
+  const PackageNationalityField({
+    super.key,
+    required this.controller,
+    this.countries,
+  });
+
+  final TextEditingController controller;
+
+  /// Those of passports when null.
+  final List<VisaCountry>? countries;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: NationalityField(
+        controller: controller,
+        countries: countries,
+        decoration: InputDecoration(
+          labelText: l10n.visaNationality,
+          prefixIcon: const Icon(Icons.flag_outlined),
+        ),
+        validator: (text) =>
+            text!.trim().isEmpty ? l10n.visaFieldRequired : null,
+      ),
+    );
+  }
 }
 
 /// A day that is picked in a calendar between [first] and [last].

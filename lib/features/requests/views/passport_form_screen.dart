@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/security/no_screenshot_mixin.dart';
+import '../../../global_widgets/nationality_field.dart';
 import '../../../global_widgets/ui/ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/customer_request.dart';
@@ -58,6 +59,12 @@ class _PassportFormScreenState extends State<PassportFormScreen>
     final form = _viewModel;
     final reason = form.rejectedBecause;
     final error = form.photoFailed ? l10n.announcementImageFailed : form.error;
+    FormFieldValidator<String> check(PassportField kind) =>
+        (value) => switch (kind.problem(value ?? '')) {
+              FieldProblem.missing => l10n.visaFieldRequired,
+              FieldProblem.tooLong => l10n.errorCheckInput,
+              null => null,
+            };
     Widget field(
             TextEditingController controller, String label, PassportField kind,
             {TextDirection? direction}) =>
@@ -67,11 +74,7 @@ class _PassportFormScreenState extends State<PassportFormScreen>
             controller: controller,
             textDirection: direction,
             decoration: InputDecoration(labelText: label),
-            validator: (value) => switch (kind.problem(value ?? '')) {
-              FieldProblem.missing => l10n.visaFieldRequired,
-              FieldProblem.tooLong => l10n.errorCheckInput,
-              null => null,
-            },
+            validator: check(kind),
           ),
         );
     String? required(bool missing) => missing ? l10n.visaFieldRequired : null;
@@ -96,8 +99,14 @@ class _PassportFormScreenState extends State<PassportFormScreen>
               const SizedBox(height: 16),
             ],
             field(_name, l10n.visaFullName, PassportField.fullName),
-            field(
-                _nationality, l10n.visaNationality, PassportField.nationality),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: NationalityField(
+                controller: _nationality,
+                decoration: InputDecoration(labelText: l10n.visaNationality),
+                validator: check(PassportField.nationality),
+              ),
+            ),
             field(_number, l10n.visaPassportNumber, PassportField.number,
                 direction: TextDirection.ltr),
             RequestDateField(

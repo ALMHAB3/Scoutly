@@ -12,6 +12,7 @@ import 'package:scoutly/l10n/app_localizations_en.dart';
 import 'package:scoutly/models/travel_package_proposal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../nationality.dart';
 import '../booking/fakes.dart';
 import '../flight_booking/fakes.dart' show FakeFlightBookingRepository;
 import 'fakes.dart';
@@ -78,7 +79,8 @@ void main() {
         package([packageItem('hotel', price: 268.8), packageItem('visa')],
             total: 268.8));
     expect(find.text('Salem'), findsNWidgets(2));
-    await tester.enterText(key('package-visa-nationality'), 'Italy');
+    await chooseNationality(tester, key('package-visa-nationality'),
+        search: 'ital', iso: 'IT');
 
     await tester.tap(key('package-pay'));
     await step(tester);
@@ -94,6 +96,26 @@ void main() {
     expect(find.byType(PackageConfirmedScreen), findsOneWidget);
     expect(find.text(en.packageStatusRequested), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Libya is a nationality of travelers, not of a visa applicant',
+      (tester) async {
+    await open(tester,
+        package([packageItem('flight', price: 300), packageItem('visa')]));
+    for (final (field, found) in [
+      ('package-traveler-0-nationality', findsOneWidget),
+      ('package-visa-nationality', findsNothing),
+    ]) {
+      await tester.ensureVisible(key(field));
+      await tester.pumpAndSettle();
+      await tester.tap(key(field));
+      await tester.pumpAndSettle();
+      await tester.enterText(key('country-search'), 'Libya');
+      await tester.pumpAndSettle();
+      expect(key('country-LY'), found, reason: field);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+    }
   });
 
   testWidgets('every field is checked, also those out of sight',
@@ -118,7 +140,7 @@ void main() {
 
   testWidgets('a traveler is filled in, seated and booked', (tester) async {
     await open(tester, package([packageItem('flight', price: 300)]));
-    await tester.enterText(key('package-traveler-0-nationality'), 'Libyan');
+    await chooseNationality(tester, key('package-traveler-0-nationality'));
     await tester.enterText(key('package-traveler-0-passport'), 'x');
     await tester.tap(key('package-pay'));
     await tester.pumpAndSettle();

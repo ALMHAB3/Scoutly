@@ -146,11 +146,11 @@ void main() {
     await tester.tap(natField);
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.byKey(const ValueKey('visa-nationality-search')),
+      find.byKey(const ValueKey('country-search')),
       'italy',
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('visa-country-IT')));
+    await tester.tap(find.byKey(const ValueKey('country-IT')));
     await tester.pumpAndSettle();
     await tester.enterText(
         find.byKey(const ValueKey('visa-passport')), 'ya1234567');
