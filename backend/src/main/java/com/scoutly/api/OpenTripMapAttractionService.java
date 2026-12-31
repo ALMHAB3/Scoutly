@@ -52,8 +52,6 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
     private static final int DROPPED_EXAMPLE_LIMIT = 250;
     private static final Duration SEARCH_TTL = Duration.ofHours(24);
     private static final Duration DETAILS_TTL = Duration.ofDays(7);
-    /** How soon a search is repeated when some of its photos could not be read. */
-    private static final Duration PHOTOS_PENDING_TTL = Duration.ofMinutes(10);
     private static final Duration WIKIPEDIA_PAUSE = Duration.ofSeconds(30);
     private static final String PHOTOS_PENDING =
             "Some landmark photos could not be loaded.";
@@ -70,6 +68,7 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
     private static final Pattern THUMBNAIL_WIDTH = Pattern.compile("/(\\d+)px-([^/]+)$");
     private static final Duration SUGGESTIONS_TTL = Duration.ofMinutes(15);
     private static final long REQUEST_SPACING_NANOS = TimeUnit.MILLISECONDS.toNanos(100);
+    private static final long RATE_LIMIT_PAUSE_NANOS = TimeUnit.SECONDS.toNanos(1);
     private static final Pattern XID = Pattern.compile("^[A-Za-z0-9_-]{1,64}$");
     private static final Pattern CODE_OR_NUMBER = Pattern.compile("^[\\p{N}\\p{Punct}\\s]+$");
     private static final Pattern SHORT_CODE_NAME =
@@ -242,7 +241,7 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
                 null, null, null, null, null, FEATURED_DETAILS_LIMIT);
     }
 
-    /** Whether a photo lookup failed for now, so the result should not be kept long. */
+    /** Whether a photo lookup failed for now. */
     static boolean photosPending(SearchOutcome outcome) {
         return outcome.warnings().contains(PHOTOS_PENDING);
     }
@@ -357,13 +356,15 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
 
             List<Map<String, Object>> places = new ArrayList<>();
             List<String> warnings = new ArrayList<>();
+            int missingDetails = 0;
             for (CompletableFuture<DetailResult> future : detailFutures) {
                 DetailResult detailResult = future.join();
                 Candidate candidate = detailResult.candidate();
-                if (detailResult.details() == null) {
+                if (detailResult.failed()) {
+                    missingDetails++;
                     warnings.add("Some OpenTripMap place details could not be loaded.");
-                    continue;
                 }
+                if (detailResult.details() == null) continue;
                 if (detailResult.photoPending()) warnings.add(PHOTOS_PENDING);
                 Map<String, Object> details = detailResult.details();
                 Candidate enriched = enrich(candidate, details);
@@ -397,9 +398,12 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
                     Map.copyOf(droppedCounts),
                     List.copyOf(dropped.stream().limit(DROPPED_EXAMPLE_LIMIT).toList()),
                     warnings.stream().distinct().toList(),
-                    unique.size());
-            searchCache.put(cacheKey, new TimedEntry<>(outcome, now.plus(
-                    photosPending(outcome) ? PHOTOS_PENDING_TTL : SEARCH_TTL)));
+                    unique.size(),
+                    missingDetails);
+            // What was found of an incomplete result is remembered one by one.
+            if (!outcome.incomplete()) {
+                searchCache.put(cacheKey, new TimedEntry<>(outcome, now.plus(SEARCH_TTL)));
+            }
             return outcome;
         } catch (ResponseStatusException exception) {
             throw exception;
@@ -773,12 +777,12 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
         } catch (RestClientException exception) {
             LOG.debug("OpenTripMap details unavailable for xid {} ({})",
                     candidate.xid(), providerFailure(exception));
-            return new DetailResult(candidate, null, false);
+            return new DetailResult(candidate, null, false, true);
         }
         if (details == null
                 || clean(text(details.get("image"))) != null
                 || clean(text(asMap(details.get("preview")).get("source"))) != null) {
-            return new DetailResult(candidate, details, false);
+            return new DetailResult(candidate, details, false, false);
         }
         try {
             String image = wikipediaImage(text(details.get("wikipedia")), language);
@@ -786,11 +790,11 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
                 details = new LinkedHashMap<>(details);
                 details.put("_wikipedia_image_url", image);
             }
-            return new DetailResult(candidate, details, false);
+            return new DetailResult(candidate, details, false, false);
         } catch (RestClientException exception) {
             LOG.debug("Wikipedia image unavailable for xid {} ({})",
                     candidate.xid(), providerFailure(exception));
-            return new DetailResult(candidate, details, true);
+            return new DetailResult(candidate, details, true, false);
         }
     }
 
@@ -1465,6 +1469,7 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
                 lastFailure = exception;
                 int status = exception.getStatusCode().value();
                 if (status < 500 && status != 429) throw exception;
+                if (status == 429) pauseRequests();
             } catch (ResourceAccessException exception) {
                 lastFailure = exception;
             } catch (RestClientException exception) {
@@ -1495,6 +1500,14 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
         }
     }
 
+    /** Too many requests in one second: all of them wait for the next one. */
+    private void pauseRequests() {
+        synchronized (requestGate) {
+            nextRequestNanos = Math.max(
+                    nextRequestNanos, System.nanoTime() + RATE_LIMIT_PAUSE_NANOS);
+        }
+    }
+
     private static void sleepBackoff(int attempt) {
         try {
             Thread.sleep(200L << attempt);
@@ -1517,7 +1530,7 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
                 "OpenTripMap is temporarily unavailable. Please try again.");
     }
 
-    private static String apiLanguage(String language) {
+    static String apiLanguage(String language) {
         // OpenTripMap officially documents only English and Russian.
         return language != null && language.toLowerCase(Locale.ROOT).startsWith("ru")
                 ? "ru" : "en";
@@ -1724,7 +1737,21 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
             Map<String, Integer> droppedByReason,
             List<RejectedItem> droppedItems,
             List<String> warnings,
-            int totalCount) {}
+            int totalCount,
+            int missingDetails) {
+        public SearchOutcome(
+                List<Map<String, Object>> places, Boolean cityFound, int candidateCount,
+                Map<String, Integer> droppedByReason, List<RejectedItem> droppedItems,
+                List<String> warnings, int totalCount) {
+            this(places, cityFound, candidateCount, droppedByReason, droppedItems,
+                    warnings, totalCount, 0);
+        }
+
+        /** Whether something is missing that the provider may still give. */
+        boolean incomplete() {
+            return missingDetails > 0 || photosPending(this);
+        }
+    }
 
     public record RejectedItem(
             String name, String id, String category, String source, String reason) {}
@@ -1735,8 +1762,10 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
     private record Geoname(
             String name, String country, double latitude, double longitude) {}
 
+    /** Without details, the place was removed or, when it failed, not read yet. */
     private record DetailResult(
-            Candidate candidate, Map<String, Object> details, boolean photoPending) {}
+            Candidate candidate, Map<String, Object> details,
+            boolean photoPending, boolean failed) {}
 
     private record TimedEntry<T>(T value, Instant expiresAt) {}
 

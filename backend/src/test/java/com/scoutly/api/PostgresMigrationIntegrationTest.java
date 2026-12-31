@@ -22,6 +22,8 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -45,6 +47,7 @@ class PostgresMigrationIntegrationTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired ObjectMapper json;
     @Autowired LandmarkCatalogService landmarkCatalog;
+    @Autowired org.springframework.transaction.PlatformTransactionManager transactions;
     @Autowired ApiController apiController;
     @Autowired AppSettingsService appSettings;
     @org.springframework.boot.test.mock.mockito.MockBean
@@ -387,6 +390,69 @@ class PostgresMigrationIntegrationTest {
                 SELECT expires_at > NOW() + INTERVAL '29 days'
                 FROM landmark_search_areas WHERE cache_key = ?
                 """, Boolean.class, cacheKey));
+    }
+
+    @Test
+    void aSearchIsSavedInTheBackgroundWithTheRestrictedRole() {
+        String xid = "P" + UUID.randomUUID().toString().replace("-", "");
+        LandmarkProvider provider = org.mockito.Mockito.mock(LandmarkProvider.class);
+        when(provider.searchAttractionsWithStatus(any(), any(), any(), any(), any(), any(),
+                any(), any(), any(), any(), any())).thenReturn(
+                new OpenTripMapAttractionService.SearchOutcome(
+                        java.util.List.of(landmark(xid, "", 24.1234, 10.4321, "Background Fort")),
+                        true, 1, Map.of(), java.util.List.of(), java.util.List.of(), 1));
+        java.util.List<Runnable> background = new java.util.ArrayList<>();
+        java.util.List<String> roles = new java.util.ArrayList<>();
+        FeaturedLandmarkService.DatabaseAccess role =
+                FeaturedLandmarkService.runtimeRole(jdbc, transactions);
+        LandmarkAreaService areas = new LandmarkAreaService(provider, landmarkCatalog, null,
+                new FeaturedLandmarkService.DatabaseAccess() {
+                    @Override
+                    public <T> T run(java.util.function.Supplier<T> work) {
+                        return role.run(() -> {
+                            roles.add(jdbc.queryForObject("SELECT current_user", String.class));
+                            return work.get();
+                        });
+                    }
+                }, (task, after) -> background.add(task), false);
+        LandmarkAreaService.Area area = LandmarkAreaService.Area.around(
+                "Nowhere " + xid, "LY", "ar", "", 24.1234 + Math.random() / 1000, 10.4321);
+
+        assertEquals(1, ((java.util.List<?>) areas.find(area).get("attractions")).size());
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM landmark_places WHERE provider_place_id = ?",
+                Integer.class, xid));
+
+        java.util.List.copyOf(background).forEach(Runnable::run);
+        assertEquals(java.util.List.of("zentrip_api_runtime"), roles);
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM landmark_places WHERE provider_place_id = ?",
+                Integer.class, xid));
+        Map<?, ?> saved = (Map<?, ?>) ((java.util.List<?>) areas.find(area).get("attractions")).getFirst();
+        assertEquals("Background Fort", saved.get("name"));
+        assertNotNull(saved.get("canonical_place_id"));
+        org.mockito.Mockito.verify(provider).searchAttractionsWithStatus(any(), any(), any(),
+                any(), any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void anAreaCanBeKeptForLessAndOnlyFreshAreasCountAsStored() {
+        String kept = "kept-" + UUID.randomUUID();
+        String old = "old-" + UUID.randomUUID();
+        Map<String, Object> request = Map.of("area_kind", "destination", "lang", "en");
+        Map<String, Object> response = Map.of("attractions", java.util.List.of());
+        landmarkCatalog.cacheArea(kept, request, response, java.time.Duration.ofDays(1));
+        landmarkCatalog.cacheArea(old, request, response, java.time.Duration.ofDays(1));
+        jdbc.update("UPDATE landmark_search_areas SET expires_at = NOW() - INTERVAL '1 minute' "
+                + "WHERE cache_key = ?", old);
+
+        assertTrue(jdbc.queryForObject("""
+                SELECT expires_at BETWEEN NOW() + INTERVAL '23 hours' AND NOW() + INTERVAL '25 hours'
+                FROM landmark_search_areas WHERE cache_key = ?
+                """, Boolean.class, kept));
+        assertEquals(java.util.Set.of(kept), landmarkCatalog.freshAreas(
+                java.util.List.of(kept, old, "unknown-" + UUID.randomUUID())));
+        assertEquals(java.util.Set.of(), landmarkCatalog.freshAreas(java.util.List.of()));
     }
 
     @Test

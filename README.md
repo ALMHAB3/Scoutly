@@ -162,6 +162,15 @@ Map searches request only visible bounds, debounce map movement in Flutter, and
 return clusters at low zoom. Search responses and aliases are cached in the
 database for 30 days; the app does not download the entire world.
 
+`LandmarkAreaService` answers a new landmark search first and saves it in the
+background, because saving takes several database requests for each landmark.
+After a start it also searches the Libyan cities that are not saved yet, one
+after the other (turn off with `SCOUTLY_FEATURED_LANDMARKS_WARM_UP=false`). An
+expired area still answers at once while it is renewed. A result with missing
+landmarks or photos is not saved; the missing ones are asked for again after 40
+seconds, 2 minutes and 10 minutes. When at most three landmarks are still
+unreadable after that, the result is kept for one day only.
+
 ## Hotel destination autocomplete
 
 Hotel destination suggestions search the local `hotel_destinations` catalog;

@@ -7,12 +7,15 @@ import java.sql.SQLException;
 import java.text.Normalizer;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
@@ -115,9 +118,25 @@ public class LandmarkCatalogService {
         }
     }
 
+    /** Those of the keys that have an unexpired response. */
+    public Set<String> freshAreas(Collection<String> cacheKeys) {
+        if (cacheKeys.isEmpty() || !catalogAvailable()) return Set.of();
+        return Set.copyOf(jdbc.queryForList("""
+                SELECT cache_key FROM landmark_search_areas
+                WHERE expires_at > NOW() AND cache_key IN (%s)
+                """.formatted(String.join(",", Collections.nCopies(cacheKeys.size(), "?"))),
+                String.class, cacheKeys.toArray()));
+    }
+
     /** Saves a normalized response for 30 days; this method never deletes records. */
     public void cacheArea(String cacheKey, Map<String, Object> request,
                           Map<String, Object> response) {
+        cacheArea(cacheKey, request, response, Duration.ofDays(30));
+    }
+
+    /** Saves a normalized response for the given time. */
+    public void cacheArea(String cacheKey, Map<String, Object> request,
+                          Map<String, Object> response, Duration keepFor) {
         if (!catalogAvailable()) return;
         try {
             jdbc.update("""
@@ -127,7 +146,7 @@ public class LandmarkCatalogService {
                         response_payload, fetched_at, expires_at
                     )
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb,
-                            NOW(), NOW() + INTERVAL '30 days')
+                            NOW(), NOW() + ? * INTERVAL '1 hour')
                     ON CONFLICT (cache_key) DO UPDATE SET
                         area_kind = EXCLUDED.area_kind,
                         query_text = EXCLUDED.query_text,
@@ -139,7 +158,7 @@ public class LandmarkCatalogService {
                         request_payload = EXCLUDED.request_payload,
                         response_payload = EXCLUDED.response_payload,
                         fetched_at = NOW(),
-                        expires_at = NOW() + INTERVAL '30 days'
+                        expires_at = EXCLUDED.expires_at
                     """,
                     cacheKey,
                     value(request, "area_kind", "search"),
@@ -150,7 +169,8 @@ public class LandmarkCatalogService {
                     ProviderValues.number(request.get("north")),
                     ProviderValues.number(request.get("east")),
                     json(request),
-                    json(response));
+                    json(response),
+                    keepFor.toHours());
         } catch (DataAccessException exception) {
             logCatalogReadFailure(exception);
         }

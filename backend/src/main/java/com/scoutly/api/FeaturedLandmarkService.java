@@ -88,7 +88,7 @@ public class FeaturedLandmarkService {
      * Requests get the restricted database role from RlsContextFilter; the
      * background thread has to take it on itself.
      */
-    private static DatabaseAccess runtimeRole(
+    static DatabaseAccess runtimeRole(
             JdbcTemplate jdbc, PlatformTransactionManager manager) {
         TransactionTemplate transaction =
                 manager == null ? null : new TransactionTemplate(manager);
@@ -207,7 +207,7 @@ public class FeaturedLandmarkService {
         try {
             OpenTripMapAttractionService.SearchOutcome outcome =
                     provider.topLandmarksNear(city.latitude(), city.longitude());
-            boolean complete = !OpenTripMapAttractionService.photosPending(outcome);
+            boolean complete = !outcome.incomplete();
             List<Map<String, Object>> places = database.run(() -> {
                 List<Map<String, Object>> stored =
                         catalog.persistAndCanonicalize(outcome.places());

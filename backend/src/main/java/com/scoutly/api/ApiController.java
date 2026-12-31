@@ -73,7 +73,7 @@ public class ApiController {
     private LandmarkCatalogService landmarkCatalogService;
     private FeaturedLandmarkService featuredLandmarkService;
     private LandmarkDataset landmarkDataset = LandmarkDataset.empty();
-    private GeoapifyAirportService geoapifyAirportService;
+    private LandmarkAreaService landmarkAreas;
     private final PasswordEncoder passwords = new BCryptPasswordEncoder();
     private final RestClient http = RestClient.create();
     private final String serpApiKey;
@@ -300,8 +300,8 @@ public class ApiController {
     }
 
     @Autowired
-    public void setGeoapifyAirportService(GeoapifyAirportService geocoder) {
-        this.geoapifyAirportService = geocoder;
+    public void setLandmarkAreaService(LandmarkAreaService areas) {
+        this.landmarkAreas = areas;
     }
 
     /** Mails the code that {@link #register} needs, to an address without an account. */
@@ -945,11 +945,10 @@ public class ApiController {
     }
 
     /**
-     * Raised when stored landmark replies must be rebuilt; 2 added photos from
-     * non-English Wikipedia articles and Libya-only city matching; 3 added the
-     * bundled landmarks to suggestions.
+     * Raised when stored suggestions must be rebuilt; 3 added the bundled
+     * landmarks. {@link LandmarkAreaService} has its own for stored areas.
      */
-    private static final int LANDMARK_CACHE_REVISION = 3;
+    private static final int SUGGESTIONS_REVISION = 3;
 
     @GetMapping("/attractions/search")
     public Map<String, Object> searchMonuments(
@@ -1196,7 +1195,7 @@ public class ApiController {
         String cacheKey = null;
         Map<String, Object> cacheRequest = new LinkedHashMap<>();
         cacheRequest.put("area_kind", "suggestions");
-        cacheRequest.put("rev", LANDMARK_CACHE_REVISION);
+        cacheRequest.put("rev", SUGGESTIONS_REVISION);
         cacheRequest.put("query", query == null ? "" : query.trim());
         cacheRequest.put("lang", lang);
         cacheRequest.put("lat", lat);
@@ -1420,92 +1419,25 @@ public class ApiController {
                 && bboxEast == null && isBlankString(placeId)) {
             return curatedAttractionsPage(category, requestedLimit, requestedOffset);
         }
-        Map<String, Object> cacheRequest = new LinkedHashMap<>();
-        cacheRequest.put("area_kind", areaKind);
-        cacheRequest.put("rev", LANDMARK_CACHE_REVISION);
-        cacheRequest.put("city", city);
-        cacheRequest.put("country", country);
-        cacheRequest.put("lang", language);
-        cacheRequest.put("category", category);
-        cacheRequest.put("lat", latitude);
-        cacheRequest.put("lon", longitude);
-        cacheRequest.put("south", bboxSouth);
-        cacheRequest.put("west", bboxWest);
-        cacheRequest.put("north", bboxNorth);
-        cacheRequest.put("east", bboxEast);
-        cacheRequest.put("place_id", placeId);
-        // Paging and diagnostics only shape the reply. Keeping them out of the
-        // persistent key stops each limit/offset value from adding a new row.
-        cacheRequest.put("zoom", zoom);
-        cacheRequest.put("min_rate", minimumRate);
-        String cacheKey = landmarkCatalogService == null
-                ? null : landmarkCatalogService.cacheKey(cacheRequest);
-        // Added to each reply, not to the stored one, so an updated dataset
-        // reaches cached areas too.
-        java.util.function.UnaryOperator<Map<String, Object>> completed = area ->
-                withDataset(area, category, minimumRate == 0 && isBlankString(placeId), placeId,
-                        city, latitude, longitude, bboxSouth, bboxWest, bboxNorth, bboxEast);
-        Map<String, Object> staleCache = null;
-        if (landmarkCatalogService != null && cacheKey != null) {
-            Map<String, Object> freshCache =
-                    landmarkCatalogService.cachedArea(cacheKey, false);
-            if (freshCache != null) {
-                return pagedArea(completed.apply(freshCache), requestedLimit, requestedOffset, diagnostics);
-            }
-            staleCache = landmarkCatalogService.cachedArea(cacheKey, true);
-        }
-        OpenTripMapAttractionService.SearchOutcome outcome;
+        Map<String, Object> area = null;
+        ResponseStatusException unavailable = null;
         try {
-            outcome = searchLandmarks(city, country, language, category, latitude, longitude,
-                    bboxSouth, bboxWest, bboxNorth, bboxEast, placeId, staleCache);
+            area = landmarkAreas.find(new LandmarkAreaService.Area(
+                    areaKind, city, country, language, category, latitude, longitude,
+                    bboxSouth, bboxWest, bboxNorth, bboxEast, placeId, zoom, minimumRate));
         } catch (ResponseStatusException exception) {
             if (exception.getStatusCode().value() != 503) throw exception;
-            // The provider is down: the bundled landmarks are still worth showing.
-            Map<String, Object> bundled = completed.apply(emptyAttractionPage());
-            if (attractionList(bundled).isEmpty()) throw exception;
-            return pagedArea(bundled, requestedLimit, requestedOffset, diagnostics);
+            unavailable = exception;
         }
-        if (outcome == null) {
-            return staleCache == null ? null
-                    : pagedArea(completed.apply(staleCache), requestedLimit, requestedOffset, diagnostics);
-        }
-        List<Map<String, Object>> discovered = landmarkCatalogService == null
-                ? outcome.places()
-                : landmarkCatalogService.persistAndCanonicalize(outcome.places());
-        if (minimumRate > 0) {
-            discovered = discovered.stream()
-                    .filter(place -> {
-                        Double rating = toDouble(place.get("rating"));
-                        return rating != null && rating >= minimumRate;
-                    })
-                    .toList();
-        }
-        Map<String, Object> response = new LinkedHashMap<>();
-        response.put("attractions", List.copyOf(discovered));
-        response.put("source", "opentripmap");
-        response.put("providers", List.of("opentripmap"));
-        response.put("dropped_by_reason", outcome.droppedByReason());
-        response.put("dropped_count", outcome.droppedByReason().values().stream()
-                .mapToInt(Integer::intValue).sum());
-        response.put("warnings", outcome.warnings());
-        response.put("candidate_count", outcome.candidateCount());
-        response.put("city_found", outcome.cityFound());
-        response.put("dropped_items", outcome.droppedItems().stream()
-                .map(item -> {
-                    Map<String, Object> rejected = new LinkedHashMap<>();
-                    rejected.put("name", item.name());
-                    rejected.put("id", item.id());
-                    rejected.put("category", item.category());
-                    rejected.put("source", item.source());
-                    rejected.put("reason", item.reason());
-                    return rejected;
-                })
-                .toList());
-        if (landmarkCatalogService != null && cacheKey != null
-                && !OpenTripMapAttractionService.photosPending(outcome)) {
-            landmarkCatalogService.cacheArea(cacheKey, cacheRequest, response);
-        }
-        return pagedArea(completed.apply(response), requestedLimit, requestedOffset, diagnostics);
+        // Added to each reply, not to the stored one, so an updated dataset
+        // reaches stored areas too.
+        Map<String, Object> completed = withDataset(
+                area == null ? emptyAttractionPage() : area,
+                category, minimumRate == 0 && isBlankString(placeId), placeId,
+                city, latitude, longitude, bboxSouth, bboxWest, bboxNorth, bboxEast);
+        // While the provider is down, the bundled landmarks are still worth showing.
+        if (unavailable != null && attractionList(completed).isEmpty()) throw unavailable;
+        return pagedArea(completed, requestedLimit, requestedOffset, diagnostics);
     }
 
     /**
@@ -1582,90 +1514,6 @@ public class ApiController {
         response.put("candidate_count", all.size());
         response.put("city_found", true);
         return response;
-    }
-
-    private OpenTripMapAttractionService.SearchOutcome searchLandmarks(
-            String city, String country, String language, String category,
-            Double latitude, Double longitude, Double south, Double west,
-            Double north, Double east, String placeId, Map<String, Object> staleCache) {
-        try {
-            if (containsArabic(city) && !isBlankString(country)
-                    && (latitude == null || longitude == null)
-                    && geoapifyAirportService != null) {
-                OpenTripMapAttractionService.SearchOutcome localized =
-                        searchAtGeocodedCity(city, country, language, category,
-                                south, west, north, east, placeId);
-                if (localized != null) return localized;
-            }
-            OpenTripMapAttractionService.SearchOutcome outcome =
-                    openTripMapAttractionService.searchAttractionsWithStatus(
-                    city, country, language, category, latitude, longitude,
-                    south, west, north, east, placeId);
-            if (outcome.cityFound() || isBlankString(city)
-                    || isBlankString(country) || geoapifyAirportService == null) {
-                return outcome;
-            }
-            OpenTripMapAttractionService.SearchOutcome geocoded =
-                    searchAtGeocodedCity(city, country, language, category,
-                            south, west, north, east, placeId);
-            return geocoded == null ? outcome : geocoded;
-        } catch (ResponseStatusException exception) {
-            if (exception.getStatusCode().value() != 503 || staleCache == null) {
-                throw exception;
-            }
-            List<String> warnings = new ArrayList<>();
-            Object previousWarnings = staleCache.get("warnings");
-            if (previousWarnings instanceof List<?> values) {
-                values.stream().map(String::valueOf).forEach(warnings::add);
-            }
-            warnings.add("OpenTripMap is unavailable; showing previously cached landmarks.");
-            staleCache.put("warnings", warnings.stream().distinct().toList());
-            staleCache.put("cache_stale", true);
-            return null;
-        }
-    }
-
-    private OpenTripMapAttractionService.SearchOutcome searchAtGeocodedCity(
-            String city, String country, String language, String category,
-            Double south, Double west, Double north, Double east, String placeId) {
-        String countryHint = country.trim();
-        String geocodeQuery = city.trim();
-        if (!countryHint.matches("(?i)[a-z]{2}")) {
-            // Keep a full country name attached to the city to reduce
-            // ambiguous homonym resolution; never geocode an unqualified city.
-            geocodeQuery += ", " + countryHint;
-            countryHint = "";
-        }
-        GeoapifyAirportService.GeocodedPlace location =
-                geoapifyAirportService.resolveLocation(geocodeQuery, countryHint);
-        if (location == null) return null;
-        return openTripMapAttractionService.searchAttractionsWithStatus(
-                firstNonBlank(location.city(), location.name(), city),
-                firstNonBlank(location.country(), country),
-                language,
-                category,
-                location.latitude(),
-                location.longitude(),
-                south,
-                west,
-                north,
-                east,
-                placeId);
-    }
-
-    private static boolean containsArabic(String value) {
-        return value != null && value.codePoints().anyMatch(codePoint ->
-                Character.UnicodeScript.of(codePoint) == Character.UnicodeScript.ARABIC);
-    }
-
-    private static String firstNonBlank(String first, String second, String fallback) {
-        if (first != null && !first.isBlank()) return first;
-        if (second != null && !second.isBlank()) return second;
-        return fallback;
-    }
-
-    private static String firstNonBlank(String first, String fallback) {
-        return firstNonBlank(first, null, fallback);
     }
 
     @GetMapping("/attractions/nearby")

@@ -119,6 +119,19 @@ class FeaturedLandmarkServiceTest {
     }
 
     @Test
+    void anIncompleteCityIsNotSaved() {
+        when(provider.topLandmarksNear(anyDouble(), anyDouble())).thenReturn(
+                new OpenTripMapAttractionService.SearchOutcome(
+                        List.of(place(32.9, 13.18, "A", "https://example.com/a.jpg")),
+                        true, 2, Map.of(), List.of(), List.of(), 1, 1));
+
+        service.featured(1, List.of());
+
+        verify(catalog, timeout(5_000).times(CITY_COUNT)).persistAndCanonicalize(any());
+        verify(catalog, never()).cacheArea(any(), any(), any());
+    }
+
+    @Test
     void usesStoredCitiesWithoutAskingTheProvider() {
         when(catalog.cachedArea(any(), eq(false))).thenReturn(Map.of("attractions",
                 List.of(place(32.9, 13.18, "Stored", "https://example.com/s.jpg"))));
