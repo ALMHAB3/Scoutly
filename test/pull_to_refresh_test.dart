@@ -9,12 +9,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/core/api/api_client.dart';
 import 'package:scoutly/core/api/session.dart';
 import 'package:scoutly/core/services/api_result.dart';
+import 'package:scoutly/core/services/current_location_service.dart';
 import 'package:scoutly/features/attractions/view_models/attractions_view_model.dart';
 import 'package:scoutly/features/attractions/views/attractions_screen.dart';
 import 'package:scoutly/features/car_rental/view_models/car_detail_view_model.dart';
 import 'package:scoutly/features/car_rental/view_models/cars_view_model.dart';
 import 'package:scoutly/features/car_rental/views/car_detail_screen.dart';
 import 'package:scoutly/features/car_rental/views/car_rental_screen.dart';
+import 'package:scoutly/features/car_rental/views/widgets/car_card.dart';
 import 'package:scoutly/features/chatbot/view_models/chat_history_view_model.dart';
 import 'package:scoutly/features/chatbot/views/chat_history_screen.dart';
 import 'package:scoutly/features/favorites/data/favorites_store.dart';
@@ -35,6 +37,7 @@ import 'package:scoutly/features/hotel_booking/views/hotel_detail_screen.dart';
 import 'package:scoutly/features/hotel_booking/views/hotel_results_screen.dart';
 import 'package:scoutly/features/nearby/view_models/nearby_view_model.dart';
 import 'package:scoutly/features/nearby/views/nearby_screen.dart';
+import 'package:scoutly/features/nearby/views/widgets/nearby_place_card.dart';
 import 'package:scoutly/features/notifications/data/notifications_store.dart';
 import 'package:scoutly/features/notifications/views/notifications_screen.dart';
 import 'package:scoutly/features/profile/view_models/profile_view_model.dart';
@@ -494,6 +497,44 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  group('a pull after the location was turned on', () {
+    testWidgets('shows the places nearby', (tester) async {
+      final fake = nearby.FakeNearbyRepository();
+      final here = fake.here;
+      fake.here = null;
+      await show(
+        tester,
+        page(NearbyScreen(create: () => NearbyViewModel(nearby: fake)), () => 0,
+            () {}),
+      );
+      expect(find.text(en.nearbyLocationPermissionDenied), findsOneWidget);
+      await pullDown(tester);
+      expect(find.text(en.nearbyLocationPermissionDenied), findsOneWidget,
+          reason: 'it is still off');
+
+      fake.here = here;
+      await pullDown(tester);
+      expect(find.text(en.nearbyLocationPermissionDenied), findsNothing);
+      expect(find.byType(NearbyPlaceCard), findsWidgets);
+    });
+
+    testWidgets('shows the cars of the city', (tester) async {
+      final fake = cars.FakeCarsRepository()
+        ..locationError = CurrentLocationError.permissionDenied;
+      await show(
+        tester,
+        page(CarRentalScreen(create: () => CarsViewModel(cars: fake)), () => 0,
+            () {}),
+      );
+      expect(find.byType(CarCard), findsNothing);
+
+      fake.locationError = null;
+      await pullDown(tester);
+      expect(fake.calls, ['place', 'place', 'near Tripoli 32.9']);
+      expect(find.byType(CarCard), findsOneWidget);
+    });
+  });
 
   testWidgets('a pull reads the found hotels again', (tester) async {
     final fake = hotels.FakeHotelsRepository();
