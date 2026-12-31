@@ -19,7 +19,9 @@ class HistoricalEventsTest {
                 "Tajoura migrant center airstrike", "Libyan Arab Airlines Flight 1103",
                 "1963 Marj earthquake", "Derna dam floods", "2012 Benghazi attack",
                 "معركة القرضابية", "حرب الكفرة", "نزاع الكفرة 2012", "اشتباكات سبها",
-                "الحرب الأهلية الليبية", "حصار طبرق", "زلزال المرج")) {
+                "الحرب الأهلية الليبية", "حصار طبرق", "زلزال المرج",
+                "Combat de Benghazi (2013)", "seconde bataille de Sebha",
+                "Bataille de Kikla", "Battaglia di Tobruch", "Schlacht um Tobruk")) {
             assertTrue(HistoricalEvents.isEvent(name), name);
         }
     }
@@ -30,13 +32,27 @@ class HistoricalEventsTest {
                 "Battle of Tobruk Memorial", "Revolution Square", "Gulf of Bomba",
                 "Warfalla Castle", "Kufra", "Kufra oasis", "Tower of the Flood",
                 "Harb house", "ميدان الثورة", "مقبرة الحرب", "وادي حرب", "خليج البمبة",
-                "النصب التذكاري لمعركة الهاني", "واحة الكفرة", "حربية")) {
+                "النصب التذكاري لمعركة الهاني", "واحة الكفرة", "حربية",
+                "Musée de la bataille de Bir Hakeim", "Cimetière de guerre de Tobrouk",
+                "Musée historique de Bani Walid")) {
             assertFalse(HistoricalEvents.isEvent(name), name);
         }
         for (Map<String, Object> place : new LandmarkDataset().complete(
                 List.of(), null, "", true)) {
             assertFalse(HistoricalEvents.isEvent(place), String.valueOf(place.get("name")));
         }
+    }
+
+    @Test
+    void aPlaceWhoseArticleIsAboutABattleIsThatBattle() {
+        String wiki = "https://en.wikipedia.org/wiki/";
+        assertTrue(HistoricalEvents.isEvent(Map.of("name", "Shar al-Shatt", "wikipedia_url",
+                wiki + "Battle%20and%20massacre%20at%20Shar%20al-Shatt")));
+        assertFalse(HistoricalEvents.isEvent(Map.of("name", "Acroma", "wikipedia_url",
+                wiki + "Knightsbridge_War_Cemetery")));
+        assertFalse(HistoricalEvents.isEvent(Map.of("name", "Cyrene", "wikipedia_url",
+                "https://ar.wikipedia.org/wiki/%D9%82%D9%88%D8%B1%D9%8A%D9%86%D8%A7")));
+        assertFalse(HistoricalEvents.isEvent(Map.of("name", "Fort", "wikipedia_url", "100%")));
     }
 
     @Test

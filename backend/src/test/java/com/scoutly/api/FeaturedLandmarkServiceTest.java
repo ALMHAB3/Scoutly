@@ -108,6 +108,17 @@ class FeaturedLandmarkServiceTest {
     }
 
     @Test
+    void leavesOutPlacesThatOnlyTheMapKnows() {
+        Map<String, Object> unknown = place(32.9, 13.18, "Gasr Zagret", null);
+        unknown.put("source_provider", "opentripmap");
+        when(catalog.cachedArea(any(), eq(false))).thenReturn(Map.of("attractions",
+                List.of(unknown, place(32.9, 13.18, "Stored", "https://example.com/s.jpg"))));
+
+        assertEquals(List.of("Stored"), service.featured(5, List.of()).stream()
+                .map(place -> place.get("name")).toList());
+    }
+
+    @Test
     void usesStoredCitiesWithoutAskingTheProvider() {
         when(catalog.cachedArea(any(), eq(false))).thenReturn(Map.of("attractions",
                 List.of(place(32.9, 13.18, "Stored", "https://example.com/s.jpg"))));

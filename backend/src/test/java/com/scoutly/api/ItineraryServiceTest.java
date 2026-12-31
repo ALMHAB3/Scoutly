@@ -135,6 +135,26 @@ class ItineraryServiceTest {
         assertFalse(names.contains("Old Mosque"));
     }
 
+    @Test
+    void placesThatOnlyTheMapKnowsAreNotPlannedAndPhotoLinksAreCorrected() {
+        String refused = "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/"
+                + "Fort.jpg/266px-Fort.jpg";
+        Map<String, Object> fort = stored("N1", "Example Fort", 32.36, 15.10, "Q12345");
+        fort.put("image_url", refused);
+        Map<String, Object> unknown = stored("N2", "Qaşr al Qāţiris", 32.34, 15.10, "Q678");
+        unknown.put("source_provider", "opentripmap");
+        when(catalog.placesNear(anyDouble(), anyDouble(), anyInt()))
+                .thenReturn(List.of(fort, unknown));
+
+        List<ItineraryPlannerService.Place> places =
+                itineraries.prepare(42L, Map.of("city", "Misrata")).places();
+
+        assertTrue(places.stream().noneMatch(place -> place.name().startsWith("Qaşr")));
+        assertEquals(refused.replace("266px", "500px"), places.stream()
+                .filter(place -> "Example Fort".equals(place.name()))
+                .findFirst().orElseThrow().imageUrl());
+    }
+
     private static Map<String, Object> stored(
             String id, String name, double latitude, double longitude, String wikidata) {
         return new HashMap<>(Map.of("id", id, "name", name, "latitude", latitude,

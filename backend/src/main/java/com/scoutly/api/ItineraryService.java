@@ -156,7 +156,10 @@ public class ItineraryService {
         for (Map<String, Object> stored : catalog.placesNear(
                 centre.latitude(), centre.longitude(), radius)) {
             ItineraryPlannerService.Place place = storedPlace(stored);
-            if (place == null || dataset.coversOrCloses(stored)) continue;
+            if (place == null || dataset.coversOrCloses(stored)
+                    || dataset.isUnknown(stored)) {
+                continue;
+            }
             boolean known = places.stream().anyMatch(other -> LibyanPlaces.meters(
                     other.latitude(), other.longitude(), place.latitude(), place.longitude())
                     < SAME_PLACE_METERS);
@@ -186,7 +189,7 @@ public class ItineraryService {
         return new ItineraryPlannerService.Place(
                 text(stored, "id"), name, nameAr.isEmpty() ? name : nameAr,
                 (Double) stored.get("latitude"), (Double) stored.get("longitude"),
-                category, image.isEmpty() ? null : image, sources, null,
+                category, image.isEmpty() ? null : WikimediaPhotos.served(image), sources, null,
                 hours.isEmpty() ? null : hours, null, null, keys);
     }
 

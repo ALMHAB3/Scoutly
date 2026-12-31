@@ -1443,7 +1443,7 @@ public class ApiController {
         // Added to each reply, not to the stored one, so an updated dataset
         // reaches cached areas too.
         java.util.function.UnaryOperator<Map<String, Object>> completed = area ->
-                withDataset(area, category, minimumRate == 0 && isBlankString(placeId),
+                withDataset(area, category, minimumRate == 0 && isBlankString(placeId), placeId,
                         city, latitude, longitude, bboxSouth, bboxWest, bboxNorth, bboxEast);
         Map<String, Object> staleCache = null;
         if (landmarkCatalogService != null && cacheKey != null) {
@@ -1508,9 +1508,12 @@ public class ApiController {
         return pagedArea(completed.apply(response), requestedLimit, requestedOffset, diagnostics);
     }
 
-    /** The area with missing photos and landmarks from the bundled dataset. */
+    /**
+     * The area with missing photos and landmarks from the bundled dataset, and
+     * without unknown places, unless one of them was chosen.
+     */
     private Map<String, Object> withDataset(
-            Map<String, Object> area, String category, boolean addMissing,
+            Map<String, Object> area, String category, boolean addMissing, String chosenId,
             String city, Double latitude, Double longitude,
             Double south, Double west, Double north, Double east) {
         LandmarkDataset.Area searched = null;
@@ -1524,7 +1527,10 @@ public class ApiController {
                     south, west, north, east);
         }
         List<Map<String, Object>> places = landmarkDataset.complete(
-                attractionList(area), searched, category, addMissing);
+                attractionList(area), searched, category, addMissing).stream()
+                .filter(place -> !landmarkDataset.isUnknown(place)
+                        || Objects.equals(chosenId, place.get("xid")))
+                .toList();
         Map<String, Object> completed = new LinkedHashMap<>(area);
         completed.put("attractions", places);
         if (!places.isEmpty()) completed.put("city_found", true);
@@ -1677,7 +1683,8 @@ public class ApiController {
                         lat, lng, radius, category, lang);
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("attractions",
-                landmarkDataset.complete(attractions, null, category, false));
+                landmarkDataset.complete(attractions, null, category, false).stream()
+                        .filter(place -> !landmarkDataset.isUnknown(place)).toList());
         response.put("source", "opentripmap");
         response.put("providers", List.of("opentripmap"));
         return libyaOnly(response, "attractions");

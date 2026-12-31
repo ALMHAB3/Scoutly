@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -767,6 +768,50 @@ class ApiControllerTest {
         // Without a photo from either source it is listed after the others.
         assertEquals("Unknown Ruin", names.getLast());
         assertEquals(names.size(), response.get("total_count"));
+    }
+
+    /** Three places of the map in Tripoli; the first has neither photo nor article. */
+    private void providerReturnsAnUnknownPlace(String chosen) {
+        List<Map<String, Object>> places = java.util.stream.Stream.of(
+                Map.<String, Object>of("id", "Q1", "xid", "Q1", "name", "Turris ad Algam"),
+                Map.<String, Object>of("id", "Q2", "xid", "Q2", "name", "Tripoli Zoo",
+                        "wikipedia_url", "https://en.wikipedia.org/wiki/Tripoli_Zoo"),
+                Map.<String, Object>of("id", "Q3", "xid", "Q3", "name", "Sghedeida"))
+                .map(place -> {
+                    Map<String, Object> row = new java.util.LinkedHashMap<>(place);
+                    row.putAll(Map.of("city", "Tripoli", "category", "historical",
+                            "source_provider", "opentripmap",
+                            "latitude", 32.8872, "longitude", 13.1913));
+                    return row;
+                }).toList();
+        when(openTripMapAttractionService.searchAttractionsWithStatus(
+                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), eq(chosen)))
+                .thenReturn(new OpenTripMapAttractionService.SearchOutcome(
+                        places, true, 3, Map.of(), List.of(), List.of(), 3));
+        when(openTripMapAttractionService.searchNearby(
+                anyDouble(), anyDouble(), anyDouble(), any(), any())).thenReturn(places);
+    }
+
+    @Test
+    void placesThatOnlyTheMapKnowsAreLeftOutOfListsAndTheirCount() {
+        providerReturnsAnUnknownPlace(null);
+
+        Map<String, Object> city = searchFor("طرابلس", "طرابلس");
+        assertEquals(List.of("Tripoli Zoo"), valuesOf(city, "attractions", "name"));
+        assertEquals(1, city.get("total_count"));
+        assertEquals(List.of("Tripoli Zoo"), valuesOf(controller.nearbyAttractions(
+                32.8872, 13.1913, 5000, null, "ar"), "attractions", "name"));
+    }
+
+    @Test
+    void aPlaceThatIsChosenFromTheSuggestionsIsShownWhateverIsKnownOfIt() {
+        providerReturnsAnUnknownPlace("Q1");
+
+        Map<String, Object> chosen = controller.searchMonuments(
+                "Tripoli", null, "LY", "en", null, 32.8872, 13.1913,
+                null, null, null, null, "Q1", 40, 0, false);
+        assertEquals(java.util.Set.of("Turris ad Algam", "Tripoli Zoo"),
+                new java.util.HashSet<>(valuesOf(chosen, "attractions", "name")));
     }
 
     @Test

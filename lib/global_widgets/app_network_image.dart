@@ -30,12 +30,13 @@ class AppNetworkImage extends StatelessWidget {
     r'(.+)/[^/]+$',
   );
 
-  /// Wikimedia refuses requests that keep the HTTP library's default name.
+  /// Wikimedia refuses requests that keep the HTTP library's default name, and
+  /// asks for a way to reach who sends them.
   /// Browsers send their own and do not allow changing it.
   @visibleForTesting
   static Map<String, String>? headersFor(String url) =>
       !kIsWeb && _wikimediaHost.hasMatch(Uri.tryParse(url)?.host ?? '')
-          ? const {'User-Agent': 'TravelGuideApp/1.0'}
+          ? const {'User-Agent': 'Scoutly/1.0 (https://scoutly.ly)'}
           : null;
 
   /// The full-size photo behind a Wikimedia thumbnail, which still exists when
