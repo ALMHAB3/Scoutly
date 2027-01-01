@@ -214,7 +214,7 @@ public final class LibyanPlaces {
         source.forEach((name, value) -> place.put(String.valueOf(name), value));
         Place city = isBlank(place.get("city"))
                 ? nearestCity(number(place.get("latitude")), number(place.get("longitude")))
-                : first(CITIES, item -> item.keys().contains(key(place.get("city").toString())));
+                : cityNamed(place.get("city").toString());
         if (city != null) {
             if (isBlank(place.get("city"))) place.put("city", city.name());
             if (isBlank(place.get("city_ar"))) place.put("city_ar", city.nameAr());
@@ -265,8 +265,10 @@ public final class LibyanPlaces {
         return best;
     }
 
-    private static Place cityNamed(String name) {
-        return first(CITIES, city -> city.name().equals(name));
+    /** The city with this whole name, in any of its spellings. */
+    static Place cityNamed(String name) {
+        String key = key(name);
+        return first(CITIES, city -> city.keys().contains(key));
     }
 
     private static Place first(

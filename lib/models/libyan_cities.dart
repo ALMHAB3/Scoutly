@@ -1,3 +1,4 @@
+import '../core/utils/geo_distance.dart';
 import '../core/utils/search_text.dart';
 
 /// A city of Libya, with the other spellings of its name.
@@ -54,6 +55,27 @@ final List<LibyanCity> libyanCities = List.unmodifiable([
   _city('Awjila', 'أوجلة', 29.1081, 21.2869, ['Awjilah', 'Augila']),
   _city('Kufra', 'الكفرة', 24.1789, 23.3103, ['Al Kufrah']),
 ]);
+
+/// The city with this whole name, in any of its spellings.
+LibyanCity? libyanCityNamed(String name) {
+  final text = normalizeSearch(name);
+  return libyanCities
+      .where((city) => [city.name, city.nameAr, ...city.spellings]
+          .any((spelling) => normalizeSearch(spelling) == text))
+      .firstOrNull;
+}
+
+/// The city closest to a place, or null when that is no place.
+LibyanCity? libyanCityNear(double latitude, double longitude) {
+  if (!validCoordinates(latitude, longitude)) return null;
+  double distance(LibyanCity city) => distanceMeters(
+        fromLatitude: latitude,
+        fromLongitude: longitude,
+        toLatitude: city.latitude,
+        toLongitude: city.longitude,
+      )!;
+  return libyanCities.reduce((a, b) => distance(b) < distance(a) ? b : a);
+}
 
 /// The cities of an incomplete name such as "طر" or "khom", closest first.
 /// The article may be left out, and two letters may also be inside a name.

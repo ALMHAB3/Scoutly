@@ -36,6 +36,22 @@ void main() {
     }
   });
 
+  test('a whole name in any spelling is that city', () {
+    for (final name in ['Zawiya', ' az zawiyah ', 'الزاوية', 'الزاويه']) {
+      expect(libyanCityNamed(name)?.name, 'Zawiya', reason: name);
+    }
+    for (final other in ['', 'ا', 'Zaw', 'الزا', 'Tunis']) {
+      expect(libyanCityNamed(other), isNull, reason: other);
+    }
+  });
+
+  test('a place belongs to the closest city', () {
+    expect(libyanCityNear(32.75, 12.72)?.name, 'Zawiya');
+    expect(libyanCityNear(32.89, 13.28)?.name, 'Tripoli');
+    expect(libyanCityNear(0, 0), isNull);
+    expect(libyanCityNear(91, 13), isNull);
+  });
+
   test('the server knows the same cities', () {
     final server =
         File('backend/src/main/java/com/scoutly/api/LibyanPlaces.java')
@@ -63,7 +79,8 @@ void main() {
             city[2],
             '${double.parse(city[3]!)}',
             '${double.parse(city[4]!)}',
-            for (final name in RegExp('"([^"]+)"').allMatches(city[5]!)) name[1],
+            for (final name in RegExp('"([^"]+)"').allMatches(city[5]!))
+              name[1],
           ]),
       ],
     );

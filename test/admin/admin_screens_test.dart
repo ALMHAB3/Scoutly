@@ -15,11 +15,12 @@ import 'fakes.dart';
 
 final _l10n = lookupAppLocalizations(const Locale('en'));
 
-Future<void> _open(WidgetTester tester, Widget page) async {
+Future<void> _open(WidgetTester tester, Widget page,
+    {String language = 'en'}) async {
   await tester.pumpWidget(MaterialApp(
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
-    locale: const Locale('en'),
+    locale: Locale(language),
     home: Scaffold(body: page),
   ));
   await tester.pumpAndSettle();
@@ -27,8 +28,11 @@ Future<void> _open(WidgetTester tester, Widget page) async {
 
 Finder _field(String label) => find.widgetWithText(TextFormField, label);
 
-Future<void> _partner(WidgetTester tester, FakePartner fake) => _open(
+Future<void> _partner(WidgetTester tester, FakePartner fake,
+        {String language = 'en'}) =>
+    _open(
       tester,
+      language: language,
       PartnerDashboardScreen(
         create: () => PartnerDashboardViewModel(
             partner: fake, ratingDelay: Duration.zero),
@@ -94,6 +98,39 @@ void main() {
     expect(fake.calls, contains(('save', 'A week')));
     expect(find.text(_l10n.partnerListingSaved), findsOneWidget);
     await tester.pumpAndSettle(const Duration(seconds: 5));
+  });
+
+  testWidgets('a car company chooses any Libyan city in its language',
+      (tester) async {
+    final arabic = lookupAppLocalizations(const Locale('ar'));
+    final fake = FakePartner()
+      ..user = user(role: 'partner', service: 'car')
+      ..lists = [
+        ApiResult.success([listing('car')])
+      ];
+    await _partner(tester, fake, language: 'ar');
+    await tester.tap(find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.byIcon(Icons.inventory_2_outlined)));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byIcon(Icons.edit_outlined));
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+    final city = _field(arabic.partnerCity);
+    expect(find.descendant(of: city, matching: find.text('طرابلس')),
+        findsOneWidget);
+    await tester.enterText(city, 'ز');
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ListTile, 'زليتن'), findsOneWidget);
+    final choice = find.widgetWithText(ListTile, 'الزاوية');
+    await tester.ensureVisible(choice);
+    await tester.tap(choice);
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isFalse,
+        reason: 'browsers open the list again while the field has the focus');
+    expect(find.descendant(of: city, matching: find.text('الزاوية')),
+        findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'Libya'), findsOneWidget);
   });
 
   testWidgets('an airport found by the server can be chosen', (tester) async {

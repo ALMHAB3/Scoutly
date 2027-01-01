@@ -290,7 +290,8 @@ public class PartnerController {
                         HttpStatus.BAD_REQUEST, "Listing city must match the transfer pickup");
             }
         } else {
-            LocationMetadata location = validateKnownLocation(city, null);
+            LocationMetadata location = "car".equals(type)
+                    ? validateCarLocation(city) : validateKnownLocation(city, null);
             baseLocation = location;
             attributes.put("location_code", location.code());
             attributes.put("location_region", location.region());
@@ -406,6 +407,15 @@ public class PartnerController {
                     HttpStatus.BAD_REQUEST, "Country must match the selected location");
         }
         return location;
+    }
+
+    /** A car can wait in every Libyan city, also in one without an airport. */
+    private static LocationMetadata validateCarLocation(String city) {
+        LibyanPlaces.Place place = LibyanPlaces.cityNamed(city);
+        if (place == null) return validateKnownLocation(city, null);
+        LocationMetadata airport = findLocation(place.name());
+        return airport != null ? airport
+                : new LocationMetadata("", LibyaScope.COUNTRY_NAME, "", place.name());
     }
 
     private static LocationMetadata findLocation(String city) {

@@ -8,6 +8,7 @@ import '../../../core/mvvm/view_model.dart';
 import '../../../core/services/api_result.dart';
 import '../../../core/services/current_location_service.dart';
 import '../../../models/flight_model.dart';
+import '../../../models/libyan_cities.dart';
 import '../../../models/partner_dashboard_model.dart';
 import '../../aircraft/aircraft.dart';
 import '../../aircraft/aircraft_catalog.dart';
@@ -172,8 +173,7 @@ class PartnerListingFormViewModel extends ViewModel {
 
   void write(ListingField field, String text) => _change(() {
         _texts[field] = text;
-        final place =
-            _givesCountry.contains(field) ? AirportOption.byCity(text) : null;
+        final place = _givesCountry.contains(field) ? _cityIn(text) : null;
         if (place != null) _texts[ListingField.country] = place.country;
       });
 
@@ -188,6 +188,12 @@ class PartnerListingFormViewModel extends ViewModel {
         }
         _problem = null;
       });
+
+  /// The city of a car, chosen from the list instead of written.
+  void chooseCity(LibyanCity city) {
+    write(ListingField.city, city.name);
+    _change(() => _problem = null);
+  }
 
   static const _airports = {ListingField.origin, ListingField.destination};
 
@@ -207,6 +213,21 @@ class PartnerListingFormViewModel extends ViewModel {
     } catch (_) {
       return known();
     }
+  }
+
+  /// The cities a car can wait in, by what is being written.
+  List<LibyanCity> cities(String written) =>
+      written.trim().isEmpty ? libyanCities : libyanCitiesMatching(written);
+
+  /// The city of a listing. A car can wait in any, the other services are
+  /// offered where there is an airport.
+  AirportOption? _cityIn(String text) {
+    if (type != 'car') return AirportOption.byCity(text);
+    final city = libyanCityNamed(text);
+    if (city == null) return null;
+    return AirportOption.byCity(city.name) ??
+        AirportOption(
+            code: '', city: city.name, airportName: '', country: 'Libya');
   }
 
   DateTime? time(ListingField field) => _timeIn(text(field));
@@ -252,7 +273,7 @@ class PartnerListingFormViewModel extends ViewModel {
       ListingField.city ||
       ListingField.pickupCity ||
       ListingField.dropoffCity =>
-        AirportOption.byCity(text(field)) == null,
+        _cityIn(text(field)) == null,
       ListingField.origin ||
       ListingField.destination =>
         _airportIn(text(field)) == null,
@@ -348,12 +369,8 @@ class PartnerListingFormViewModel extends ViewModel {
 
   /// Where the map opens: the car, its city, or Tripoli.
   LatLng get mapStart {
-    final city = AirportOption.byCity(text(ListingField.city));
-    return pin ??
-        switch ((city?.latitude, city?.longitude)) {
-          (final latitude?, final longitude?) => LatLng(latitude, longitude),
-          _ => const LatLng(32.8872, 13.1913),
-        };
+    final city = libyanCityNamed(text(ListingField.city)) ?? libyanCities.first;
+    return pin ?? LatLng(city.latitude, city.longitude);
   }
 
   /// Puts the car where the partner is standing.
@@ -446,12 +463,14 @@ class PartnerListingFormViewModel extends ViewModel {
     };
   }
 
-  /// Customers see the cars of the city they are in only.
-  bool get _isInItsCity =>
-      AirportOption.nearestTo(pin!.latitude, pin!.longitude)
-          ?.city
-          .toLowerCase() ==
-      _trimmed(ListingField.city).toLowerCase();
+  /// Customers see the cars of the city they are in only. A city with an
+  /// airport also stands for the small ones around it.
+  bool get _isInItsCity {
+    final city = _cityIn(text(ListingField.city))!.city;
+    final LatLng(:latitude, :longitude) = pin!;
+    return libyanCityNear(latitude, longitude)?.name == city ||
+        AirportOption.nearestTo(latitude, longitude)?.city == city;
+  }
 
   bool get _isNewAircraft => _oldAircraft.id != _aircraft.id;
   bool get _hasBookings => _freeSeats < _oldAircraft.seatCapacity;
@@ -462,8 +481,8 @@ class PartnerListingFormViewModel extends ViewModel {
   Future<PartnerListing?> _build() async {
     final place = switch (type) {
       'flight' => _airportIn(text(ListingField.origin)),
-      'transfer' => AirportOption.byCity(text(ListingField.pickupCity)),
-      _ => AirportOption.byCity(text(ListingField.city)),
+      'transfer' => _cityIn(text(ListingField.pickupCity)),
+      _ => _cityIn(text(ListingField.city)),
     }!;
     final attributes = <String, dynamic>{
       ...?existing?.attributes,

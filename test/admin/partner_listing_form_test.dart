@@ -8,6 +8,7 @@ import 'package:scoutly/features/admin/view_models/listing_attributes.dart';
 import 'package:scoutly/features/admin/view_models/partner_listing_form_view_model.dart';
 import 'package:scoutly/features/aircraft/aircraft_catalog.dart';
 import 'package:scoutly/models/flight_model.dart';
+import 'package:scoutly/models/libyan_cities.dart';
 import 'package:scoutly/models/partner_dashboard_model.dart';
 
 import 'fakes.dart';
@@ -348,6 +349,61 @@ void main() {
       await page.chooseMainPhoto();
       expect(await page.build(), isNull);
       expect(page.problem, ListingProblem.pickupOutsideCity);
+      page.chooseCity(libyanCities.first);
+      expect(page.problem, isNull);
+      expect(await page.build(), isNotNull);
+    });
+
+    test('can wait in any Libyan city, in either language', () async {
+      for (final written in ['Zawiya', 'الزاوية']) {
+        final page = car()
+          ..write(ListingField.city, written)
+          ..write(ListingField.location, '32.7571, 12.7276');
+        await page.chooseMainPhoto();
+        final result = (await page.build())!;
+        expect(result.city, 'Zawiya');
+        expect(result.country, 'Libya');
+        expect(result.attributes, containsPair('location_code', ''));
+      }
+      final page = car()..write(ListingField.city, 'Zaw');
+      expect(page.fieldProblem(ListingField.city), ListingFieldProblem.missing);
+    });
+
+    test('is offered the cities from the first letter', () {
+      List<String> cities(String typed) =>
+          [for (final city in form('car').cities(typed)) city.name];
+      expect(cities(''), hasLength(libyanCities.length));
+      expect(cities('ز'), containsAll(['Zawiya', 'Zliten', 'Zuwara']));
+      expect(cities('zaw').first, 'Zawiya');
+    });
+
+    test('opens the map on its city', () {
+      final page = form('car');
+      expect(page.mapStart, const LatLng(32.8872, 13.1913));
+      page.write(ListingField.city, 'الكفرة');
+      expect(page.mapStart, const LatLng(24.1789, 23.3103));
+    });
+
+    test('may wait at the airport of its city or outside the town', () async {
+      for (final (city, place) in [
+        // Closer to Shahhat, and to Zawiya: both were allowed before.
+        ('Al Bayda', '32.7887, 21.9643'),
+        ('Tripoli', '32.80, 12.90'),
+      ]) {
+        final page = car()
+          ..write(ListingField.city, city)
+          ..write(ListingField.location, place);
+        await page.chooseMainPhoto();
+        expect(await page.build(), isNotNull, reason: city);
+      }
+    });
+
+    test('is the only listing for a city without an airport', () {
+      for (final type in ['hotel', 'package']) {
+        final page = form(type)..write(ListingField.city, 'Zawiya');
+        expect(
+            page.fieldProblem(ListingField.city), ListingFieldProblem.missing);
+      }
     });
 
     test('is put where the partner stands, or on the map', () async {
