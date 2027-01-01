@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../../core/services/current_location_service.dart';
 import '../../../core/services/location_settings_service.dart';
 import '../../../global_widgets/on_return.dart';
+import '../../../global_widgets/place_suggestions.dart';
 import '../../../global_widgets/ui/ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/car_model.dart';
@@ -161,10 +162,17 @@ class _CarRentalScreenState extends State<CarRentalScreen> {
         onClear: _clearSearch,
         onFilters: _openFilters,
       ),
-      if (cities.isNotEmpty) ...[
-        const SizedBox(height: 8),
-        CarCityOptions(cities: cities, labels: labels, onPick: _pickCity),
-      ],
+      if (cities.isNotEmpty)
+        PlaceSuggestions(children: [
+          for (final city in cities)
+            PlaceSuggestionTile(
+              key: ValueKey('car-city-${city.name}'),
+              name: labels.city(city.name),
+              country: labels.libya,
+              typed: _viewModel.query,
+              onTap: () => _pickCity(city.name),
+            ),
+        ]),
       const SizedBox(height: 22),
       _heading(context, labels, _viewModel.city),
       const SizedBox(height: 12),

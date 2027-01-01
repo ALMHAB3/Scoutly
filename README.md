@@ -187,6 +187,7 @@ in the Supabase database after `20261101_role_access_rls.sql`. Only for three or
 more letters that match neither is the Geoapify geocoder asked, which knows
 whole names only. A hotel search finds the hotels of a city under each spelling
 of its name ("Sebha", "Sabha", "سبها").
+The car search offers the same cities in the same way, without the server.
 
 Flights and hotels come only from Scoutly's local (Libyan) partner listings;
 there is no external flight or hotel provider. Hotel checkout uses the existing

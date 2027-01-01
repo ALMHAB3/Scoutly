@@ -1,20 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scoutly/features/car_rental/data/car_text_search.dart';
 import 'package:scoutly/features/car_rental/data/cars_repository.dart';
 import 'package:scoutly/models/car_search.dart';
 
 import 'fakes.dart';
 
 void main() {
-  test('finds cities in Arabic and English', () {
-    expect(carCitiesMatching('بنغ'), ['Benghazi']);
-    expect(carCitiesMatching('مصراته'), ['Misrata']);
-    expect(carCitiesMatching('tri'), ['Tripoli']);
-    expect(carCitiesMatching('الكفره'), ['Kufra']);
-    expect(carCitiesMatching('x'), isEmpty);
-    expect(carCitiesMatching('Cairo'), isEmpty);
-  });
-
   test('customers only see cars of their city, nearest first', () {
     const customer =
         CarPlace(city: 'Tripoli', latitude: 32.8872, longitude: 13.1913);

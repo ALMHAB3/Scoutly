@@ -11,7 +11,8 @@ void main() {
     expect(localizedCityName(' tripoli ', ar), 'طرابلس');
     expect(localizedCityName('Kufra', ar), 'الكفرة');
     expect(localizedCityName('Misrata', en), 'Misrata');
-    expect(localizedCityName('Zuwara', ar), 'Zuwara');
+    expect(localizedCityName('Zuwara', ar), 'زوارة');
+    expect(localizedCityName('Nowhere', ar), 'Nowhere');
     expect(ar.flightRouteTitle(localizedCityName('Misrata', ar),
             localizedCityName('Tripoli', ar)),
         'من مصراتة إلى طرابلس');
