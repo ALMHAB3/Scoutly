@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/core/constants/app_colors.dart';
 import 'package:scoutly/core/services/api_result.dart';
+import 'package:scoutly/global_widgets/nationality_field.dart';
 import 'package:scoutly/global_widgets/ui/ui.dart';
 import 'package:scoutly/features/flight_booking/views/flight_details_screen.dart';
 import 'package:scoutly/features/flight_booking/views/widgets/flight_seat_map_view.dart';
@@ -11,6 +12,7 @@ import 'package:scoutly/models/flight_model.dart';
 import 'package:scoutly/models/flight_seat_map.dart';
 import 'package:scoutly/models/passport_profile.dart';
 
+import '../nationality.dart';
 import 'details_page.dart';
 import 'fakes.dart';
 
@@ -347,6 +349,45 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the nationality gives the code of the country', (tester) async {
+    usePhoneViewport(tester);
+    await tester.pumpWidget(detailsPage(
+      _partnerFlight(),
+      seats: () async => ApiResult.success(_map()),
+    ));
+    await tester.pumpAndSettle();
+    final code = find.widgetWithText(
+        TextFormField, 'Issuing country code (for example, LY)');
+    String shown() => tester.widget<TextFormField>(code).controller!.text;
+
+    await chooseNationality(tester, find.byType(NationalityField));
+    expect(shown(), 'LY');
+    // It can still be another one.
+    await tester.enterText(code, 'TN');
+    await tester.pumpAndSettle();
+    expect(shown(), 'TN');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the passport can be filled in again', (tester) async {
+    usePhoneViewport(tester);
+    await tester.pumpWidget(detailsPage(
+      flight('81'),
+      bookings: FakeFlightBookingRepository()
+        ..onPassport = ApiResult.success(PassportProfile.fromJson(
+            const {'full_name': 'Salem Ali', 'passport_number': 'YA1234567'})),
+    ));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'YA1234567'), 'ZZ7654321');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.password_outlined));
+    await tester.pumpAndSettle();
+    await _waitForMessage(tester);
+    expect(find.widgetWithText(TextFormField, 'YA1234567'), findsOneWidget);
+    expect(find.byIcon(Icons.password_outlined), findsNothing);
+  });
+
   group('the pay page', () {
     late FakeFlightBookingRepository bookings;
 
@@ -365,9 +406,11 @@ void main() {
         }));
       await tester.pumpWidget(detailsPage(flight('81'), bookings: bookings));
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.password_outlined));
+      // It is filled in by itself.
+      expect(find.byIcon(Icons.password_outlined), findsNothing);
+      expect(find.text('Salem Ali'), findsOneWidget);
+      await tester.tap(find.text('Edit'));
       await tester.pumpAndSettle();
-      await _waitForMessage(tester);
       expect(find.widgetWithText(TextFormField, 'YA1234567'), findsOneWidget);
       expect(find.widgetWithText(TextFormField, '1990-04-12'), findsOneWidget);
       expect(find.text('Male'), findsOneWidget);

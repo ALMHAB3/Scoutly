@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/constants/passport_countries.dart';
 import '../../../../global_widgets/app_snackbar.dart';
 import '../../../../global_widgets/confirm_dialog.dart';
 import '../../../../global_widgets/nationality_field.dart';
@@ -262,7 +263,12 @@ class _PassportDetailsSectionState extends State<PassportDetailsSection> {
               labelText: l10n.passportNationality,
               prefixIcon: const Icon(Icons.public_rounded),
             ),
-            onChanged: (_) => _viewModel.edited(),
+            onChanged: (nationality) {
+              // The code of the country comes with it.
+              _issuingCountry.text =
+                  countryOfNationality(nationality)?.iso ?? '';
+              _viewModel.edited();
+            },
           ),
           const SizedBox(height: 10),
           _textField(

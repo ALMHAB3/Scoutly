@@ -35,7 +35,7 @@ class FlightTravelerCard extends StatefulWidget {
   final ValueChanged<FlightCheckoutPassenger> onChanged;
   final VoidCallback onToggle;
 
-  /// Null when there is nothing to fill in.
+  /// Null when there is nothing else to fill in.
   final VoidCallback? onUseSavedPassport;
 
   @override
@@ -77,10 +77,24 @@ class _FlightTravelerCardState extends State<FlightTravelerCard> {
         TravelerField.phone => _details.copyWith(phone: text),
       });
 
-  void _useSavedPassport() {
-    widget.onUseSavedPassport!();
-    _controllers.forEach((field, controller) {
-      controller.text = _textOf(field);
+  /// The code of the country comes with the nationality.
+  void _chooseNationality(String nationality) =>
+      widget.onChanged(_details.copyWith(
+        nationality: nationality,
+        passportIssuingCountry: countryOfNationality(nationality)?.iso,
+      ));
+
+  /// What was filled in for the customer comes into the fields. Not while the
+  /// page is built, because the form listens to them.
+  @override
+  void didUpdateWidget(FlightTravelerCard old) {
+    super.didUpdateWidget(old);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _controllers.forEach((field, controller) {
+        final text = _textOf(field);
+        if (controller.text != text) controller.text = text;
+      });
     });
   }
 
@@ -106,8 +120,7 @@ class _FlightTravelerCardState extends State<FlightTravelerCard> {
     final labels = CheckoutLabels(l10n);
     final traveler = widget.traveler, details = traveler.details;
     final enabled = widget.enabled;
-    final onUseSavedDetails =
-        widget.onUseSavedPassport == null ? null : _useSavedPassport;
+    final onUseSavedDetails = widget.onUseSavedPassport;
     final name = details.name.trim();
     return CheckoutPanel(
       padding: const EdgeInsets.all(13),
@@ -315,7 +328,7 @@ class _FlightTravelerCardState extends State<FlightTravelerCard> {
           key: widget.keyOf(TravelerField.nationality),
           controller: _controllers[TravelerField.nationality]!,
           enabled: widget.enabled,
-          onChanged: (text) => _change(TravelerField.nationality, text),
+          onChanged: _chooseNationality,
           validator: (_) => _validate(TravelerField.nationality),
           decoration: checkoutInputDecoration(
             context,

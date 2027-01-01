@@ -97,7 +97,7 @@ void main() {
       final details = await open();
       expect(details.travelers.single.details.name, '');
       expect(details.travelers.single.isOpen, isTrue);
-      expect(details.hasSavedPassport, isFalse);
+      expect(details.offersSavedPassport, isFalse);
     });
 
     test('are nine at most, adults first', () async {
@@ -141,33 +141,81 @@ void main() {
       expect(many.fare!.id, 'economy');
     });
 
-    test('the saved passport fills the first one', () async {
-      bookings.onPassport = ApiResult.success(PassportProfile.fromJson(const {
-        'full_name': 'Salem Ali',
-        'date_of_birth': '1990-04-12',
-        'gender': 'M',
-        'nationality': 'Libyan',
-        'passport_number': 'YA1234567',
-        'passport_issuing_country': 'LY',
-        'passport_expiry': '2031-01-01',
-      }));
-      final details = await open();
-      expect(details.hasSavedPassport, isTrue);
-      details.useSavedPassport();
-      final traveler = details.travelers.single;
+    const passport = {
+      'full_name': 'Salem Ali',
+      'date_of_birth': '1990-04-12',
+      'gender': 'M',
+      'nationality': 'Libyan',
+      'passport_number': 'YA1234567',
+      'passport_issuing_country': 'LY',
+      'passport_expiry': '2031-01-01',
+    };
+
+    test('the saved passport fills the first one by itself', () async {
+      bookings.onPassport =
+          ApiResult.success(PassportProfile.fromJson(passport));
+      final details = await open(passengers: 2);
+      final traveler = details.travelers.first;
       expect(traveler.details.name, 'Salem Ali');
       expect(traveler.details.passportNumber, 'YA1234567');
+      expect(traveler.details.nationality, 'Libyan');
+      expect(traveler.details.passportIssuingCountry, 'LY');
       expect(traveler.details.email, 'a@example.com');
-      expect(traveler.isOpen, isTrue);
-      expect(details.problemOf(traveler, TravelerField.passport), isNull);
-      details.toggle(traveler);
       expect(traveler.isOpen, isFalse);
+      expect(details.travelers.last.details.passportNumber, '');
+      expect(details.offersSavedPassport, isFalse);
+
+      // For somebody else, and back again.
+      details.update(traveler, traveler.details.copyWith(name: 'Mona Ali'));
+      expect(details.offersSavedPassport, isTrue);
+      details.useSavedPassport();
+      expect(traveler.details.name, 'Salem Ali');
+      expect(traveler.isOpen, isTrue);
+      expect(details.offersSavedPassport, isFalse);
+    });
+
+    test('a chosen seat does not keep the passport away', () async {
+      bookings.onPassport =
+          ApiResult.success(PassportProfile.fromJson(passport));
+      final details = create();
+      final traveler = details.travelers.single;
+      details.update(traveler, traveler.details.copyWith(seat: '2A'));
+      await details.start(onSeatLost: () {});
+      expect(traveler.details.passportNumber, 'YA1234567');
+      expect(traveler.details.seat, '2A');
+      expect(details.offersSavedPassport, isFalse);
+    });
+
+    test('what was typed before the passport came stays', () async {
+      bookings.onPassport =
+          ApiResult.success(PassportProfile.fromJson(passport));
+      final details = create();
+      final traveler = details.travelers.single;
+      details.update(traveler, traveler.details.copyWith(name: 'Mona Ali'));
+      await details.start(onSeatLost: () {});
+      expect(traveler.details.name, 'Mona Ali');
+      expect(traveler.details.passportNumber, '');
+      expect(details.offersSavedPassport, isTrue);
+    });
+
+    test('a passport with something to correct is shown', () async {
+      for (final wrong in [
+        {'passport_expiry': '2026-01-01'},
+        {'gender': 'X'},
+      ]) {
+        bookings.onPassport = ApiResult.success(
+            PassportProfile.fromJson({...passport, ...wrong, 'full_name': ''}));
+        final details = await open();
+        expect(details.travelers.single.isOpen, isTrue, reason: '$wrong');
+        // The name of the account stays.
+        expect(details.travelers.single.details.name, 'Salem');
+      }
     });
 
     test('a passport without a number is not offered', () async {
       bookings.onPassport = ApiResult.success(
           PassportProfile.fromJson(const {'full_name': 'Salem Ali'}));
-      expect((await open()).hasSavedPassport, isFalse);
+      expect((await open()).offersSavedPassport, isFalse);
     });
 
     test('the passport lasts until the way back', () {
