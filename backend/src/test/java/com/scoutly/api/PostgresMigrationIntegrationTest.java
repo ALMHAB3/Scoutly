@@ -1815,6 +1815,46 @@ class PostgresMigrationIntegrationTest {
     }
 
     @Test
+    void aCarCanWaitInAnyLibyanCity() throws Exception {
+        long existing = listing("car", "{\"available_vehicles\":1}");
+        long partnerId = jdbc.queryForObject(
+                "SELECT partner_id FROM partner_listings WHERE id = ?", Long.class, existing);
+        jdbc.update("UPDATE users SET role = 'partner', partner_id = ? WHERE id = ?", partnerId, userId);
+        Map<String, String> stored = Map.of(
+                "Zawiya", "Zawiya", "الزاوية", "Zawiya", "zliten", "Zliten",
+                "Sirte", "Sirte", "tripoli", "Tripoli");
+        for (Map.Entry<String, String> city : stored.entrySet()) {
+            long id = postJson("/api/partner/listings", carIn(city.getKey()), 200)
+                    .path("listing").path("id").asLong();
+            assertEquals(city.getValue(), jdbc.queryForObject("""
+                    SELECT city FROM partner_listings
+                    WHERE id = ? AND country = 'Libya' AND attributes ->> 'pickup_location' = city
+                    """, String.class, id), city.getKey());
+            http.perform(get("/api/inventory/car").param("city", city.getValue()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items[?(@.id == 'partner-" + id + "')]").exists());
+        }
+        for (String elsewhere : java.util.List.of("", "Tunis", "Zaw", "Leptis Magna")) {
+            postJson("/api/partner/listings", carIn(elsewhere), 400);
+        }
+
+        // Only a city with an airport has its code; a moved car keeps none.
+        jdbc.update("UPDATE partner_listings SET attributes = attributes || "
+                + "'{\"location_code\":\"MJI\",\"location_region\":\"Western Libya\"}' WHERE id = ?", existing);
+        call(put("/api/partner/listings/" + existing), token, carIn("Zawiya"), 200);
+        assertEquals("Zawiya|", jdbc.queryForObject("""
+                SELECT CONCAT(city, '|', attributes ->> 'location_code', attributes ->> 'location_region')
+                FROM partner_listings WHERE id = ?
+                """, String.class, existing));
+    }
+
+    private static Map<String, Object> carIn(String city) {
+        return Map.of("type", "car", "title", "A car", "city", city,
+                "image_url", "https://example.invalid/car.png", "price", 80,
+                "attributes", Map.of("available_vehicles", 2));
+    }
+
+    @Test
     void tripsEndpointRefusesPartnerFlightsAndLeavesTheirSeatsUnsold() throws Exception {
         // It used to charge one economy seat and reserve passenger_count
         // seats in any cabin; partner seats are sold at /bookings/confirm.

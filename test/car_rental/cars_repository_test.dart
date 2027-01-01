@@ -1,10 +1,70 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart' show Position;
+import 'package:scoutly/core/services/current_location_service.dart';
 import 'package:scoutly/features/car_rental/data/cars_repository.dart';
+import 'package:scoutly/models/car_model.dart';
 import 'package:scoutly/models/car_search.dart';
 
 import 'fakes.dart';
 
+/// A phone that stands at a place, and the cities that have cars.
+class _Cars extends CarsRepository {
+  _Cars(double latitude, double longitude, {this.cities = const []})
+      : super(location: _Phone(latitude, longitude));
+
+  final List<String> cities;
+  bool isOffline = false;
+
+  @override
+  Future<List<CarModel>> near(CarPlace place) async => isOffline
+      ? throw StateError('offline')
+      : [if (cities.contains(place.city)) car('1', city: place.city)];
+}
+
+class _Phone extends CurrentLocationService {
+  const _Phone(this.latitude, this.longitude);
+
+  final double latitude;
+  final double longitude;
+
+  @override
+  Future<CurrentPlace> getCurrentPlace() async => CurrentPlace(
+        position: Position(
+          latitude: latitude,
+          longitude: longitude,
+          timestamp: DateTime(2030),
+          accuracy: 1,
+          altitude: 0,
+          altitudeAccuracy: 0,
+          heading: 0,
+          headingAccuracy: 0,
+          speed: 0,
+          speedAccuracy: 0,
+        ),
+      );
+}
+
 void main() {
+  group('the customer is shown', () {
+    test('the cars of their own city', () async {
+      final place = await _Cars(32.75, 12.72, cities: ['Zawiya', 'Tripoli'])
+          .customerPlace();
+      expect(place?.city, 'Zawiya');
+      expect(place?.latitude, 32.75);
+    });
+
+    test('those of the closest large city while their own has none', () async {
+      final cars = _Cars(32.75, 12.72, cities: ['Tripoli']);
+      expect((await cars.customerPlace())?.city, 'Tripoli');
+      cars.isOffline = true;
+      expect((await cars.customerPlace())?.city, 'Tripoli');
+    });
+
+    test('none without a real place', () async {
+      expect(await _Cars(0, 0).customerPlace(), isNull);
+    });
+  });
+
   test('customers only see cars of their city, nearest first', () {
     const customer =
         CarPlace(city: 'Tripoli', latitude: 32.8872, longitude: 13.1913);

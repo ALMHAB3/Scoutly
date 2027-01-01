@@ -5,9 +5,19 @@ import 'package:flutter/material.dart';
 import '../../../../core/utils/highlight_match.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../models/attraction_model.dart';
 import '../../../../models/flight_model.dart';
+import '../../../../models/libyan_cities.dart';
 import '../../view_models/partner_listing_form_view_model.dart';
 import 'listing_decoration.dart';
+
+/// A place that is offered: how it is written once chosen, and its two lines.
+typedef _Place = ({
+  String text,
+  String name,
+  String detail,
+  VoidCallback choose,
+});
 
 /// A city of a listing, or an airport of a flight, with suggestions.
 class ListingPlaceField extends StatefulWidget {
@@ -31,11 +41,34 @@ class _ListingPlaceFieldState extends State<ListingPlaceField> {
   String _query = '';
 
   bool get _isAirport => widget.form.type == 'flight';
+  bool get _isCar => widget.form.type == 'car';
 
-  FutureOr<Iterable<AirportOption>> _options(TextEditingValue written) {
-    if (_isAirport) return widget.form.airports(written.text);
-    return AirportOption.supported
-        .where((airport) => airport.matches(written.text));
+  String _cityName(String city) => AttractionModel.localizedCityName(
+      city, Localizations.localeOf(context).languageCode);
+
+  _Place _airport(AirportOption airport) => (
+        text: _isAirport ? airport.label : airport.city,
+        name: airport.label,
+        detail: airport.airportName,
+        choose: () => widget.form.choose(widget.field, airport),
+      );
+
+  _Place _city(LibyanCity city) => (
+        text: _cityName(city.name),
+        name: _cityName(city.name),
+        detail: '',
+        choose: () => widget.form.chooseCity(city),
+      );
+
+  FutureOr<Iterable<_Place>> _options(TextEditingValue written) {
+    final form = widget.form;
+    if (_isCar) return form.cities(written.text).map(_city);
+    if (!_isAirport) {
+      return AirportOption.supported
+          .where((airport) => airport.matches(written.text))
+          .map(_airport);
+    }
+    return form.airports(written.text).then((found) => found.map(_airport));
   }
 
   @override
@@ -44,12 +77,18 @@ class _ListingPlaceFieldState extends State<ListingPlaceField> {
     return ListingFieldFrame(
       type: form.type,
       label: widget.label,
-      child: Autocomplete<AirportOption>(
-        displayStringForOption: (airport) =>
-            _isAirport ? airport.label : airport.city,
-        initialValue: TextEditingValue(text: form.text(widget.field)),
+      child: Autocomplete<_Place>(
+        displayStringForOption: (place) => place.text,
+        initialValue: TextEditingValue(
+            text: _isCar
+                ? _cityName(form.text(widget.field))
+                : form.text(widget.field)),
         optionsBuilder: _options,
-        onSelected: (airport) => form.choose(widget.field, airport),
+        onSelected: (place) {
+          place.choose();
+          // Browsers open the list again while the field has the focus.
+          FocusScope.of(context).unfocus();
+        },
         fieldViewBuilder: (context, controller, focusNode, onSubmitted) =>
             TextFormField(
           controller: controller,
@@ -74,12 +113,14 @@ class _ListingPlaceFieldState extends State<ListingPlaceField> {
                 padding: EdgeInsets.zero,
                 shrinkWrap: true,
                 children: options
-                    .map((airport) => ListTile(
+                    .map((place) => ListTile(
                           title: Text.rich(highlightMatch(
-                              airport.label, _query, context.uiPrimary)),
-                          subtitle: Text.rich(highlightMatch(
-                              airport.airportName, _query, context.uiPrimary)),
-                          onTap: () => onSelected(airport),
+                              place.name, _query, context.uiPrimary)),
+                          subtitle: place.detail.isEmpty
+                              ? null
+                              : Text.rich(highlightMatch(
+                                  place.detail, _query, context.uiPrimary)),
+                          onTap: () => onSelected(place),
                         ))
                     .toList(),
               ),
