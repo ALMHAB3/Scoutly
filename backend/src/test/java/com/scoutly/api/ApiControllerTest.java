@@ -784,6 +784,21 @@ class ApiControllerTest {
         assertEquals(names.size(), response.get("total_count"));
     }
 
+    @Test
+    void aCityChosenInArabicHasTheLandmarksItHasInEnglish() {
+        controller.setLandmarkDataset(new LandmarkDataset());
+        for (LibyanPlaces.Place city : LibyanPlaces.CITIES) {
+            providerReturns(city.latitude(), city.longitude());
+            List<List<?>> lists = List.of(city.name(), city.nameAr()).stream()
+                    .<List<?>>map(name -> valuesOf(controller.searchMonuments(
+                            name, null, "LY", "ar", null, city.latitude(), city.longitude(),
+                            null, null, null, null, null, 100, 0, false),
+                            "attractions", "id"))
+                    .toList();
+            assertEquals(lists.getFirst(), lists.getLast(), city.name());
+        }
+    }
+
     /** Three places of the map in Tripoli; the first has neither photo nor article. */
     private void providerReturnsAnUnknownPlace(String chosen) {
         List<Map<String, Object>> places = java.util.stream.Stream.of(

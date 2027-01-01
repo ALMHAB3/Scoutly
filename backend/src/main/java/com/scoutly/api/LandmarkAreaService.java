@@ -32,6 +32,9 @@ import org.springframework.transaction.PlatformTransactionManager;
  * waits for it: a new search is answered first and saved in the background. The
  * Libyan cities are searched there too, before anyone asks for them. Only
  * complete results are saved; what is missing is asked for again.
+ *
+ * <p>The categories of a known area come from its landmarks, without asking the
+ * provider for each of them.
  */
 @Service
 public class LandmarkAreaService {
@@ -64,6 +67,12 @@ public class LandmarkAreaService {
                 double latitude, double longitude) {
             return new Area("destination", city, country, language, category,
                     latitude, longitude, null, null, null, null, null, null, 0);
+        }
+
+        /** The same place with its landmarks of every category. */
+        Area whole() {
+            return new Area(kind, city, country, language, "", latitude, longitude,
+                    south, west, north, east, placeId, zoom, minimumRate);
         }
 
         /**
@@ -150,22 +159,64 @@ public class LandmarkAreaService {
      */
     Map<String, Object> find(Area area) {
         String key = catalog.cacheKey(area.identity());
-        Map<String, Object> reply = unsaved.get(key);
+        Map<String, Object> whole = OpenTripMapAttractionService.narrows(area.category())
+                ? known(area.whole(), catalog.cacheKey(area.whole().identity())) : null;
+        if (whole != null && hasAllLandmarks(whole)) return ofCategory(whole, area);
+        Map<String, Object> reply = known(area, key);
         if (reply != null) return reply;
-        reply = catalog.cachedArea(key, false);
-        if (reply != null) return reply;
-        reply = catalog.cachedArea(key, true);
-        if (reply != null) {
-            if (busy.add(key)) {
-                background.run(() -> searchAndSave(area, key, 0), Duration.ZERO);
-            }
-            return reply;
+        if (whole != null) {
+            searchLater(area, key);
+            return ofCategory(whole, area);
         }
         SearchOutcome outcome = search(area);
         reply = reply(outcome, outcome.places(), area.minimumRate());
         unsaved.put(key, reply);
         if (busy.add(key)) background.run(() -> save(area, key, outcome, 0), Duration.ZERO);
         return reply;
+    }
+
+    /** What is stored of an area, if anything; renewed in the background when it expired. */
+    private Map<String, Object> known(Area area, String key) {
+        Map<String, Object> reply = unsaved.get(key);
+        if (reply == null) reply = catalog.cachedArea(key, false);
+        if (reply != null) return reply;
+        reply = catalog.cachedArea(key, true);
+        if (reply != null) searchLater(area, key);
+        return reply;
+    }
+
+    private void searchLater(Area area, String key) {
+        if (busy.add(key)) {
+            background.run(() -> searchAndSave(area, key, 0), Duration.ZERO);
+        }
+    }
+
+    /**
+     * False when the provider knows more of the area than a search reads. The
+     * best-known landmarks are read first, so a category may have more.
+     */
+    private static boolean hasAllLandmarks(Map<String, Object> whole) {
+        int candidates = number(whole.get("candidate_count"));
+        int unread = candidates - number(whole.get("dropped_count")) - placesOf(whole).size();
+        return candidates < OpenTripMapAttractionService.PROVIDER_LIMIT
+                && unread <= UNREADABLE_RECORDS;
+    }
+
+    private static Map<String, Object> ofCategory(Map<String, Object> whole, Area area) {
+        Map<String, Object> reply = new LinkedHashMap<>(whole);
+        reply.put("attractions", OpenTripMapAttractionService.ofCategory(
+                placesOf(whole), area.category()));
+        return reply;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> placesOf(Map<String, Object> area) {
+        return area.get("attractions") instanceof List<?> places
+                ? (List<Map<String, Object>>) places : List.of();
+    }
+
+    private static int number(Object value) {
+        return value instanceof Number number ? number.intValue() : 0;
     }
 
     /** Searches the Libyan cities that are not saved, one after the other. */
