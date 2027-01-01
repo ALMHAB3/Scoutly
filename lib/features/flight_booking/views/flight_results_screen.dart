@@ -89,6 +89,10 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
             FlightDateSelector(
               departureDate: params.departureDate,
               returnDate: params.isRoundTrip ? params.returnDate : null,
+              // The way back of flexible dates follows the chosen day.
+              lastDay: params.isRoundTrip && !params.isFlexible
+                  ? params.returnDate
+                  : null,
               onSelected: _viewModel.selectDay,
               onReturnSelected: _viewModel.selectReturn,
             ),

@@ -23,6 +23,7 @@ void main() {
           body: FlightDateSelector(
             departureDate: departure,
             returnDate: returnDate,
+            lastDay: returnDate,
             onSelected: (day) => leaving = day,
             onReturnSelected: (day) => back = day,
           ),
@@ -63,10 +64,83 @@ void main() {
     }
   });
 
-  testWidgets('a round trip can leave after the way back', (tester) async {
+  testWidgets('a round trip offers no day after the way back', (tester) async {
     await show(tester, after(30), returnDate: after(31));
-    await tester.tap(card(after(33)));
-    expect(leaving, after(33));
+    for (var day = 25; day <= 31; day++) {
+      expect(card(after(day)), findsOneWidget, reason: '$day');
+    }
+    await tester.drag(card(after(28)), const Offset(-700, 0));
+    await tester.pumpAndSettle();
+    expect(card(after(31)), findsOneWidget);
+    expect(card(after(32)), findsNothing);
+
+    // The day of the way back itself is fine.
+    await tester.tap(card(after(31)));
+    expect(leaving, after(31));
+  });
+
+  testWidgets('a short round trip shows its few days', (tester) async {
+    await show(tester, today, returnDate: after(2));
+    expect(card(today), findsOneWidget);
+    expect(card(after(2)), findsOneWidget);
+    expect(card(after(3)), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('one way offers all days', (tester) async {
+    await show(tester, after(30));
+    final strip = find.byType(PageView);
+    await tester.drag(strip, const Offset(-5000, 0));
+    await tester.pumpAndSettle();
+    expect(card(after(30)), findsNothing);
+    await tester.drag(strip, const Offset(-200000, 0));
+    await tester.pumpAndSettle();
+    expect(card(DateTime(today.year + 2, today.month, today.day)),
+        findsOneWidget);
+
+    await tester.drag(strip, const Offset(300000, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(card(today));
+    expect(leaving, today);
+  });
+
+  testWidgets('each day names its month', (tester) async {
+    await show(tester, DateTime(today.year + 1, 3, 1));
+    expect(find.text('Feb'), findsNWidgets(3));
+    expect(find.text('Mar'), findsNWidgets(4));
+  });
+
+  testWidgets('the strip follows the chosen day', (tester) async {
+    await show(tester, after(30));
+    await show(tester, after(90));
+    await tester.pumpAndSettle();
+    for (var day = 87; day <= 93; day++) {
+      expect(card(after(day)), findsOneWidget, reason: '$day');
+    }
+  });
+
+  testWidgets('the calendar of a round trip ends with the way back',
+      (tester) async {
+    final departure = DateTime(today.year, today.month + 2, 10);
+    await show(tester, departure,
+        returnDate: DateTime(departure.year, departure.month, 14));
+    await tester.tap(find.text('Calendar'));
+    await tester.pumpAndSettle();
+    await choose(tester, DateTime(departure.year, departure.month, 15));
+    expect(leaving, departure);
+
+    await tester.tap(find.text('Calendar'));
+    await tester.pumpAndSettle();
+    await choose(tester, DateTime(departure.year, departure.month, 13));
+    expect(leaving, DateTime(departure.year, departure.month, 13));
+  });
+
+  testWidgets('a round trip that is over does not fail', (tester) async {
+    await show(tester, after(-5), returnDate: after(-2));
+    expect(card(today), findsOneWidget);
+    await tester.tap(find.text('Calendar'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the way back is shown and can be changed', (tester) async {
