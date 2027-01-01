@@ -460,7 +460,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get passportNationality => 'الجنسية';
 
   @override
-  String get passportIssuingCountry => 'رمز بلد الإصدار (مثال: LY)';
+  String get passportIssuingCountry => 'رمز بلد الإصدار';
 
   @override
   String get passportCountryCodeInvalid =>
@@ -916,9 +916,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get travelDestinationLabel => 'الوجهة المفضلة (اختياري)';
-
-  @override
-  String get travelDestinationHint => 'مثال: غدامس';
 
   @override
   String get travelInterestsLabel => 'ما الذي تستمتع به؟';
@@ -3206,8 +3203,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get partnerArrivalTime => 'تاريخ ووقت الوصول';
 
   @override
-  String get partnerAirportCodeHint =>
-      'أدخل رمز المطار المكوّن من 3 أحرف، مثل MJI.';
+  String get partnerAirportCodeHint => 'أدخل رمز المطار المكوّن من 3 أحرف.';
 
   @override
   String get partnerAirportSearch => 'ابحث عن مدينة أو مطار أو دولة أو رمز';
@@ -4056,7 +4052,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adminStopNameAr => 'اسم المكان (بالعربية)';
 
   @override
-  String get adminStopCategory => 'النوع بالإنجليزية (مثلاً Coffee shop)';
+  String get adminStopCategory => 'النوع بالإنجليزية';
 
   @override
   String get adminStopCategoryAr => 'النوع (بالعربية)';

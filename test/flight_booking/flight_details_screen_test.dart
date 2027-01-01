@@ -356,8 +356,7 @@ void main() {
       seats: () async => ApiResult.success(_map()),
     ));
     await tester.pumpAndSettle();
-    final code = find.widgetWithText(
-        TextFormField, 'Issuing country code (for example, LY)');
+    final code = find.widgetWithText(TextFormField, 'Issuing country code');
     String shown() => tester.widget<TextFormField>(code).controller!.text;
 
     await chooseNationality(tester, find.byType(NationalityField));

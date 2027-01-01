@@ -977,7 +977,7 @@ abstract class AppLocalizations {
   /// No description provided for @passportIssuingCountry.
   ///
   /// In ar, this message translates to:
-  /// **'رمز بلد الإصدار (مثال: LY)'**
+  /// **'رمز بلد الإصدار'**
   String get passportIssuingCountry;
 
   /// No description provided for @passportCountryCodeInvalid.
@@ -1826,12 +1826,6 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'الوجهة المفضلة (اختياري)'**
   String get travelDestinationLabel;
-
-  /// No description provided for @travelDestinationHint.
-  ///
-  /// In ar, this message translates to:
-  /// **'مثال: غدامس'**
-  String get travelDestinationHint;
 
   /// No description provided for @travelInterestsLabel.
   ///
@@ -6013,7 +6007,7 @@ abstract class AppLocalizations {
   /// No description provided for @partnerAirportCodeHint.
   ///
   /// In ar, this message translates to:
-  /// **'أدخل رمز المطار المكوّن من 3 أحرف، مثل MJI.'**
+  /// **'أدخل رمز المطار المكوّن من 3 أحرف.'**
   String get partnerAirportCodeHint;
 
   /// No description provided for @partnerAirportSearch.
@@ -7567,7 +7561,7 @@ abstract class AppLocalizations {
   /// No description provided for @adminStopCategory.
   ///
   /// In ar, this message translates to:
-  /// **'النوع بالإنجليزية (مثلاً Coffee shop)'**
+  /// **'النوع بالإنجليزية'**
   String get adminStopCategory;
 
   /// No description provided for @adminStopCategoryAr.

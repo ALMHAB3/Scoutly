@@ -463,7 +463,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passportNationality => 'Nationality';
 
   @override
-  String get passportIssuingCountry => 'Issuing country code (for example, LY)';
+  String get passportIssuingCountry => 'Issuing country code';
 
   @override
   String get passportCountryCodeInvalid =>
@@ -918,9 +918,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get travelDestinationLabel => 'Preferred destination (optional)';
-
-  @override
-  String get travelDestinationHint => 'e.g. Ghadames';
 
   @override
   String get travelInterestsLabel => 'What do you enjoy?';
@@ -3210,8 +3207,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get partnerArrivalTime => 'Arrival date and time';
 
   @override
-  String get partnerAirportCodeHint =>
-      'Enter the 3-letter airport code, such as MJI.';
+  String get partnerAirportCodeHint => 'Enter the 3-letter airport code.';
 
   @override
   String get partnerAirportSearch => 'Search city, airport, country, or code';
@@ -4072,7 +4068,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminStopNameAr => 'Place name (Arabic)';
 
   @override
-  String get adminStopCategory => 'Type (e.g. Coffee shop)';
+  String get adminStopCategory => 'Type';
 
   @override
   String get adminStopCategoryAr => 'Type (Arabic)';
