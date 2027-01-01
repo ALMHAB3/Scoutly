@@ -3,6 +3,7 @@ import '../../../../l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_theme.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../global_widgets/language_button.dart';
 import 'auth_hero_scene.dart';
 import '../../../../core/utils/auth_fonts.dart'
     as GoogleFonts; // ignore: library_prefixes
@@ -85,6 +86,13 @@ class AuthScaffold extends StatelessWidget {
                     ),
                   ),
                 ),
+
+              // ── Language ──
+              PositionedDirectional(
+                top: topPad + 8,
+                end: 16,
+                child: const LanguageButton(),
+              ),
 
               // ── Sheet ──
               Positioned(

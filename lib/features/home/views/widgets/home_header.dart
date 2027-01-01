@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../global_widgets/language_button.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../notifications/views/widgets/notification_bell.dart';
 
-/// The greeting over a map of dots, with the bell of the notifications.
+/// The greeting over a map of dots, with the button that changes the language
+/// and the bell of the notifications.
 class HomeHeader extends StatelessWidget {
   const HomeHeader({super.key, required this.topPad});
 
@@ -27,31 +29,46 @@ class HomeHeader extends StatelessWidget {
           Positioned.fill(child: CustomPaint(painter: _DotMapPainter())),
           Positioned(
             left: 20,
+            right: 128,
             top: topPad + 24,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.greeting,
-                  style: const TextStyle(
-                      fontSize: 13, color: AppColors.homeGreeting),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  l10n.homeSearchTitle,
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.white,
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.greeting,
+                    style: const TextStyle(
+                        fontSize: 13, color: AppColors.homeGreeting),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 6),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      l10n.homeSearchTitle,
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           Positioned(
             right: 16,
             top: topPad + 18,
-            child: const NotificationBell(),
+            child: const Row(
+              textDirection: TextDirection.ltr,
+              children: [
+                LanguageButton.short(),
+                SizedBox(width: 8),
+                NotificationBell(),
+              ],
+            ),
           ),
         ],
       ),

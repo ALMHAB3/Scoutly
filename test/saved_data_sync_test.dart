@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/features/favorites/view_models/favorites_view_model.dart';
 import 'package:scoutly/features/notifications/data/notifications_store.dart';
@@ -12,6 +13,7 @@ import 'package:scoutly/core/api/session.dart';
 import 'package:scoutly/core/services/user_settings_sync.dart';
 import 'package:scoutly/features/favorites/data/favorites_store.dart';
 import 'package:scoutly/features/price_alerts/data/price_alerts_store.dart';
+import 'package:scoutly/global_widgets/locale_controller.dart';
 import 'package:scoutly/models/favorite_place.dart';
 import 'package:scoutly/models/user_model.dart';
 
@@ -209,6 +211,28 @@ void main() {
         const FavoritePlace(id: 'x', title: 'X', subtitle: '', type: 'hotel'));
     await UserSettingsSync.instance.push({'locale': 'ar'});
     expect(server.calls, isEmpty);
+  });
+
+  test('the language chosen before signing in wins over that of the account',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    final account = Session.instance.user;
+    final locale = LocaleController.instance;
+    Session.instance.user = null;
+    await locale.setLocale(const Locale('en'));
+    expect(server.calls, isEmpty);
+
+    server.settings = {'locale': 'ar'};
+    Session.instance.user = account;
+    await UserSettingsSync.instance.pullAndApply();
+    expect(locale.locale.languageCode, 'en');
+    expect(server.settings['locale'], 'en');
+
+    // Changed on another phone afterwards: now the account counts.
+    server.settings = {'locale': 'ar'};
+    await UserSettingsSync.instance.pullAndApply();
+    expect(locale.locale.languageCode, 'ar');
+    expect(server.settings['locale'], 'ar');
   });
 
   test('settings changes are pushed and server settings are applied', () async {

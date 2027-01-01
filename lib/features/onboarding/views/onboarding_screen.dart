@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../global_widgets/language_button.dart';
 import '../../../global_widgets/ui/ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../routes/app_routes.dart';
@@ -76,15 +77,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return Scaffold(
       body: Column(
         children: [
-          // ── Skip ────────────────────────────────────────────────────────
+          // ── Language and skip ───────────────────────────────────────────
           SafeArea(
-            child: Align(
-              alignment: AlignmentDirectional.topEnd,
-              child: AppButton(
-                onPressed: _finish,
-                child: Text(l10n.onboardingSkip,
-                    style: const TextStyle(color: AppColors.textSecondary)),
-                variant: AppButtonVariant.text,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const LanguageButton(),
+                  AppButton(
+                    onPressed: _finish,
+                    child: Text(l10n.onboardingSkip,
+                        style: const TextStyle(color: AppColors.textSecondary)),
+                    variant: AppButtonVariant.text,
+                  ),
+                ],
               ),
             ),
           ),
