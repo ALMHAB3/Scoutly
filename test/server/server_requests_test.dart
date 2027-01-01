@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
-import 'dart:ui' show Locale;
 
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -485,7 +484,7 @@ Future<String> _record(Future<Object?> Function() call) async {
       'attraction_visitor_token': 'a' * 32,
     });
     FlutterSecureStorage.setMockInitialValues({'auth_token': 'token'});
-    await LocaleController.instance.setLocale(const Locale('ar'));
+    await LocaleController.instance.loadSavedLocale(); // Arabic
     FavoritesStore.instance.clear();
     PriceAlertsStore.instance.clear();
     NotificationsStore.instance.clear();
