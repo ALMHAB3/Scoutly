@@ -11,6 +11,7 @@ import 'package:scoutly/core/services/current_location_service.dart';
 import 'package:scoutly/features/car_rental/data/cars_repository.dart';
 import 'package:scoutly/features/car_rental/view_models/cars_view_model.dart';
 import 'package:scoutly/features/car_rental/views/car_rental_screen.dart';
+import 'package:scoutly/global_widgets/place_suggestions.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -152,6 +153,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Toyota Corolla'), findsOneWidget);
     expect(server.cities, ['Misrata', 'Benghazi', 'Misrata']);
+  });
+
+  testWidgets('cities are offered from the first letter, as for hotels',
+      (tester) async {
+    await open(tester);
+    await tester.enterText(field, 'س');
+    await tester.pumpAndSettle();
+    final offers = find.descendant(
+        of: find.byType(PlaceSuggestions), matching: find.byType(ListTile));
+    expect(offers, findsNWidgets(3));
+    for (final name in ['سوسة', 'سرت', 'سبها']) {
+      expect(find.descendant(of: offers, matching: find.text(name)),
+          findsOneWidget);
+    }
+    expect(find.text('ليبيا'), findsNWidgets(3));
+
+    await tester.tap(find.text('سوسة'));
+    await tester.pumpAndSettle();
+    expect(offers, findsNothing);
+    expect(tester.widget<TextField>(field).controller!.text, 'سوسة');
+    expect(find.textContaining('في سوسة'), findsOneWidget);
+    expect(server.cities, ['Misrata', 'Susa']);
   });
 
   testWidgets('a city can be searched without location permission',

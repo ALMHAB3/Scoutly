@@ -3,6 +3,7 @@ import '../../../core/services/current_location_service.dart';
 import '../../../core/services/location_watch.dart';
 import '../../../models/car_model.dart';
 import '../../../models/car_search.dart';
+import '../../../models/libyan_cities.dart';
 import '../data/car_text_search.dart';
 import '../data/cars_repository.dart';
 import 'car_groups.dart';
@@ -71,7 +72,7 @@ class CarsViewModel extends ViewModel {
   String _query = '';
 
   /// The cities the typed text could mean.
-  List<String> get cities => carCitiesMatching(query);
+  List<LibyanCity> get cities => libyanCitiesMatching(_query);
 
   bool get isFiltered => _filters.isNarrow;
 
@@ -195,7 +196,7 @@ class CarsViewModel extends ViewModel {
 
   /// The city a submitted [text] means. Null when it finds cars.
   String? cityFor(String text) =>
-      _found.isEmpty ? carCitiesMatching(text).firstOrNull : null;
+      _found.isEmpty ? libyanCitiesMatching(text).firstOrNull?.name : null;
 
   /// Shows the cars of a city the customer searched for.
   Future<void> pickCity(String city) async {

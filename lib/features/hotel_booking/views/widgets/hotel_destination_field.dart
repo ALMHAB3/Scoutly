@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../../../core/services/location_settings_service.dart';
+import '../../../../global_widgets/place_suggestions.dart';
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/hotel_destination_suggestion.dart';
@@ -96,24 +97,6 @@ class HotelDestinationList extends StatelessWidget {
   final HotelSearchViewModel viewModel;
   final ValueChanged<HotelDestinationSuggestion> onChoose;
 
-  TextSpan _highlighted(BuildContext context, String value) {
-    final query = viewModel.text.trim();
-    final start = value.toLowerCase().indexOf(query.toLowerCase());
-    if (query.isEmpty || start < 0) return TextSpan(text: value);
-    final end = start + query.length;
-    return TextSpan(children: [
-      TextSpan(text: value.substring(0, start)),
-      TextSpan(
-        text: value.substring(start, end),
-        style: TextStyle(
-          color: context.uiPrimary,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-      TextSpan(text: value.substring(end)),
-    ]);
-  }
-
   @override
   Widget build(BuildContext context) {
     final places = viewModel.destinations;
@@ -124,58 +107,30 @@ class HotelDestinationList extends StatelessWidget {
     }
     final l10n = AppLocalizations.of(context);
     final language = Localizations.localeOf(context).languageCode;
-    Widget content;
-    if (places.isLoading && places.suggestions.isEmpty) {
-      content = ListTile(
-        dense: true,
-        leading: const SizedBox(
-          width: 20,
-          height: 20,
-          child: ScoutlyLoadingIndicator(),
-        ),
-        title: Text(l10n.hotelLoadingDestinations),
-      );
-    } else if (places.hasFailed) {
-      content = ListTile(
-        dense: true,
-        leading: const Icon(Icons.error_outline_rounded),
-        title: Text(l10n.hotelDestinationSuggestionsError),
-      );
-    } else if (places.suggestions.isEmpty) {
-      content = ListTile(
-        dense: true,
-        leading: const Icon(Icons.search_off_rounded),
-        title: Text(l10n.hotelNoDestinationSuggestions),
-      );
-    } else {
-      content = ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: 240),
-        child: ListView(
-          padding: EdgeInsets.zero,
-          shrinkWrap: true,
-          children: places.suggestions.map((suggestion) {
-            final displayName = suggestion.displayName(language);
-            final country = suggestion.displayCountry(language);
-            return ListTile(
-              dense: true,
-              leading: const Icon(Icons.place_outlined),
-              title: Text.rich(_highlighted(context, displayName)),
-              subtitle: country.isEmpty ? null : Text(country),
-              onTap: () => onChoose(suggestion),
-            );
-          }).toList(growable: false),
-        ),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: Material(
-        elevation: 5,
-        color: context.uiSurface,
-        borderRadius: BorderRadius.circular(14),
-        child: content,
-      ),
-    );
+    Widget status(Widget leading, String text) =>
+        ListTile(dense: true, leading: leading, title: Text(text));
+    return PlaceSuggestions(children: [
+      if (places.isLoading && places.suggestions.isEmpty)
+        status(
+          const SizedBox(
+              width: 20, height: 20, child: ScoutlyLoadingIndicator()),
+          l10n.hotelLoadingDestinations,
+        )
+      else if (places.hasFailed)
+        status(const Icon(Icons.error_outline_rounded),
+            l10n.hotelDestinationSuggestionsError)
+      else if (places.suggestions.isEmpty)
+        status(const Icon(Icons.search_off_rounded),
+            l10n.hotelNoDestinationSuggestions)
+      else
+        for (final place in places.suggestions)
+          PlaceSuggestionTile(
+            name: place.displayName(language),
+            country: place.displayCountry(language),
+            typed: viewModel.text,
+            onTap: () => onChoose(place),
+          ),
+    ]);
   }
 }
 

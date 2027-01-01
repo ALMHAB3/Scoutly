@@ -156,6 +156,7 @@ class CarLabels {
   /// City name in the app language (e.g. مصراتة).
   String city(String name) =>
       AttractionModel.localizedCityName(name, l10n.localeName);
+  String get libya => _t('Libya', 'ليبيا');
   String carsIn(String name) =>
       ar ? 'سيارات متاحة في ${city(name)}' : 'Cars available in ${city(name)}';
   String get pickupPoint =>

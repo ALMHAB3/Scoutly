@@ -1,4 +1,5 @@
 import '../core/utils/json_values.dart';
+import 'libyan_cities.dart';
 
 class AttractionModel {
   final String id;
@@ -153,7 +154,13 @@ class AttractionModel {
   /// City name in the user's language (Arabic names for known cities).
   static String localizedCityName(String city, String languageCode) {
     if (!languageCode.toLowerCase().startsWith('ar')) return city;
-    return _arabicCityNames[city.trim().toLowerCase()] ?? city;
+    final name = city.trim().toLowerCase();
+    return _arabicCityNames[name] ??
+        libyanCities
+            .where((known) => known.name.toLowerCase() == name)
+            .firstOrNull
+            ?.nameAr ??
+        city;
   }
 
   static const Map<String, String> _arabicCityNames = {

@@ -1,7 +1,5 @@
 import '../../../core/utils/search_text.dart';
-import '../../../models/attraction_model.dart';
 import '../../../models/car_model.dart';
-import '../../../models/flight_model.dart';
 
 /// Partners list brands in English; customers may type them in Arabic.
 const _arabicBrands = {
@@ -38,30 +36,4 @@ bool carMatchesText(CarModel car, String query) {
   final text = normalizeSearch('${car.brand} ${car.model} $arabicBrand '
       '${car.partnerName ?? ''} ${car.pickupPlace}');
   return words.every(text.contains);
-}
-
-/// Libyan cities partners can list cars in whose English or Arabic name
-/// contains [query]; names starting with it first.
-List<String> carCitiesMatching(String query) {
-  final wanted = normalizeSearch(query);
-  if (wanted.length < 2) return const [];
-  bool matches(String city, bool Function(String name) test) =>
-      test(normalizeSearch(city)) ||
-      test(normalizeSearch(AttractionModel.localizedCityName(city, 'ar')));
-  final cities = {
-    for (final airport in AirportOption.supported)
-      if (airport.country.toLowerCase() == 'libya' ||
-          airport.isoCountry == 'LY')
-        airport.city,
-  }.where((city) => matches(city, (name) => name.contains(wanted))).toList();
-  int rank(String city) => matches(city, (name) => name == wanted)
-      ? 0
-      : matches(city, (name) => name.startsWith(wanted))
-          ? 1
-          : 2;
-  cities.sort((a, b) {
-    final byRank = rank(a).compareTo(rank(b));
-    return byRank != 0 ? byRank : a.compareTo(b);
-  });
-  return cities.take(5).toList();
 }

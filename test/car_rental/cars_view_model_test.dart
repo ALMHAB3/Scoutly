@@ -60,6 +60,8 @@ void main() {
   });
 
   group('the search field', () {
+    List<String> offered() => [for (final city in viewModel.cities) city.name];
+
     test('filters the cars by name while typing', () async {
       cars.onNear =
           (_) async => [car('1'), car('2', brand: 'Toyota', model: 'Corolla')];
@@ -77,9 +79,23 @@ void main() {
       await viewModel.locate();
       viewModel.search('بنغ');
 
-      expect(viewModel.cities, ['Benghazi']);
+      expect(offered(), ['Benghazi']);
       expect(viewModel.stage, CarsStage.cityTyped);
       expect(viewModel.cityFor('بنغ'), 'Benghazi');
+    });
+
+    test('offers the cities of Libya from the first letter', () async {
+      await viewModel.locate();
+      viewModel.search('ط');
+      expect(offered(), ['Tripoli', 'Tobruk']);
+      viewModel.search('غد');
+      expect(offered(), ['Ghadames']);
+      viewModel.search('khum');
+      expect(offered(), ['Khoms']);
+      viewModel.search('Cairo');
+      expect(offered(), isEmpty);
+      viewModel.search(' ');
+      expect(offered(), isEmpty);
     });
 
     test('keeps a name that finds cars and is a city too', () async {
@@ -87,7 +103,7 @@ void main() {
       await viewModel.locate();
       viewModel.search('misrata');
 
-      expect(viewModel.cities, ['Misrata']);
+      expect(offered(), ['Misrata']);
       expect(viewModel.cityFor('misrata'), isNull);
     });
 
