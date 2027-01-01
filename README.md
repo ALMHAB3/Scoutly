@@ -171,6 +171,11 @@ landmarks or photos is not saved; the missing ones are asked for again after 40
 seconds, 2 minutes and 10 minutes. When at most three landmarks are still
 unreadable after that, the result is kept for one day only.
 
+The categories of a known area ("historical", "museum", ...) are picked from its
+landmarks, without asking the provider for each category. A search reads the 80
+best-known landmarks; where the provider knows more, the category is answered
+from those at once and searched completely in the background.
+
 ## Hotel destination autocomplete
 
 Hotel destination suggestions search the local `hotel_destinations` catalog;

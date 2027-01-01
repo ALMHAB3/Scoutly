@@ -213,11 +213,117 @@ class LandmarkAreaServiceTest {
         areas.find(nalut("نالوت", "ليبيا", "ar"));
         areas.find(nalut("نالوت", "", "ar"));
         verifySearches(1);
+    }
 
-        // Another category is another search.
-        areas.find(LandmarkAreaService.Area.around("Nalut", "LY", "en", "museum",
-                NALUT.latitude(), NALUT.longitude()));
+    /** As the provider describes them: the kinds decide the category. */
+    private static Map<String, Object> place(String name, String category, String... kinds) {
+        return Map.of("id", name, "xid", name, "name", name, "category", category,
+                "tags", List.of(kinds));
+    }
+
+    private static final List<Map<String, Object>> KNOWN_KINDS = List.of(
+            place("Fort", "historical", "historic", "fortifications"),
+            place("Mosque", "architecture", "architecture", "historic_architecture"),
+            place("Museum", "museum", "museums", "history_museums"),
+            place("Spring", "natural", "natural", "natural_springs"));
+
+    /** {@code unread} landmarks are beyond what the provider is asked about. */
+    private static SearchOutcome known(int unread) {
+        return new SearchOutcome(KNOWN_KINDS, true, KNOWN_KINDS.size() + 6 + unread,
+                Map.of("business", 4, "no_identity", 2), List.of(), List.of(),
+                KNOWN_KINDS.size());
+    }
+
+    private static LandmarkAreaService.Area nalut(String category) {
+        return LandmarkAreaService.Area.around("نالوت", "ليبيا", "ar", category,
+                NALUT.latitude(), NALUT.longitude());
+    }
+
+    @Test
+    void theCategoriesOfACityComeFromItsLandmarks() {
+        providerAnswers(known(0));
+        areas.find(nalut("Nalut", "LY", "en"));
+
+        // Also before the city is saved.
+        assertEquals(List.of("Museum"), names(areas.find(nalut("museum"))));
+        runWaiting();
+
+        Map<String, List<String>> expected = Map.of(
+                "historical", List.of("Fort"),
+                "architecture", List.of("Mosque"),
+                "museum", List.of("Museum"),
+                "natural", List.of("Spring"),
+                "landmark", List.of("Fort", "Mosque", "Museum"),
+                "beach", List.of(),
+                "cafe", List.of());
+        expected.forEach((category, landmarks) -> {
+            Map<String, Object> area = areas.find(nalut(category));
+            assertEquals(landmarks, names(area), category);
+            assertEquals(true, area.get("city_found"));
+        });
+        verifySearches(1);
+        assertTrue(background.isEmpty());
+    }
+
+    @Test
+    void aCategoryOfACityWithMoreLandmarksIsShownAtOnceAndCompletedInTheBackground() {
+        providerAnswers(known(30), new SearchOutcome(
+                List.of(place("Museum", "museum", "museums"),
+                        place("Small museum", "museum", "museums")),
+                true, 2, Map.of(), List.of(), List.of(), 2));
+        areas.find(nalut("Nalut", "LY", "en"));
+        runWaiting();
+
+        assertEquals(List.of("Museum"), names(areas.find(nalut("museum"))));
+        areas.find(nalut("museum"));
+        verifySearches(1);
+        assertEquals(1, background.size());
+
+        runWaiting();
+        verify(provider).searchAttractionsWithStatus(any(), any(), any(), eq("museum"),
+                any(), any(), any(), any(), any(), any(), any());
+        assertEquals(List.of("Museum", "Small museum"),
+                names(areas.find(nalut("museum"))));
         verifySearches(2);
+        assertTrue(background.isEmpty());
+    }
+
+    @Test
+    void aFullPageOfTheProviderMayNotBeAll() {
+        providerAnswers(new SearchOutcome(KNOWN_KINDS, true, 250,
+                Map.of("no_identity", 246), List.of(), List.of(), KNOWN_KINDS.size()));
+        areas.find(nalut("Nalut", "LY", "en"));
+        runWaiting();
+
+        assertEquals(List.of("Museum"), names(areas.find(nalut("museum"))));
+        assertEquals(1, background.size());
+    }
+
+    @Test
+    void aCategoryOfAPlaceThatNobodySearchedIsAskedFor() {
+        providerAnswers(new SearchOutcome(List.of(KNOWN_KINDS.get(2)), true, 1,
+                Map.of(), List.of(), List.of(), 1));
+
+        assertEquals(List.of("Museum"), names(areas.find(nalut("museum"))));
+        verifySearches(1);
+        runWaiting();
+        assertEquals(List.of("Museum"), names(areas.find(nalut("museum"))));
+        verifySearches(1);
+    }
+
+    @Test
+    void anExpiredCityStillAnswersForItsCategoriesAndIsRenewed() {
+        providerAnswers(known(0));
+        areas.find(nalut("Nalut", "LY", "en"));
+        runWaiting();
+        expired.putAll(saved);
+        saved.clear();
+
+        assertEquals(List.of("Museum"), names(areas.find(nalut("museum"))));
+        verifySearches(1);
+        runWaiting();
+        verifySearches(2);
+        assertEquals(1, saved.size());
     }
 
     @Test

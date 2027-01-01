@@ -1450,12 +1450,14 @@ public class ApiController {
             Double south, Double west, Double north, Double east) {
         LandmarkDataset.Area searched = null;
         if (!isBlankString(city) || latitude != null || south != null) {
-            LibyanPlaces.Place known =
-                    latitude == null && south == null ? LibyanPlaces.resolve(city) : null;
+            // The dataset has the English names of cities.
+            LibyanPlaces.Place known = south == null ? LibyanPlaces.resolve(city) : null;
+            if (latitude != null && known != null && known.landmark()) known = null;
+            boolean positioned = latitude != null || known == null;
             searched = new LandmarkDataset.Area(
                     known == null ? city : known.city(),
-                    known == null ? latitude : (Double) known.latitude(),
-                    known == null ? longitude : (Double) known.longitude(),
+                    positioned ? latitude : (Double) known.latitude(),
+                    positioned ? longitude : (Double) known.longitude(),
                     south, west, north, east);
         }
         List<Map<String, Object>> places = landmarkDataset.complete(

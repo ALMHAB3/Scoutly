@@ -395,11 +395,13 @@ class PostgresMigrationIntegrationTest {
     @Test
     void aSearchIsSavedInTheBackgroundWithTheRestrictedRole() {
         String xid = "P" + UUID.randomUUID().toString().replace("-", "");
+        Map<String, Object> fort = landmark(xid, "", 24.1234, 10.4321, "Background Fort");
+        fort.put("tags", java.util.List.of("historic", "fortifications"));
         LandmarkProvider provider = org.mockito.Mockito.mock(LandmarkProvider.class);
         when(provider.searchAttractionsWithStatus(any(), any(), any(), any(), any(), any(),
                 any(), any(), any(), any(), any())).thenReturn(
                 new OpenTripMapAttractionService.SearchOutcome(
-                        java.util.List.of(landmark(xid, "", 24.1234, 10.4321, "Background Fort")),
+                        java.util.List.of(fort),
                         true, 1, Map.of(), java.util.List.of(), java.util.List.of(), 1));
         java.util.List<Runnable> background = new java.util.ArrayList<>();
         java.util.List<String> roles = new java.util.ArrayList<>();
@@ -431,6 +433,12 @@ class PostgresMigrationIntegrationTest {
         Map<?, ?> saved = (Map<?, ?>) ((java.util.List<?>) areas.find(area).get("attractions")).getFirst();
         assertEquals("Background Fort", saved.get("name"));
         assertNotNull(saved.get("canonical_place_id"));
+        // The saved area also answers for its categories.
+        Map.of("historical", java.util.List.of(saved), "museum", java.util.List.of())
+                .forEach((category, landmarks) -> assertEquals(landmarks,
+                        areas.find(LandmarkAreaService.Area.around(area.city(), "LY", "ar",
+                                category, area.latitude(), area.longitude()))
+                                .get("attractions")));
         org.mockito.Mockito.verify(provider).searchAttractionsWithStatus(any(), any(), any(),
                 any(), any(), any(), any(), any(), any(), any(), any());
     }

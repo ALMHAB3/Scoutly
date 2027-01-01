@@ -46,7 +46,7 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
 
     private static final String BASE_URL = "https://api.opentripmap.com/0.1";
     private static final int SEARCH_RADIUS_METERS = 25_000;
-    private static final int PROVIDER_LIMIT = 250;
+    static final int PROVIDER_LIMIT = 250;
     private static final int DETAILS_LIMIT = 80;
     private static final int RESULT_LIMIT = 80;
     private static final int DROPPED_EXAMPLE_LIMIT = 250;
@@ -1560,6 +1560,23 @@ public class OpenTripMapAttractionService implements LandmarkProvider {
             return Set.of("historical", "architecture", "museum").contains(actual);
         }
         return requested.equals(actual);
+    }
+
+    /** Whether only a part of the landmarks is asked for, and not all of them. */
+    static boolean narrows(String category) {
+        return normalizeCategory(category) != null;
+    }
+
+    /** Those of {@code places} that a search for the category would find among them. */
+    static List<Map<String, Object>> ofCategory(
+            List<Map<String, Object>> places, String category) {
+        String wanted = normalizeCategory(category);
+        if ("unsupported".equals(wanted)) return List.of();
+        Set<String> kinds = Set.copyOf(splitKinds(kindsForCategory(wanted)));
+        return places.stream()
+                .filter(place -> categoryMatches(wanted, text(place.get("category")))
+                        && safeList(place.get("tags")).stream().anyMatch(kinds::contains))
+                .toList();
     }
 
     private static String displayCountry(String countryCode, String fallback) {
