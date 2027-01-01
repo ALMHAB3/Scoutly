@@ -23,7 +23,10 @@ void main() {
     opened = [];
   });
 
-  Widget page({Locale locale = const Locale('en'), DateTime? returnDate}) =>
+  Widget page(
+          {Locale locale = const Locale('en'),
+          DateTime? returnDate,
+          List<DateTime> months = const []}) =>
       MaterialApp(
         locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -34,7 +37,7 @@ void main() {
               builder: (_) => Scaffold(body: Text('${settings.name}')));
         },
         home: FlightResultsScreen(
-          search: _search(returnDate: returnDate),
+          search: _search(returnDate: returnDate, months: months),
           create: (search) => FlightResultsViewModel(search, flights: flights),
         ),
       );
@@ -142,7 +145,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a round trip moves to any day and back again', (tester) async {
+  testWidgets('a round trip leaves up to the way back, which can be moved',
+      (tester) async {
     usePhoneViewport(tester, width: 360, height: 800);
     final dates = MaterialLocalizations.of(await _context(tester));
     await tester.pumpWidget(page(returnDate: _after(1)));
@@ -150,13 +154,13 @@ void main() {
     expect(find.textContaining(dates.formatMediumDate(_after(1))),
         findsOneWidget);
 
-    // After the way back, which moves along.
-    await tester.tap(_card(_after(3)));
+    expect(_card(_after(2)), findsNothing);
+    await tester.tap(_card(_after(1)));
     await tester.pumpAndSettle();
-    final later = _after(3);
+    final later = _after(1);
     expect(
         flights.calls, contains('search MJI CAI ${later.month}/${later.day}'));
-    expect(find.textContaining(dates.formatMediumDate(_after(4))),
+    expect(find.textContaining(dates.formatMediumDate(_after(1))),
         findsOneWidget);
 
     await tester.tap(_card(_after(0)));
@@ -164,6 +168,14 @@ void main() {
     expect(flights.calls.where((call) => call.startsWith('search')).last,
         'search MJI CAI ${_day.month}/${_day.day}');
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('flexible dates do not end with a way back', (tester) async {
+    usePhoneViewport(tester, width: 360, height: 800);
+    await tester.pumpWidget(page(
+        returnDate: _after(1), months: [DateTime(_day.year, _day.month)]));
+    await tester.pumpAndSettle();
+    expect(_card(_after(3)), findsOneWidget);
   });
 
   testWidgets('sorts by duration', (tester) async {
@@ -211,7 +223,10 @@ Future<BuildContext> _context(WidgetTester tester) async {
   return tester.element(find.byType(SizedBox));
 }
 
-FlightSearchParams _search({DateTime? returnDate}) => FlightSearchParams(
+FlightSearchParams _search(
+        {DateTime? returnDate, List<DateTime> months = const []}) =>
+    FlightSearchParams(
+      flexibleDepartureMonths: months,
       originCode: 'MJI',
       originCity: 'Tripoli',
       destinationCode: 'CAI',
