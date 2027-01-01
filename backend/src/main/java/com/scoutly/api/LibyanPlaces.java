@@ -23,7 +23,14 @@ public final class LibyanPlaces {
     /** {@code city} is the English name of the city the place belongs to. */
     public record Place(
             String name, String nameAr, String city, boolean landmark,
-            double latitude, double longitude, List<String> keys) {
+            double latitude, double longitude, List<String> keys, List<String> names) {
+        public Place(
+                String name, String nameAr, String city, boolean landmark,
+                double latitude, double longitude, List<String> keys) {
+            this(name, nameAr, city, landmark, latitude, longitude, keys,
+                    List.of(name, nameAr));
+        }
+
         String displayName(String language) {
             return isArabic(language) ? nameAr : name;
         }
@@ -144,6 +151,45 @@ public final class LibyanPlaces {
         }).toList();
     }
 
+    /**
+     * The cities of an incomplete name such as "طر" or "khom", closest first.
+     * The article may be left out, and two letters may also be inside a name.
+     */
+    static List<Place> cities(String typed) {
+        String text = LandmarkCatalogService.normalize(typed);
+        if (text.isEmpty()) return List.of();
+        List<Place> found = CITIES.stream()
+                .filter(city -> distance(city, text) < 4)
+                // The sort is stable, so the best-known cities stay ahead.
+                .sorted(Comparator.comparingInt(city -> distance(city, text)))
+                .toList();
+        if (!found.isEmpty()) return found;
+        Place resolved = resolve(typed);
+        return resolved == null || resolved.landmark() ? List.of() : List.of(resolved);
+    }
+
+    private static int distance(Place city, String text) {
+        int best = 4;
+        for (String spelling : city.names()) {
+            for (String name : List.of(
+                    LandmarkCatalogService.normalize(spelling), key(spelling))) {
+                best = Math.min(best, name.equals(text) ? 0
+                        : name.startsWith(text) ? 1
+                        : name.contains(" " + text) ? 2
+                        : text.length() > 1 && name.contains(text) ? 3 : 4);
+            }
+        }
+        return best;
+    }
+
+    /** Every spelling of a city; just the text when it does not name one. */
+    static List<String> spellings(String city) {
+        String key = key(city);
+        Place known = key.isEmpty() ? null
+                : first(CITIES, place -> place.keys().contains(key));
+        return known == null ? List.of(city) : known.names();
+    }
+
     static Place landmarkNamed(Object name) {
         String key = key(Objects.toString(name, ""));
         return key.isEmpty() ? null
@@ -231,20 +277,24 @@ public final class LibyanPlaces {
     private static Place city(
             String name, String nameAr, double latitude, double longitude,
             String... aliases) {
-        return new Place(name, nameAr, name, false, latitude, longitude,
-                keys(name, nameAr, aliases));
+        List<String> names = names(name, nameAr, aliases);
+        return new Place(name, nameAr, name, false, latitude, longitude, keys(names), names);
     }
 
     private static Place landmark(
             String name, String nameAr, String city, double latitude,
             double longitude, String... aliases) {
-        return new Place(name, nameAr, city, true, latitude, longitude,
-                keys(name, nameAr, aliases));
+        List<String> names = names(name, nameAr, aliases);
+        return new Place(name, nameAr, city, true, latitude, longitude, keys(names), names);
     }
 
-    private static List<String> keys(String name, String nameAr, String... aliases) {
+    private static List<String> names(String name, String nameAr, String... aliases) {
         List<String> names = new ArrayList<>(List.of(name, nameAr));
         names.addAll(Arrays.asList(aliases));
+        return List.copyOf(names);
+    }
+
+    private static List<String> keys(List<String> names) {
         return names.stream().map(LibyanPlaces::key).distinct().toList();
     }
 

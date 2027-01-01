@@ -39,8 +39,20 @@ public class HotelDestinationCatalogService {
         if (normalized.length() < 2) return List.of();
         String locale = "ar".equalsIgnoreCase(language) ? "ar" : "en";
 
-        List<Map<String, Object>> local = searchCatalog(normalized, locale);
-        if (!local.isEmpty()) return local;
+        List<Map<String, Object>> local =
+                new ArrayList<>(searchCatalog(normalized, locale));
+        for (LibyanPlaces.Place place : LibyanPlaces.cities(query)) {
+            Map<String, Object> city = citySuggestion(place);
+            if (local.stream().noneMatch(known -> "city".equals(known.get("type"))
+                    && LibyanPlaces.sameSpot(city, known))) {
+                local.add(city);
+            }
+        }
+        if (!local.isEmpty()) {
+            return List.copyOf(local.subList(0, Math.min(SUGGESTION_LIMIT, local.size())));
+        }
+        // The geocoder only knows whole names.
+        if (normalized.length() < 3) return List.of();
 
         try {
             GeoapifyAirportService.GeocodedPlace place =
@@ -142,6 +154,19 @@ public class HotelDestinationCatalogService {
             }
             return catalogAvailable;
         }
+    }
+
+    private static Map<String, Object> citySuggestion(LibyanPlaces.Place city) {
+        Map<String, Object> suggestion = new LinkedHashMap<>();
+        suggestion.put("name", city.name());
+        suggestion.put("localized_name", city.nameAr());
+        suggestion.put("country_name", LibyaScope.COUNTRY_NAME);
+        suggestion.put("country_name_localized", "ليبيا");
+        suggestion.put("country_code", LibyaScope.COUNTRY_CODE);
+        suggestion.put("type", "city");
+        suggestion.put("latitude", city.latitude());
+        suggestion.put("longitude", city.longitude());
+        return suggestion;
     }
 
     private static Map<String, Object> citySuggestion(

@@ -30,6 +30,34 @@ void main() {
     viewModel.dispose();
   });
 
+  testWidgets('the cities of Libya are there while the customer types',
+      (tester) async {
+    List<String> names() =>
+        [for (final place in viewModel.suggestions) place.name];
+    viewModel.type('ط', language: 'ar');
+    expect(names(), ['Tripoli', 'Tobruk']);
+    expect(viewModel.isLoading, isFalse);
+
+    hotels.onDestinations = (_) async =>
+        [destination('Tripoli'), destination('Tripoli Medina')];
+    viewModel.type('طر', language: 'ar');
+    expect(names(), ['Tripoli']);
+    expect(viewModel.suggestions.single.localizedName, 'طرابلس');
+    expect(viewModel.suggestions.single.countryCode, 'LY');
+    expect(hotels.calls, isEmpty);
+
+    // The server may know more places.
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(hotels.calls, ['destinations طر ar']);
+    expect(names(), ['Tripoli', 'Tripoli Medina']);
+
+    hotels.onDestinations = (_) async => throw StateError('offline');
+    await viewModel.ask('بنغ', language: 'ar');
+    expect(names(), ['Benghazi']);
+    expect(viewModel.hasFailed, isFalse);
+    viewModel.dispose();
+  });
+
   testWidgets('a late answer does not replace a newer one', (tester) async {
     final slow = Completer<List<HotelDestinationSuggestion>>();
     hotels.onDestinations = (query) =>
@@ -49,7 +77,7 @@ void main() {
 
   testWidgets('says when the places cannot be read', (tester) async {
     hotels.onDestinations = (_) async => throw StateError('offline');
-    await viewModel.ask('tri', language: 'en');
+    await viewModel.ask('med', language: 'en');
     expect(viewModel.hasFailed, isTrue);
     expect(viewModel.isLoading, isFalse);
 

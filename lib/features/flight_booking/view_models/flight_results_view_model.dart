@@ -115,13 +115,18 @@ class FlightResultsViewModel extends ViewModel {
     return _repository.checkPrices(_shown, title: _priceDropTitle);
   }
 
-  /// Searches [day] instead, unless it is after the way back.
+  /// Searches [day] instead. A way back before it moves along.
   Future<void> selectDay(DateTime day) async {
-    final date = _dateOnly(day);
-    if (date == _dateOnly(_params.departureDate)) return;
-    final back = _params.isRoundTrip ? _params.returnDate : null;
-    if (back != null && date.isAfter(_dateOnly(back))) return;
-    _params = _params.onDay(date);
+    if (_dateOnly(day) == _dateOnly(_params.departureDate)) return;
+    _params = _params.onDay(day);
+    await retry();
+  }
+
+  /// Comes back on [day] instead.
+  Future<void> selectReturn(DateTime day) async {
+    final back = _params.returnDate;
+    if (back != null && _dateOnly(day) == _dateOnly(back)) return;
+    _params = _params.backOn(day);
     await retry();
   }
 

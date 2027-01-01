@@ -1,4 +1,5 @@
 import 'flight_model.dart';
+import 'hotel_search.dart' show nightsBetween;
 
 /// What the customer looks for: where to, when, and for how many.
 class FlightSearchParams {
@@ -32,14 +33,31 @@ class FlightSearchParams {
 
   bool get isFlexible => flexibleDepartureMonths.isNotEmpty;
 
-  /// The same search on [day], no longer flexible.
-  FlightSearchParams onDay(DateTime day) => FlightSearchParams(
+  /// The same search on [day], no longer flexible. The way back stays, unless
+  /// it would come first: then the trip stays as long as it was.
+  FlightSearchParams onDay(DateTime day) {
+    final leaving = DateTime(day.year, day.month, day.day);
+    var back = returnDate;
+    if (back != null && (isFlexible || back.isBefore(leaving))) {
+      final days = isFlexible
+          ? flexibleTripDurationDays
+          : nightsBetween(departureDate, back);
+      back = DateTime(leaving.year, leaving.month, leaving.day + days);
+    }
+    return _on(leaving, back);
+  }
+
+  /// The same search with the way back on [day], no longer flexible.
+  FlightSearchParams backOn(DateTime day) =>
+      _on(departureDate, DateTime(day.year, day.month, day.day));
+
+  FlightSearchParams _on(DateTime day, DateTime? back) => FlightSearchParams(
         originCode: originCode,
         originCity: originCity,
         destinationCode: destinationCode,
         destinationCity: destinationCity,
-        departureDate: DateTime(day.year, day.month, day.day),
-        returnDate: returnDate,
+        departureDate: day,
+        returnDate: back,
         passengers: passengers,
         seatClass: seatClass,
         isRoundTrip: isRoundTrip,

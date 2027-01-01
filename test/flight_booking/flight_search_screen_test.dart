@@ -67,6 +67,24 @@ void main() {
     expect(params.isRoundTrip, isTrue);
   });
 
+  testWidgets('the calendar opens whatever day it starts with', (tester) async {
+    final today = DateUtils.dateOnly(DateTime.now());
+    await tester.pumpWidget(form(
+        start: FlightSearchRouteArgs(
+            departureDate: DateTime(today.year, today.month, today.day - 2),
+            returnDate: DateTime(today.year, today.month, today.day - 1),
+            roundTrip: true)));
+    await tester.pumpAndSettle();
+    for (final field in ['Departure', 'Return']) {
+      await tester.tap(find.text(field));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: field);
+      expect(find.byType(DatePickerDialog), findsOneWidget, reason: field);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+    }
+  });
+
   testWidgets('needs two different airports', (tester) async {
     usePhoneViewport(tester, height: 1000);
     await tester.pumpWidget(form(

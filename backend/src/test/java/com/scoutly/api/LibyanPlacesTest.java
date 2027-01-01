@@ -48,4 +48,41 @@ class LibyanPlacesTest {
         assertTrue(rows.stream().anyMatch(row -> "قوس ماركوس أوريليوس".equals(row.get("label"))));
         assertNotNull(rows.getFirst().get("latitude"));
     }
+
+    private static List<String> cities(String typed) {
+        return LibyanPlaces.cities(typed).stream().map(LibyanPlaces.Place::name).toList();
+    }
+
+    @Test
+    void findsACityFromItsFirstLetters() {
+        assertEquals(List.of("Tripoli", "Tobruk"), cities("ط").subList(0, 2));
+        assertEquals("Tripoli", cities("طر").getFirst());
+        assertEquals("Misrata", cities("مص").getFirst());
+        assertEquals("Tripoli", cities("Tr").getFirst());
+        // Letters that are typed for one another, and another spelling.
+        assertEquals(List.of("Ajdabiya"), cities("اجد"));
+        assertEquals("Sebha", cities("sabh").getFirst());
+        // With and without the article.
+        for (String typed : List.of("الخ", "خم", "الخمس", "Al Kh", "kho")) {
+            assertEquals("Khoms", cities(typed).getFirst(), typed);
+        }
+        assertTrue(cities("ال").containsAll(List.of("Khoms", "Al Bayda", "Kufra")));
+        // The letters inside a name come after the names that start with them.
+        assertEquals(List.of("Susa", "Sirte", "Sebha"), cities("س"));
+        assertTrue(cities("رابلس").contains("Tripoli"));
+        assertEquals(List.of("Misrata"), cities("مدينة مصراتة"));
+
+        assertEquals(List.of(), cities("دبي"));
+        assertEquals(List.of(), cities("London"));
+        assertEquals(List.of(), cities(" "));
+    }
+
+    @Test
+    void knowsEverySpellingOfACity() {
+        for (String city : List.of("Sebha", "Sabha", "سبها")) {
+            assertEquals(List.of("Sebha", "سبها", "Sabha"), LibyanPlaces.spellings(city));
+        }
+        assertEquals(List.of("Tripoli Hotel"), LibyanPlaces.spellings("Tripoli Hotel"));
+        assertEquals(List.of(""), LibyanPlaces.spellings(""));
+    }
 }

@@ -4,12 +4,14 @@ import '../../../core/mvvm/view_model.dart';
 import '../../../models/hotel_destination_suggestion.dart';
 import '../data/hotels_repository.dart';
 
-/// Places offered while the customer types where the hotel should be.
+/// Places offered while the customer types where the hotel should be: the
+/// cities of Libya at once, and then what else the server knows.
 class HotelDestinationsViewModel extends ViewModel {
   HotelDestinationsViewModel(
       {HotelsRepository hotels = const HotelsRepository()})
       : _hotels = hotels;
 
+  /// The server is not asked about a single letter.
   static const _shortestQuery = 2;
   static const _typingPause = Duration(milliseconds: 350);
 
@@ -45,11 +47,11 @@ class HotelDestinationsViewModel extends ViewModel {
   /// A place was chosen.
   void clear() => _start('');
 
-  /// False when [text] is too short to look for.
+  /// False when [text] is too short to ask the server about.
   bool _start(String text) {
     _giveUp();
     _query = text.trim();
-    _suggestions = const [];
+    _suggestions = HotelDestinationSuggestion.citiesMatching(_query);
     _failed = false;
     _loading = _query.length >= _shortestQuery;
     notifyListeners();
@@ -70,8 +72,12 @@ class HotelDestinationsViewModel extends ViewModel {
       failed = true;
     }
     if (request.isCompleted) return;
-    _suggestions = found;
-    _failed = failed;
+    final known = {for (final place in _suggestions) place.name};
+    _suggestions = [
+      ..._suggestions,
+      ...found.where((place) => known.add(place.name)),
+    ];
+    _failed = failed && _suggestions.isEmpty;
     _loading = false;
     notifyListeners();
   }

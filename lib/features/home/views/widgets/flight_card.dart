@@ -7,6 +7,7 @@ import '../../../../global_widgets/ui/ui.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../models/flight_model.dart';
 import '../../../flight_booking/views/widgets/flexible_flight_dates_button.dart';
+import '../../../flight_booking/views/widgets/flight_day_picker.dart';
 import '../../view_models/flight_card_view_model.dart';
 import 'airport_picker_sheet.dart';
 
@@ -30,11 +31,10 @@ class FlightCard extends StatelessWidget {
 
   Future<void> _pickDate(BuildContext context,
       {required bool departure}) async {
-    final day = await showDatePicker(
-      context: context,
-      initialDate: departure ? card.departureDate : card.returnDate,
-      firstDate: departure ? DateTime.now() : card.departureDate,
-      lastDate: DateTime.now().add(const Duration(days: 730)),
+    final day = await pickFlightDay(
+      context,
+      initial: departure ? card.departureDate : card.returnDate,
+      first: departure ? null : card.departureDate,
     );
     if (day == null || card.isDisposed) return;
     if (departure) {

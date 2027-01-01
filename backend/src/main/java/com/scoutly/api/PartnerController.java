@@ -1472,6 +1472,9 @@ public class PartnerController {
     private List<Map<String, Object>> hotelSearchRows(String query) {
         String trimmed = query.trim();
         String pattern = "%" + trimmed + "%";
+        // Partners write "Sabha" where others write "Sebha".
+        String spellings = String.join("|", LibyanPlaces.spellings(trimmed))
+                .toLowerCase(Locale.ROOT);
         return jdbc.queryForList("""
                 SELECT l.*, p.name AS partner_name, p.slug AS partner_slug,
                        COALESCE(review_summary.aggregated_rating, 0) AS aggregated_rating,
@@ -1487,13 +1490,15 @@ public class PartnerController {
                     GROUP BY item_id
                 ) review_summary ON review_summary.item_id = CONCAT('partner-', l.id)
                 WHERE l.type = 'hotel' AND l.active = TRUE
-                  AND (? = '' OR l.city ILIKE ? OR l.title ILIKE ?
+                  AND (? = '' OR l.city ILIKE ?
+                       OR LOWER(l.city) = ANY (string_to_array(?, '|'))
+                       OR l.title ILIKE ?
                        OR COALESCE(l.attributes ->> 'address', '') ILIKE ?
                        OR COALESCE(l.attributes ->> 'district', '') ILIKE ?
                        OR COALESCE(l.attributes ->> 'neighborhood', '') ILIKE ?
                        OR COALESCE(l.attributes ->> 'landmark', '') ILIKE ?)
                 ORDER BY aggregated_rating DESC, l.updated_at DESC
-                """, trimmed, pattern, pattern, pattern, pattern, pattern, pattern);
+                """, trimmed, pattern, spellings, pattern, pattern, pattern, pattern, pattern);
     }
 
     private static void addLocationSuggestion(
