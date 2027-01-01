@@ -109,12 +109,37 @@ void main() {
         params: search(returnDate: DateTime(2027, 9, 9)));
     flights.calls.clear();
     await results.selectDay(DateTime(2027, 9, 5, 14));
-    await results.selectDay(DateTime(2027, 9, 10));
     expect(flights.calls, isEmpty);
     await results.selectDay(DateTime(2027, 9, 9));
     expect(flights.calls.first, 'search MRA MJI 9/9');
     expect(results.params.departureDate, DateTime(2027, 9, 9));
     expect(results.params.returnDate, DateTime(2027, 9, 9));
+  });
+
+  test('leaving after the way back moves it, for a trip as long as before',
+      () async {
+    final results = await open([flight('1')],
+        params: search(returnDate: DateTime(2027, 9, 9)));
+    flights.calls.clear();
+    await results.selectDay(DateTime(2027, 9, 10));
+    expect(flights.calls.first, 'search MRA MJI 9/10');
+    expect(results.params.departureDate, DateTime(2027, 9, 10));
+    expect(results.params.returnDate, DateTime(2027, 9, 14));
+    // Earlier again: the way back is still possible.
+    await results.selectDay(DateTime(2027, 9, 8));
+    expect(results.params.returnDate, DateTime(2027, 9, 14));
+  });
+
+  test('another way back is another search', () async {
+    final results = await open([flight('1')],
+        params: search(returnDate: DateTime(2027, 9, 9)));
+    flights.calls.clear();
+    await results.selectReturn(DateTime(2027, 9, 9, 8));
+    expect(flights.calls, isEmpty);
+    await results.selectReturn(DateTime(2027, 9, 20));
+    expect(flights.calls.first, 'search MRA MJI 9/5');
+    expect(results.params.departureDate, DateTime(2027, 9, 5));
+    expect(results.params.returnDate, DateTime(2027, 9, 20));
   });
 
   test('a day replaces the flexible months', () async {
@@ -132,6 +157,25 @@ void main() {
     await results.selectDay(DateTime(2027, 9, 3));
     expect(results.params.isFlexible, isFalse);
     expect(results.params.departureDate, DateTime(2027, 9, 3));
+    expect(results.params.returnDate, isNull);
+  });
+
+  test('a day of flexible months keeps the length of the trip', () async {
+    final results = await open([flight('1')],
+        params: FlightSearchParams(
+          originCode: 'MRA',
+          originCity: 'Misrata',
+          destinationCode: 'MJI',
+          destinationCity: 'Tripoli',
+          departureDate: DateTime(2027, 9),
+          returnDate: DateTime(2027, 9, 3),
+          isRoundTrip: true,
+          flexibleDepartureMonths: [DateTime(2027, 9)],
+          flexibleTripDurationDays: 2,
+        ));
+    await results.selectDay(DateTime(2027, 9, 2));
+    expect(results.params.returnDate, DateTime(2027, 9, 4));
+    expect(results.params.isRoundTrip, isTrue);
   });
 
   test('an older answer does not replace the current one', () async {

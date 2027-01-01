@@ -561,6 +561,21 @@ class PostgresMigrationIntegrationTest {
                 """, Long.class, partnerId, type, attributes);
     }
 
+    @Test
+    void aHotelIsFoundUnderEverySpellingOfItsCity() throws Exception {
+        long hotel = listing("hotel", "{}");
+        jdbc.update("UPDATE partner_listings SET city = 'Sabha' WHERE id = ?", hotel);
+
+        for (String city : java.util.List.of("Sabha", "Sebha", "سبها", "sab")) {
+            http.perform(get("/api/hotels/search").param("city", city))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.hotels[?(@.id == 'partner-" + hotel + "')]").exists());
+        }
+        http.perform(get("/api/hotels/search").param("city", "Tripoli"))
+                .andExpect(jsonPath("$.hotels[?(@.id == 'partner-" + hotel + "')]")
+                        .doesNotExist());
+    }
+
     JsonNode postJson(String path, Map<String, Object> body, int status) throws Exception {
         MvcResult result = http.perform(post(path).header("Authorization", "Bearer " + token)
                         .contentType("application/json").content(json.writeValueAsString(body)))

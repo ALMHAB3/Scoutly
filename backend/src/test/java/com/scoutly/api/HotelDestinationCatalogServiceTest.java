@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -54,28 +55,28 @@ class HotelDestinationCatalogServiceTest {
                 eq("SELECT to_regclass('public.hotel_destinations') IS NOT NULL"),
                 eq(Boolean.class)))
                 .thenReturn(false);
-        when(geoapify.resolveCity("Ghadames", "LY"))
+        when(geoapify.resolveCity("Jadu", "LY"))
                 .thenReturn(new GeoapifyAirportService.GeocodedPlace(
-                        "Ghadames",
-                        "Ghadames",
+                        "Jadu",
+                        "Jadu",
                         "Libya",
                         "ly",
                         "Nalut",
-                        "Ghadames, Libya",
+                        "Jadu, Libya",
                         "city",
-                        "geoapify-ghadames",
+                        "geoapify-jadu",
                         null,
-                        30.1337,
-                        9.5007));
+                        31.9530,
+                        12.0261));
 
-        List<Map<String, Object>> suggestions = service.suggest("Ghadames", "en");
+        List<Map<String, Object>> suggestions = service.suggest("Jadu", "en");
 
         assertEquals(1, suggestions.size());
-        assertEquals("Ghadames", suggestions.getFirst().get("name"));
+        assertEquals("Jadu", suggestions.getFirst().get("name"));
         assertEquals("LY", suggestions.getFirst().get("country_code"));
-        assertEquals("geoapify-ghadames", suggestions.getFirst().get("place_id"));
-        assertEquals(30.1337, suggestions.getFirst().get("latitude"));
-        assertEquals(9.5007, suggestions.getFirst().get("longitude"));
+        assertEquals("geoapify-jadu", suggestions.getFirst().get("place_id"));
+        assertEquals(31.9530, suggestions.getFirst().get("latitude"));
+        assertEquals(12.0261, suggestions.getFirst().get("longitude"));
     }
 
     @Test
@@ -104,5 +105,45 @@ class HotelDestinationCatalogServiceTest {
         List<Map<String, Object>> suggestions = service.suggest("Zürich", "en");
 
         assertEquals(List.of(), suggestions);
+    }
+
+    @Test
+    void offersTheCitiesOfLibyaFromTheirFirstLetters() {
+        when(jdbc.queryForObject(
+                eq("SELECT to_regclass('public.hotel_destinations') IS NOT NULL"),
+                eq(Boolean.class)))
+                .thenReturn(true);
+
+        Map<String, Object> city = service.suggest("طر", "ar").getFirst();
+
+        assertEquals("Tripoli", city.get("name"));
+        assertEquals("طرابلس", city.get("localized_name"));
+        assertEquals("ليبيا", city.get("country_name_localized"));
+        assertEquals("LY", city.get("country_code"));
+        assertEquals("city", city.get("type"));
+        assertEquals(32.8872, city.get("latitude"));
+        assertEquals("Benghazi", service.suggest("be", "en").getFirst().get("name"));
+        assertEquals(List.of(), service.suggest("zz", "en"));
+        verifyNoInteractions(geoapify);
+    }
+
+    @Test
+    void aCityOfTheCatalogIsNotOfferedTwice() {
+        when(jdbc.queryForObject(
+                eq("SELECT to_regclass('public.hotel_destinations') IS NOT NULL"),
+                eq(Boolean.class)))
+                .thenReturn(true);
+        when(jdbc.queryForList(anyString(), any(Object[].class)))
+                .thenReturn(List.of(
+                        Map.of("destination_type", "city", "destination_code", "TIP",
+                                "name_en", "Tarabulus", "country_code", "LY",
+                                "latitude", 32.89, "longitude", 13.18),
+                        // A district without a position.
+                        Map.of("destination_type", "zone", "destination_code", "TIP-1",
+                                "name_en", "Tripoli Medina", "country_code", "LY")));
+
+        assertEquals(List.of("Tarabulus", "Tripoli Medina"),
+                service.suggest("tripoli", "en").stream()
+                        .map(place -> place.get("name")).toList());
     }
 }

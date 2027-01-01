@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scoutly/features/hotel_booking/view_models/hotel_results_view_model.dart';
@@ -66,28 +68,31 @@ void main() {
     expect(arabic.hotelGuestsSummary(11), '11 ضيف');
   });
 
-  test('popular fallback matches Latin and Arabic destination prefixes', () {
-    expect(
-      HotelDestinationSuggestion.popularMatches('ben')
-          .any((place) => place.name == 'Benghazi'),
-      isTrue,
-    );
-    expect(
-      HotelDestinationSuggestion.popularMatches('gha')
-          .any((place) => place.name == 'Ghadames'),
-      isTrue,
-    );
-    expect(
-      HotelDestinationSuggestion.popularMatches('مصر')
-          .any((place) => place.name == 'Misrata'),
-      isTrue,
-    );
-    expect(
-      HotelDestinationSuggestion.popularMatches('طرا')
-          .any((place) => place.name == 'Tripoli'),
-      isTrue,
-    );
-    expect(HotelDestinationSuggestion.popularMatches('lon'), isEmpty);
+  testWidgets('shows cities from the first letter, before the server answers',
+      (tester) async {
+    final answer = Completer<List<HotelDestinationSuggestion>>();
+    hotels.onDestinations = (_) => answer.future;
+    await tester.pumpWidget(app('ar'));
+    final field = find.byType(TextField).first;
+
+    await tester.enterText(field, 'ط');
+    await tester.pump();
+    expect(find.text('طرابلس'), findsOneWidget);
+    expect(find.text('طبرق'), findsOneWidget);
+    expect(find.text('ليبيا'), findsNWidgets(2));
+
+    await tester.enterText(field, 'طر');
+    await tester.pump();
+    expect(find.text('طرابلس'), findsOneWidget);
+    expect(find.text('طبرق'), findsNothing);
+    await tester.tap(find.text('طرابلس'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.widget<TextField>(field).controller!.text, 'طرابلس');
+
+    // Nothing is said about a single letter that no city starts with.
+    await tester.enterText(field, 'ظ');
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(ListTile), findsNothing);
   });
 
   testWidgets('selects an English destination suggestion', (tester) async {

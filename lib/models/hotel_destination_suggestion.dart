@@ -1,3 +1,5 @@
+import 'libyan_cities.dart';
+
 class HotelDestinationSuggestion {
   final String name;
   final String? localizedName;
@@ -76,117 +78,17 @@ class HotelDestinationSuggestion {
     return countryName ?? '';
   }
 
-  static List<HotelDestinationSuggestion> popularMatches(String query) {
-    final normalized = query.trim().toLowerCase();
-    if (normalized.length < 2) return const [];
-    return _popular
-        .where((destination) =>
-            destination.name.toLowerCase().contains(normalized) ||
-            (destination.localizedName?.contains(normalized) ?? false) ||
-            (destination.countryName?.toLowerCase().contains(normalized) ??
-                false) ||
-            (destination.countryNameLocalized?.contains(normalized) ?? false))
-        .take(12)
-        .toList(growable: false);
-  }
-
-  /// Scoutly covers Libya only, so the offline fallback lists Libyan cities.
-  static const List<HotelDestinationSuggestion> _popular = [
-    HotelDestinationSuggestion(
-      name: 'Tripoli',
-      localizedName: 'طرابلس',
-      countryName: 'Libya',
-      countryNameLocalized: 'ليبيا',
-      latitude: 32.8872,
-      longitude: 13.1913,
-    ),
-    HotelDestinationSuggestion(
-      name: 'Benghazi',
-      localizedName: 'بنغازي',
-      countryName: 'Libya',
-      countryNameLocalized: 'ليبيا',
-      latitude: 32.1167,
-      longitude: 20.0667,
-    ),
-    HotelDestinationSuggestion(
-      name: 'Misrata',
-      localizedName: 'مصراتة',
-      countryName: 'Libya',
-      countryNameLocalized: 'ليبيا',
-      latitude: 32.3754,
-      longitude: 15.0925,
-    ),
-    HotelDestinationSuggestion(
-      name: 'Sebha',
-      localizedName: 'سبها',
-      countryName: 'Libya',
-      countryNameLocalized: 'ليبيا',
-      latitude: 27.0377,
-      longitude: 14.4283,
-    ),
-    HotelDestinationSuggestion(
-      name: 'Ghadames',
-      localizedName: 'غدامس',
-      countryName: 'Libya',
-      countryNameLocalized: 'ليبيا',
-      latitude: 30.1337,
-      longitude: 9.5007,
-    ),
-    HotelDestinationSuggestion(
-      name: 'Al Bayda',
-      localizedName: 'البيضاء',
-      countryName: 'Libya',
-      countryNameLocalized: 'ليبيا',
-      latitude: 32.7627,
-      longitude: 21.7551,
-    ),
-    HotelDestinationSuggestion(
-      name: 'Tobruk',
-      localizedName: 'طبرق',
-      countryName: 'Libya',
-      countryNameLocalized: 'ليبيا',
-      latitude: 32.0836,
-      longitude: 23.9764,
-    ),
-    HotelDestinationSuggestion(
-      name: 'Sirte',
-      localizedName: 'سرت',
-      countryName: 'Libya',
-      countryNameLocalized: 'ليبيا',
-      latitude: 31.2089,
-      longitude: 16.5887,
-    ),
-    HotelDestinationSuggestion(
-      name: 'Al Khums',
-      localizedName: 'الخمس',
-      countryName: 'Libya',
-      countryNameLocalized: 'ليبيا',
-      latitude: 32.6486,
-      longitude: 14.2619,
-    ),
-    HotelDestinationSuggestion(
-      name: 'Zawiya',
-      localizedName: 'الزاوية',
-      countryName: 'Libya',
-      countryNameLocalized: 'ليبيا',
-      latitude: 32.7571,
-      longitude: 12.7276,
-    ),
-    HotelDestinationSuggestion(
-      name: 'Derna',
-      localizedName: 'درنة',
-      countryName: 'Libya',
-      countryNameLocalized: 'ليبيا',
-      latitude: 32.767,
-      longitude: 22.6367,
-    ),
-    HotelDestinationSuggestion(
-      name: 'Ghat',
-      localizedName: 'غات',
-      countryName: 'Libya',
-      countryNameLocalized: 'ليبيا',
-      latitude: 24.964,
-      longitude: 10.1728,
-    ),
-  ];
+  /// The cities of Libya whose name fits what is typed, without the server.
+  static List<HotelDestinationSuggestion> citiesMatching(String typed) => [
+        for (final city in libyanCitiesMatching(typed))
+          HotelDestinationSuggestion(
+            name: city.name,
+            localizedName: city.nameAr,
+            countryName: 'Libya',
+            countryNameLocalized: 'ليبيا',
+            countryCode: 'LY',
+            latitude: city.latitude,
+            longitude: city.longitude,
+          ),
+      ];
 }

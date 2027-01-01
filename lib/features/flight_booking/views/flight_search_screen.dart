@@ -11,6 +11,7 @@ import '../view_models/flight_search_view_model.dart';
 import 'flight_labels.dart';
 import 'widgets/airport_search_sheet.dart';
 import 'widgets/flexible_flight_dates_button.dart';
+import 'widgets/flight_day_picker.dart';
 import 'widgets/flight_search_fields.dart';
 
 /// The form that searches flights, starting with [start].
@@ -50,23 +51,16 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
     if (airport != null) _viewModel.chooseDestination(airport);
   }
 
-  Future<DateTime?> _pickDay(DateTime initial, {DateTime? first}) =>
-      showDatePicker(
-        context: context,
-        initialDate: initial,
-        firstDate: first ?? DateTime.now(),
-        lastDate: DateTime.now().add(const Duration(days: 365)),
-      );
-
   Future<void> _pickDeparture() async {
-    final day = await _pickDay(_viewModel.departure);
+    final day = await pickFlightDay(context, initial: _viewModel.departure);
     if (day != null) _viewModel.setDeparture(day);
   }
 
   Future<void> _pickReturn() async {
     final departure = _viewModel.departure;
-    final day = await _pickDay(
-      _viewModel.returnDate ?? departure.add(const Duration(days: 7)),
+    final day = await pickFlightDay(
+      context,
+      initial: _viewModel.returnDate ?? departure.add(const Duration(days: 7)),
       first: departure,
     );
     if (day != null) _viewModel.setReturn(day);

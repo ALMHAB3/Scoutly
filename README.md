@@ -178,12 +178,15 @@ from those at once and searched completely in the background.
 
 ## Hotel destination autocomplete
 
-Hotel destination suggestions search the local `hotel_destinations` catalog;
-the app does not call a provider while the traveler types. Install
+The Libyan cities (`LibyanPlaces.java`, and the same list in
+`lib/models/libyan_cities.dart`) are suggested from the first letter; the app
+shows them without waiting for the server. The server adds what the optional
+`hotel_destinations` catalog has: install
 `backend/src/main/resources/migrations/20261103_hotel_destination_catalog.sql`
-in the Supabase database after `20261101_role_access_rls.sql`. After the table
-exists, it supplies cached destination names. If the table is unavailable,
-suggestions fall back to OpenTripMap geonames and a small built-in city list.
+in the Supabase database after `20261101_role_access_rls.sql`. Only for three or
+more letters that match neither is the Geoapify geocoder asked, which knows
+whole names only. A hotel search finds the hotels of a city under each spelling
+of its name ("Sebha", "Sabha", "سبها").
 
 Flights and hotels come only from Scoutly's local (Libyan) partner listings;
 there is no external flight or hotel provider. Hotel checkout uses the existing

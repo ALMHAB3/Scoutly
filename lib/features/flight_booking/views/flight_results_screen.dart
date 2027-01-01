@@ -88,9 +88,9 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
             ),
             FlightDateSelector(
               departureDate: params.departureDate,
-              selectedDate: params.departureDate,
-              lastDate: params.isRoundTrip ? params.returnDate : null,
+              returnDate: params.isRoundTrip ? params.returnDate : null,
               onSelected: _viewModel.selectDay,
+              onReturnSelected: _viewModel.selectReturn,
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 13, 20, 9),

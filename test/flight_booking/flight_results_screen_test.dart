@@ -23,7 +23,8 @@ void main() {
     opened = [];
   });
 
-  Widget page({Locale locale = const Locale('en')}) => MaterialApp(
+  Widget page({Locale locale = const Locale('en'), DateTime? returnDate}) =>
+      MaterialApp(
         locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -33,7 +34,7 @@ void main() {
               builder: (_) => Scaffold(body: Text('${settings.name}')));
         },
         home: FlightResultsScreen(
-          search: _search(),
+          search: _search(returnDate: returnDate),
           create: (search) => FlightResultsViewModel(search, flights: flights),
         ),
       );
@@ -57,8 +58,8 @@ void main() {
     expect(find.text('FLIGHT NUMBER'), findsOneWidget);
     expect(find.text('SEATS'), findsOneWidget);
     expect(find.text('\$146.40'), findsOneWidget);
-    expect(
-        find.byKey(const ValueKey('flight-date-2026-11-18')), findsOneWidget);
+    expect(_card(_after(-3)), findsOneWidget);
+    expect(_card(_after(3)), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -133,9 +134,35 @@ void main() {
         findsOneWidget);
     expect(find.text('Search Flights'), findsOneWidget);
 
-    await tester.tap(find.text('13'));
+    final next = _after(1);
+    await tester.tap(_card(next));
     await tester.pumpAndSettle();
-    expect(flights.calls, contains('search MJI CAI 11/13'));
+    expect(
+        flights.calls, contains('search MJI CAI ${next.month}/${next.day}'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a round trip moves to any day and back again', (tester) async {
+    usePhoneViewport(tester, width: 360, height: 800);
+    final dates = MaterialLocalizations.of(await _context(tester));
+    await tester.pumpWidget(page(returnDate: _after(1)));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(dates.formatMediumDate(_after(1))),
+        findsOneWidget);
+
+    // After the way back, which moves along.
+    await tester.tap(_card(_after(3)));
+    await tester.pumpAndSettle();
+    final later = _after(3);
+    expect(
+        flights.calls, contains('search MJI CAI ${later.month}/${later.day}'));
+    expect(find.textContaining(dates.formatMediumDate(_after(4))),
+        findsOneWidget);
+
+    await tester.tap(_card(_after(0)));
+    await tester.pumpAndSettle();
+    expect(flights.calls.where((call) => call.startsWith('search')).last,
+        'search MJI CAI ${_day.month}/${_day.day}');
     expect(tester.takeException(), isNull);
   });
 
@@ -171,12 +198,27 @@ void main() {
   });
 }
 
-FlightSearchParams _search() => FlightSearchParams(
+/// Far enough from today to have days before it.
+final _day = DateUtils.dateOnly(DateTime.now().add(const Duration(days: 30)));
+
+DateTime _after(int days) => DateTime(_day.year, _day.month, _day.day + days);
+
+Finder _card(DateTime day) =>
+    find.byKey(ValueKey('flight-date-${day.year}-${day.month}-${day.day}'));
+
+Future<BuildContext> _context(WidgetTester tester) async {
+  await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+  return tester.element(find.byType(SizedBox));
+}
+
+FlightSearchParams _search({DateTime? returnDate}) => FlightSearchParams(
       originCode: 'MJI',
       originCity: 'Tripoli',
       destinationCode: 'CAI',
       destinationCity: 'Cairo',
-      departureDate: DateTime(2026, 11, 12),
+      departureDate: _day,
+      returnDate: returnDate,
+      isRoundTrip: returnDate != null,
     );
 
 FlightModel _flight({

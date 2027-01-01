@@ -116,14 +116,16 @@ class HotelDestinationList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (viewModel.text.trim().length < 2 || viewModel.destination != null) {
+    final places = viewModel.destinations;
+    final isShort = viewModel.text.trim().length < 2;
+    if (viewModel.destination != null ||
+        isShort && places.suggestions.isEmpty) {
       return const SizedBox.shrink();
     }
     final l10n = AppLocalizations.of(context);
     final language = Localizations.localeOf(context).languageCode;
-    final places = viewModel.destinations;
     Widget content;
-    if (places.isLoading) {
+    if (places.isLoading && places.suggestions.isEmpty) {
       content = ListTile(
         dense: true,
         leading: const SizedBox(
