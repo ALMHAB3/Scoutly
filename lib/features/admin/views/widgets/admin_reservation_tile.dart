@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../global_widgets/currency_amount_text.dart';
@@ -79,6 +79,12 @@ class AdminReservationTile extends StatelessWidget {
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
+                if (detailed && reservation.customerPhone.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(reservation.customerPhone,
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(fontSize: 12)),
+                ],
               ],
             ),
           ),

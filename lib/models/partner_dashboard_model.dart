@@ -48,7 +48,6 @@ class PartnerDashboardData {
 
 class PartnerReservation extends AdminReservation {
   final String customerEmail;
-  final String customerPhone;
   final int? listingId;
 
   const PartnerReservation({
@@ -56,11 +55,11 @@ class PartnerReservation extends AdminReservation {
     required super.type,
     required super.title,
     required super.customerName,
+    required super.customerPhone,
     required super.reservationDate,
     required super.amount,
     required super.status,
     required this.customerEmail,
-    required this.customerPhone,
     required this.listingId,
   });
 

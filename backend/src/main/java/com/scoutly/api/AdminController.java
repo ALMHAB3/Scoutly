@@ -1539,14 +1539,14 @@ public class AdminController {
                 SELECT *
                 FROM (
                     SELECT CONCAT('flight-', t.id) AS id, 'Flight' AS type,
-                        t.title, u.name AS customer_name,
+                        t.title, u.name AS customer_name, u.phone AS customer_phone,
                         COALESCE(t.departure_date, t.created_at) AS reservation_date,
                         COALESCE(t.price, 0) AS amount, t.status, t.created_at
                     FROM trips t JOIN users u ON u.id = t.user_id
                     UNION ALL
                     SELECT CONCAT('booking-', b.id) AS id, b.type,
                         COALESCE(b.title, b.subtitle, 'Booking') AS title,
-                        u.name AS customer_name,
+                        u.name AS customer_name, u.phone AS customer_phone,
                         COALESCE(b.date, b.created_at) AS reservation_date,
                         COALESCE(b.total_amount, b.price, 0) AS amount,
                         b.status, b.created_at
@@ -1554,7 +1554,8 @@ public class AdminController {
                     UNION ALL
                     SELECT CONCAT('transfer-', x.id) AS id, 'Transfer' AS type,
                         CONCAT(x.pickup_location, ' to ', x.dropoff_location) AS title,
-                        u.name AS customer_name, x.pickup_time AS reservation_date,
+                        u.name AS customer_name, u.phone AS customer_phone,
+                        x.pickup_time AS reservation_date,
                         x.price AS amount, x.status, x.created_at
                     FROM transfers x JOIN users u ON u.id = x.user_id
                 ) reservations

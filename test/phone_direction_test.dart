@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:scoutly/features/admin/views/widgets/admin_customer_tile.dart';
+import 'package:scoutly/features/admin/views/widgets/admin_reservation_tile.dart';
 import 'package:scoutly/features/admin/views/widgets/partner_customers_view.dart';
 import 'package:scoutly/features/auth/views/register_screen.dart';
 import 'package:scoutly/features/chatbot/views/widgets/package_form_fields.dart';
 import 'package:scoutly/features/flight_booking/view_models/flight_traveler.dart';
 import 'package:scoutly/features/flight_booking/views/widgets/flight_traveler_card.dart';
+import 'package:scoutly/features/requests/views/widgets/passport_request_card.dart';
 import 'package:scoutly/features/visa/view_models/admin_visa_view_model.dart';
 import 'package:scoutly/features/visa/views/admin_visa_screen.dart';
 import 'package:scoutly/global_widgets/phone_field.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
 import 'package:scoutly/models/admin_dashboard_model.dart';
+import 'package:scoutly/models/customer_request.dart';
 import 'package:scoutly/models/flight_checkout_passenger.dart';
 
 import 'visa/fakes.dart';
@@ -165,6 +169,33 @@ void main() {
           ]),
         ));
     expectPlusFirst(tester, find.textContaining('+218912345678'));
+
+    for (final shown in [
+      const AdminCustomerTile(
+          customer: AdminCustomer(
+              id: '1',
+              name: 'سالم',
+              email: 'salem@example.com',
+              phone: '+218912345678',
+              joinedAt: null,
+              reservationCount: 2)),
+      AdminReservationTile(
+          detailed: true,
+          reservation: AdminReservation.fromJson(const {
+            'type': 'Hotel',
+            'customer_name': 'سالم',
+            'customer_phone': '+218912345678',
+          })),
+      PassportRequestCard(
+          request: PassportRequest.fromJson(const {
+        'id': 1,
+        'customer_name': 'سالم',
+        'customer_phone': '+218912345678',
+      })),
+    ]) {
+      await show(tester, 'ar', Scaffold(body: ListView(children: [shown])));
+      expectPlusFirst(tester, find.textContaining('+218912345678'));
+    }
 
     await show(tester, 'ar',
         AdminVisaScreen(create: () => AdminVisaViewModel(visas: FakeVisas())));

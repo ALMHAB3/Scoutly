@@ -28,6 +28,13 @@ class PassportRequestCard extends StatelessWidget {
               .join(' · ')
         ),
         (
+          l10n.visaPhone,
+          // Kept left to right inside Arabic text.
+          request.customerPhone.isEmpty
+              ? ''
+              : '\u2066${request.customerPhone}\u2069'
+        ),
+        (
           l10n.visaNationality,
           nationalityLabel(request.nationality,
               isArabic: l10n.localeName.startsWith('ar'))
