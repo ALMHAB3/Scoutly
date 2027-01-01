@@ -74,18 +74,19 @@ class FlightDetailsViewModel extends ViewModel {
         _search = choice.search,
         _bookings = bookings {
     follow(CurrencyService.instance);
-    final user = _bookings.user;
-    travelers.add(user == null
-        ? FlightTraveler(const FlightCheckoutPassenger())
-        : FlightTraveler(
-            FlightCheckoutPassenger(
-                name: user.name, email: user.email, phone: user.phone),
-            isOpen: user.name.trim().isEmpty,
-          ));
+    if (_bookings.user case final user?) {
+      _account = FlightCheckoutPassenger(
+          name: user.name, email: user.email, phone: user.phone);
+    }
+    travelers
+        .add(FlightTraveler(_account, isOpen: _account.name.trim().isEmpty));
     while (travelers.length < _search.passengers.clamp(1, maxTravelers)) {
       travelers.add(FlightTraveler(const FlightCheckoutPassenger()));
     }
   }
+
+  /// What the account tells about the first traveler.
+  FlightCheckoutPassenger _account = const FlightCheckoutPassenger();
 
   static const maxTravelers = 9;
   static const _seatsAge = Duration(seconds: 30);
@@ -278,15 +279,26 @@ class FlightDetailsViewModel extends ViewModel {
     notifyListeners();
   }
 
-  /// Whether the account has a passport to fill in.
-  bool get hasSavedPassport => _passport != null;
+  /// Whether the account has a passport that the first traveler does not show.
+  bool get offersSavedPassport => switch (_passport) {
+        final passport? => !_isSame(
+            travelers.first.details, _filledIn(travelers.first, passport)),
+        null => false,
+      };
   PassportProfile? _passport;
 
+  /// Fills in the first traveler, unless the customer was faster.
   Future<void> _loadPassport() async {
     if (_bookings.user == null) return;
     final passport = (await _bookings.passport()).data;
     if (passport == null || passport.passportNumber.isEmpty) return;
     _passport = passport;
+    final first = travelers.first;
+    if (_isSame(first.details, _account)) {
+      first.details = _filledIn(first, passport);
+      // Something may be missing or over.
+      first.isOpen = first.isOpen || _problemsOf(first).isNotEmpty;
+    }
     notifyListeners();
   }
 
@@ -296,8 +308,14 @@ class FlightDetailsViewModel extends ViewModel {
     if (passport == null) return;
     travelers.first
       ..isOpen = true
-      ..details = travelers.first.details.copyWith(
-        name: passport.fullName,
+      ..details = _filledIn(travelers.first, passport);
+    notifyListeners();
+  }
+
+  static FlightCheckoutPassenger _filledIn(
+          FlightTraveler traveler, PassportProfile passport) =>
+      traveler.details.copyWith(
+        name: passport.fullName.isEmpty ? null : passport.fullName,
         dateOfBirth: passport.dateOfBirth,
         gender: passport.gender,
         nationality: passport.nationality,
@@ -305,8 +323,11 @@ class FlightDetailsViewModel extends ViewModel {
         passportIssuingCountry: passport.issuingCountry,
         passportExpiry: passport.passportExpiry,
       );
-    notifyListeners();
-  }
+
+  /// Whether the same is written in both; the seat does not count.
+  static bool _isSame(FlightCheckoutPassenger a, FlightCheckoutPassenger b) =>
+      mapEquals(a.copyWith(clearSeat: true).toJson(),
+          b.copyWith(clearSeat: true).toJson());
 
   TravelerProblem? problemOf(FlightTraveler traveler, TravelerField field) =>
       _problemsOf(traveler)[field];

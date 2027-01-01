@@ -54,6 +54,27 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
+  testWidgets('the nationality gives the code of the country', (tester) async {
+    final profile = FakeProfileRepository()
+      ..passportAnswer = const PassportProfile(
+        fullName: 'Ali Salem',
+        dateOfBirth: '1990-04-12',
+        gender: 'M',
+        nationality: '',
+        passportNumber: 'YA123456',
+        issuingCountry: '',
+        passportExpiry: '2031-01-01',
+        hasImage: false,
+      );
+    await open(tester, 'ar', profile);
+    await chooseNationality(tester, find.text('الجنسية'));
+    expect(find.widgetWithText(TextField, 'LY'), findsOneWidget);
+    await tester.tap(find.text('حفظ بيانات الجواز'));
+    await tester.pumpAndSettle();
+    expect(profile.savedPassport?.issuingCountry, 'LY');
+    await tester.pump(const Duration(seconds: 5));
+  });
+
   for (final (language, title, gender, choices) in const [
     ('ar', 'بيانات جواز السفر', 'الجنس كما في جواز السفر', ['ذكر', 'أنثى']),
     ('en', 'Passport details', 'Sex on passport', ['Male', 'Female']),

@@ -69,7 +69,7 @@ class FlightTravelersSection extends StatelessWidget {
               problemOf: (field) => details.problemOf(traveler, field),
               onChanged: (changed) => details.update(traveler, changed),
               onToggle: () => details.toggle(traveler),
-              onUseSavedPassport: index == 0 && details.hasSavedPassport
+              onUseSavedPassport: index == 0 && details.offersSavedPassport
                   ? onUseSavedPassport
                   : null,
             ),

@@ -149,10 +149,9 @@ class _TravelPreferencesScreenState extends State<TravelPreferencesScreen> {
                     controller: _destinationController,
                     maxLength: 255,
                     textCapitalization: TextCapitalization.words,
-                    decoration: InputDecoration(
-                      hintText: l10n.travelDestinationHint,
-                      prefixIcon: const Icon(Icons.place_outlined),
-                      border: const OutlineInputBorder(),
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.place_outlined),
+                      border: OutlineInputBorder(),
                     ),
                   ),
                 ),

@@ -90,7 +90,7 @@ Future<void> fillTraveler(
   await _selectDefaultGender(tester, index);
   await chooseNationality(tester, find.byType(NationalityField).at(index));
   await _type(tester, 'Passport number', index, 'P${1234567 + index}');
-  await _type(tester, 'Issuing country code (for example, LY)', index, 'LY');
+  await _type(tester, 'Issuing country code', index, 'LY');
   await _pickDefaultDate(tester, 'Passport expiry', index);
   if (contact) {
     await _type(tester, 'Email', index, 'traveler@example.com');

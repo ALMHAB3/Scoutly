@@ -61,9 +61,8 @@ String carText(AppLocalizations l10n, String key) {
     'pickup_address' => ar
         ? 'عنوان الاستلام (الشارع / الفرع)'
         : 'Pickup address (street / branch)',
-    'engine' => ar ? 'المحرك (مثال: 2.0L)' : 'Engine (e.g. 2.0L)',
-    'fuel_economy' =>
-      ar ? 'استهلاك الوقود (مثال: 12 كم/لتر)' : 'Fuel economy (e.g. 12 km/l)',
+    'engine' => ar ? 'المحرك' : 'Engine',
+    'fuel_economy' => ar ? 'استهلاك الوقود (كم/لتر)' : 'Fuel economy (km/l)',
     'color' => ar ? 'اللون' : 'Color',
     'doors' => ar ? 'عدد الأبواب' : 'Doors',
     'has_bluetooth' => ar ? 'بلوتوث' : 'Bluetooth',
