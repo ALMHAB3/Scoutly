@@ -1916,6 +1916,28 @@ class PostgresMigrationIntegrationTest {
         for (String path : new String[]{"/api/admin/dashboard", "/api/admin/reservations", "/api/admin/customers"}) {
             http.perform(get(path).header("Authorization", "Bearer " + token)).andExpect(status().isOk());
         }
+
+        // The administrator can call who booked each kind of reservation.
+        jdbc.update("UPDATE users SET phone = '+218912345678' WHERE id = ?", userId);
+        jdbc.update("INSERT INTO trips (user_id, title, destination) VALUES (?, 'Flight', 'Sebha')",
+                userId);
+        jdbc.update("""
+                INSERT INTO bookings (user_id, type, title, status)
+                VALUES (?, 'Hotel', 'Hotel', 'confirmed')
+                """, userId);
+        jdbc.update("""
+                INSERT INTO transfers
+                    (user_id, provider_name, vehicle_type, pickup_location, dropoff_location,
+                     pickup_time, price, passengers, status)
+                VALUES (?, 'Driver', 'Sedan', 'A', 'B', NOW(), 10, 1, 'upcoming')
+                """, userId);
+        java.util.Set<String> types = new java.util.HashSet<>();
+        for (JsonNode row : call(get("/api/admin/reservations"), token, null, 200)
+                .path("reservations")) {
+            if (!"+218912345678".equals(row.path("customer_phone").asText())) continue;
+            types.add(row.path("type").asText());
+        }
+        assertEquals(java.util.Set.of("Flight", "Hotel", "Transfer"), types);
     }
 
     @Test
@@ -2777,7 +2799,9 @@ class PostgresMigrationIntegrationTest {
         http.perform(get(path + "/photo").header("Authorization", "Bearer " + admin))
                 .andExpect(status().isOk()).andExpect(content().bytes(png))
                 .andExpect(header().string("Cache-Control", "no-store"));
+        jdbc.update("UPDATE users SET phone = '+218912345678' WHERE id = ?", userId);
         JsonNode listed = passportRequest(admin, id);
+        assertEquals("+218912345678", listed.path("customer_phone").asText());
         assertEquals("سالم", listed.path("full_name").asText());
         assertEquals("AB12", listed.path("passport_number").asText());
         assertEquals("2020-01-01", listed.path("passport_expiry").asText());

@@ -158,6 +158,7 @@ class AdminReservation {
   final String type;
   final String title;
   final String customerName;
+  final String customerPhone;
   final DateTime? reservationDate;
   final double amount;
   final String status;
@@ -167,6 +168,7 @@ class AdminReservation {
     required this.type,
     required this.title,
     required this.customerName,
+    required this.customerPhone,
     required this.reservationDate,
     required this.amount,
     required this.status,
@@ -178,6 +180,7 @@ class AdminReservation {
         type: '${json['type'] ?? ''}',
         title: '${json['title'] ?? ''}',
         customerName: '${json['customer_name'] ?? ''}',
+        customerPhone: '${json['customer_phone'] ?? ''}',
         reservationDate: DateTime.tryParse('${json['reservation_date'] ?? ''}'),
         amount: _asDouble(json['amount']),
         status: '${json['status'] ?? ''}',

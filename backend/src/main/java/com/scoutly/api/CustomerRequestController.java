@@ -251,7 +251,8 @@ public class CustomerRequestController {
         requirePassportsInstalled();
         LOG.info("Passport access: admin {} listed the passport requests", userId(request));
         return Map.of("requests", readable(encryption, DETAILS, jdbc.queryForList("SELECT " + PASSPORT_COLUMNS + """
-                    , u.name AS customer_name, u.email AS customer_email
+                    , u.name AS customer_name, u.email AS customer_email,
+                    u.phone AS customer_phone
                 FROM passport_requests r JOIN users u ON u.id = r.user_id
                 ORDER BY (r.status = 'pending') DESC, r.id DESC LIMIT
                 """ + " " + LISTED)));

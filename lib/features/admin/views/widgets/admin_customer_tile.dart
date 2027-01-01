@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../../../global_widgets/ui/ui.dart';
 import '../../../../models/admin_dashboard_model.dart';
@@ -52,6 +52,12 @@ class AdminCustomerTile extends StatelessWidget {
                     style: TextStyle(
                         fontSize: 12,
                         color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                if (customer.phone.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(customer.phone,
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(fontSize: 12)),
+                ],
               ],
             ),
           ),

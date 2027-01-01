@@ -12,6 +12,7 @@ abstract class CustomerRequest {
   /// Only the admin lists have the customer.
   final String customerName;
   final String customerEmail;
+  final String customerPhone;
 
   CustomerRequest(Map<String, dynamic> json)
       : id = (json['id'] as num).toInt(),
@@ -19,7 +20,8 @@ abstract class CustomerRequest {
             RequestStatus.pending,
         reviewNote = _text(json, 'review_note'),
         customerName = _text(json, 'customer_name'),
-        customerEmail = _text(json, 'customer_email');
+        customerEmail = _text(json, 'customer_email'),
+        customerPhone = _text(json, 'customer_phone');
 
   bool get isPending => status == RequestStatus.pending;
 
