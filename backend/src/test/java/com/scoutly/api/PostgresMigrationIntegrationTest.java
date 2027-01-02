@@ -2964,6 +2964,91 @@ class PostgresMigrationIntegrationTest {
                         (byte[]) moved.get("image_nonce"), (byte[]) moved.get("image_ciphertext")));
     }
 
+    private JsonNode inbox() throws Exception {
+        return call(get("/api/notifications"), token, null, 200).path("notifications");
+    }
+
+    @Test
+    void theCustomerIsToldWhatWasDecidedAboutTheVisa() throws Exception {
+        String admin = tokenFor("admin");
+        long refused = visaApplication("YA7654321");
+        assertEquals(0, inbox().size());
+        call(post("/api/admin/visa-applications/" + refused + "/reject"), admin,
+                Map.of("note", "صورة الجواز غير واضحة"), 200);
+        JsonNode told = inbox().get(0);
+        assertEquals("cancel", told.path("kind").asText());
+        assertEquals("لم تُقبل تأشيرتك", told.path("title_ar").asText());
+        assertTrue(told.path("body_ar").asText().endsWith("السبب: صورة الجواز غير واضحة"));
+        assertTrue(told.path("body_en").asText().endsWith("Reason: صورة الجواز غير واضحة"));
+
+        long accepted = visaApplication("YA7654321");
+        call(post("/api/admin/visa-applications/" + accepted + "/submit-ministry"),
+                admin, Map.of(), 200);
+        assertEquals(1, inbox().size());
+        call(post("/api/admin/visa-applications/" + accepted + "/approve"), admin, null, 200);
+        assertEquals(2, inbox().size());
+        told = inbox().get(0);
+        assertEquals("booking", told.path("kind").asText());
+        assertEquals("تمت الموافقة على تأشيرتك", told.path("title_ar").asText());
+        assertEquals("Visa approved", told.path("title_en").asText());
+        assertTrue(told.path("target_type").isNull());
+
+        // Without a reason nothing is left open at the end.
+        long again = visaApplication("YA7654321");
+        call(post("/api/admin/visa-applications/" + again + "/reject"), admin, Map.of(), 200);
+        assertEquals("لم يُقبل طلب تأشيرتك.", inbox().get(0).path("body_ar").asText());
+    }
+
+    private long flight(long owner, String status, int hours) {
+        return jdbc.queryForObject("""
+                INSERT INTO trips (user_id, title, destination, origin_city, destination_city,
+                    departure_date, status)
+                VALUES (?, 'Flight', 'Sebha', 'Tripoli', 'Sebha',
+                    NOW() + make_interval(hours => ?), ?) RETURNING id
+                """, Long.class, owner, hours, status);
+    }
+
+    @Test
+    void aFlightWithinThreeDaysIsRemindedOfOnce() throws Exception {
+        long stranger = jdbc.queryForObject("""
+                INSERT INTO users (name, email, password)
+                VALUES ('Another traveler', ?, 'unused-test-hash') RETURNING id
+                """, Long.class, UUID.randomUUID() + "@example.invalid");
+        flight(stranger, "upcoming", 24);
+        flight(userId, "upcoming", 24 * 4);
+        flight(userId, "upcoming", -2);
+        flight(userId, "cancelled", 24);
+        assertEquals(0, inbox().size());
+
+        long soon = flight(userId, "upcoming", 24 * 2);
+        JsonNode reminder = inbox().get(0);
+        assertEquals("reminder", reminder.path("kind").asText());
+        assertEquals("trip", reminder.path("target_type").asText());
+        assertEquals(soon, reminder.path("target_id").asLong());
+        // The day as the app shows it.
+        String day = java.time.format.DateTimeFormatter.ofPattern("d/M/uuuu")
+                .withZone(java.time.ZoneOffset.UTC).format(jdbc.queryForObject(
+                        "SELECT departure_date FROM trips WHERE id = ?", Timestamp.class, soon)
+                        .toInstant());
+        assertEquals("رحلتك من Tripoli إلى Sebha يوم " + day + ".",
+                reminder.path("body_ar").asText());
+        assertTrue(reminder.path("body_en").asText().startsWith("Your flight from Tripoli to Sebha"));
+
+        http.perform(put("/api/notifications/read-all").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+        assertEquals(1, inbox().size());
+        assertTrue(inbox().get(0).path("is_read").asBoolean());
+    }
+
+    @Test
+    void tripRemindersCanBeTurnedOff() throws Exception {
+        call(put("/api/settings"), token, Map.of("notif_trip", false), 200);
+        flight(userId, "upcoming", 24);
+        assertEquals(0, inbox().size());
+        call(put("/api/settings"), token, Map.of("notif_trip", true), 200);
+        assertEquals(1, inbox().size());
+    }
+
     private long visaApplication(String passport) throws Exception {
         java.time.LocalDate arrival = java.time.LocalDate.now().plusDays(15);
         return postJson("/api/visa/applications", Map.of(

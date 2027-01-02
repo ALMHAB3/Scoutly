@@ -114,7 +114,7 @@ class _HomeScreenState extends State<HomeScreen> {
         body: Stack(
           children: [
             ScoutlyRefreshIndicator(
-              onRefresh: _home.load,
+              onRefresh: _home.refresh,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.only(bottom: 24),

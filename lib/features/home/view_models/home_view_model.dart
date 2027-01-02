@@ -2,6 +2,7 @@ import '../../../core/mvvm/view_model.dart';
 import '../../../models/announcement_model.dart';
 import '../../../models/attraction_model.dart';
 import '../../../models/travel_package_model.dart';
+import '../../notifications/data/notifications_store.dart';
 import '../data/home_repository.dart';
 
 /// The sections of the home page: the board, the landmarks and the offers.
@@ -31,11 +32,18 @@ class HomeViewModel extends ViewModel {
 
   String pictureUrl(String address) => _home.pictureUrl(address);
 
-  /// Reads the page, also after a pull. A part without an answer stays as it
-  /// is; false when there was one.
+  /// Reads the page. A part without an answer stays as it is; false when there
+  /// was one.
   Future<bool> load() async {
     final parts = await Future.wait(
         [loadOffers(), loadMonuments(), _loadAnnouncements()]);
+    return !parts.contains(false);
+  }
+
+  /// Reads the page again after a pull, and the notifications of its bell.
+  Future<bool> refresh() async {
+    final parts =
+        await Future.wait([load(), NotificationsStore.instance.refresh()]);
     return !parts.contains(false);
   }
 

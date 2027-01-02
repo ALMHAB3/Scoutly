@@ -29,7 +29,8 @@ class VisaControllerTest {
             new PassportDataEncryptionService(PassportDataEncryptionServiceTest.newKey(3072), "");
     private final VisaController controller =
             new VisaController(
-                    jdbc, ENCRYPTION, "Test SIM plan", new VisaDocumentStorage("target/uploads"));
+                    jdbc, ENCRYPTION, "Test SIM plan", new VisaDocumentStorage("target/uploads"),
+                    new CustomerInbox(jdbc));
 
     private static MockHttpServletRequest user(long id) {
         MockHttpServletRequest request = new MockHttpServletRequest();

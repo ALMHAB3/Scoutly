@@ -124,6 +124,7 @@ public class ApiController {
     }
 
     private final SessionTokenService sessionTokens;
+    private final CustomerInbox inbox;
 
     public ApiController(JdbcTemplate jdbc,
                          @Value("${serpapi.key:}") String serpApiKey,
@@ -132,6 +133,7 @@ public class ApiController {
                            LandmarkProvider openTripMapAttractionService) {
         this.jdbc = jdbc;
         this.sessionTokens = new SessionTokenService(jdbc);
+        this.inbox = new CustomerInbox(jdbc);
         this.serpApiKey = serpApiKey;
         this.profilePhotoStorage = profilePhotoStorage;
         this.emailCodes = emailCodes;
@@ -576,6 +578,7 @@ public class ApiController {
                     HttpStatus.SERVICE_UNAVAILABLE,
                     "Notification storage migration is required");
         }
+        inbox.remindOfFlights(userId);
         int boundedLimit = Math.max(1, Math.min(limit, 100));
         List<Map<String, Object>> notifications = jdbc.queryForList("""
                 SELECT id, kind, title_en, title_ar, body_en, body_ar,

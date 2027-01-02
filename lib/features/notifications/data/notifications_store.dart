@@ -5,7 +5,6 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/session.dart';
 import '../../../models/notification_item.dart';
 import '../../../models/travel_package_model.dart';
-import '../../../models/trip_model.dart';
 
 /// The account's notifications: the server's inbox, and what happened on
 /// this device (a booking, a cancelled trip), which is kept on the device.
@@ -25,9 +24,23 @@ class NotificationsStore extends ChangeNotifier {
 
   String get _key => 'notifications_${Session.instance.user?.email ?? 'guest'}';
 
+  /// The account whose list is in memory.
+  String? _loadedKey;
+
+  /// Counts what makes an answer that is still on its way out of date.
+  int _readings = 0;
+
+  /// Reads the list of the account. One that is in memory already stays while
+  /// the server is asked.
   Future<void> load() async {
+    if (_loadedKey != _key) await _loadFromDevice();
+    await refresh();
+  }
+
+  Future<void> _loadFromDevice() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getStringList(_key) ?? [];
+    _loadedKey = _key;
     _items
       ..clear()
       ..addAll(raw.map((entry) {
@@ -41,7 +54,6 @@ class NotificationsStore extends ChangeNotifier {
       }).whereType<NotificationItem>());
     _sortNewestFirst();
     notifyListeners();
-    await refresh();
   }
 
   /// Reads the server's inbox again, also after a pull; the present one stays
@@ -50,10 +62,11 @@ class NotificationsStore extends ChangeNotifier {
     // The server inbox belongs to customers; admins and partners have none.
     if (!Session.instance.savesOnServer) return true;
     final keyAtLoad = _key;
+    final reading = ++_readings;
     final result = await _api.list(
         '/notifications', 'notifications', (row) => row,
         query: {'limit': 50});
-    if (_key != keyAtLoad) return true;
+    if (_key != keyAtLoad || reading != _readings) return true;
     if (!result.isSuccess || result.data == null) return false;
     final localItems =
         _items.where((notification) => notification.serverId == null).toList();
@@ -78,6 +91,7 @@ class NotificationsStore extends ChangeNotifier {
   /// Forgets the list in memory when the account signs out.
   void clear() {
     _items.clear();
+    _loadedKey = null;
     notifyListeners();
   }
 
@@ -150,23 +164,6 @@ class NotificationsStore extends ChangeNotifier {
     if (changed) await prefs.setStringList(seenKey, seen.toList());
   }
 
-  /// Reminds once of each trip that leaves within three days.
-  Future<void> checkTripReminders(List<TripModel> trips,
-      {required String reminderTitle}) async {
-    final now = DateTime.now();
-    for (final t in trips) {
-      if (t.status != 'upcoming') continue;
-      final daysUntil = t.departureDate.difference(now).inDays;
-      if (daysUntil < 0 || daysUntil > 3) continue;
-      await add(
-        kind: NotifKind.reminder,
-        title: reminderTitle,
-        subtitle: '${t.originCode} → ${t.destinationCode}',
-        dedupeId: 'reminder_${t.id}',
-      );
-    }
-  }
-
   Future<void> markRead(String id) async {
     final index = _items.indexWhere((notification) => notification.id == id);
     if (index < 0 || _items[index].isRead) return;
@@ -179,6 +176,7 @@ class NotificationsStore extends ChangeNotifier {
     // The list can change while the server answers.
     final current = _items.indexWhere((item) => item.id == id);
     if (current < 0) return;
+    _readings++;
     _items[current] = _items[current].copyWith(isRead: true);
     notifyListeners();
     await _persist();
@@ -194,6 +192,7 @@ class NotificationsStore extends ChangeNotifier {
           (await _api.send((http) => http.put('/notifications/read-all')))
               .isSuccess;
     }
+    _readings++;
     for (var i = 0; i < _items.length; i++) {
       if (_items[i].serverId == null || serverMarked) {
         _items[i] = _items[i].copyWith(isRead: true);
