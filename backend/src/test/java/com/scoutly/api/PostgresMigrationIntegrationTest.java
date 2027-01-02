@@ -51,6 +51,9 @@ class PostgresMigrationIntegrationTest {
     @Autowired org.springframework.transaction.PlatformTransactionManager transactions;
     @Autowired ApiController apiController;
     @Autowired AppSettingsService appSettings;
+    @Autowired CustomerInbox customerInbox;
+    @Autowired PhoneMessages phoneMessages;
+    @Autowired PhoneNewsJob phoneNews;
     @org.springframework.boot.test.mock.mockito.MockBean
     org.springframework.mail.javamail.JavaMailSender mailSender;
     @org.springframework.beans.factory.annotation.Value("${app.upload-dir:uploads}")
@@ -71,6 +74,8 @@ class PostgresMigrationIntegrationTest {
         String passportKey = PassportDataEncryptionServiceTest.newKey(3072);
         properties.add("scoutly.passport.private-key", () -> passportKey);
         properties.add("scoutly.passport.previous-keys", () -> REPLACED_KEY);
+        // The tests call the job themselves.
+        properties.add("scoutly.phone-news.initial-delay-ms", () -> "86400000");
     }
 
     @BeforeEach
@@ -3131,6 +3136,230 @@ class PostgresMigrationIntegrationTest {
                 "SELECT status FROM bookings WHERE id = ?", String.class, hotel));
         assertEquals(1, inbox().size());
         assertEquals("أُلغي حجز «عطلة غدامس».", inbox().get(0).path("body_ar").asText());
+    }
+
+    /** A phone of {@code owner}, as the app registers it. */
+    private String phone(String owner) throws Exception {
+        String phone = "phone-" + UUID.randomUUID();
+        call(post("/api/users/fcm-token"), owner,
+                Map.of("token", phone, "platform", "android"), 200);
+        return phone;
+    }
+
+    private static List<JsonNode> shownOn(String phone, FakeFirebase firebase) {
+        return firebase.messages.stream()
+                .filter(message -> phone.equals(message.path("token").asText())).toList();
+    }
+
+    @Test
+    void aDecisionIsShownOnThePhonesOfTheCustomer() throws Exception {
+        String admin = tokenFor("admin");
+        String phone = phone(token);
+        String tablet = phone(token);
+        String stranger = phone(tokenFor("customer"));
+        try (FakeFirebase firebase = new FakeFirebase()) {
+            phoneMessages.setFirebase(firebase.client());
+            long refused = visaApplication("YA7654321");
+            call(post("/api/admin/visa-applications/" + refused + "/reject"), admin, Map.of(), 200);
+            for (String each : List.of(phone, tablet)) {
+                JsonNode shown = shownOn(each, firebase).getFirst();
+                assertEquals("لم تُقبل تأشيرتك", shown.at("/notification/title").asText());
+                assertEquals("لم يُقبل طلب تأشيرتك.", shown.at("/notification/body").asText());
+                assertEquals("visa", shown.at("/data/target_type").asText());
+                assertEquals(inbox().get(0).path("id").asText(), shown.at("/data/id").asText());
+                assertTrue(shown.at("/data/offer_id").isMissingNode());
+            }
+            assertEquals(List.of(), shownOn(stranger, firebase));
+
+            call(put("/api/settings"), token, Map.of("locale", "en"), 200);
+            long accepted = visaApplication("YA7654321");
+            call(post("/api/admin/visa-applications/" + accepted + "/approve"), admin, null, 200);
+            assertEquals("Visa approved",
+                    shownOn(phone, firebase).get(1).at("/notification/title").asText());
+
+            // What the customer does on one phone is shown on it and on the others.
+            long hotel = stay("hotel", "فندق الواحة", "{}");
+            for (int time = 0; time < 2; time++) {
+                call(delete("/api/bookings/" + hotel), token, null, 200);
+            }
+            assertEquals(3, shownOn(tablet, firebase).size());
+            assertEquals("booking",
+                    shownOn(tablet, firebase).get(2).at("/data/target_type").asText());
+
+            // A phone that signed out gets nothing.
+            call(delete("/api/users/fcm-token"), token, Map.of("token", tablet), 204);
+            call(delete("/api/trips/" + flight(userId, "upcoming", 24 * 9)), token, null, 200);
+            assertEquals(4, shownOn(phone, firebase).size());
+            assertEquals(3, shownOn(tablet, firebase).size());
+        } finally {
+            phoneMessages.setFirebase(new FirebaseClient("", ""));
+        }
+    }
+
+    @Test
+    void aPhoneThatRemovedTheAppIsForgotten() throws Exception {
+        String admin = tokenFor("admin");
+        String old = phone(token);
+        String phone = phone(token);
+        try (FakeFirebase firebase = new FakeFirebase()) {
+            phoneMessages.setFirebase(firebase.client());
+            firebase.gone.add(old);
+            call(post("/api/admin/visa-applications/" + visaApplication("YA7654321") + "/reject"),
+                    admin, Map.of(), 200);
+            assertEquals(1, shownOn(phone, firebase).size());
+            assertEquals(List.of(phone), jdbc.queryForList(
+                    "SELECT token FROM user_push_tokens WHERE user_id = ?", String.class, userId));
+
+            // Firebase being out of reach costs neither the decision nor the phone.
+            firebase.close();
+            call(post("/api/admin/visa-applications/" + visaApplication("YA7654321") + "/approve"),
+                    admin, null, 200);
+            assertEquals(2, inbox().size());
+            assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM user_push_tokens"
+                    + " WHERE user_id = ?", Integer.class, userId));
+        } finally {
+            phoneMessages.setFirebase(new FirebaseClient("", ""));
+        }
+    }
+
+    /** An account cannot make the server send without an end. */
+    @Test
+    void onlyThePhonesSeenLastAreAsked() throws Exception {
+        for (int phone = 0; phone < 12; phone++) {
+            jdbc.update("""
+                    INSERT INTO user_push_tokens (token, user_id, platform, last_seen_at)
+                    VALUES (?, ?, 'android', NOW() - make_interval(hours => ?))
+                    """, userId + "-phone-" + phone, userId, phone);
+        }
+        try (FakeFirebase firebase = new FakeFirebase()) {
+            phoneMessages.setFirebase(firebase.client());
+            customerInbox.tell(userId, "passport-1", "booking", "Title", "عنوان", "Body", "نص");
+            assertEquals(java.util.stream.IntStream.range(0, 10)
+                    .mapToObj(phone -> userId + "-phone-" + phone).toList(),
+                    firebase.messages.stream().map(each -> each.path("token").asText()).toList());
+        } finally {
+            phoneMessages.setFirebase(new FirebaseClient("", ""));
+        }
+    }
+
+    @Test
+    void onlyWhatIsSavedIsShownOnPhones() throws Exception {
+        String phone = phone(token);
+        var inOne = new org.springframework.transaction.support.TransactionTemplate(transactions);
+        try (FakeFirebase firebase = new FakeFirebase()) {
+            phoneMessages.setFirebase(firebase.client());
+            for (boolean undone : List.of(true, false)) {
+                inOne.executeWithoutResult(work -> {
+                    customerInbox.tell(userId, "passport-1", "booking", "Title", "عنوان", "Body", "نص");
+                    assertEquals(List.of(), shownOn(phone, firebase));
+                    if (undone) work.setRollbackOnly();
+                });
+            }
+            assertEquals(1, shownOn(phone, firebase).size());
+        } finally {
+            phoneMessages.setFirebase(new FirebaseClient("", ""));
+        }
+    }
+
+    @Test
+    void aNewRequestIsShownOnThePhonesOfTheAdministrators() throws Exception {
+        String admin = phone(tokenFor("admin"));
+        String partner = phone(tokenFor("partner"));
+        String phone = phone(token);
+        String offer = onePriceOffer();
+        try (FakeFirebase firebase = new FakeFirebase()) {
+            phoneMessages.setFirebase(firebase.client());
+            Map<String, Object> trip = Map.of("offer_id", offer, "travelers", 2,
+                    "phone", "0911234567",
+                    "start_date", java.time.LocalDate.now().plusDays(9).toString());
+            call(post("/api/trip-requests"), token, trip, 201);
+            // Refused: the first one still waits.
+            call(post("/api/trip-requests"), token, trip, 409);
+            visaApplication("YA7654321");
+            http.perform(multipart("/api/passport-requests")
+                            .param("full_name", "Salma Ali").param("nationality", "Libyan")
+                            .param("passport_number", "AB123456")
+                            .param("date_of_birth", "1990-04-15")
+                            .param("passport_expiry", "2040-04-15")
+                            .header("Authorization", "Bearer " + token))
+                    .andExpect(status().isCreated());
+            List<JsonNode> shown = shownOn(admin, firebase);
+            assertEquals(List.of("وصل طلب رحلة ينتظر قرارك.", "وصل طلب تأشيرة ينتظر قرارك.",
+                    "وصل جواز سفر ينتظر قرارك."), shown.stream()
+                    .map(message -> message.at("/notification/body").asText()).toList());
+            for (JsonNode each : shown) {
+                assertEquals("طلب جديد", each.at("/notification/title").asText());
+                // The lock screen must not name the customer.
+                assertFalse(each.toString().contains("Salma"));
+            }
+            assertEquals(List.of(), shownOn(partner, firebase));
+            assertEquals(List.of(), shownOn(phone, firebase));
+        } finally {
+            phoneMessages.setFirebase(new FirebaseClient("", ""));
+            jdbc.update("UPDATE offers SET is_active = FALSE WHERE id = ?", offer);
+            // Other tests count what waits.
+            for (String table : List.of(
+                    "trip_requests", "passport_requests", "visa_applications")) {
+                jdbc.update("DELETE FROM " + table + " WHERE user_id = ?", userId);
+            }
+        }
+    }
+
+    @Test
+    void newsReachesPhonesWhileTheAppIsClosed() throws Exception {
+        java.time.LocalTime noon = java.time.LocalTime.NOON;
+        String phone = phone(token);
+        try (FakeFirebase firebase = new FakeFirebase()) {
+            phoneMessages.setFirebase(firebase.client());
+            long soon = flight(userId, "upcoming", 24 * 2);
+            // Nobody is woken up at night.
+            phoneNews.tellWhatIsNew(java.time.LocalTime.of(8, 59));
+            phoneNews.tellWhatIsNew(java.time.LocalTime.of(21, 0));
+            assertEquals(List.of(), shownOn(phone, firebase));
+            for (int time = 0; time < 2; time++) phoneNews.tellWhatIsNew(noon);
+            assertEquals(1, shownOn(phone, firebase).size());
+            assertEquals("رحلة قريبة",
+                    shownOn(phone, firebase).getFirst().at("/notification/title").asText());
+            assertEquals(soon, inbox().get(0).path("target_id").asLong());
+
+            // What was read in the app first is not repeated by the phone.
+            flight(userId, "upcoming", 24);
+            assertEquals(2, inbox().size());
+            phoneNews.tellWhatIsNew(noon);
+            assertEquals(1, shownOn(phone, firebase).size());
+
+            call(put("/api/settings"), token, Map.of("notif_trip", false), 200);
+            flight(userId, "upcoming", 24);
+            phoneNews.tellWhatIsNew(noon);
+            assertEquals(1, shownOn(phone, firebase).size());
+        } finally {
+            phoneMessages.setFirebase(new FirebaseClient("", ""));
+        }
+    }
+
+    @Test
+    void aNewOfferIsShownOnPhonesAtOnce() throws Exception {
+        String admin = tokenFor("admin");
+        String phone = phone(token);
+        String quietToken = tokenFor("customer");
+        String quiet = phone(quietToken);
+        call(put("/api/settings"), quietToken, Map.of("notif_promo", false), 200);
+        String offer = null;
+        try (FakeFirebase firebase = new FakeFirebase()) {
+            phoneMessages.setFirebase(firebase.client());
+            offer = call(post("/api/admin/offers"), admin, readyTrip(null), 200)
+                    .path("offer").path("id").asText();
+            String added = offer;
+            JsonNode shown = shownOn(phone, firebase).stream()
+                    .filter(message -> added.equals(message.at("/data/offer_id").asText()))
+                    .findFirst().orElseThrow();
+            assertEquals("أُضيف عرض «عطلة غدامس».", shown.at("/notification/body").asText());
+            assertEquals("offer", shown.at("/data/target_type").asText());
+            assertEquals(List.of(), shownOn(quiet, firebase));
+        } finally {
+            phoneMessages.setFirebase(new FirebaseClient("", ""));
+            jdbc.update("UPDATE offers SET is_active = FALSE WHERE id = ?", offer);
+        }
     }
 
     @Test

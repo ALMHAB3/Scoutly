@@ -30,7 +30,8 @@ class PartnerBookingPriceTest {
             "",
             mock(ProfilePhotoStorage.class),
                 mock(EmailCodeService.class),
-                mock(OpenTripMapAttractionService.class));
+                mock(OpenTripMapAttractionService.class),
+                mock(CustomerInbox.class));
 
     @Test
     void negativeCarFeesStoredBeforeValidationNeverLowerThePrice() {

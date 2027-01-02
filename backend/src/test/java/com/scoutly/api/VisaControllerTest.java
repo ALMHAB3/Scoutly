@@ -30,7 +30,7 @@ class VisaControllerTest {
     private final VisaController controller =
             new VisaController(
                     jdbc, ENCRYPTION, "Test SIM plan", new VisaDocumentStorage("target/uploads"),
-                    new CustomerInbox(jdbc));
+                    new CustomerInbox(jdbc, mock(PhoneMessages.class)));
 
     private static MockHttpServletRequest user(long id) {
         MockHttpServletRequest request = new MockHttpServletRequest();

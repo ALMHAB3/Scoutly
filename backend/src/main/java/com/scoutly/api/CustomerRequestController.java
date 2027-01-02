@@ -121,7 +121,7 @@ public class CustomerRequestController {
         Sealed details = encryption.seal(owner, DETAILS, JSON.writeValueAsBytes(Map.of(
                 "full_name", name, "nationality", nationality, "passport_number", number,
                 "date_of_birth", born.toString(), "passport_expiry", expiry.toString())));
-        return created(jdbc.queryForList("""
+        Map<String, Object> added = created(jdbc.queryForList("""
                 INSERT INTO passport_requests (user_id, key_id, sealed_details,
                     photo_type, sealed_photo)
                 VALUES (?, ?, ?, ?, ?)
@@ -129,6 +129,8 @@ public class CustomerRequestController {
                 """, Long.class, owner, details.keyId(), details.data(), type,
                 content == null ? null : encryption.seal(owner, PHOTO, content).data()),
                 "PASSPORT_REQUEST_PENDING");
+        inbox.tellAdministrators("جواز سفر");
+        return added;
     }
 
     @GetMapping("/trip-requests")
@@ -164,7 +166,7 @@ public class CustomerRequestController {
         }
         // The price customers see: the linked flight's current price and the hotel nights,
         // or the offer's one price when it is not split.
-        return created(jdbc.queryForList("""
+        Map<String, Object> added = created(jdbc.queryForList("""
                 INSERT INTO trip_requests (user_id, offer_id, offer_title, offer_title_ar,
                     price_per_person, duration_nights, start_date, travelers, phone, note)
                 SELECT ?, o.id, o.title, COALESCE(to_jsonb(o)->>'title_ar', ''),
@@ -178,6 +180,8 @@ public class CustomerRequestController {
                 ON CONFLICT DO NOTHING RETURNING id
                 """, Long.class, userId(request), start, travelers, phone, note, offer),
                 "TRIP_REQUEST_PENDING");
+        inbox.tellAdministrators("طلب رحلة");
+        return added;
     }
 
     /** What the customer owes for a request, in dollars; refused when it cannot be paid. */

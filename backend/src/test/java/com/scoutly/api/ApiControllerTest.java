@@ -44,7 +44,8 @@ class ApiControllerTest {
     private final LandmarkCatalogService landmarkCatalogService =
             mock(LandmarkCatalogService.class);
     private final ApiController controller = new ApiController(
-            jdbc, "", photoStorage, emailCodes, openTripMapAttractionService);
+            jdbc, "", photoStorage, emailCodes, openTripMapAttractionService,
+            new CustomerInbox(jdbc, mock(PhoneMessages.class)));
 
     @BeforeEach
     void stubExistingBookingForeignKeyTargets() {

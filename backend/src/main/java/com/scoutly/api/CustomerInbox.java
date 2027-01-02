@@ -3,13 +3,42 @@ package com.scoutly.api;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** What is written to the notifications of a customer, in both languages. */
 @Component
 class CustomerInbox {
-    private final JdbcTemplate jdbc;
+    /**
+     * The page a message is about and, for an offer, which one. The table takes only trips and
+     * bookings as targets; the event names the other pages.
+     */
+    static final String PAGE = """
+            COALESCE(target_type, CASE
+                WHEN event_key LIKE 'visa-%' THEN 'visa'
+                WHEN event_key LIKE 'passport-%' THEN 'passport'
+                WHEN event_key LIKE 'trip-request-%' THEN 'trip_request'
+                WHEN event_key LIKE 'offer:%' THEN 'offer' END) AS target_type,
+            CASE WHEN event_key LIKE 'offer:%' THEN substr(event_key, 7) END AS offer_id
+            """;
 
-    CustomerInbox(JdbcTemplate jdbc) {
+    private final JdbcTemplate jdbc;
+    private final PhoneMessages phones;
+
+    CustomerInbox(JdbcTemplate jdbc, PhoneMessages phones) {
         this.jdbc = jdbc;
+        this.phones = phones;
+    }
+
+    /** Shows a message that was just written on the customer's phones too, once it is saved. */
+    void showOnPhones(long customer, String event) {
+        phones.onceSaved(() -> phones.show(customer, event));
+    }
+
+    /** Tells the administrators' phones about a request that waits for a decision. */
+    void tellAdministrators(String request) {
+        phones.onceSaved(() -> phones.showAdministrators(
+                "طلب جديد", "وصل " + request + " ينتظر قرارك."));
     }
 
     /** Tells a customer about an event, as an administrator may; once for each {@code event}. */
@@ -20,6 +49,7 @@ class CustomerInbox {
                     (user_id, event_key, kind, title_en, title_ar, body_en, body_ar)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 """, customer, event, kind, titleEn, titleAr, bodyEn, bodyAr);
+        showOnPhones(customer, event);
     }
 
     /**
@@ -36,21 +66,24 @@ class CustomerInbox {
 
     /**
      * What the customer did not hear of yet: a flight that leaves soon and a new offer, each
-     * only as long as the customer wants to be told.
+     * only as long as the customer wants to be told. Answers the events it added.
      */
-    void addNews(long customer) {
-        if (!Boolean.TRUE.equals(jdbc.queryForObject(
-                "SELECT to_regclass('public.user_settings') IS NOT NULL", Boolean.class))) return;
-        remindOfFlights(customer);
-        tellOfOffers(customer);
+    List<String> addNews(long customer) {
+        List<String> added = new ArrayList<>();
+        if (Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT to_regclass('public.user_settings') IS NOT NULL", Boolean.class))) {
+            added.addAll(remindOfFlights(customer));
+            added.addAll(tellOfOffers(customer));
+        }
+        return added;
     }
 
     /**
      * Reminds the customer once of each flight that leaves within three days, unless the
      * customer turned trip reminders off. The day is the one the app shows, as stored.
      */
-    private void remindOfFlights(long customer) {
-        jdbc.update("""
+    private List<String> remindOfFlights(long customer) {
+        return jdbc.queryForList("""
                 INSERT INTO user_notifications
                     (user_id, event_key, kind, title_en, title_ar, body_en, body_ar,
                      target_type, target_id)
@@ -73,7 +106,8 @@ class CustomerInbox {
                   AND NOT EXISTS (SELECT 1 FROM user_notifications n
                       WHERE n.user_id = t.user_id AND n.event_key = t.event)
                 ON CONFLICT (user_id, event_key) DO NOTHING
-                """, customer);
+                RETURNING event_key
+                """, String.class, customer);
     }
 
     /**
@@ -81,8 +115,8 @@ class CustomerInbox {
      * the customer turned offers off. Those of the catalog have names as ids, and whoever
      * joined later finds the offer on the page of the offers.
      */
-    private void tellOfOffers(long customer) {
-        jdbc.update("""
+    private List<String> tellOfOffers(long customer) {
+        return jdbc.queryForList("""
                 INSERT INTO user_notifications
                     (user_id, event_key, kind, title_en, title_ar, body_en, body_ar, created_at)
                 SELECT u.id, 'offer:' || o.id, 'promo', 'New offer', 'عرض جديد',
@@ -99,6 +133,7 @@ class CustomerInbox {
                   AND NOT EXISTS (SELECT 1 FROM user_notifications n
                       WHERE n.user_id = u.id AND n.event_key = 'offer:' || o.id)
                 ON CONFLICT (user_id, event_key) DO NOTHING
-                """, customer);
+                RETURNING event_key
+                """, String.class, customer);
     }
 }

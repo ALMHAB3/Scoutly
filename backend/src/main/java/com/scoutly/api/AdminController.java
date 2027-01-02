@@ -41,10 +41,13 @@ public class AdminController {
             Set.of("airline", "hotel", "car", "transfer", "travel");
     private final JdbcTemplate jdbc;
     private final AppSettingsService appSettings;
+    private final PhoneNewsJob phoneNews;
 
-    public AdminController(JdbcTemplate jdbc, AppSettingsService appSettings) {
+    public AdminController(
+            JdbcTemplate jdbc, AppSettingsService appSettings, PhoneNewsJob phoneNews) {
         this.jdbc = jdbc;
         this.appSettings = appSettings;
+        this.phoneNews = phoneNews;
     }
 
     @GetMapping("/dashboard")
@@ -787,6 +790,7 @@ public class AdminController {
         if (body.get("announced") instanceof Boolean shown) {
             OfferAnnouncements.save(jdbc, id, shown, offer, adminId);
         }
+        phoneNews.offerSaved();
         offer.put("id", id);
         return ResponseEntity.ok(Map.of("offer", offer));
     }
@@ -891,6 +895,7 @@ public class AdminController {
         if (body.get("announced") instanceof Boolean shown) {
             OfferAnnouncements.save(jdbc, id, shown, offer, adminId);
         }
+        phoneNews.offerSaved();
         offer.put("id", id);
         return ResponseEntity.ok(Map.of("offer", offer));
     }

@@ -130,10 +130,11 @@ public class ApiController {
                          @Value("${serpapi.key:}") String serpApiKey,
                          ProfilePhotoStorage profilePhotoStorage,
                          EmailCodeService emailCodes,
-                           LandmarkProvider openTripMapAttractionService) {
+                         LandmarkProvider openTripMapAttractionService,
+                         CustomerInbox inbox) {
         this.jdbc = jdbc;
         this.sessionTokens = new SessionTokenService(jdbc);
-        this.inbox = new CustomerInbox(jdbc);
+        this.inbox = inbox;
         this.serpApiKey = serpApiKey;
         this.profilePhotoStorage = profilePhotoStorage;
         this.emailCodes = emailCodes;
@@ -580,18 +581,11 @@ public class ApiController {
         }
         inbox.addNews(userId);
         int boundedLimit = Math.max(1, Math.min(limit, 100));
-        // The table takes only trips and bookings as targets; the event names the other pages.
         List<Map<String, Object>> notifications = jdbc.queryForList("""
                 SELECT id, kind, title_en, title_ar, body_en, body_ar,
-                       COALESCE(target_type, CASE
-                           WHEN event_key LIKE 'visa-%' THEN 'visa'
-                           WHEN event_key LIKE 'passport-%' THEN 'passport'
-                           WHEN event_key LIKE 'trip-request-%' THEN 'trip_request'
-                           WHEN event_key LIKE 'offer:%' THEN 'offer' END) AS target_type,
-                       CASE WHEN event_key LIKE 'offer:%'
-                            THEN substr(event_key, 7) END AS offer_id,
                        target_id, booking_ref, created_at,
-                       (read_at IS NOT NULL) AS is_read
+                       (read_at IS NOT NULL) AS is_read,
+                """ + CustomerInbox.PAGE + """
                 FROM public.user_notifications
                 WHERE user_id = ?
                 ORDER BY created_at DESC, id DESC
@@ -3278,7 +3272,7 @@ public class ApiController {
             LOG.warn("Notification migration is not installed; booking was saved without inbox entry");
             return;
         }
-        jdbc.update("""
+        int added = jdbc.update("""
                 INSERT INTO public.user_notifications
                     (user_id, event_key, kind, title_en, title_ar,
                      body_en, body_ar, target_type, target_id,
@@ -3290,6 +3284,7 @@ public class ApiController {
                 targetType, targetId,
                 bookingReference == null || bookingReference.isBlank()
                         ? null : bookingReference);
+        if (added > 0) inbox.showOnPhones(userId, eventKey);
     }
 
     private boolean userNotificationsTableAvailable() {

@@ -62,7 +62,8 @@ class AppSettingsServiceTest {
 
     @Test
     void onlyAdminsCanChangeTheRate() {
-        AdminController controller = new AdminController(jdbc, settings);
+        AdminController controller = new AdminController(
+                jdbc, settings, mock(PhoneNewsJob.class));
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setAttribute("authUserId", 7L);
         when(jdbc.queryForObject("SELECT role FROM users WHERE id = ?", String.class, 7L))

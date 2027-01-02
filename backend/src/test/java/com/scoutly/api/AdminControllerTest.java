@@ -27,7 +27,8 @@ import static org.mockito.Mockito.when;
 class AdminControllerTest {
     private final JdbcTemplate jdbc = mock(JdbcTemplate.class);
     private final AdminController controller =
-            new AdminController(jdbc, new AppSettingsService(jdbc));
+            new AdminController(
+                    jdbc, new AppSettingsService(jdbc), mock(PhoneNewsJob.class));
 
     @Test
     void dashboardRequiresAnAuthenticatedUser() {

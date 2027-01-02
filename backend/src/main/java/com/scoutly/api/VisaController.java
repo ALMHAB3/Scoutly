@@ -196,6 +196,7 @@ public class VisaController {
                 userId, reference, passportDetails.keyId(), passportDetails.data(),
                 residence, email, phone, arrival, stayDays, purpose, visaType,
                 referralReference);
+        inbox.tellAdministrators("طلب تأشيرة");
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(Map.of("application", payloads(List.of(row), OWN_DOCUMENTS).getFirst()));
     }
