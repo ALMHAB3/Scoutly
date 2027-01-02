@@ -122,11 +122,6 @@ class FakeTripsRepository implements TripsRepository {
   @override
   Future<ApiResult<void>> cancelBooking(BookingModel booking) =>
       _answer('cancel booking ${booking.id}', null);
-
-  @override
-  Future<void> noteCancelled(
-          {required String title, required String subtitle}) async =>
-      calls.add('note $title $subtitle');
 }
 
 class FakeTripPlanRepository implements TripPlanRepository {

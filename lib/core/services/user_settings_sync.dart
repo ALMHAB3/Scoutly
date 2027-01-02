@@ -19,8 +19,6 @@ class UserSettingsSync {
   static const notificationKeys = [
     'notif_trip',
     'notif_promo',
-    'notif_zen',
-    'notif_general',
   ];
 
   bool _applying = false;

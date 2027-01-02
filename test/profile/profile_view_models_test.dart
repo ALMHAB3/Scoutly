@@ -316,8 +316,6 @@ void main() {
       ], [
         true,
         false,
-        true,
-        false
       ]);
     });
 
@@ -330,12 +328,12 @@ void main() {
     });
 
     test('they are stored under the names the server knows', () async {
-      SharedPreferences.setMockInitialValues({'notif_general': true});
+      SharedPreferences.setMockInitialValues({'notif_trip': false});
       const repository = NotificationSettingsRepository();
-      expect(await repository.read(), {NotificationSetting.general: true});
-      await repository.save(NotificationSetting.assistant, false);
+      expect(await repository.read(), {NotificationSetting.trips: false});
+      await repository.save(NotificationSetting.promotions, false);
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getBool('notif_zen'), isFalse);
+      expect(prefs.getBool('notif_promo'), isFalse);
     });
   });
 }

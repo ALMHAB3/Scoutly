@@ -10,7 +10,6 @@ void main() {
     expect(arabic.navChatbot, 'Scoutly AI');
     expect(arabic.chatbotTitle, 'Scoutly AI');
     expect(arabic.startPlanningWithZen, contains('Scoutly AI'));
-    expect(arabic.zenMessages, contains('Scoutly AI'));
     expect(arabic.onboardingDesc1, contains('Scoutly AI'));
     expect(arabic.chatbotWelcome, contains('Scoutly AI'));
     expect(arabic.chatbotInputHint, contains('Scoutly AI'));
@@ -20,7 +19,6 @@ void main() {
     expect(english.navChatbot, 'Scoutly AI');
     expect(english.chatbotTitle, 'Scoutly AI');
     expect(english.startPlanningWithZen, contains('Scoutly AI'));
-    expect(english.zenMessages, contains('Scoutly AI'));
     expect(english.onboardingDesc1, contains('Scoutly AI'));
     expect(english.chatOnlineStatus, 'Connected');
   });

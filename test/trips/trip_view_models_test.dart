@@ -35,20 +35,20 @@ void main() {
           isFalse);
     });
 
-    test('is noted among the notifications', () async {
+    test('is asked once', () async {
       final page = TripDetailsViewModel(flight(), trips: trips);
-      final first = page.cancel(note: 'Cancelled');
+      final first = page.cancel();
       expect(page.isCancelling, isTrue);
-      expect(await page.cancel(note: 'Cancelled'), isNull);
+      expect(await page.cancel(), isNull);
       expect((await first)?.isSuccess, isTrue);
-      expect(trips.calls, ['cancel flight 41', 'note Cancelled MJI → TUN']);
+      expect(trips.calls, ['cancel flight 41']);
       expect(page.isCancelling, isFalse);
     });
 
-    test('a refusal is not noted', () async {
+    test('a refusal is told', () async {
       trips.failing.add('cancel');
-      final result = await TripDetailsViewModel(flight(), trips: trips)
-          .cancel(note: 'Cancelled');
+      final result =
+          await TripDetailsViewModel(flight(), trips: trips).cancel();
       expect(result?.errorMessage, 'cancel flight 41 refused');
       expect(trips.calls, ['cancel flight 41']);
     });

@@ -40,6 +40,26 @@ void main() {
       expect(dashboard.error, isNull);
     });
 
+    test('says when requests arrived since the last count', () async {
+      final fake = FakeDashboard();
+      final dashboard = AdminDashboardViewModel(dashboard: fake);
+      for (final (answer, isNews) in [
+        // Those that waited before are not news.
+        (ApiResult.success(4), false),
+        (ApiResult.success(5), true),
+        (ApiResult.success(5), false),
+        (ApiResult.success(3), false),
+        (ApiResult.success(4), true),
+        // Without a connection for a while.
+        (ApiResult<int>.failure('offline'), false),
+        (ApiResult.success(4), false),
+        (ApiResult.success(6), true),
+      ]) {
+        fake.pending = answer;
+        expect(await dashboard.countRequests(), isNews, reason: '${answer.data}');
+      }
+    });
+
     test('knows a refusal from another failure', () async {
       final fake = FakeDashboard();
       final dashboard = AdminDashboardViewModel(dashboard: fake);

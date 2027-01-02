@@ -1,14 +1,20 @@
+import 'dart:async';
+
 import '../../../core/mvvm/view_model.dart';
 import '../../../models/notification_item.dart';
+import '../../../models/travel_package_model.dart';
+import '../../home/data/home_repository.dart';
 import '../data/notifications_store.dart';
 
 /// The customer's notifications, the new ones apart from the read ones.
 class NotificationsViewModel extends ViewModel {
-  NotificationsViewModel() {
+  NotificationsViewModel({HomeRepository home = const HomeRepository()})
+      : _home = home {
     follow(_notifications);
   }
 
   final _notifications = NotificationsStore.instance;
+  final HomeRepository _home;
 
   List<NotificationItem> get unread =>
       [..._notifications.all.where((item) => !item.isRead)];
@@ -26,9 +32,24 @@ class NotificationsViewModel extends ViewModel {
 
   Future<void> markAllRead() => _notifications.markAllRead();
 
-  /// Marks it as read; true when it is about one of the customer's trips.
-  Future<bool> open(NotificationItem item) async {
-    await _notifications.markRead(item.id);
-    return item.targetType == 'trip' || item.targetType == 'booking';
+  /// Marks it as read, without waiting for the server, and answers the page
+  /// it is about. Null when there is none.
+  NotificationPage? open(NotificationItem item) {
+    unawaited(_notifications.markRead(item.id));
+    return item.page;
+  }
+
+  /// The offer of this notification is being read.
+  bool isOpening(NotificationItem item) => item.id == _opening;
+  String? _opening;
+
+  /// The offer it is about. Null when it is gone or cannot be read.
+  Future<TravelPackage?> offerOf(NotificationItem item) async {
+    _opening = item.id;
+    notifyListeners();
+    final offers = (await _home.offers()).data ?? const [];
+    _opening = null;
+    notifyListeners();
+    return offers.where((offer) => offer.id == item.offerId).firstOrNull;
   }
 }

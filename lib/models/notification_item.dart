@@ -1,5 +1,8 @@
 enum NotifKind { booking, cancel, chat, promo, reminder }
 
+/// The page a notification is about.
+enum NotificationPage { trips, tripRequests, passport, visa, offer }
+
 class NotificationItem {
   final String id;
   final NotifKind kind;
@@ -12,6 +15,7 @@ class NotificationItem {
   final int? serverId;
   final String? targetType;
   final int? targetId;
+  final String? offerId;
   final String? bookingRef;
 
   const NotificationItem({
@@ -26,8 +30,19 @@ class NotificationItem {
     this.serverId,
     this.targetType,
     this.targetId,
+    this.offerId,
     this.bookingRef,
   });
+
+  /// Null when it only tells something.
+  NotificationPage? get page => switch (targetType) {
+        'trip' || 'booking' => NotificationPage.trips,
+        'trip_request' => NotificationPage.tripRequests,
+        'passport' => NotificationPage.passport,
+        'visa' => NotificationPage.visa,
+        'offer' => NotificationPage.offer,
+        _ => null,
+      };
 
   String localizedTitle(String languageCode) =>
       languageCode == 'ar' ? titleAr ?? title : title;
@@ -47,6 +62,7 @@ class NotificationItem {
         serverId: serverId,
         targetType: targetType,
         targetId: targetId,
+        offerId: offerId,
         bookingRef: bookingRef,
       );
 
@@ -97,6 +113,7 @@ class NotificationItem {
       isRead: json['is_read'] == true,
       targetType: json['target_type']?.toString(),
       targetId: _notificationInteger(json['target_id']),
+      offerId: json['offer_id']?.toString(),
       bookingRef: json['booking_ref']?.toString(),
     );
   }

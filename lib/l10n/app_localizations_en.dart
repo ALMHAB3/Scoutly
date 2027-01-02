@@ -577,9 +577,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifPromoBody => '20% off on car rentals this weekend';
 
   @override
-  String get notifTripCancelledTitle => 'Trip cancelled';
-
-  @override
   String get notifEmptyTitle => 'No notifications yet';
 
   @override
@@ -627,19 +624,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get promotions => 'Promotions & Offers';
 
   @override
-  String get promotionsDesc => 'Special deals and discounts';
-
-  @override
-  String get zenMessages => 'Scoutly AI Messages';
-
-  @override
-  String get zenMessagesDesc => 'Chat responses and suggestions';
-
-  @override
-  String get generalUpdates => 'General Updates';
-
-  @override
-  String get generalUpdatesDesc => 'News and app updates';
+  String get promotionsDesc => 'A notification when a new offer is added';
 
   @override
   String get favorites => 'Saved Places';
@@ -5030,6 +5015,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminRequestsTitle => 'User requests';
+
+  @override
+  String get adminNewRequests =>
+      'A customer sent a new request. Open \"User requests\" to review it.';
 
   @override
   String get adminRequestsTrips => 'Trips';

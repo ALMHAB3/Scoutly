@@ -578,11 +578,19 @@ public class ApiController {
                     HttpStatus.SERVICE_UNAVAILABLE,
                     "Notification storage migration is required");
         }
-        inbox.remindOfFlights(userId);
+        inbox.addNews(userId);
         int boundedLimit = Math.max(1, Math.min(limit, 100));
+        // The table takes only trips and bookings as targets; the event names the other pages.
         List<Map<String, Object>> notifications = jdbc.queryForList("""
                 SELECT id, kind, title_en, title_ar, body_en, body_ar,
-                       target_type, target_id, booking_ref, created_at,
+                       COALESCE(target_type, CASE
+                           WHEN event_key LIKE 'visa-%' THEN 'visa'
+                           WHEN event_key LIKE 'passport-%' THEN 'passport'
+                           WHEN event_key LIKE 'trip-request-%' THEN 'trip_request'
+                           WHEN event_key LIKE 'offer:%' THEN 'offer' END) AS target_type,
+                       CASE WHEN event_key LIKE 'offer:%'
+                            THEN substr(event_key, 7) END AS offer_id,
+                       target_id, booking_ref, created_at,
                        (read_at IS NOT NULL) AS is_read
                 FROM public.user_notifications
                 WHERE user_id = ?
@@ -2803,12 +2811,15 @@ public class ApiController {
     @DeleteMapping("/trips/{id}")
     @Transactional
     public ResponseEntity<?> deleteTrip(@PathVariable long id, HttpServletRequest request) {
-        return ResponseEntity.ok(cancelTrip(id, requireUserId(request)));
+        return ResponseEntity.ok(cancelTrip(id, requireUserId(request), true));
     }
 
-    private Map<String, Object> cancelTrip(long id, long userId) {
+    /** {@code told}: false for a part of a package, which is told as a whole. */
+    private Map<String, Object> cancelTrip(long id, long userId, boolean told) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
                 SELECT id, status, partner_listing_id,
+                       COALESCE(NULLIF(origin_city, ''), origin_code) AS origin,
+                       COALESCE(NULLIF(destination_city, ''), destination) AS goal,
                        details ->> 'passenger_count' AS passenger_count,
                        details ->> 'refund_status' AS refund_status,
                        details ->> 'refund_method' AS refund_method
@@ -2847,6 +2858,19 @@ public class ApiController {
                     WHERE trip_id = ? AND user_id = ? AND type = 'package'
                       AND LOWER(status) NOT IN ('cancelled', 'completed')
                     """, id, userId);
+            if (told) {
+                String origin = text(trip.get("origin"));
+                String goal = text(trip.get("goal"));
+                insertUserNotification(userId, "cancelled-trip:" + id, "cancel",
+                        "Trip cancelled", "أُلغيت رحلتك",
+                        "Your flight" + (origin.isEmpty() ? "" : " from " + origin)
+                                + (goal.isEmpty() ? "" : " to " + goal)
+                                + " was cancelled. Any refund due is being reviewed.",
+                        "أُلغيت رحلتك" + (origin.isEmpty() ? "" : " من " + origin)
+                                + (goal.isEmpty() ? "" : " إلى " + goal)
+                                + ". يُراجَع الآن أي مبلغ مسترد مستحق.",
+                        "trip", id, null);
+            }
         }
 
         return Map.of(
@@ -3035,13 +3059,13 @@ public class ApiController {
     @Transactional
     public ResponseEntity<?> cancelBooking(
             @PathVariable long id, HttpServletRequest request) {
-        cancelBooking(id, requireUserId(request));
+        cancelBooking(id, requireUserId(request), true);
         return ResponseEntity.ok(Map.of("status", "cancelled"));
     }
 
-    private void cancelBooking(long id, long userId) {
+    private void cancelBooking(long id, long userId, boolean told) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT status, type, partner_listing_id,
+                SELECT status, type, title, partner_listing_id,
                        COALESCE((details ->> 'hotel_rooms_reserved')::integer, 0) AS hotel_rooms_reserved,
                        COALESCE((details ->> 'car_vehicle_reserved')::integer, 0) AS car_vehicle_reserved
                 FROM bookings
@@ -3077,6 +3101,15 @@ public class ApiController {
             if ("package".equalsIgnoreCase(text(booking.get("type")))) {
                 cancelPackageItems(id, userId);
             }
+            if (told) {
+                String title = text(booking.get("title"));
+                insertUserNotification(userId, "cancelled-booking:" + id, "cancel",
+                        "Booking cancelled", "أُلغي حجزك",
+                        "Your booking" + (title.isEmpty() ? "" : " \"" + title + "\"")
+                                + " was cancelled.",
+                        title.isEmpty() ? "أُلغي حجزك." : "أُلغي حجز «" + title + "».",
+                        "booking", id, null);
+            }
         }
     }
 
@@ -3102,9 +3135,9 @@ public class ApiController {
                 WHERE p.id = ? AND p.user_id = ? AND LOWER(t.status) <> 'completed'
                 """, packageBookingId, userId, packageBookingId, userId);
         for (Map<String, Object> item : items) {
-            if (item.get("trip_id") != null) cancelTrip(number(item.get("trip_id")), userId);
+            if (item.get("trip_id") != null) cancelTrip(number(item.get("trip_id")), userId, false);
             if (item.get("booking_id") != null) {
-                cancelBooking(number(item.get("booking_id")), userId);
+                cancelBooking(number(item.get("booking_id")), userId, false);
             }
         }
     }

@@ -41,21 +41,14 @@ class TripDetailsViewModel extends ViewModel with TicketSaving {
     return true;
   }
 
-  /// [note] is the title among the notifications. Null when a request is
-  /// still running.
-  Future<ApiResult<void>?> cancel({required String note}) async {
+  /// Null when a request is still running.
+  Future<ApiResult<void>?> cancel() async {
     if (_cancelling) return null;
     _cancelling = true;
     notifyListeners();
     final result = await _trips.cancelFlight(trip);
     _cancelling = false;
     notifyListeners();
-    if (result.isSuccess) {
-      await _trips.noteCancelled(
-        title: note,
-        subtitle: '${trip.originCode} → ${trip.destinationCode}',
-      );
-    }
     return result;
   }
 }
