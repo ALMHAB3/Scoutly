@@ -1,117 +1,126 @@
-import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
 import '../../features/notifications/data/notifications_store.dart';
+import '../../global_widgets/locale_controller.dart';
+import '../../l10n/app_localizations.dart';
 import '../../models/notification_item.dart';
 import '../api/session.dart';
 import '../data/push_tokens_repository.dart';
+import 'phone_messaging.dart';
 
-/// استقبال الإشعارات (Push Notifications) عن طريق Firebase Cloud Messaging.
-/// FCM handles device notifications only; account data remains in the
-/// authenticated Scoutly API and PostgreSQL.
-///
-/// FCM delivery is intentionally disabled until Firebase client configuration
-/// and backend Admin credentials are installed. Booking confirmations are
-/// persisted in the authenticated backend inbox independently of FCM.
+/// Messages of the server on this phone, also while the app is closed. The
+/// inbox of the account keeps each of them, so nothing is lost where this does
+/// not work: in a browser, and in a build without Firebase.
 class PushNotificationService {
-  static final PushNotificationService instance = PushNotificationService._();
-  PushNotificationService._();
+  PushNotificationService(this._phone);
 
-  static const bool isConfigured = false;
+  static final PushNotificationService instance =
+      PushNotificationService(FirebasePhoneMessaging());
 
-  static const String _androidChannelId = 'scoutly_default';
-  static const String _androidChannelName = 'Scoutly Notifications';
+  final PhoneMessaging _phone;
+  static const _accounts = PushTokensRepository();
 
-  final FlutterLocalNotificationsPlugin _local =
-      FlutterLocalNotificationsPlugin();
-  String? _fcmToken;
-  bool _initialized = false;
+  /// The message that was tapped and whose page is not open yet. Whoever opens
+  /// it sets this back to null.
+  final ValueNotifier<NotificationItem?> opened = ValueNotifier(null);
 
-  /// بتتنادى مرة واحدة عند بدء التطبيق (main.dart). آمنة تمامًا لو
-  /// [isConfigured] لسه false — مش هتعمل حاجة خالص.
-  Future<void> initialize() async {
-    if (!isConfigured || _initialized) return;
-    _initialized = true;
+  String? _address;
+  String? _lastOpened;
+  Future<bool>? _started;
+  Future<void> _last = Future.value();
+
+  /// Whether messages can arrive here; asks the phone once.
+  Future<bool> _isOn() => _started ??= _start();
+
+  Future<bool> _start() async {
     try {
-      await Firebase.initializeApp();
-      await _initLocalNotifications();
-
-      final messaging = FirebaseMessaging.instance;
-      await messaging.requestPermission(alert: true, badge: true, sound: true);
-
-      _fcmToken = await messaging.getToken();
-      if (_fcmToken != null) await _syncToken(_fcmToken!);
-      messaging.onTokenRefresh.listen(_syncToken);
-
-      // التطبيق مفتوح والإشعار وصل — نضيفه لقائمة الإشعارات جوه التطبيق
-      // ونوريه كـ banner فوري (FCM لوحدها مابتعملش كده تلقائي وقت الـ foreground).
-      FirebaseMessaging.onMessage.listen(_handleForegroundMessage);
-
-      // المستخدم دوس على إشعار وصل والتطبيق في الخلفية أو مقفول.
-      FirebaseMessaging.onMessageOpenedApp.listen(_handleNotificationTap);
-    } catch (_) {
-      // فشل التهيئة (زي ملفات Firebase مش مظبوطة لسه) — التطبيق يكمل
-      // عادي من غير Push Notifications، مفيش أي كراش.
+      await LocaleController.instance.ensureLoaded();
+      await _phone.start(
+          channelName: lookupAppLocalizations(LocaleController.instance.locale)
+              .notificationsTitle);
+      return true;
+    } catch (error) {
+      debugPrint('No messages on this phone: $error');
+      return false;
     }
   }
 
-  /// بتتنادى تاني بعد نجاح تسجيل الدخول/التسجيل — عشان لو التوكن اتجاب
-  /// قبل ما نعرف هوية المستخدم، يترسل تاني وهو مربوط بحسابه الصح.
+  /// Called once when the app starts.
+  Future<void> initialize() async {
+    if (!await _isOn()) return;
+    _phone.newAddresses.listen(_register);
+    _phone.arrivals.listen(_show);
+    _phone.taps.listen(_open);
+    final first = await _phone.tapThatOpenedTheApp();
+    if (first != null) _open(first);
+  }
+
+  /// Partners get no messages yet.
+  static bool get _getsMessages {
+    final user = Session.instance.user;
+    return user != null && !user.isPartner;
+  }
+
+  /// Called when an account is signed in: its messages come to this phone.
+  /// Waits for the customer's answer, and not for the server.
   Future<void> syncTokenWithBackend() async {
-    if (_fcmToken != null) await _syncToken(_fcmToken!);
+    if (!_getsMessages || !await _isOn()) return;
+    unawaited(_inTurn('The registration of the phone', () async {
+      final address = await _phone.address();
+      if (address != null) await _register(address);
+    }));
+    await _orSkip('The question about messages',
+        () => _phone.askPermission().timeout(const Duration(minutes: 1)));
   }
 
-  Future<void> _syncToken(String token) async {
-    _fcmToken = token;
-    if (Session.instance.user == null) return;
-    await const PushTokensRepository().add(token);
+  Future<void> _register(String address) async {
+    _address = address;
+    if (_getsMessages) await _accounts.add(address);
   }
 
+  /// Called before an account signs out.
   Future<void> detachTokenFromCurrentUser() async {
-    final token = _fcmToken;
-    if (token != null && Session.instance.user != null) {
-      await const PushTokensRepository().remove(token);
+    final address = _address;
+    if (address != null && Session.instance.user != null) {
+      await _accounts.remove(address);
     }
   }
 
-  Future<void> _initLocalNotifications() async {
-    const androidSettings =
-        AndroidInitializationSettings('@drawable/ic_notification');
-    const iosSettings = DarwinInitializationSettings();
-    await _local.initialize(const InitializationSettings(
-        android: androidSettings, iOS: iosSettings));
-    const channel = AndroidNotificationChannel(
-        _androidChannelId, _androidChannelName,
-        importance: Importance.high);
-    await _local
-        .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
-        ?.createNotificationChannel(channel);
+  /// Called when no account is signed in any more. The server cannot always be
+  /// told, so the address of this phone ends here too.
+  Future<void> forgetPhone() async {
+    opened.value = null;
+    _address = null;
+    if (_started == null || !await _isOn()) return;
+    await _inTurn('Forgetting the phone', _phone.forgetAddress);
   }
 
-  Future<void> _handleForegroundMessage(RemoteMessage message) async {
-    final title = message.notification?.title ?? '';
-    final body = message.notification?.body ?? '';
-    if (title.isEmpty && body.isEmpty) return;
-
-    await NotificationsStore.instance
-        .add(kind: NotifKind.promo, title: title, subtitle: body);
-
-    await _local.show(
-      message.hashCode,
-      title,
-      body,
-      const NotificationDetails(
-        android: AndroidNotificationDetails(
-            _androidChannelId, _androidChannelName,
-            importance: Importance.high, priority: Priority.high),
-        iOS: DarwinNotificationDetails(),
-      ),
-    );
+  Future<void> _show(PhoneMessage message) async {
+    unawaited(NotificationsStore.instance.refresh());
+    await _orSkip('A message', () => _phone.show(message));
   }
 
-  void _handleNotificationTap(RemoteMessage message) {
-    // لو الإشعار جاله data زي {"type": "trip_reminder", "trip_id": "..."}،
-    // هنا المكان اللي تعمل فيه Navigation للشاشة المناسبة.
+  void _open(Map<String, dynamic> data) {
+    final message = NotificationItem.fromServerJson(data);
+    // Android tells twice of a tap that starts the app.
+    if (message.page == null || message.id == _lastOpened) return;
+    _lastOpened = message.id;
+    opened.value = message;
+  }
+
+  /// One after the other: the next account must not get an address that is
+  /// being forgotten. Without a connection none waits for long.
+  Future<void> _inTurn(String step, Future<void> Function() run) =>
+      _last = _last.then((_) =>
+          _orSkip(step, () => run().timeout(const Duration(seconds: 30))));
+
+  static Future<void> _orSkip(String step, Future<void> Function() run) async {
+    try {
+      await run();
+    } catch (error) {
+      debugPrint('$step was skipped: $error');
+    }
   }
 }

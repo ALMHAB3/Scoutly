@@ -19,6 +19,7 @@ class _Startup implements StartupRepository {
   Future<bool> Function() saved = () async => false;
   Future<bool> Function() onboarding = () async => true;
   Map<String, Future<void> Function()> data = {};
+  Future<void> Function() phone = () async {};
 
   @override
   UserModel? user;
@@ -31,6 +32,8 @@ class _Startup implements StartupRepository {
   Future<bool> wasOnboardingSeen() => onboarding();
   @override
   Map<String, Future<void> Function()> get savedData => data;
+  @override
+  Future<void> allowMessages() => phone();
 }
 
 Future<bool> _never() => Completer<bool>().future;
@@ -66,6 +69,33 @@ void main() {
       expect(await start(), screen);
       expect(loaded, ['a', 'b']);
     }
+  });
+
+  testWidgets('the question about messages is answered before the app opens',
+      (tester) async {
+    final answer = Completer<void>();
+    startup
+      ..session = (() async => true)
+      ..user = _user('customer')
+      ..phone = () => answer.future;
+    StartScreen? screen;
+    unawaited(start().then((value) => screen = value));
+    // Home can ask for the location, and a phone shows one question at a time.
+    await tester.pump(const Duration(seconds: 20));
+    expect(screen, isNull);
+    answer.complete();
+    await tester.pump();
+    expect(screen, StartScreen.home);
+
+    startup.phone = () => throw StateError('no Firebase');
+    unawaited(start().then((value) => screen = value));
+    await tester.pump();
+    expect(screen, StartScreen.home);
+  });
+
+  test('nobody is asked about messages without an account', () async {
+    startup.phone = () => fail('asked');
+    expect(await start(), StartScreen.signIn);
   });
 
   testWidgets('it waits until the intro was shown', (tester) async {

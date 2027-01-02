@@ -34,6 +34,10 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- The channel the app makes for its messages (phone_messaging.dart). -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="scoutly_default" />
         <!-- One-colour icon: Android would draw the launcher icon as a white block. -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"

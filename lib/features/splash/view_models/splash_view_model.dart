@@ -37,6 +37,12 @@ class SplashViewModel extends ViewModel {
           return true;
         }),
     ]);
+    // Before home, which can ask for the location: a phone shows one question
+    // at a time.
+    await _orFalse('The question about messages', () async {
+      await _startup.allowMessages();
+      return true;
+    });
     final user = _startup.user;
     if (user?.isAdmin == true) return StartScreen.adminDashboard;
     if (user?.isPartner == true) return StartScreen.partnerDashboard;

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart' show Dio, FormData, Options, Response;
 
 import '../../../core/api/api_client.dart';
@@ -142,6 +144,7 @@ class AuthRepository {
     FavoritesStore.instance.clear();
     NotificationsStore.instance.clear();
     PriceAlertsStore.instance.clear();
+    unawaited(PushNotificationService.instance.forgetPhone());
   }
 
   /// Signs in with the answer to [ask], and loads the data of the account.

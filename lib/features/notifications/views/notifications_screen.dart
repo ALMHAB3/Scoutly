@@ -2,15 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/mvvm/view_model_builder.dart';
-import '../../../global_widgets/app_shell.dart';
 import '../../../global_widgets/ui/ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/notification_item.dart';
-import '../../../routes/app_routes.dart';
-import '../../home/view_models/offers_view_model.dart';
-import '../../requests/views/my_trip_requests_screen.dart';
-import '../../requests/views/passport_screen.dart';
 import '../view_models/notifications_view_model.dart';
+import 'open_notification.dart';
 
 class NotificationsScreen extends StatelessWidget {
   const NotificationsScreen({
@@ -78,41 +74,13 @@ class NotificationsScreen extends StatelessWidget {
                   return _NotificationCard(
                     notification: row.notification!,
                     isOpening: notifications.isOpening(row.notification!),
-                    onTap: () =>
-                        _open(context, notifications, row.notification!),
+                    onTap: () => openNotification(Navigator.of(context),
+                        notifications, row.notification!),
                   );
                 },
               ),
       ),
     );
-  }
-
-  Future<void> _open(BuildContext context, NotificationsViewModel notifications,
-      NotificationItem item) async {
-    if (notifications.isOpening(item)) return;
-    final navigator = Navigator.of(context);
-    switch (notifications.open(item)) {
-      case NotificationPage.trips:
-        navigator.pop();
-        AppShellTabController.goToTab(3);
-      case NotificationPage.tripRequests:
-        await navigator.push<void>(
-            MaterialPageRoute(builder: (_) => const MyTripRequestsScreen()));
-      case NotificationPage.passport:
-        await navigator.push<void>(
-            MaterialPageRoute(builder: (_) => const PassportScreen()));
-      case NotificationPage.visa:
-        await navigator.pushNamed(AppRoutes.visa);
-      case NotificationPage.offer:
-        final offer = await notifications.offerOf(item);
-        if (!context.mounted) return;
-        await (offer == null
-            ? navigator.pushNamed(AppRoutes.packagesList,
-                arguments: const PackagesListArgs(kind: PackagesListKind.deals))
-            : navigator.pushNamed(AppRoutes.packageDetail, arguments: offer));
-      case null:
-        return;
-    }
   }
 }
 

@@ -1,6 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import '../../../core/mvvm/view_model.dart';
+import '../../../core/services/push_notification_service.dart';
 import '../../../models/notification_item.dart';
 import '../../../models/travel_package_model.dart';
 import '../../home/data/home_repository.dart';
@@ -32,11 +35,21 @@ class NotificationsViewModel extends ViewModel {
 
   Future<void> markAllRead() => _notifications.markAllRead();
 
+  /// A message that was tapped outside of the app and waits for its page.
+  ValueNotifier<NotificationItem?> get tappedOnPhone =>
+      PushNotificationService.instance.opened;
+
   /// Marks it as read, without waiting for the server, and answers the page
   /// it is about. Null when there is none.
   NotificationPage? open(NotificationItem item) {
-    unawaited(_notifications.markRead(item.id));
+    unawaited(_markRead(item.id));
     return item.page;
+  }
+
+  /// One that was tapped on the phone may not be in the list yet.
+  Future<void> _markRead(String id) async {
+    if (!_notifications.all.any((item) => item.id == id)) await refresh();
+    await _notifications.markRead(id);
   }
 
   /// The offer of this notification is being read.

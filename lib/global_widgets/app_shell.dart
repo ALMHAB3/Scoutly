@@ -5,6 +5,7 @@ import '../core/constants/app_colors.dart' as app_colors;
 import '../features/home/views/home_screen.dart';
 import '../features/chatbot/views/chatbot_screen.dart';
 import '../features/nearby/views/nearby_screen.dart';
+import '../features/notifications/views/phone_message_opener.dart';
 import '../features/profile/views/profile_screen.dart';
 import '../features/trips/data/trips_repository.dart';
 import '../features/trips/views/my_trips_screen.dart';
@@ -93,7 +94,8 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PhoneMessageOpener(
+        child: Scaffold(
       body: Column(
         children: [
           const SafeArea(bottom: false, child: OfflineBanner()),
@@ -113,7 +115,7 @@ class _AppShellState extends State<AppShell> with TickerProviderStateMixin {
         onSelected: _onItemTapped,
         showTourStop: true,
       ),
-    );
+    ));
   }
 }
 

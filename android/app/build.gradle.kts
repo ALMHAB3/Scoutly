@@ -7,6 +7,13 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// The Firebase project that brings messages to the phone. Without its file the
+// app is built too, and the messages are in its bell only. See
+// docs/PHONE_NOTIFICATIONS.md.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // The key that signs the app for the store stays outside the repository:
 // android/key.properties tells where it is. See docs/ANDROID_RELEASE.md.
 val releaseKeyFile = rootProject.file("key.properties")

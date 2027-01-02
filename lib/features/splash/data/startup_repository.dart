@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/api/session.dart';
 import '../../../core/data/account_repository.dart';
+import '../../../core/services/push_notification_service.dart';
 import '../../../core/services/user_settings_sync.dart';
 import '../../../models/user_model.dart';
 import '../../favorites/data/favorites_store.dart';
@@ -52,4 +53,9 @@ class StartupRepository {
         'price alerts': PriceAlertsStore.instance.load,
         'settings': UserSettingsSync.instance.pullAndApply,
       };
+
+  /// Brings the account's messages to this phone. The phone can ask the
+  /// customer first, who has a minute to answer.
+  Future<void> allowMessages() =>
+      PushNotificationService.instance.syncTokenWithBackend();
 }
