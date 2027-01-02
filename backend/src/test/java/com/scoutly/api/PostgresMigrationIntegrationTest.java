@@ -18,6 +18,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -2991,7 +2992,7 @@ class PostgresMigrationIntegrationTest {
         assertEquals("booking", told.path("kind").asText());
         assertEquals("تمت الموافقة على تأشيرتك", told.path("title_ar").asText());
         assertEquals("Visa approved", told.path("title_en").asText());
-        assertTrue(told.path("target_type").isNull());
+        assertEquals("visa", told.path("target_type").asText());
 
         // Without a reason nothing is left open at the end.
         long again = visaApplication("YA7654321");
@@ -3047,6 +3048,142 @@ class PostgresMigrationIntegrationTest {
         assertEquals(0, inbox().size());
         call(put("/api/settings"), token, Map.of("notif_trip", true), 200);
         assertEquals(1, inbox().size());
+    }
+
+    private void toldBefore(String event) {
+        jdbc.update("""
+                INSERT INTO user_notifications
+                    (user_id, event_key, kind, title_en, title_ar, body_en, body_ar)
+                VALUES (?, ?, 'booking', 'Title', 'عنوان', 'Body', 'نص')
+                """, userId, event);
+    }
+
+    @Test
+    void aNotificationSaysWhichPageItIsAbout() throws Exception {
+        for (var page : Map.of("visa-3", "visa", "passport-4", "passport",
+                "trip-request-5", "trip_request", "trip-request-paid-5", "trip_request").entrySet()) {
+            toldBefore(page.getKey());
+            assertEquals(page.getValue(), inbox().get(0).path("target_type").asText());
+        }
+        toldBefore("something-else");
+        assertTrue(inbox().get(0).path("target_type").isNull());
+        assertTrue(inbox().get(0).path("offer_id").isNull());
+    }
+
+    private long stay(String type, String title, String details) {
+        return jdbc.queryForObject("""
+                INSERT INTO bookings (user_id, type, status, title, details)
+                VALUES (?, ?, 'confirmed', ?, CAST(? AS jsonb)) RETURNING id
+                """, Long.class, userId, type, title, details);
+    }
+
+    @Test
+    void whatTheCustomerCancelsIsKeptInTheInboxOnce() throws Exception {
+        long flight = flight(userId, "upcoming", 24 * 9);
+        for (int time = 0; time < 2; time++) {
+            call(delete("/api/trips/" + flight), token, null, 200);
+            assertEquals(1, inbox().size());
+        }
+        JsonNode told = inbox().get(0);
+        assertEquals("cancel", told.path("kind").asText());
+        assertEquals("أُلغيت رحلتك", told.path("title_ar").asText());
+        assertEquals("أُلغيت رحلتك من Tripoli إلى Sebha. يُراجَع الآن أي مبلغ مسترد مستحق.",
+                told.path("body_ar").asText());
+        assertEquals("Your flight from Tripoli to Sebha was cancelled."
+                + " Any refund due is being reviewed.", told.path("body_en").asText());
+        assertEquals("trip", told.path("target_type").asText());
+        assertEquals(flight, told.path("target_id").asLong());
+
+        long hotel = stay("hotel", "فندق الواحة", "{}");
+        for (int time = 0; time < 2; time++) {
+            call(delete("/api/bookings/" + hotel), token, null, 200);
+            assertEquals(2, inbox().size());
+        }
+        told = inbox().get(0);
+        assertEquals("cancel", told.path("kind").asText());
+        assertEquals("أُلغي حجزك", told.path("title_ar").asText());
+        assertEquals("أُلغي حجز «فندق الواحة».", told.path("body_ar").asText());
+        assertEquals("Your booking \"فندق الواحة\" was cancelled.", told.path("body_en").asText());
+        assertEquals("booking", told.path("target_type").asText());
+        assertEquals(hotel, told.path("target_id").asLong());
+
+        // A flight without an origin, and a booking without a name.
+        long unnamed = flight(userId, "upcoming", 24 * 9);
+        jdbc.update("UPDATE trips SET origin_city = NULL, origin_code = NULL WHERE id = ?", unnamed);
+        call(delete("/api/trips/" + unnamed), token, null, 200);
+        assertEquals("أُلغيت رحلتك إلى Sebha. يُراجَع الآن أي مبلغ مسترد مستحق.",
+                inbox().get(0).path("body_ar").asText());
+        call(delete("/api/bookings/" + stay("car", null, null)), token, null, 200);
+        assertEquals("أُلغي حجزك.", inbox().get(0).path("body_ar").asText());
+        assertEquals("Your booking was cancelled.", inbox().get(0).path("body_en").asText());
+    }
+
+    @Test
+    void aCancelledPackageIsToldAsOne() throws Exception {
+        long flight = flight(userId, "upcoming", 24 * 9);
+        long hotel = stay("hotel", "فندق الواحة", "{}");
+        long trip = stay("package", "عطلة غدامس", "{\"items\": [{\"trip_id\": " + flight
+                + "}, {\"booking_id\": " + hotel + "}]}");
+        call(delete("/api/bookings/" + trip), token, null, 200);
+        assertEquals("cancelled", jdbc.queryForObject(
+                "SELECT status FROM trips WHERE id = ?", String.class, flight));
+        assertEquals("cancelled", jdbc.queryForObject(
+                "SELECT status FROM bookings WHERE id = ?", String.class, hotel));
+        assertEquals(1, inbox().size());
+        assertEquals("أُلغي حجز «عطلة غدامس».", inbox().get(0).path("body_ar").asText());
+    }
+
+    @Test
+    void aNewOfferIsToldToTheCustomersWhoWantToKnow() throws Exception {
+        String admin = tokenFor("admin");
+        // Came with the server, not from the administrator.
+        String stored = onePriceOffer();
+        assertEquals(0, inbox().size());
+        String offer = call(post("/api/admin/offers"), admin, readyTrip(null), 200)
+                .path("offer").path("id").asText();
+        String older = call(post("/api/admin/offers"), admin, readyTrip(null), 200)
+                .path("offer").path("id").asText();
+        jdbc.update("UPDATE offers SET created_at = NOW() - INTERVAL '8 days' WHERE id = ?", older);
+        jdbc.update("UPDATE users SET created_at = NOW() - INTERVAL '1 year' WHERE id = ?", userId);
+        try {
+            call(put("/api/settings"), token, Map.of("notif_promo", false), 200);
+            assertEquals(0, inbox().size());
+            call(put("/api/settings"), token, Map.of("notif_promo", true), 200);
+            JsonNode told = ownOffer(offer);
+            assertEquals("promo", told.path("kind").asText());
+            assertEquals("عرض جديد", told.path("title_ar").asText());
+            assertEquals("New offer", told.path("title_en").asText());
+            assertEquals("أُضيف عرض «عطلة غدامس».", told.path("body_ar").asText());
+            assertEquals("offer", told.path("target_type").asText());
+            assertFalse(told.path("is_read").asBoolean());
+
+            http.perform(put("/api/notifications/read-all").header("Authorization", "Bearer " + token))
+                    .andExpect(status().isOk());
+            call(put("/api/admin/offers/" + offer), admin, readyTrip(null), 200);
+            assertTrue(ownOffer(offer).path("is_read").asBoolean());
+            for (JsonNode each : inbox()) {
+                assertFalse(List.of(stored, older).contains(each.path("offer_id").asText()));
+            }
+
+            // Who joins later finds it among the offers.
+            jdbc.update("DELETE FROM user_notifications WHERE user_id = ?", userId);
+            jdbc.update("UPDATE users SET created_at = NOW() + INTERVAL '1 minute' WHERE id = ?", userId);
+            assertEquals(0, inbox().size());
+            // An offer that is gone is not told.
+            jdbc.update("UPDATE users SET created_at = NOW() - INTERVAL '1 year' WHERE id = ?", userId);
+            call(delete("/api/admin/offers/" + offer), admin, null, 200);
+            for (JsonNode each : inbox()) assertFalse(offer.equals(each.path("offer_id").asText()));
+        } finally {
+            jdbc.update("UPDATE offers SET is_active = FALSE WHERE id IN (?, ?, ?)",
+                    stored, offer, older);
+        }
+    }
+
+    private JsonNode ownOffer(String id) throws Exception {
+        List<JsonNode> found = new java.util.ArrayList<>();
+        for (JsonNode each : inbox()) if (id.equals(each.path("offer_id").asText())) found.add(each);
+        assertEquals(1, found.size());
+        return found.getFirst();
     }
 
     private long visaApplication(String passport) throws Exception {

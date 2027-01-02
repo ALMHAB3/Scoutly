@@ -75,6 +75,9 @@ class AdminDashboardViewModel extends ViewModel {
   int get pendingRequests => _pendingRequests;
   int _pendingRequests = 0;
 
+  /// The last count that could be read.
+  int? _knownRequests;
+
   bool get isLoading => _loading;
   bool _loading = true;
 
@@ -101,9 +104,15 @@ class AdminDashboardViewModel extends ViewModel {
     notifyListeners();
   }
 
-  Future<void> countRequests() async {
-    _pendingRequests = (await _dashboard.pendingRequests()).data ?? 0;
+  /// True when requests arrived since the last count. Those that waited
+  /// before the page opened are not news.
+  Future<bool> countRequests() async {
+    final count = (await _dashboard.pendingRequests()).data;
+    final known = _knownRequests;
+    _pendingRequests = count ?? 0;
+    _knownRequests = count ?? known;
     notifyListeners();
+    return count != null && known != null && count > known;
   }
 
   /// Opens a section and reads it the first time.

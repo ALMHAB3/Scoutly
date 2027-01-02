@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/mvvm/view_model_builder.dart';
+import '../../../global_widgets/app_snackbar.dart';
 import '../../../global_widgets/ui/ui.dart';
+import '../../../global_widgets/while_open.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/admin_dashboard_model.dart';
 import '../../../routes/app_routes.dart';
@@ -39,7 +41,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(builder: (_) => const AdminRequestsScreen()),
     );
-    if (mounted) await dashboard.countRequests();
+    if (mounted) await _countRequests(dashboard);
+  }
+
+  /// Says so when customers sent new ones.
+  Future<void> _countRequests(AdminDashboardViewModel dashboard) async {
+    if (!await dashboard.countRequests() || !mounted) return;
+    AppSnackbar.info(context, AppLocalizations.of(context).adminNewRequests);
   }
 
   Future<void> _refresh(AdminDashboardViewModel dashboard) async {
@@ -58,6 +66,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final admin = dashboard.admin;
     if (admin == null) return _AccessDenied(message: l10n.adminNoAccess);
 
+    return WhileOpen(
+      every: const Duration(minutes: 1),
+      call: () => _countRequests(dashboard),
+      child: _dashboard(l10n, dashboard, admin.name),
+    );
+  }
+
+  Widget _dashboard(AppLocalizations l10n, AdminDashboardViewModel dashboard,
+      String adminName) {
     return LayoutBuilder(builder: (context, constraints) {
       final isWide = constraints.maxWidth >= 900;
       return Scaffold(
@@ -72,7 +89,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   sections: _sections(l10n),
                   selected: dashboard.section,
                   onSelected: dashboard.select,
-                  footer: _AdminIdentity(name: admin.name),
+                  footer: _AdminIdentity(name: adminName),
                 ),
               Expanded(
                 child: Column(

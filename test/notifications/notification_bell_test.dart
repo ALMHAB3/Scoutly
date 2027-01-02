@@ -10,7 +10,9 @@ import 'package:scoutly/core/services/api_result.dart';
 import 'package:scoutly/features/home/view_models/home_view_model.dart';
 import 'package:scoutly/features/notifications/data/notifications_store.dart';
 import 'package:scoutly/features/notifications/views/widgets/notification_bell.dart';
+import 'package:scoutly/features/trips/data/trips_repository.dart';
 import 'package:scoutly/l10n/app_localizations.dart';
+import 'package:scoutly/models/booking_model.dart';
 import 'package:scoutly/models/user_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -128,6 +130,16 @@ void main() {
     await show(tester);
     await tester.pump(const Duration(minutes: 3));
     expect(inbox.readings, 0);
+  });
+
+  test('a cancelled booking is told at once', () async {
+    await store.load();
+    inbox.add(1);
+    final result = await const TripsRepository().cancelBooking(BookingModel
+        .fromJson(const {'id': 9, 'type': 'hotel', 'title': 'Hotel'}));
+    expect(result.isSuccess, isTrue);
+    await pumpEventQueue();
+    expect(store.unreadCount, 1);
   });
 
   test('a pull on the home page reads the inbox too', () async {

@@ -240,11 +240,11 @@ void main() {
     await UserSettingsSync.instance.push({'notif_promo': false});
     expect(server.settings['notif_promo'], false);
 
-    server.settings = {'notif_trip': false, 'notif_general': true};
+    server.settings = {'notif_trip': false, 'notif_promo': true};
     await UserSettingsSync.instance.pullAndApply();
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('notif_trip'), false);
-    expect(prefs.getBool('notif_general'), true);
+    expect(prefs.getBool('notif_promo'), true);
   });
 
   group('a pull', () {

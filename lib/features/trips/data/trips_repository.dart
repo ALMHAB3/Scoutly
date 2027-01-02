@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../../core/api/api_client.dart';
@@ -6,7 +8,6 @@ import '../../../core/booking/booking_changes.dart';
 import '../../../core/live/trip_live_activity.dart';
 import '../../../core/services/api_result.dart';
 import '../../../models/booking_model.dart';
-import '../../../models/notification_item.dart';
 import '../../../models/transfer_model.dart';
 import '../../../models/trip_model.dart';
 import '../../notifications/data/notifications_store.dart';
@@ -59,13 +60,11 @@ class TripsRepository {
 
   static Future<ApiResult<void>> _cancel(String path) async {
     final result = await ApiClient.instance.send((http) => http.delete(path));
-    if (result.isSuccess) BookingChanges.instance.report();
+    if (result.isSuccess) {
+      BookingChanges.instance.report();
+      // The server wrote it to the inbox.
+      unawaited(NotificationsStore.instance.refresh());
+    }
     return result;
   }
-
-  /// Lists a cancelled trip among the notifications.
-  Future<void> noteCancelled(
-          {required String title, required String subtitle}) =>
-      NotificationsStore.instance
-          .add(kind: NotifKind.cancel, title: title, subtitle: subtitle);
 }

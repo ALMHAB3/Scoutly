@@ -36,20 +36,6 @@ class NotificationSettingsScreen extends StatelessWidget {
         l10n.promotionsDesc,
         NotificationSetting.promotions,
       ),
-      (
-        Icons.auto_awesome_rounded,
-        AppColors.accentPurple,
-        l10n.zenMessages,
-        l10n.zenMessagesDesc,
-        NotificationSetting.assistant,
-      ),
-      (
-        Icons.info_outline_rounded,
-        AppColors.accentTeal,
-        l10n.generalUpdates,
-        l10n.generalUpdatesDesc,
-        NotificationSetting.general,
-      ),
     ];
 
     return Scaffold(

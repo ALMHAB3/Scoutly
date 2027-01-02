@@ -1,9 +1,7 @@
 /// The kinds of notifications the customer turns on and off.
 enum NotificationSetting {
   trips('notif_trip', usually: true),
-  promotions('notif_promo', usually: true),
-  assistant('notif_zen', usually: true),
-  general('notif_general', usually: false);
+  promotions('notif_promo', usually: true);
 
   const NotificationSetting(this.key, {required this.usually});
 

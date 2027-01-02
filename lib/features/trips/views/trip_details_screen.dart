@@ -83,7 +83,7 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
       isDanger: true,
     );
     if (!ok || !mounted) return;
-    final result = await _viewModel.cancel(note: l10n.notifTripCancelledTitle);
+    final result = await _viewModel.cancel();
     if (result == null || !mounted) return;
     if (result.isFailure) {
       AppSnackbar.error(context, result.errorMessage!);

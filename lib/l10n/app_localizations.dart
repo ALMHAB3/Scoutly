@@ -1190,12 +1190,6 @@ abstract class AppLocalizations {
   /// **'خصم 20% على تأجير السيارات في نهاية هذا الأسبوع'**
   String get notifPromoBody;
 
-  /// No description provided for @notifTripCancelledTitle.
-  ///
-  /// In ar, this message translates to:
-  /// **'تم إلغاء الرحلة'**
-  String get notifTripCancelledTitle;
-
   /// No description provided for @notifEmptyTitle.
   ///
   /// In ar, this message translates to:
@@ -1277,32 +1271,8 @@ abstract class AppLocalizations {
   /// No description provided for @promotionsDesc.
   ///
   /// In ar, this message translates to:
-  /// **'صفقات وعروض حصرية'**
+  /// **'إشعار عند إضافة عرض جديد'**
   String get promotionsDesc;
-
-  /// No description provided for @zenMessages.
-  ///
-  /// In ar, this message translates to:
-  /// **'رسائل Scoutly AI'**
-  String get zenMessages;
-
-  /// No description provided for @zenMessagesDesc.
-  ///
-  /// In ar, this message translates to:
-  /// **'ردود المحادثة والاقتراحات'**
-  String get zenMessagesDesc;
-
-  /// No description provided for @generalUpdates.
-  ///
-  /// In ar, this message translates to:
-  /// **'التحديثات العامة'**
-  String get generalUpdates;
-
-  /// No description provided for @generalUpdatesDesc.
-  ///
-  /// In ar, this message translates to:
-  /// **'أخبار وتحديثات التطبيق'**
-  String get generalUpdatesDesc;
 
   /// No description provided for @favorites.
   ///
@@ -9273,6 +9243,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'طلبات المستخدمين'**
   String get adminRequestsTitle;
+
+  /// No description provided for @adminNewRequests.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصل طلب جديد من أحد العملاء. افتح «طلبات المستخدمين» لمراجعته.'**
+  String get adminNewRequests;
 
   /// No description provided for @adminRequestsTrips.
   ///

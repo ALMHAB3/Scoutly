@@ -35,12 +35,21 @@ class CustomerInbox {
     }
 
     /**
+     * What the customer did not hear of yet: a flight that leaves soon and a new offer, each
+     * only as long as the customer wants to be told.
+     */
+    void addNews(long customer) {
+        if (!Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT to_regclass('public.user_settings') IS NOT NULL", Boolean.class))) return;
+        remindOfFlights(customer);
+        tellOfOffers(customer);
+    }
+
+    /**
      * Reminds the customer once of each flight that leaves within three days, unless the
      * customer turned trip reminders off. The day is the one the app shows, as stored.
      */
-    void remindOfFlights(long customer) {
-        if (!Boolean.TRUE.equals(jdbc.queryForObject(
-                "SELECT to_regclass('public.user_settings') IS NOT NULL", Boolean.class))) return;
+    private void remindOfFlights(long customer) {
         jdbc.update("""
                 INSERT INTO user_notifications
                     (user_id, event_key, kind, title_en, title_ar, body_en, body_ar,
@@ -63,6 +72,32 @@ class CustomerInbox {
                       WHERE s.user_id = t.user_id AND s.settings -> 'notif_trip' = 'false'::jsonb)
                   AND NOT EXISTS (SELECT 1 FROM user_notifications n
                       WHERE n.user_id = t.user_id AND n.event_key = t.event)
+                ON CONFLICT (user_id, event_key) DO NOTHING
+                """, customer);
+    }
+
+    /**
+     * Tells the customer once of each offer an administrator added in the last week, unless
+     * the customer turned offers off. Those of the catalog have names as ids, and whoever
+     * joined later finds the offer on the page of the offers.
+     */
+    private void tellOfOffers(long customer) {
+        jdbc.update("""
+                INSERT INTO user_notifications
+                    (user_id, event_key, kind, title_en, title_ar, body_en, body_ar, created_at)
+                SELECT u.id, 'offer:' || o.id, 'promo', 'New offer', 'عرض جديد',
+                       'The offer "' || o.title || '" was added.',
+                       'أُضيف عرض «' || COALESCE(NULLIF(o.title_ar, ''), o.title) || '».', o.added
+                FROM (SELECT id, title, is_active, to_jsonb(offers) ->> 'title_ar' AS title_ar,
+                             (to_jsonb(offers) ->> 'created_at')::timestamptz AS added
+                      FROM offers) o
+                JOIN users u ON u.id = ? AND u.created_at <= o.added
+                WHERE o.is_active AND o.id ~ '^[0-9a-f]{8}-[0-9a-f]{4}-'
+                  AND o.added > NOW() - INTERVAL '7 days'
+                  AND NOT EXISTS (SELECT 1 FROM user_settings s
+                      WHERE s.user_id = u.id AND s.settings -> 'notif_promo' = 'false'::jsonb)
+                  AND NOT EXISTS (SELECT 1 FROM user_notifications n
+                      WHERE n.user_id = u.id AND n.event_key = 'offer:' || o.id)
                 ON CONFLICT (user_id, event_key) DO NOTHING
                 """, customer);
     }

@@ -4,10 +4,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/session.dart';
 import '../../../models/notification_item.dart';
-import '../../../models/travel_package_model.dart';
 
-/// The account's notifications: the server's inbox, and what happened on
-/// this device (a booking, a cancelled trip), which is kept on the device.
+/// The account's notifications: the server's inbox, and what only this device
+/// knows (a lower price, a booking without a connection), which stays on it.
 class NotificationsStore extends ChangeNotifier {
   static final NotificationsStore instance = NotificationsStore._();
   NotificationsStore._();
@@ -138,30 +137,6 @@ class NotificationsStore extends ChangeNotifier {
       bookingRef: normalizedReference,
       dedupeId: 'local-booking-$normalizedReference',
     );
-  }
-
-  /// Tells about offers this account has not seen yet. The first time, all
-  /// offers count as seen, so nobody starts with a pile of notifications.
-  Future<void> notifyNewOffers(List<TravelPackage> offers,
-      {required String promoTitle}) async {
-    final seenKey = '${_key}_seen_offers';
-    final prefs = await SharedPreferences.getInstance();
-    final seen = (prefs.getStringList(seenKey) ?? []).toSet();
-    final isFirstRun = seen.isEmpty;
-    var changed = false;
-    for (final o in offers) {
-      if (seen.add(o.id)) {
-        changed = true;
-        if (!isFirstRun) {
-          await add(
-              kind: NotifKind.promo,
-              title: promoTitle,
-              subtitle: o.title,
-              dedupeId: 'offer_${o.id}');
-        }
-      }
-    }
-    if (changed) await prefs.setStringList(seenKey, seen.toList());
   }
 
   Future<void> markRead(String id) async {

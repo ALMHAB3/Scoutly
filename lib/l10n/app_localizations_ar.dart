@@ -576,9 +576,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'خصم 20% على تأجير السيارات في نهاية هذا الأسبوع';
 
   @override
-  String get notifTripCancelledTitle => 'تم إلغاء الرحلة';
-
-  @override
   String get notifEmptyTitle => 'لا توجد إشعارات حتى الآن';
 
   @override
@@ -626,19 +623,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get promotions => 'العروض والتخفيضات';
 
   @override
-  String get promotionsDesc => 'صفقات وعروض حصرية';
-
-  @override
-  String get zenMessages => 'رسائل Scoutly AI';
-
-  @override
-  String get zenMessagesDesc => 'ردود المحادثة والاقتراحات';
-
-  @override
-  String get generalUpdates => 'التحديثات العامة';
-
-  @override
-  String get generalUpdatesDesc => 'أخبار وتحديثات التطبيق';
+  String get promotionsDesc => 'إشعار عند إضافة عرض جديد';
 
   @override
   String get favorites => 'الأماكن المحفوظة';
@@ -4990,6 +4975,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get adminRequestsTitle => 'طلبات المستخدمين';
+
+  @override
+  String get adminNewRequests =>
+      'وصل طلب جديد من أحد العملاء. افتح «طلبات المستخدمين» لمراجعته.';
 
   @override
   String get adminRequestsTrips => 'الرحلات';
