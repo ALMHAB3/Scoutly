@@ -76,13 +76,15 @@ public class CustomerRequestController {
     private final JdbcTemplate jdbc;
     private final PassportDataEncryptionService encryption;
     private final ApiController payments;
+    private final CustomerInbox inbox;
 
     public CustomerRequestController(
             JdbcTemplate jdbc, PassportDataEncryptionService encryption,
-            ApiController payments) {
+            ApiController payments, CustomerInbox inbox) {
         this.jdbc = jdbc;
         this.encryption = encryption;
         this.payments = payments;
+        this.inbox = inbox;
     }
 
     // ── Customer ─────────────────────────────────────────────────────────
@@ -228,7 +230,7 @@ public class CustomerRequestController {
                 """, attempt, payment.get("amount"), payment.get("currency"), id, customer) == 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, NOT_PAYABLE);
         }
-        notify(customer, "trip-request-paid-" + id, "booking",
+        inbox.tell(customer, "trip-request-paid-" + id, "booking",
                 "Payment received", "تم استلام دفعتك",
                 "Your payment for \"" + title(id, false) + "\" was received.",
                 "تم استلام دفعتك لرحلة «" + title(id, true) + "».");
@@ -292,7 +294,7 @@ public class CustomerRequestController {
     @Transactional
     public Map<String, Object> approvePassport(@PathVariable long id, HttpServletRequest request) {
         long customer = decide("passport_requests", id, "approved", null, request);
-        notify(customer, "passport-" + id, "booking",
+        inbox.tell(customer, "passport-" + id, "booking",
                 "Passport approved", "تم قبول جواز سفرك",
                 "Your passport details were approved.", "تمت الموافقة على بيانات جواز سفرك.");
         return Map.of("status", "approved");
@@ -306,7 +308,7 @@ public class CustomerRequestController {
         String note = text(body, "note", 500);
         if (note.isEmpty()) throw invalid("REVIEW_REASON_REQUIRED");
         long customer = decide("passport_requests", id, "rejected", note, request);
-        notify(customer, "passport-" + id, "cancel",
+        inbox.tell(customer, "passport-" + id, "cancel",
                 "Passport not accepted", "لم يُقبل جواز سفرك",
                 "Reason: " + note, "السبب: " + note);
         return Map.of("status", "rejected");
@@ -318,7 +320,7 @@ public class CustomerRequestController {
         long customer = decide("trip_requests", id, "approved", null, request);
         boolean payable = Boolean.TRUE.equals(jdbc.queryForObject(
                 "SELECT " + PAYABLE + " FROM trip_requests r WHERE r.id = ?", Boolean.class, id));
-        notify(customer, "trip-request-" + id, "booking",
+        inbox.tell(customer, "trip-request-" + id, "booking",
                 "Trip request approved", "تمت الموافقة على رحلتك",
                 "Your request for \"" + title(id, false) + "\" was approved."
                         + (payable ? " Pay now from \"My trip requests\"."
@@ -337,7 +339,7 @@ public class CustomerRequestController {
         String note = text(body, "note", 500);
         long customer = decide("trip_requests", id, "rejected",
                 note.isEmpty() ? null : note, request);
-        notify(customer, "trip-request-" + id, "cancel",
+        inbox.tell(customer, "trip-request-" + id, "cancel",
                 "Trip request declined", "لم تُقبل رحلتك",
                 "Your request for \"" + title(id, false) + "\" was declined."
                         + (note.isEmpty() ? "" : " Reason: " + note),
@@ -423,15 +425,6 @@ public class CustomerRequestController {
         throw exists
                 ? new ResponseStatusException(HttpStatus.CONFLICT, "REQUEST_ALREADY_REVIEWED")
                 : new ResponseStatusException(HttpStatus.NOT_FOUND, "Request not found");
-    }
-
-    private void notify(long customer, String key, String kind, String titleEn, String titleAr,
-                        String bodyEn, String bodyAr) {
-        jdbc.update("""
-                INSERT INTO user_notifications
-                    (user_id, event_key, kind, title_en, title_ar, body_en, body_ar)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-                """, customer, key, kind, titleEn, titleAr, bodyEn, bodyAr);
     }
 
     private String title(long id, boolean arabic) {

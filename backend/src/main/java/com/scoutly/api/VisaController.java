@@ -79,17 +79,20 @@ public class VisaController {
     private final SecureRandom random = new SecureRandom();
     private final String esimPlan;
     private final VisaDocumentStorage documentStorage;
+    private final CustomerInbox inbox;
 
     public VisaController(
             JdbcTemplate jdbc,
             PassportDataEncryptionService encryption,
             @Value("${visa.esim-plan:Libya prepaid SIM · 20 GB internet + 100 local minutes · 30 days}")
                     String esimPlan,
-            VisaDocumentStorage documentStorage) {
+            VisaDocumentStorage documentStorage,
+            CustomerInbox inbox) {
         this.jdbc = jdbc;
         this.encryption = encryption;
         this.esimPlan = esimPlan;
         this.documentStorage = documentStorage;
+        this.inbox = inbox;
     }
 
     // ── Customer ─────────────────────────────────────────────────────────
@@ -336,6 +339,12 @@ public class VisaController {
                 cleanedMinistryRef.isEmpty() ? null : cleanedMinistryRef,
                 adminId,
                 id);
+        if (inbox.takesDecisions()) {
+            inbox.tell(((Number) row.get("user_id")).longValue(), "visa-" + id, "booking",
+                    "Visa approved", "تمت الموافقة على تأشيرتك",
+                    "Your visa application was approved. Open \"Libya visa\" to see it.",
+                    "تمت الموافقة على طلب تأشيرتك. افتح صفحة «تأشيرة ليبيا» لعرضها.");
+        }
         return Map.of("application", payloads(List.of(row), ALL_DOCUMENTS).getFirst());
     }
 
@@ -358,6 +367,13 @@ public class VisaController {
                 RETURNING
                 """ + COLUMNS,
                 note.isEmpty() ? null : note, adminId, id);
+        if (inbox.takesDecisions()) {
+            inbox.tell(((Number) row.get("user_id")).longValue(), "visa-" + id, "cancel",
+                    "Visa not approved", "لم تُقبل تأشيرتك",
+                    "Your visa application was declined."
+                            + (note.isEmpty() ? "" : " Reason: " + note),
+                    "لم يُقبل طلب تأشيرتك." + (note.isEmpty() ? "" : " السبب: " + note));
+        }
         return Map.of("application", payloads(List.of(row), ALL_DOCUMENTS).getFirst());
     }
 
